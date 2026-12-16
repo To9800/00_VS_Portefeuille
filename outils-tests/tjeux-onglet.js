@@ -31,6 +31,8 @@
    12. (03/12, Théo) ⏱️ le temps de jeu, admin seul : ⏱️ « Ton temps », 🔥 « Le plus acharné » (🕐 Habitudes), 👥 « La bande » (🎁 La bande) ; « ≈ » seulement quand
       une part est estimée ; formats « 2 h 14 », « 45 min », « 1 h » (insécables) ; rien pour un joueur ni en « vue joueur » ; captures dans CAP_TEMPS (sinon CAPTURES). */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+/* (relecture 16/12/2026) « (toi) » n'est plus lu que par les lecteurs d'écran (<span class="sr">) : ce test lit le texte qu'on VOIT (les .sr masqués) */
+{ const pw = require("playwright").chromium, l0 = pw.launch.bind(pw); pw.launch = async (...a) => { const b = await l0(...a), nc = b.newContext.bind(b); b.newContext = async (...o) => { const x = await nc(...o); await x.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".sr{display:none!important}"; document.head.appendChild(s); })); return x; }; return b; }; }
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "jeux-onglet");
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
@@ -196,7 +198,7 @@ const ANCIEN_STATS = false;
       const P = courseRoiAvent(true).map(x => x.nom + ":" + x.pts + ":" + x.or + "/" + x.argent + "/" + x.bronze + "/" + x.quatre), E = courseRoiAvent().map(x => x.nom); AVENT_SRV = S0; return { P, E }; });
     ok(eg.P.indexOf("Clément:6:0/0/3/0") >= 0 && eg.P.indexOf("Kévin:6:0/0/1/4") === eg.P.indexOf("Clément:6:0/0/3/0") + 1 && eg.E.join() === eg.P.map(x => x.split(":")[0]).join(),   // 03/12 : plus de classement aux ⭐, tout le monde aux points
       "👑 à égalité de points, de ⭐ et de 2es : le plus de 3es places passe devant (Clément 3 × 3e avant Kévin 1 × 3e + 4 × 4e), puis les 4es ; le même ordre pour tous (plus de classement aux ⭐)", eg);
-    ok(r.rec === 300 && r.manquee && !r.cadeaux.includes("Théo") && r.pts === 3 && r.jeuxP === 1 && r.jeuxE === 1 && r.li.some(x => /Théo 3 pts/.test(x)) && !A.err.length,
+    ok(r.rec === 300 && r.manquee && !r.cadeaux.includes("Théo") && r.pts === 3 && r.jeuxP === 1 && r.jeuxE === 1 && r.li.some(x => /Théo( \(toi\))? 3 pts/.test(x)) && !A.err.length,
       "👑 même règle que la course au roi : 300 cadeaux sur l'appareil mais case 2 manquée → 0 point des cadeaux ; Théo n'a que la renne (2e = 3 pts)", r);
     await A.ctx.close(); }
   { const A = await page(b, { session: ADMIN, ouvertes: [1, 2, 3] }), a = await empreinte(A.p); await A.ctx.close();

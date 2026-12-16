@@ -471,7 +471,7 @@ function rideauGP(y, et) { if (APERCU_RIDEAU) return !APERCU_RIDEAU.leve; return
 function htmlRideau(k) {
   const ap = !!APERCU_RIDEAU;
   return '<div class="gp-rideau" role="status">' + (ap ? '<span class="gp-rd-ap">Aperçu admin · course de démonstration, résultat inventé · <button type="button" class="lien" data-rideau-quitter>✕ Quitter</button></span>' : "") +
-    '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat de ' + esc(moisLong(k)) + " se découvre en course</b><small>Classement et points sur la ligne d’arrivée.</small>" +
+    '<span class="gp-rd-i" aria-hidden="true">🏁</span><b>Le résultat ' + esc(deMois(moisLong(k))) + " se découvre en course</b><small>Classement et points sur la ligne d’arrivée.</small>" +
     '<button type="button" class="btn acc gp-rd-go" data-rideau-go>▶ Regarder la course</button></div>';
 }
 /** aperçu : le classement inventé de la course de démonstration (même présentation que le vrai) */
@@ -563,7 +563,7 @@ function htmlClassementCourse(y, etapes, i, ordre) {
     return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + '">' +
       (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
         : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
-      '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
+      '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
       '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span>" + '<span class="cs-chev" aria-hidden="true">' + (ouvrable ? "▾" : "›") + "</span></button>" +
       (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
   }).join("");
@@ -650,7 +650,7 @@ function htmlGrandPrix(y) {
     : c.chauffe ? etapes.map((x, j) => x.k || etapes.length === 1 ? puceCh('data-gpe="' + j + '"', true) : "").join("")   // décembre : une seule puce, la chauffe (sa grille, puis sa course)
     : etapes.map((x, j) => puceM(x, j, j === i)).join("")) + "</div>";
   const cal = htmlCalendrierGP(y, kGP);
-  const rap = rappelCartes(), versStand = rap ? '<button class="gp-stand" type="button" data-aller-stand>🃏 <span><b>Pose ta carte de ' + esc(moisLong(rap.k).replace(/ \d{4}$/, "")) + "</b> · jusqu'au " + finFenetreCourt(rap.k) + "</span> ›</button>" : "";
+  const rap = rappelCartes(), versStand = rap ? '<button class="gp-stand" type="button" data-aller-stand>🃏 <span><b>Pose ta carte ' + esc(deMois(moisLong(rap.k)).replace(/ \d{4}$/, "")) + "</b> · jusqu'au " + finFenetreCourt(rap.k) + "</span> ›</button>" : "";
   const infoCh = c.chauffe && saisonOuverte() ? '<p class="info gp-depart gp-ch-info">🔥 <b>Tour de chauffe</b> (décembre 2026) : ne compte pas au championnat. Il a seulement servi de grille de départ de janvier : son classement a donné l\'ordre de départ (le 1<sup>er</sup> en pole).</p>' : "";
   const att = infoCh + (c.attente ? '<div class="bref">⏳ ' + esc(moisLong(c.attente.k)) + " : le tour 2 se court dès que tout le monde a saisi son relevé, au plus tard 7 jours après la date (il manque " + c.attente.manquent.map(n => "<b>" + esc(n) + "</b>").join(" et ") + ").</div>" : "");   // 🧹 (Théo, 15/12/2026 : « pas utile ») plus de phrase « 🏁 Grille de départ : … » sous le classement (ni novembre/décembre, ni janvier)
   // Théo, 26/11 · ordre de la page, de haut en bas : la course (et ses boutons), la rangée des mois, le classement, la courbe, puis les annonces (champion, attente, grille, fenêtre des cartes),
@@ -787,7 +787,7 @@ function assurerRappel(vue) {
   const cle = r.k + "-" + r.j; if (ici && ici.dataset.cle === cle) return;
   if (ici) ici.remove();
   // v19.9 (Théo) : rappel réduit à une seule ligne compacte, toute la ligne mène au Stand
-  vue.insertAdjacentHTML("afterbegin", '<button type="button" class="rappel rp-court' + (r.j <= 1 ? " urgent" : "") + '" data-cle="' + cle + '" role="status"><span class="rp-i">🃏</span><span class="rp-t"><b>' + (r.carte && r.prono ? "Carte et pronostic" : r.carte ? "Ta carte" : "Ton pronostic") + " de " + esc(moisLong(r.k)) + "</b> · " +
+  vue.insertAdjacentHTML("afterbegin", '<button type="button" class="rappel rp-court' + (r.j <= 1 ? " urgent" : "") + '" data-cle="' + cle + '" role="status"><span class="rp-i">🃏</span><span class="rp-t"><b>' + (r.carte && r.prono ? "Carte et pronostic" : r.carte ? "Ta carte" : "Ton pronostic") + " " + esc(deMois(moisLong(r.k))) + "</b> · " +
     (r.j <= 1 ? "dernier jour" : r.j + " j restants") + '</span><span class="rp-f" aria-hidden="true">›</span></button>');
   const el = vue.querySelector(":scope > .rappel:not(.rappel-portrait)");
   el.addEventListener("click", allerAuStand);
@@ -925,7 +925,7 @@ function htmlCartesDuMois(y) {
       (x.cd ? '<span class="cm-ico" aria-hidden="true">' + x.cd.ico + '</span><span class="cm-nc">' + esc(x.cd.nom) + (x.cible ? "<small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">—</span>') +
       (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") +
       "</li>").join("") + "</ul>";
-    return '<div class="cm-bloc"><h3 class="s-h3">Cartes de ' + esc(moisLong(kc)) + " <small>posées par chacun</small></h3>" + tuiles + htmlHistCartes(y, kc, noms, ini) + "</div>";
+    return '<div class="cm-bloc"><h3 class="s-h3">Cartes ' + esc(deMois(moisLong(kc))) + " <small>posées par chacun</small></h3>" + tuiles + htmlHistCartes(y, kc, noms, ini) + "</div>";
   } catch (e) { return ""; }
 }
 /** v22.38 · cartes ET pronostics du mois kc : une ligne par pilote */
@@ -970,7 +970,7 @@ function htmlStand(y) {
     const ySaison = autre ? (autre === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(autre / 100)) : 0;
     // 08/12 (Théo) : le 20/12, la fenêtre de janvier (autre saison) est ouverte : pas « Fenêtre fermée »
     const ligne = estChauffe(y) && Date.now() < CHAUFFE_OUVRE ? "🔒 Cartes du tour de chauffe : samedi 21 novembre, 9 h"
-      : autre ? "🃏 Cartes de " + esc(moisLong(autre).replace(/ \d{4}$/, "")) + " à poser jusqu'au " + finFenetreCourt(autre) + ' <button class="lien" type="button" data-saison="' + ySaison + '">' + (estChauffe(y) ? "Y aller" : "Saison " + numeroSaison(ySaison)) + " ›</button>"
+      : autre ? "🃏 Cartes " + esc(deMois(moisLong(autre)).replace(/ \d{4}$/, "")) + " à poser jusqu'au " + finFenetreCourt(autre) + ' <button class="lien" type="button" data-saison="' + ySaison + '">' + (estChauffe(y) ? "Y aller" : "Saison " + numeroSaison(ySaison)) + " ›</button>"
       : estChauffe(y) ? "🔒 Cartes de la chauffe closes · janvier : du 20 au 31/12"
       : "🔒 Prochaines cartes le <b>" + esc(pf.du) + "</b>, pour " + esc(moisLong(pf.k).replace(/ \d{4}$/, ""));
     etat = '<div class="st-etat st-ligne' + (autre ? " ouvert" : "") + '"><div class="st-lh"><span class="st-feu' + (autre ? "" : " ferme") + '"></span><span class="st-lt">' + ligne + "</span></div>" +
@@ -1212,7 +1212,7 @@ function classementTresorHTML(t) {
   const jour = x => x.j ? (x.j % 100) + " " + MOIS[Math.floor(x.j / 100) % 100 - 1] : "";
   const li = (x, i) => { const r = i + 1, ok = dansMoisT(t, x), m = eclats ? (ok ? medailleDe(r) : "pierre") : null;
     const ico = ok && r <= 3 ? '<span class="tc-md" aria-label="' + r + 'e">' + MED_ICO[i] + "</span>" : '<span class="tc-md tc-n' + (m ? " m-" + m : "") + '"' + (m ? ' title="' + texteMedaille(m) + '"' : "") + ">" + r + "</span>";
-    return '<li class="' + (x.nom === moi ? "moi" : "") + '">' + ico + '<b class="tc-nom">' + esc(x.nom) + "</b>" +
+    return '<li class="' + (x.nom === moi ? "moi" : "") + '">' + ico + '<b class="tc-nom">' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + "</b>" +
       '<span class="tc-tps">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + (typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? '<small class="tc-pal p' + palierDe(t, x) + '"> · ' + PALIERS_TXT[palierDe(t, x)] + "</small>" : "") : esc(jour(x))) + "</span>" + (ok ? "" : '<small class="tc-tard">après le mois</small>') + "</li>"; };
   return '<div class="tc-cl' + (t.final ? " fin" : "") + '"><b class="tc-t">⏱️ Classement du trésor</b><ol class="tc-l">' + l.map(li).join("") + '</ol><small class="tc-etat">' + (t.chrono ? "Moins d'aide d'abord, puis le temps. " : "") + etat + "</small></div>";
 }
@@ -1677,7 +1677,7 @@ function htmlClassementCoupe(c) {
   if (!l.length) return ""; l.sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, "fr"));
   let rang = 0, avant = null; const L = l.map((x, i) => { if (x.n !== avant) { rang = i + 1; avant = x.n; } return Object.assign({ rang }, x); });
   return '<div class="cb-clas"><b class="cb-clas-t">🏆 Classement des éclats</b><small>Combien d\'éclats chacun a trouvés dans la saison (un par trésor de circuit). Ce qu\'ils contiennent reste secret.</small><ol>' +
-    L.map(x => '<li' + (x.moi ? ' class="moi"' : "") + '><span class="cb-rg">' + (x.n ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : x.rang + "e") : "–") + '</span><span class="cb-nm">' + esc(x.nom) + '</span><b>' + x.n + " / 12</b></li>").join("") + "</ol></div>";
+    L.map(x => '<li' + (x.moi ? ' class="moi"' : "") + '><span class="cb-rg">' + (x.n ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : x.rang + "e") : "–") + '</span><span class="cb-nm">' + esc(x.nom) + (x.moi && !c.exemple ? '<span class="sr"> (toi)</span>' : "") + '</span><b>' + x.n + " / 12</b></li>").join("") + "</ol></div>";
 }
 function ouvrirCoupe(c0) {
   const c = c0 || coupeDonnees(); if (!c) return;
@@ -1991,11 +1991,11 @@ function gcConnexionOk() { try { if (navigator.onLine === false) return false; c
 function ouvrirAttenteGC(y, cle, mois, lancer, reprise) {
   const pi = document.getElementById("gp-piste"); if (!pi) return; pi.querySelectorAll(".gc-att").forEach(x => x.remove());
   let mode = stock.get("versus.gcMode") === "2d" ? "2d" : "3d";   // v22.14 (Théo, 04/12) : 2D ou 3D au choix dès la 1re fois ; plein écran ou pas, au choix
-  const el = document.createElement("div"); el.className = "gc-att"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "La course de " + mois);
+  const el = document.createElement("div"); el.className = "gc-att"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "La course " + deMois(mois));
   const rendre = () => { if (!el.isConnected && el.dataset.on) { window.removeEventListener("online", rendre); return; } el.dataset.on = "1";
     const faible = GP_2D_FORCE && mode === "3d", bloque = mode === "3d" && !GP_2D_FORCE && !gcConnexionOk();
     if (faible) mode = "2d";
-    el.innerHTML = '<div class="gc-c"><b class="gc-t">' + (reprise ? "⏸ Course en pause" : "🏁 La course de " + esc(mois)) + "</b>" +
+    el.innerHTML = '<div class="gc-c"><b class="gc-t">' + (reprise ? "⏸ Course en pause" : "🏁 La course " + esc(deMois(mois))) + "</b>" +
       (reprise ? "<p>Reprends-la là où elle en était.</p>" : "<p>Le dernier tour, 25 secondes, avec la musique du circuit. En plein écran, téléphone à l'horizontale 📱↔️, c'est encore mieux.</p>" +
       (faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<div class="gc-modes" role="group" aria-label="2D ou 3D"><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button></div>')) +
       (bloque && !reprise ? '<p class="gc-attente">📶 Pas assez de connexion pour la 3D. Attends un peu, ou choisis la 2D.</p><button type="button" class="btn ghost" data-gc-re>🔄 Réessayer</button>'

@@ -59,6 +59,16 @@ const lire = p => p.evaluate(() => [...document.querySelectorAll("#v-classement 
     const bulle = await A.p.evaluate(() => { const t = document.querySelector("#toast"); return { vue: !!t && !t.hidden, pe: !!(t && t.querySelector(".tst-pe .pe .pe-nom")), nom: t ? (t.querySelector(".tst-pe .pe-nom") || {}).textContent : "", texte: t ? (t.querySelector(".tst-t") || {}).textContent : "", vue2: vueActive() }; });
     ok(bulle.vue && bulle.pe && /Fusée/i.test(bulle.nom) && /Kévin/.test(bulle.texte) && bulle.vue2 === "classement", "toucher la pastille : la bulle montre la plaque entière (« " + bulle.nom + " ») et ce qu'elle est, sans ouvrir la vitrine · " + mode);
     await A.p.screenshot({ path: path.join(DOSSIER, "classement-pastille-bulle" + (sombre ? "-sombre" : "") + ".png") });
+    const tp = await A.p.evaluate(() => { const v = texteOrigineItem; texteOrigineItem = () => ({ t: "", p: "Pour le pilote qui tiendra le titre au 31 décembre." }); try { return textePlaqueVitrine("Kévin", "fusee2027", plaqueDe("Kévin")); } finally { texteOrigineItem = v; } });
+    ok(/Pour l'avoir toi aussi : pour le pilote qui tiendra/.test(tp) && !/Pour toi : Pour/.test(tp), "🏷️ bulle : « Pour l'avoir toi aussi : pour le pilote… » (jamais « Pour toi : Pour… ») · " + mode + " « " + tp + " »");
+    // 🏷️ (relecture 16/12) zone de toucher : un vrai toucher à 8 px à droite du logo (20 px) ouvre la bulle, pas la ligne
+    for (const [dx, dy, lib] of [[8, 0, "8 px à droite"], [0, -9, "9 px au-dessus"]]) {
+      await A.p.evaluate(() => { const t = document.querySelector("#toast"); if (t) t.hidden = true; document.querySelectorAll('#v-classement .pos[aria-expanded="true"]').forEach(x => x.click()); });
+      await fenetres(A.p); const r = await A.p.evaluate(() => { const x = document.querySelector('#v-classement .pos[data-nom="Théo"] .pq-past'); x.scrollIntoView({ block: "center" }); const q = x.getBoundingClientRect(); return { x: q.right, y: q.top + q.height / 2, cx: q.left + q.width / 2, b: q.bottom }; });
+      await A.p.mouse.click(dx ? r.x + dx : r.cx, dy ? r.y - 10 + dy : r.y); await A.p.waitForTimeout(300);
+      const z = await A.p.evaluate(() => { const t = document.querySelector("#toast"), l = document.querySelector('#v-classement .pos[data-nom="Théo"]'); return { bulle: !!t && !t.hidden && !!t.querySelector(".tst-pe .pe"), ouverte: l.getAttribute("aria-expanded") === "true", vue: vueActive() }; });
+      ok(z.bulle && !z.ouverte && z.vue === "classement", "🏷️ toucher " + lib + " du logo : la bulle de la plaque s'ouvre, pas la ligne (zone de 40 px) · " + mode + " " + JSON.stringify(z));
+    }
     // objet secret du millionnaire : si une plaque en était un, pas de pastille pour qui ne l'a pas
     const myst = await A.p.evaluate(async () => { GAINS_MILLION.push(["plaque", "comeback"]); rendreClassement(); await new Promise(r => setTimeout(r, 300)); const l = document.querySelector('#v-classement .pos[data-nom="Nicolas"] .pq-past'); GAINS_MILLION.pop(); return !l; });
     ok(myst, "mode mystère du millionnaire : une plaque secrète ne donne pas de pastille à qui ne l'a pas · " + mode);

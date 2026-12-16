@@ -9,6 +9,8 @@
    C. Awards (2/1/2028, admin) : « 🏅 Les titres de l'année » (🔥 L'acharné de l'année, 🎯 Le sniper, 🦉 Le noctambule) sous les résultats.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tessais-temps.js   (PORT=…, CAPTURES=dossier, AVANT=dossier) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+/* (relecture 16/12/2026) « (toi) » n'est plus lu que par les lecteurs d'écran (<span class="sr">) : ce test lit le texte qu'on VOIT (les .sr masqués) */
+{ const pw = require("playwright").chromium, l0 = pw.launch.bind(pw); pw.launch = async (...a) => { const b = await l0(...a), nc = b.newContext.bind(b); b.newContext = async (...o) => { const x = await nc(...o); await x.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".sr{display:none!important}"; document.head.appendChild(s); })); return x; }; return b; }; }
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSS = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "essais-temps"), AVANT = process.env.AVANT || "";
 fs.mkdirSync(DOSS, { recursive: true });

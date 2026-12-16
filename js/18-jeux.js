@@ -554,7 +554,7 @@ function jxAjoute(o, x) { Object.keys(x || {}).forEach(n => { const v = Number(x
 function htmlTiroir(cle, ess, tps, moi) {
   const noms = Object.keys(Object.assign({}, ess, tps)).filter(n => (Number(ess[n]) || 0) > 0 || (Number(tps[n]) || 0) > 0)
     .sort((a, b) => (ess[b] || 0) - (ess[a] || 0) || (tps[b] || 0) - (tps[a] || 0) || a.localeCompare(b));
-  const L = noms.map(n => '<li' + (n === moi ? ' class="moi"' : "") + '><span class="jx-tn">' + esc(n) + "</span><small>" + esc(jxEssTps(ess[n], tps[n])) + "</small></li>").join("");
+  const L = noms.map(n => '<li' + (n === moi ? ' class="moi"' : "") + '><span class="jx-tn">' + esc(n) + (n === moi ? '<span class="sr"> (toi)</span>' : "") + "</span><small>" + esc(jxEssTps(ess[n], tps[n])) + "</small></li>").join("");
   return '<div class="jx-tir" id="jx-tir-' + esc(cle) + '"><div class="jx-tir-i"><ul class="jx-tl">' + (L || '<li class="jx-vide">Pas encore d\'essai compté.</li>') + "</ul></div></div>";
 }
 /** un jeu « à tiroir » : le contenu de la ligne tel quel (rien ne change fermé), un bouton invisible par-dessus, le tiroir dessous une fois ouvert */
@@ -581,7 +581,7 @@ function htmlClassementJeux() {
   const roiF = fige ? aventRoiNoel() || (R[0] && R[0].pts ? R[0].nom : null) : null;
   const roi = '<div class="jx-bloc jx-roi" data-jxb="roi"><div class="jx-rh4"><h4 tabindex="-1">🎅 Le roi des jeux de Noël <small>aux points · ' + (fige ? "résultat final" : "en direct, figé le 24 décembre à 23 h 59") + '</small></h4>' +
     '<button type="button" class="jx-q" data-jx-regles aria-expanded="' + JX_REGLES.v + '" aria-controls="jx-regles" aria-label="Les règles du roi">?</button></div><ol class="jx-l">' +
-    R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (roiF && x.nom === roiF ? " 🎅" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "") + htmlEssTps(ESS[x.nom], TJ.tous[x.nom]) +
+    R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (roiF && x.nom === roiF ? " 🎅" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "") + htmlEssTps(ESS[x.nom], TJ.tous[x.nom]) +
       '</span><b class="jx-v">' + jxPts(x.pts) + "</b><small class=\"jx-e\">" + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>" +
     (JX_REGLES.v ? "" : '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>') +   // (relecture jeu-joueur) pas en double quand le « ? » est ouvert
     (jxStatsOn() ? '<button type="button" class="jx-vcourbe" data-jx-courbe>📈 Voir la course au roi, jour par jour <span aria-hidden="true">›</span></button>' : "") +   // 📈 (03/12, Théo) le lien vers la courbe (📊 Stats)
@@ -780,7 +780,7 @@ function htmlMoisArchive(m, ouv) {
     '</span><span class="jx-rt"><span class="jx-rn">' + esc(m.titre) + "</span><small>" + (roi ? "🎅 " + esc(roi.nom) + " · " + jxPts(roi.pts) : "personne n'a joué") + (fin ? " · figé le " + esc(jxJourTexte(fin)) : "") +
     '</small></span><span class="jx-rf" aria-hidden="true">' + (ouv ? "▴" : "▾") + "</span></button>";
   if (!ouv) return '<div class="jx-bloc jx-arch" data-jxb="arch-' + esc(m.cle) + '">' + tete + "</div>";
-  const podium = '<ol class="jx-l">' + R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="jx-p">' + (MED[k] || k + 1 + "e") + '</span><span class="jx-n">' + esc(x.nom) + (k === 0 ? " 🎅" : "") +
+  const podium = '<ol class="jx-l">' + R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="jx-p">' + (MED[k] || k + 1 + "e") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (k === 0 ? " 🎅" : "") +
     '</span><b class="jx-v">' + jxPts(x.pts) + '</b><small class="jx-e">' + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>";
   const recs = m.final.records.filter(r => m.jeux[r.jeu]).map(r => { const J = m.jeux[r.jeu];
     return '<li><span class="jx-ri" aria-hidden="true">' + esc(J.ico) + '</span><span class="jx-rt"><span class="jx-rn">' + esc(J.nom) + "</span><small>🏆 " + esc(r.nom) + " · " + esc(jxFmtJeu(m, r.jeu, r.score)) + "</small></span></li>"; }).join("");
@@ -904,7 +904,7 @@ function htmlCourbes(id, jours, S, o) {
   const der = s => { for (let i = s.v.length - 1; i >= 0; i--) if (typeof s.v[i] === "number") return s.v[i]; return null; };
   const meilleur = (a, c) => { const x = der(a), y = der(c); if (x === null) return 1; if (y === null) return -1; return o.bas ? x - y : y - x; };
   // 🏆 (Théo, 15/12/2026) avec o.fx (le Classement) : chaque nom de la légende est un bouton qui fait ressortir sa ligne (retoucher : tout le monde)
-  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (v !== null ? " <b>" + esc((o.fmtLeg || o.fmt)(v)) + "</b>" : "");   // o.fmtLeg : la légende courte du Classement (Théo, 15/12/2026)
+  const leg = S.slice().sort(meilleur).map(s => { const v = der(s), dedans = '<i style="background:' + coul(s.nom) + '" aria-hidden="true"></i>' + esc(s.nom) + (s.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (v !== null ? " <b>" + esc((o.fmtLeg || o.fmt)(v)) + "</b>" : "");   // o.fmtLeg : la légende courte du Classement (Théo, 15/12/2026)
     return '<li class="' + (s.nom === moi ? "moi" : "") + '">' + (o.fx !== undefined ? '<button type="button" class="jxc-fx" data-jxc-fx="' + esc(s.nom) + '" aria-pressed="' + (o.fx === s.nom) + '" style="--c:' + coul(s.nom) + '">' + dedans + "</button>" : dedans) + "</li>"; }).join("");
   // ⚡ le grand bond (03/12, Théo : « montre-moi pour voir ») : sur la course au roi, LE jour où quelqu'un a gagné le plus de points d'un coup (le 1er arrivé à égalité)
   const finDe = nom => { const s = S.find(x => x.nom === nom); let f = -1; if (s) s.v.forEach((v, i) => { if (typeof v === "number") f = i; }); return f; };

@@ -116,7 +116,7 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
         ok(new RegExp("^" + R[0].nom + " (mène de " + (R[0].pts - R[1].pts) + " pts?|et " + R[1].nom + " à égalité)$").test(une), "2 · phrase en tête « " + une + " »");
         const ti = R.findIndex(x => x.nom === "Théo");
         ok(ti >= 0 && toi === "", "2 · plus de ligne « Toi : … » sous le classement (Théo, 15/12 : « si c'est trop évident, il faut l'enlever »)", toi);
-        ok(await p.evaluate(() => { const l = [...document.querySelectorAll(".jxc-l li")]; return l.filter(x => x.classList.contains("moi")).length === 1 && !l.find(x => x.classList.contains("moi")).textContent.includes("(toi)"); }), "2 · ma ligne encadrée (une seule), sans « (toi) » (Théo, 15/12)");
+        ok(await p.evaluate(() => { const l = [...document.querySelectorAll(".jxc-l li")]; return l.filter(x => x.classList.contains("moi")).length === 1 && (m => { const z = m.cloneNode(true); z.querySelectorAll(".sr").forEach(s => s.remove()); return !z.textContent.includes("(toi)") && /\(toi\)/.test((m.querySelector(".sr") || {}).textContent || ""); })(l.find(x => x.classList.contains("moi"))); }), "2 · ma ligne encadrée (une seule), sans « (toi) » visible (Théo, 15/12) ; « (toi) » reste pour les lecteurs d'écran (.sr)");
         const bars = await p.evaluate(() => [...document.querySelectorAll(".jxc-l .jxc-bar")].map(x => +x.style.getPropertyValue("--s")));
         ok(bars[0] === 1 && bars.every((v, i) => Math.abs(v - R[i].pts / R[0].pts) < 0.002), "2 · barres de couleur proportionnelles aux points", bars);
         const fl = await p.evaluate(() => [...document.querySelectorAll(".jxc-fl")].map(x => x.textContent));

@@ -48,7 +48,7 @@ if (window.Piste) Piste.ecurie = nom => {
    Rien pendant le tour de chauffe ni avant janvier (basesSeules), rien pour qui n'en a allumé aucune. */
 if (window.Piste) Piste.pierres = nom => {
   if (typeof D === "undefined" || !D || !D.personnes || basesSeules() || !saisonJouee() || !D.personnes.some(p => p.nom === nom)) return null;
-  const y = anneesSaison().slice(-1)[0], g = y ? etatGant(y)[nom] : null;
+  const g = etatGantVie()[nom];   // 🧤 gardé à vie (Théo, 15/12/2026)
   return g && g.n ? g.p.map(Boolean) : null;
 };
 
@@ -129,7 +129,7 @@ function feterChampion(v) {
   if (deja === String(v.k)) return;
   stock.set(cle, String(v.k));
   if (!deja) return;                       // première ouverture : on ne fête pas un mois ancien
-  toast("Champion de " + moisLong(v.k) + " 🏆");
+  toast("Champion " + deMois(moisLong(v.k)) + " 🏆");
   confettis(saisonVisible() ? equipDe(ETAT.moi).klaxon : "confettis");
 }
 /** Confettis et klaxons de l'écurie : confettis, damier, feu (d'artifice), parade, billets */

@@ -187,7 +187,7 @@ function htmlJxcClassement(M) {
     const sous = (n1 ? "🥇 1er de " + (n1 > 1 ? n1 + " jeux" : "1 jeu") : x.joue ? "pas encore 1er" : "pas encore joué") + (x.photo ? " · 📸 +" + x.photo : "") + (x.aur ? " · 🌌 +" + x.aur : "");
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.joue ? "" : " zero") + '" style="--c:' + jxcCoul(x.nom) + '"><i class="jxc-bar" style="--s:' + (x.pts / max).toFixed(3) + '" aria-hidden="true"></i>' +
       '<span class="jxc-rg">' + (x.joue ? JXC_MED[r - 1] || r + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + "</span>" + jxcAv(x.nom) +
-      '<span class="jxc-nm"><span>' + nomJeuxLigne(x.nom, (M.roiF && x.nom === M.roiF ? " 🎅" : "")) + "</span><small>" + esc(sous) + "</small></span>" +
+      '<span class="jxc-nm"><span>' + nomJeuxLigne(x.nom, (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (M.roiF && x.nom === M.roiF ? " 🎅" : "")) + "</span><small>" + esc(sous) + "</small></span>" +
       '<b class="jxc-v">' + x.pts + "\u00a0<small>" + (x.pts > 1 ? "pts" : "pt") + "</small></b>" +
       (F ? '<span class="jxc-fl ' + (d > 0 ? "up" : d < 0 ? "dn" : "eq") + '" title="places depuis il y a 7 jours"><span aria-hidden="true">' + (d > 0 ? "▲ " + d : d < 0 ? "▼ " + -d : "=") + '</span><span class="sr">' + (d > 0 ? "a gagné " + d + " place" + (d > 1 ? "s" : "") : d < 0 ? "a perdu " + -d + " place" + (d < -1 ? "s" : "") : "même place") + " en 7 jours</span></span>" : "") + "</li>"; }).join("");
   const mi = cl.findIndex(x => x.nom === moi), me = cl[mi];
@@ -267,7 +267,7 @@ function htmlJxcMenent(M) {
   const N = M.cl.map(x => x.nom), ess = n => M.ess[n] || 0, tps = n => M.tps[n] || 0, mE = Math.max(0, ...N.map(ess)), mT = Math.max(0, ...N.map(tps));
   const L = N.slice().sort((a, b) => tps(b) - tps(a) || ess(b) - ess(a) || a.localeCompare(b)), o = !!JXC.ouv.menent;
   const lis = L.map(n => '<li class="' + (n === M.moi ? "moi" : "") + (ess(n) || tps(n) ? "" : " rien") + '" style="--c:' + jxcCoul(n) + '">' + jxcAv(n) +
-    '<span class="jxc-achn"><span class="jxc-nj">' + esc(n) + (mE && ess(n) === mE ? ' <span class="jx-feu" title="le plus d\'essais" aria-label="le plus d\'essais">🔥</span>' : "") + "</span>" +
+    '<span class="jxc-achn"><span class="jxc-nj">' + esc(n) + (n === M.moi ? '<span class="sr"> (toi)</span>' : "") + (mE && ess(n) === mE ? ' <span class="jx-feu" title="le plus d\'essais" aria-label="le plus d\'essais">🔥</span>' : "") + "</span>" +
     '<span class="jxc-achb" aria-hidden="true"><span class="jxc-b2"><i style="--s:' + (mE ? ess(n) / mE : 0).toFixed(3) + '"></i></span><span class="jxc-b2 t"><i style="--s:' + (mT ? tps(n) / mT : 0).toFixed(3) + '"></i></span></span></span>' +
     '<span class="jxc-achv">🔁 ' + jxFr(ess(n)) + "<br>⏱️ " + (tps(n) ? jxDuree(tps(n)) : "–") + "</span></li>").join("");
   return '<div class="jx-bloc jx-menent jxc-menent jxc-ach" data-jxb="menent"><h4>🔁⏱️ L\'acharnement <small>essais et temps de jeu' + (M.per.tout ? "" : " · " + esc(M.per.lab)) + "</small></h4>" +

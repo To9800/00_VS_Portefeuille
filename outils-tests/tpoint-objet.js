@@ -32,7 +32,7 @@ await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D &
 }
 const lirePoints = p => p.evaluate(async mode => { document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov, .av-case, .ere-voile, .mj-rev, .nv-bulle").forEach(x => x.remove());
   const r = {}; for (const m of ["jeux", "bourse"]) { try { stock.set("versus.podMode", m); } catch (e) { } ETAT.podium = "gp"; ECU = null; ECU_NOUV = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(z => setTimeout(z, 350));
-    r[m] = { bourse: !!document.querySelector('.jx-switch [data-jx="bourse"] .jx-vnv'), mode: typeof jxMode === "function" ? jxMode() : "", ecu: (document.querySelector('[data-pod="ecurie"] .ecu-nb') || {}).textContent || "", vit: typeof vitOn === "function" && vitOn() }; }
+    r[m] = { bourse: !!document.querySelector('.jx-switch [data-jx="bourse"] .jx-vnv'), mode: typeof jxMode === "function" ? jxMode() : "", ecu: (document.querySelector('[data-pod="ecurie"] .ecu-nb') || {}).textContent || "", vit: typeof vitOn === "function" && vitOn(), vitNv: !!document.querySelector('.jx-switch [data-jx="vitrine"] .jx-vnv') }; }
   return r; });
 (async () => {
   const b = await chromium.launch(), ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
@@ -42,6 +42,7 @@ const lirePoints = p => p.evaluate(async mode => { document.querySelectorAll(".e
       const n = await p.evaluate(() => nouveauxEcurie("Kévin").filter(k => { const [s, i] = k.split("."); return familleItem(s, i) !== "jeux"; }).length);
       const a = await lirePoints(p);
       ok(n > 0 && a.jeux.mode === "jeux" && a.jeux.bourse, "depuis 🎮 Jeux : ✨ sur « 🏁 Bourse » (un objet de la Bourse attend) " + JSON.stringify(a.jeux) + tag);
+      ok(Object.values(a).every(x => !x.vitNv), "✨ un seul (Théo, 16/12/2026) : jamais de ✨ sur 🗄️ Vitrine " + JSON.stringify(a));
       ok(a.bourse.mode === "bourse" && !a.bourse.bourse && /^\d+$/.test(a.bourse.ecu) && a.bourse.vit, "dans 🏁 Bourse : pas de ✨ sur le bouton où l'on est, compteur sur l'onglet Écurie, Vitrine ouverte " + JSON.stringify(a.bourse) + tag);
       await p.evaluate(async () => { const z = document.querySelector('.jx-switch'); if (z) z.scrollIntoView({ block: "start" }); });
       await p.screenshot({ path: path.join(DOSSIER, "1-onglet-ecurie" + (sombre ? "-sombre" : "-clair") + ".png") });

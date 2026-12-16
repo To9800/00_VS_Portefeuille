@@ -5,7 +5,7 @@
    (APP_SCRIPTS=… ou SERVEUR=… le dossier app_scripts ; CAPTURES=… le dossier des captures, par défaut /tmp/versus-captures/egalites-2027)
    Vérifie (oui/non), croquet de mars : Kévin et Théo à 50 points, Théo arrivé le premier (l'ordre des noms dirait Kévin) ; Clément 30 :
    1. serveur : le tableau du jeu = Théo, Kévin, Clément ; classement des jeux de mars : Théo 5 pts (la victoire), Kévin 3, Clément 2 ; un seul gagnant à la fin du mois ;
-   2. appli : la carte du grand jeu (📊 Le tableau) dans le même ordre, « ⏳ arrivé en premier » chez Théo seulement ;
+   2. appli : la carte du grand jeu (📊 Le tableau) dans le même ordre, sans mention « ⏳ arrivé en premier »ement ;
    3. appli : 🏆 le classement en direct du grand jeu (Jeux › Classement) : Théo 🥇 5, Kévin 🥈 3, Clément 🥉 2 (le même ordre et les mêmes points que le serveur) ;
    4. 390 px clair et sombre : rien ne déborde ; 0 erreur JS ; captures. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -75,7 +75,7 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; if (document.docum
     const L = await p.evaluate(() => [...document.querySelectorAll(".tegal .mj-tab li")].map(li => li.innerText.replace(/\s+/g, " ").trim()));
     const ordre = L.filter(t => /\d+ point/.test(t)).map(t => t.split(" ")[0]);
     ok(ordre.join() === "Théo,Kévin,Clément", "appli : 📊 Le tableau du grand jeu dans le même ordre que le serveur (Théo, Kévin, Clément)" + tag, L);
-    ok(/⏳ arrivé en premier/.test(L[0]) && L.slice(1).every(t => !/⏳/.test(t)), "appli : « ⏳ arrivé en premier » chez Théo seulement" + tag, L);
+    ok(L.every(t => !/⏳/.test(t)), "appli : aucune mention « ⏳ arrivé en premier » (Théo, 16/12/2026 : pas besoin)" + tag, L);
     ok(!(await deborde(p, ".tegal .mj-tab *")).length, "390 px : le tableau ne déborde pas" + tag, await deborde(p, ".tegal .mj-tab *"));
     await p.evaluate(() => { const st = document.createElement("style"); st.id = "tegal-seul"; st.textContent = "body > *:not(.tegal) { display: none !important; }"; document.head.appendChild(st); }); await p.waitForTimeout(150);   // la capture : la carte seule (les annonces du jour passent devant)
     await p.locator(".tegal .mj-tab").screenshot({ path: DOSSIER + "/tableau-grand-jeu" + suf + ".png" });
@@ -87,7 +87,7 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; if (document.docum
     const P = await p.evaluate(() => [...document.querySelectorAll(".pjx-ov .pjx-l li")].map(li => ({ rg: (li.querySelector(".pjx-rg") || {}).innerText, nom: (li.querySelector(".pjx-nm") || {}).innerText, sc: (li.querySelector(".pjx-sc") || {}).innerText, pt: (li.querySelector(".pjx-pt") || {}).innerText })));
     const vu = P.slice(0, 3).map(x => x.nom.replace(/\s*\(toi\)/, "").trim() + " " + x.rg + " " + x.pt.replace(/\s+/g, " ")).join(" | ");
     ok(/^Théo 🥇 5 pts? \| Kévin 🥈 3 pts? \| Clément 🥉 2 pts?$/.test(vu), "appli : 🏆 classement en direct du grand jeu, Théo 🥇 5, Kévin 🥈 3, Clément 🥉 2 (= serveur)" + tag, P);
-    ok(/⏳ arrivé en premier/.test(P[0].sc) && !/⏳/.test(P[1].sc), "appli : la mention passe en petit sous le score de Théo" + tag, P.slice(0, 2));
+    ok(P.every(x => !/⏳/.test(x.sc || "")), "appli : classement en direct sans mention « ⏳ arrivé en premier »" + tag, P.slice(0, 2));
     ok(!(await deborde(p, ".pjx-ov *")).length, "390 px : le classement en direct ne déborde pas" + tag, await deborde(p, ".pjx-ov *"));
     await p.locator(".pjx-ov .rg-c").screenshot({ path: DOSSIER + "/classement-direct" + suf + ".png" });
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close();

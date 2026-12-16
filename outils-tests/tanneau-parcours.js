@@ -5,7 +5,7 @@
    2. chaque annonce laisse au moins 0,42 s, et aucun passage du faisceau ne tombe sur un spectre (120 tronçons) ;
    3. les tronçons s'enchaînent dans l'ordre (plaine, gardes, pont, marais, double regard, tempête), puis recommencent en plus dur, sans palier ;
    4. les pilotes automatiques : débutant, moyen, très bon (durées et distances), chaque marche rejouée donne exactement la même distance ;
-   5. les paliers de l'objectif commun (dépôt privé à côté : APP_SCRIPTS) : une marche chacun ne suffit pas, 3 à 4 chacun donnent le trophée.
+   5. les paliers de l'objectif commun (dépôt privé à côté : APP_SCRIPTS) : règle B (15/12) : une marche chacun donne au moins le 1er palier, 3 à 4 chacun le trophée, le très bon seul plafonné à 1,25 part.
    Lancer : node outils-tests/tanneau-parcours.js */
 const fs = require("fs"), path = require("path");
 global.window = { __AN_TEST: true }; global.navigator = {};

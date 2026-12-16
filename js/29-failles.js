@@ -991,6 +991,20 @@ function faVarArrivee(id, G) {
   if (q === "faille") return G.t >= FAILLE_MOTEUR.PREP + FAILLE_MOTEUR.VIRE[0] - .6;
   return G.t >= (tot ? FA_VARIANTE.TOT : FA_VARIANTE.QUAND);
 }
+/** ⚠️ le préavis (Théo, 16/12/2026) : « La faille se réveille… » pendant 2 s juste avant la variante, et l'écran du jeu tremble un peu.
+ *  Purement visuel : rien du jeu ni du moment de la variante ne change (hors du bloc commun avec le serveur). Quand le préavis commence :
+ *  après 18 s (aperçu admin « ⏩ » : dès le départ, la variante arrive à 2 s) ; « Suis la faille » 2 s avant le demi-tour ; poing : dès le 1er coup
+ *  (la mi-course vient 1,3 à 4 s plus tard) ; décollage : à la fin du 1er essai (la pause de 1,2 s avant le 2e) ;
+ *  écussons : à la 3e paire trouvée (2 s, la 4e paire peut venir plus tard). Il s'efface à l'arrivée de la variante. */
+const FA_PREAVIS = 2;
+function faVarPreavis(id, G) {
+  const q = FA_VARIANTE.L[id][3], S = G.s, tot = !!G.varTot;
+  if (q === "essai") return !tot && S.es && S.es.length + S.fx >= 1 && S.ph === "pause";
+  if (q === "mi") return !tot && S.d > 0;   // la course est courte (la mi-course vient 1,3 à 4 s après le 1er coup) : dès le 1er coup de poing
+  if (q === "paires") return !tot && S.k && S.k.filter(k => k.ok).length >= 6;
+  if (q === "faille") return G.t >= FAILLE_MOTEUR.PREP + FAILLE_MOTEUR.VIRE[0] - .6 - FA_PREAVIS;
+  return G.t >= (tot ? FA_VARIANTE.TOT : FA_VARIANTE.QUAND) - FA_PREAVIS;
+}
 /** 🌫️ le brouillard de la soucoupe, dessiné UNE fois hors écran (aucun dégradé recréé à chaque image) */
 let FA_BRUME = null;
 function faBrumeCache() {
@@ -1090,17 +1104,25 @@ function faVarBrancher(id, M, o) {
   const init = M.init, maj = M.maj, tou = M.toucher;
   M.init = G => { init(G); G.var = { id, on: false, t: null, rp: FA_VARIANTE.graine(id), evt: -9, miroirX: false, flash: 0 }; G.varTot = !!(o && o.varTot && o.varTot()); if (D.init) D.init(G, G.var); };
   M.maj = (G, dt) => { const V = G.var;
-    if (V && !V.on && G.enJeu && faVarArrivee(id, G)) { V.on = true; V.t = G.t; V.flash = 2.4; V.evt = G.t; if (D.debut) D.debut(G, V); try { G.son("ok"); } catch (e) { } }
+    if (V && !V.on && !V.preT && G.enJeu && faVarPreavis(id, G)) { V.preT = G.t || 1e-6; V.pre = FA_PREAVIS; }   // ⚠️ le préavis (visuel seulement)
+    if (V && !V.on && G.enJeu && faVarArrivee(id, G)) { V.on = true; V.t = G.t; V.flash = 2.4; V.evt = G.t; V.pre = 0; if (D.debut) D.debut(G, V); try { G.son("ok"); } catch (e) { } }
     if (V && V.on && D.avant) D.avant(G, dt, V);
     maj(G, dt);
     if (V && V.on && D.apres) D.apres(G, dt, V);
-    if (V && V.flash > 0) V.flash -= dt; };
+    if (V && V.flash > 0) V.flash -= dt;
+    if (V && V.pre > 0) V.pre -= dt; };
   if (tou) M.toucher = (G, x, y, t, ty) => { const V = G.var; if (V && V.miroirX) x = 320 - x; if (V && V.on && D.toucher && D.toucher(G, x, y, t, V) === false) return;
     const r = tou(G, x, y, t, ty); if (V && V.on && D.apresToucher) D.apresToucher(G, V); return r; };
 }
 /** par-dessus le jeu : le dessin de la variante, le bandeau à son arrivée (2,4 s) et la pastille à côté du score */
 function faVarDessin(G, c, dt) {
-  const V = G.var; if (!V || !V.on || !G.enJeu) return; const L = FA_VARIANTE.L[V.id], D = FA_VARS[V.id];
+  const V = G.var, pre = !!(V && !V.on && V.pre > 0 && G.enJeu), boite = c.canvas.parentNode;
+  if (boite && boite.classList.contains("fa-pre") !== pre) boite.classList.toggle("fa-pre", pre);   // ⚠️ l'écran tremble (CSS, transform seul ; coupé si animations réduites)
+  if (pre) { const a = Math.min(1, (FA_PREAVIS - V.pre) * 6, V.pre * 6), p = reduit ? 1 : .75 + .25 * Math.sin(G.horloge * 14);
+    c.globalAlpha = a; c.fillStyle = "rgba(18,6,42,.92)"; avRond(c, 40, 62, 240, 38, 14); c.fill();
+    c.strokeStyle = "#FF3DCB"; c.lineWidth = 2.5; c.globalAlpha = a * p; avRond(c, 40, 62, 240, 38, 14); c.stroke(); c.globalAlpha = a;
+    avTexte(c, "⚠️ La faille se réveille…", 160, 81, 16, "#FFE14A"); c.globalAlpha = 1; }
+  if (!V || !V.on || !G.enJeu) return; const L = FA_VARIANTE.L[V.id], D = FA_VARS[V.id];
   if (D && D.dessin) D.dessin(G, c, dt, V);
   c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 146, 8, 32, 28, 14); c.fill(); avTexte(c, L[0], 162, 22, 15);
   if (V.flash > 0) { const a = Math.min(1, V.flash * 2, (2.4 - V.flash) * 6); c.globalAlpha = a;

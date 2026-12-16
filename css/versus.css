@@ -3522,6 +3522,11 @@ body.av-case-ouverte .app *, body.av-case-ouverte .av-ov *, body.av-case-ouverte
 .avj { position: relative; width: 100%; max-width: 340px; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px rgba(201,162,39,.6); }
 .avj-c { display: block; width: 100%; height: auto; touch-action: none; }
 .av-scene .avj-c { border-radius: 14px; }
+/* ⚠️ Failles (16/12/2026) : le préavis de variante, 2 s : l'écran du jeu tremble de quelques px (transform seul, rien de lourd pour Firefox Android) */
+.avj.fa-pre { animation: faPre .18s linear infinite; }
+@keyframes faPre { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-3px, 1px); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(-2px, 2px); } }
+@media (prefers-reduced-motion: reduce) { .avj.fa-pre { animation: none; } }
+html.anim-aucune .avj.fa-pre { animation: none; }
 .avj-voile { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; overscroll-behavior: contain; gap: 8px; padding: 18px; background: rgba(7,11,28,.78); text-align: center; }
 .avj-voile[hidden] { display: none; }
 .avj-voile b { font: italic 800 22px/1.15 var(--f-display); letter-spacing: .03em; color: #FFE596; text-transform: uppercase; }

@@ -15,7 +15,7 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 1. 💀 Finale contre le Fléau.
 2. 🌀 Les Failles : Théo a fait presque tous ses essais ; caler l'équilibrage sur celui de Noël 2026 (jeux semblables) et ajouter les variantes des jeux réutilisés (propositions faites le 16/12, à valider).
    ✅ **Variantes VALIDÉES (Théo, 16/12, 8 h)** : « il faut que ça soit bien implémenté » ; une variante par jeu repris de Noël, liée aux Failles (🪞 miroir au surf, 🌫️ brouillard à la soucoupe, 💨 aspiration à la lessive, ⏳ temps qui hoquette à compte les héros, etc.), après 20 s, annoncée sur la case, durées calées par les robots sur l'équilibrage de Noël ; Théo les teste lui-même dans les Failles (aperçu admin).
-3. 🧩 Propositions dès maintenant : puzzle caché et incursions de la 4e semaine (faites le 16/12, à valider).
+3. 🧩 Propositions faites le 16/12. ✅ **VALIDÉ (Théo, 16/12 après-midi)** : 🌀 **incursions de la 4e semaine dès 2027** (un univers voisin fait irruption, à construire dans le programme de décembre 2027, avec ouverture à la bonne date seulement) ; 🧩 **puzzle caché à partir de 2028** (cartes 2D de 2028 à 2030 au moins), pas en 2027.
 4. En parallèle ou à la suite : 🤖 pilote automatique (un mail seulement si quelque chose casse) ; 🎁 butin et flou des récompenses de décembre 2027 ; 📅 décalage d'Artema (Moi : vérifier la séance de la part avec l'outil 🔍 quand il y a 10 points).
 5. 🎬 Vidéo du Fléau : dire à Théo ce qu'elle contiendra AVANT de la construire.
 6. 🧹 Petits restes : images floutées des 11 petits jeux, bouton Pause de l'enquête (vérifier dès maintenant).

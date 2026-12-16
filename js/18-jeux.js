@@ -77,11 +77,10 @@ function htmlSwitchJeux() {
   const nvB = m !== "bourse" && jxNouvBourse();   // ✨ (Théo, 16/12/2026 : « Oui vas-y ») un objet gagné attend dans l'Écurie
   return '<div class="jx-switch" role="group" aria-label="Bourse ou jeux">' + b("bourse", "🏁 Bourse" + (nvB ? '<i class="jx-vnv" aria-hidden="true">✨</i>' : ""), "Bourse : la course, le stand et l'écurie" + (nvB ? " (un nouvel objet t'attend dans l'Écurie)" : "")) +
     b("jeux", '🎮 Jeux<i class="jx-pas" aria-hidden="true"' + (jxAFaire() ? "" : " hidden") + "></i>", "Jeux : calendrier, grands jeux et stats") +
-    (typeof vitOn === "function" && vitOn() ? b("vitrine", "🗄️ Vitrine" + (m !== "vitrine" && jxNouvTous() ? '<i class="jx-vnv" aria-hidden="true">✨</i>' : ""), "Ma vitrine : ce que je montre et tout ce que j'ai gagné" + (m !== "vitrine" && jxNouvTous() ? " (du nouveau)" : "")) : "") + "</div>";
+    (typeof vitOn === "function" && vitOn() ? b("vitrine", "🗄️ Vitrine", "Ma vitrine : ce que je montre et tout ce que j'ai gagné") : "") + "</div>";   // ✨ (Théo, 16/12/2026 : « un seul ») : plus de ✨ sur Vitrine, seulement là où se trouve l'objet (🏁 Bourse ou 🎮 Jeux › Butin) : "") + "</div>";
 }
 /** ✨ des objets gagnés pas encore vus, hors objets des jeux (ceux-là ont leur ✨ dans 🎮 Jeux › Butin) : le point sur « 🏁 Bourse » */
 function jxNouvBourse() { try { const q = jxNom(); return !!q && nouveauxEcurie(q).some(k => { const [sl, id] = k.split("."); return familleItem(sl, id) !== "jeux"; }); } catch (e) { return false; } }
-function jxNouvTous() { try { const q = jxNom(); return !!q && nouveauxEcurie(q).length > 0; } catch (e) { return false; } }
 function jxMajPastille() {
   try { const p = document.querySelector("#v-trophees .jx-switch .jx-pas"); if (!p) return; const a = jxAFaire(); if (p.hidden === a) p.hidden = !a;
     const b = p.parentNode; if (b) b.setAttribute("aria-label", "Jeux : calendrier, grands jeux et stats" + (a ? " (quelque chose à faire)" : ""));

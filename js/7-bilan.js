@@ -1342,7 +1342,7 @@ function blocSignalements(l) {
     (l.length > 15 ? '<p class="info">… et ' + (l.length - 15) + " plus anciens dans l'onglet « Bugs » du classeur.</p>" : "");
 }
 /* ✉️ 10/12/2026 (Théo : « il ne faut pas que je reçoive des mails tout le temps ») · couper / rallumer chaque mail automatique de l'admin */
-const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], journal: ["📜", "Résumé de la semaine", "le lundi"] };
+const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], journal: ["📜", "Résumé de la semaine", "le lundi"], pilote: ["🤖", "Pilote automatique", "seulement si quelque chose casse"] };
 function blocMailsAdmin(m) {
   if (!m || typeof m !== "object") return "";
   return '<div class="mails-adm"><p class="info sante-titre">✉️ Mes mails</p>' + Object.keys(MAILS_ADMIN_LIB).map(k => { const [i, t, q] = MAILS_ADMIN_LIB[k], on = m[k] !== false;
@@ -1399,10 +1399,20 @@ function santeCarte(x, i) {
     noms.map(n => { const a = x.app[n]; return '<small class="sante-app">📱 <b>' + esc(n) + "</b> · " + esc(a.appareil || "appareil inconnu") + (a.version ? " · v" + esc(a.version) : "") + "</small>"; }).join("") +
     '</p><button type="button" class="sante-btn" data-sante-traite="' + i + '" aria-label="Marquer comme traité : ' + esc(SANTE_LIB[x.type] || x.type) + " sur " + esc(x.ecran) + '">✅ Traité</button></div>';
 }
+/* 🤖 16/12/2026 (Théo : « un e-mail seulement si quelque chose casse ») · le pilote automatique (serveur PiloteAuto.js) : sa ronde du matin en une ligne,
+   et ses problèmes du moment (🟡 = alerte douce). Rien d'autre : le détail part par e-mail. */
+function blocPilote(p) {
+  if (!p || typeof p !== "object") return "";
+  if (!p.der) return '<p class="sante-phrase att pilote-auto">🤖 <b>Pilote automatique</b> : pas encore passé (chaque matin vers 7 h).</p>';
+  const q = esc(santeQuand(String(p.der).slice(0, 10), String(p.der).slice(11))), pb = Array.isArray(p.problemes) ? p.problemes : [], n = Number(p.n) || 0;
+  const tete = p.enRetard ? "⚠️ <b>Pilote automatique</b> : pas passé depuis " + q : n ? "⚠️ <b>Pilote automatique</b> : " + n + " problème" + (n > 1 ? "s" : "") + " · dernier passage " + q : "🤖 <b>Pilote automatique</b> : dernier passage " + q + ", tout va bien";
+  const cls = p.enRetard || pb.some(x => !x.doux) ? "rouge" : n ? "att" : "ok";
+  return '<p class="sante-phrase ' + cls + ' pilote-auto">' + tete + "." + pb.map(x => "<br><small>" + (x.doux ? "🟡 " : "• ") + esc(x.t) + "</small>").join("") + "</p>";
+}
 function rendreSante(rep) {
   SANTE_REP = rep; SANTE_GROUPES = santeGrouper(rep.soucis);
   const autres = blocSignalements(rep.signalements) + blocMailsAdmin(rep.mails) + blocVitesse(rep.vitesse);   // 🐞 signalements des joueurs et ✉️ mes mails (serveur V178), ⏱️ vitesse du serveur (V133)
-  $("#liaison-res").innerHTML = santePhrase(SANTE_GROUPES) +
+  $("#liaison-res").innerHTML = blocPilote(rep.pilote) + santePhrase(SANTE_GROUPES) +
     SANTE_GROUPES.map(santeCarte).join("") +
     (SANTE_GROUPES.length > 1 && rep.lu ? '<p class="sante-vider"><button type="button" class="sante-btn" id="sante-vider">🧹 Tout ranger</button><small>marque « traité » tous les soucis de la liste (rien n\'est effacé)</small></p>' : "") +
     autres;

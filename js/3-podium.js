@@ -543,7 +543,15 @@ function hexTeinte(nom, slot, e) { const t = teinteDe(slot, e); if (!t) return n
 function teintesHex(nom, e) { const o = {}; ["livree", "casque", "finition"].forEach(s => { const h = hexTeinte(nom, s, e); if (h) o[s] = h; }); return o; }
 function souvenirOuvert() { return Date.now() >= SOUVENIR_DES.getTime() || saisonJouee(); }
 function ticketVisible() { return Date.now() >= TICKET_MOIS.debut.getTime() || gagnantsTicket().some(g => g.nom === moiPilote()); }
+/* ⚡ 16/12/2026 (Écurie lente sur téléphone lent : 962 appels par dessin, 1,2 s à l'ouverture le 3/1) : pendant le dessin de l'Écurie
+   SEULEMENT (htmlEcurie), debloques() est calculé une fois par pilote ; hors de ce dessin, toujours recalculé (aperçus admin, cartes, trésors…) */
+let DEB_MEMO = null;
 function debloques(nom) {
+  if (DEB_MEMO && DEB_MEMO.has(nom)) return DEB_MEMO.get(nom);
+  const o = debloquesCalc(nom); if (DEB_MEMO) DEB_MEMO.set(nom, o); return o;
+}
+function avecDebloquesMemo(f) { if (DEB_MEMO) return f(); DEB_MEMO = new Map(); try { return f(); } finally { DEB_MEMO = null; } }
+function debloquesCalc(nom) {
   const o = new Set(Object.entries(BASE_ECURIE).map(([s, v]) => s + "." + v).concat(DEPART_ECURIE.map(g => g.join("."))));
   // Trophées v2 (Théo, 25/11) : les objets viennent des 🗺️ Mondes (mini-jeu réussi), des 🏅 Succès (commun pour chacun, exclusif pour le 1er), du 🧤 Gant complet et des 💎 Légendes
   if (saisonJouee()) {
@@ -893,8 +901,10 @@ function etatLegende(id, moi) {
 }
 /** Pour chaque exclusif : { nom, k, score } du premier (calcul), ou null */
 function premiersExclusifs() {
+  const mn = Math.floor(Date.now() / 60000);   // ⚡ 16/12/2026 : la mémoire d'abord (même données, même minute), anneesSaison() seulement si besoin
+  if (MEMO_EXCL.d === D && MEMO_EXCL.mn === mn && MEMO_EXCL.v) return MEMO_EXCL.v;
   const ys = anneesSaison(), cle = ys.join(",");
-  if (MEMO_EXCL.d === D && MEMO_EXCL.cle === cle) return MEMO_EXCL.v;
+  if (MEMO_EXCL.d === D && MEMO_EXCL.cle === cle) { MEMO_EXCL.mn = mn; return MEMO_EXCL.v; }
   const cand = {}; EXCLUSIFS.forEach(x => cand[x.id] = {});
   const note = (id, nom, k, score) => { if (!cand[id][nom]) cand[id][nom] = { nom, k, score }; };
   const rMois = {}, cumMois = {};   // départages : performance du mois, puis cumul de la saison à ce mois
@@ -989,7 +999,7 @@ function premiersExclusifs() {
     // refonte des badges : on garde aussi l'ordre de tous les candidats (versions argentées du 2e au 5e, et leur histoire)
     v[x.id] = l.length ? Object.assign({}, l[0], { noms: l.filter(o => o.k === l[0].k).map(o => o.nom), tous: l }) : null;
   });
-  MEMO_EXCL = { d: D, cle, v };
+  MEMO_EXCL = { d: D, cle, v, mn };
   return v;
 }
 /** Détenteur d'un exclusif : figé dans le Versus s'il a été décroché, sinon le premier selon les relevés */
@@ -2629,7 +2639,8 @@ function affichette3D(essai, libre) {
   } catch (e) { /* jamais bloquant */ }
 }
 function totalObjets() { return SLOTS.reduce((a, [s]) => a + idsSlot(s).length, 0) - Object.keys(BASE_ECURIE).length; }
-function htmlEcurie() {
+function htmlEcurie() { return avecDebloquesMemo(htmlEcurieCalc); }
+function htmlEcurieCalc() {
   const qui = quiEcurie();
   if (!apercuSaison()) ecuBandeauFini();   // 26/11 : l'écurie visitée, le bandeau « Nouveau » ne revient plus
   if (!D.personnes.some(p => p.nom === qui)) return '<div class="vide">Choisis ton nom dans les réglages pour monter ton écurie.</div>';

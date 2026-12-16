@@ -298,7 +298,7 @@ function ouvrirPiegeDuMois(c, apres) {
   stock.set("versus.piegeMois." + c.k, "1");
   const o = document.createElement("div"); o.className = "tuto"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ce mois-ci");
   o.innerHTML = '<div class="tuto-c pg-aff"><span class="tuto-k">🗺️ Ce mois-ci · ' + esc(moisLong(c.k)) + '</span><p class="pg-lieu">sur <b>' + (c.r.ico === c.g.drap ? "" : c.g.drap + " ") + esc(c.g.ville) + "</b></p>" +
-    '<div class="tuto-i">' + c.r.ico + "</div><h3>" + esc(c.r.nom) + '</h3><p class="pg-bref">' + esc(c.r.bref) + '.</p><p class="pg-txt">' + esc(c.r.txt) + "</p>" +
+    '<div class="tuto-i">' + c.r.ico + "</div><h3>" + esc(c.r.nom) + '</h3><p class="pg-bref">' + esc(c.r.bref) + '.</p>' + (c.r.id === "silverstone" ? "" : '<p class="pg-txt">' + esc(c.r.txt) + "</p>") +
     '<span class="pg-tag' + (c.spe ? " spe" : "") + '">' + (c.spe ? "📅 Règle spéciale du mois" : "🪤 Piège du mois") + "</span>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-pg="regles">Les règles</button><button class="btn acc" type="button" data-pg="ok">Compris 🏁</button></div></div>';
   document.body.appendChild(o);

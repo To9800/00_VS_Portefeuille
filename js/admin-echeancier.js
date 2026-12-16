@@ -43,7 +43,7 @@ const ECH_CHANTIERS = [
   // 🔝 CE QUI RESTE, par priorité (mis à jour le 16/12/2026 au soir) ; tout en bas, ce qui est fait
   // avant le 1er janvier
   ["en cours", "à valider", "✨", "v23.93 : ✨ « nouvel objet », ✨ du Butin, fin du diaporama « Nouvelles règles »", "construit le 16/12 : le ✨ sur 🏁 Bourse, l'Écurie et 🎁 Objets tant qu'un objet attend ; le 1/1, plus de fenêtre « Nouvelles règles » (📖 Règles reste)", "ch-v2393", 1, "noel"],
-  ["en cours", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "podium des 3, récompenses du 1er, « C'est toi ! » ; la ligne « Les jeux de Noël entrent dans les archives » retirée", "ch-roi-noel", 1, "noel"],
+  ["en cours", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "podium des 3, récompenses du 1er, « C'est toi ! » ; l'ancienne ligne des archives de Noël retirée", "ch-roi-noel", 1, "noel"],
   ["à faire", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "à même score, le premier à avoir fait ce record prend la meilleure place (comme les petits jeux), appli et serveur", "ch-egalites-2027", 1, "noel"],
   ["à faire", "à valider", "❓", "Moins de pavés de texte", "une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes…)", "ch-paves", 1, "noel"],
   ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, carte « Bientôt » qui saute, cosmétiques des 24 cases seulement à la 24e", "ch-restes", 1, "noel"],

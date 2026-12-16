@@ -194,8 +194,8 @@ function jxHtmlGrandSim(mois) {
   const inc = typeof incursionVisible === "function" && typeof incVoirApercu === "function" && incursionVisible(mois);   // 🌀 la 4e semaine : le jeu ne se lance pas en simulation, le décor se voit dans l'aperçu
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
     '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + (typeof incPuce === "function" ? incPuce(mois) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
-    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : sa vraie carte vient du serveur (pas appelé ici)' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
-    (inc ? '<button type="button" class="btn acc jxf-b" data-jx-incap="' + mois + '">🌀 Voir le décor</button>' : "") + "</div></section>";
+    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : le jeu ne se lance pas ici' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
+    (inc ? '<button type="button" class="btn acc jxf-b" data-jx-incap="' + mois + '">🌀 Voir le décor (quitte la simulation)</button>' : "") + "</div></section>";
 }
 /** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */
 function jxHtmlPetitSim() {
@@ -824,7 +824,7 @@ function htmlCoupeButin() {
   const c = typeof coupeDonnees === "function" ? coupeDonnees() : null, n = c ? c.n || 0 : null;
   return '<section class="vit jx-coupe" data-jxb="obj-coupe"><h3 class="vit-h">🏆 La Coupe brisée <small>12 éclats, un par trésor de circuit · ' + (n === null ? "toute la saison 2027" : n + " / 12 à toi") + "</small></h3>" +
     (c && typeof svgCoupe === "function" ? '<div class="jx-cb-svg">' + svgCoupe(c) + "</div>" : "") +
-    (typeof infoQ === "function" ? infoQ("coupe", "Chaque trésor trouvé = un <b>éclat</b> de la Coupe.", "Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu'ils contiennent.") : "") +
+    (typeof infoQ === "function" ? infoQ("coupe", "Chaque mois, trouve le trésor caché dans le décor du circuit.", "Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu'ils contiennent.") : "") +
     '<button type="button" class="btn acc jx-cb-go" data-jx-coupe>🏆 Ouvrir la Coupe</button></section>';
 }
 function htmlButinOnglets(tete, L, grille, moi, pied) {

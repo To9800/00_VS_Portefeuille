@@ -4854,20 +4854,24 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jx-otri button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .jx-otri button[aria-pressed="true"] small { opacity: 1; }
 .jx-otri button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .jx-ocb:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 14px; }
-.jx-ogr { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; }   /* dense : une case ouverte (toute la largeur) ne laisse pas de trou */
+.jx-ogr { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 8px; }   /* dense : une case ouverte (toute la largeur) ne laisse pas de trou */
 .jx-oc { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--rule); border-radius: 14px; background: var(--panel); overflow: hidden; contain: layout paint; }
 .jx-oc.a-moi { border-color: color-mix(in srgb, var(--up) 55%, var(--rule)); }
-.jx-ocb { all: unset; box-sizing: border-box; flex: 1 1 auto; display: grid; justify-items: center; align-content: start; gap: 5px; width: 100%; min-width: 0; padding: 10px 6px 4px; cursor: pointer; text-align: center; color: var(--ink); -webkit-tap-highlight-color: transparent; }
-.jx-oc .jx-ov { flex: none; width: 56px; height: 56px; }
-.jx-oc .jx-ov > *, .jx-oc .jx-ov svg { max-width: 52px; max-height: 52px; }
+.jx-ocb { all: unset; box-sizing: border-box; flex: 1 1 auto; display: grid; justify-items: center; align-content: start; gap: 4px; width: 100%; min-width: 0; min-height: 40px; padding: 8px 4px 7px; cursor: pointer; text-align: center; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+.jx-oc .jx-ov { flex: none; width: 46px; height: 46px; display: grid; place-items: center; }
+.jx-oc .jx-ov > *, .jx-oc .jx-ov svg { max-width: 44px; max-height: 44px; }
 .jx-oc .jx-ov .it-emo { font: 800 26px/1 var(--f-display); color: var(--ink-2); }
 .jx-ot { display: grid; gap: 2px; width: 100%; min-width: 0; }
-.jx-on { font: 700 12px/1.2 var(--f-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.4em; }
-.jx-ok { font-size: 10.5px; line-height: 1.2; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jx-on { font: 700 11.5px/1.2 var(--f-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.4em; }
+.jx-obadge { position: absolute; top: 4px; right: 4px; font: 700 11px/1 var(--f-text); font-style: normal; pointer-events: none; }
+.jx-obadge.jx-obok { color: var(--up); }
+.jx-oc .jx-opris { font: 600 10.5px/1.2 var(--f-text); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.jx-oc.ouvert .jx-obadge { top: 8px; right: 8px; font-size: 13px; }
+.jx-ok { font-size: 10px; line-height: 1.2; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jx-oc .jx-onew { position: absolute; top: 4px; left: 5px; font-size: 10px; line-height: 1; }
 .jx-ot .cc-pts { justify-content: center; flex-wrap: wrap; margin-top: 2px; }
 .jx-oc.ouvert .jx-ot .cc-pts { justify-content: flex-start; }
-.jx-opied { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 6px 6px; min-width: 0; }
+.jx-opied { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 6px 6px; min-width: 0; }   /* seulement dans une case ouverte */
 .jx-opied .jx-oeq.btn { width: 100%; min-height: 40px; padding: 0 6px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jx-oc.ouvert .jx-opied { justify-content: flex-end; padding: 0 12px 10px; } .jx-oc.ouvert .jx-opied .jx-oeq.btn { width: auto; padding: 0 16px; }
 .jx-opied .jx-oeq.jx-oporte { font-size: 11.5px; white-space: nowrap; }
@@ -4883,8 +4887,8 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jx-odet .jx-oorig { font-weight: 700; color: var(--ink); }
 .jx-odet .jx-oqui { color: var(--ink-3); }
 .jx-ovide { margin: 6px 2px 10px; }
-@media (min-width: 720px) { .jx-ogr { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } }   /* tablette, ordinateur : plus de cases par rangée */
-@media (max-width: 370px) { .jx-ogr { gap: 6px; } .jx-ocb { padding: 8px 4px 3px; } .jx-opied { padding: 0 4px 5px; } .jx-opied .jx-oeq.btn { padding: 0 4px; font-size: 12px; } .jx-oc.ouvert .jx-ocb { grid-template-columns: 72px minmax(0, 1fr); } .jx-oc.ouvert .jx-ov { width: 72px; height: 72px; } }
+@media (min-width: 720px) { .jx-ogr { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }   /* tablette, ordinateur : plus de cases par rangée */
+@media (max-width: 370px) { .jx-ogr { gap: 6px; } .jx-ocb { padding: 7px 3px 6px; } .jx-on { font-size: 11px; } .jx-opied { padding: 0 4px 5px; } .jx-opied .jx-oeq.btn { padding: 0 4px; font-size: 12px; } .jx-oc.ouvert .jx-ocb { grid-template-columns: 72px minmax(0, 1fr); } .jx-oc.ouvert .jx-ov { width: 72px; height: 72px; } }
 .jx-ml { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .jx-ml > li { display: flex; align-items: flex-start; gap: 6px; padding: 8px 2px; border-top: 1px solid var(--rule); min-width: 0; } .jx-ml > li:first-child { border-top: 0; padding-top: 2px; }
 .jx-ml > li > .jx-ri { flex: 0 0 26px; line-height: 1.2; } .jx-ml > li > .jx-rt { flex: 1 1 0; gap: 4px; }

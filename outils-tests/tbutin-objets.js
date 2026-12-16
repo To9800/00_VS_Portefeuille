@@ -85,7 +85,7 @@ async function fauxGains(p) {
 /** l'état de la grille à l'écran */
 const lire = p => p.evaluate(() => { const z = document.querySelector(".jx-objets"); if (!z) return null;
   const cases = [...z.querySelectorAll("li.jx-oc")].map(li => { const ov = li.querySelector(".jx-ov"), f = ov && ov.firstElementChild ? getComputedStyle(ov.firstElementChild).filter : "none";
-    return { k: li.querySelector("[data-jx-obj]").dataset.jxObj, fam: li.dataset.fam, bloque: li.classList.contains("bloque"), pris: li.classList.contains("pris"), cache: ov.classList.contains("cache"), flou: /blur/.test(f), nom: li.querySelector(".jx-on").textContent, lock: !!li.querySelector(".jx-olock"),
+    return { k: li.querySelector("[data-jx-obj]").dataset.jxObj, fam: li.dataset.fam, bloque: li.classList.contains("bloque"), pris: li.classList.contains("pris"), cache: ov.classList.contains("cache"), flou: /blur/.test(f), nom: li.querySelector(".jx-on").textContent, lock: !!li.querySelector(".jx-olock"), ok: !!li.querySelector(".jx-obok"),
       equip: !!li.querySelector("[data-jx-equip]"), porte: !!li.querySelector(".jx-oporte"), nouv: !!li.querySelector(".jx-onew"), ouvert: li.classList.contains("ouvert"), txt: li.innerText }; });
   return { titre: z.querySelector(".vit-h").textContent, tab: [...z.querySelectorAll(".jx-otab [data-jx-onom]")].map(b => [b.dataset.jxOnom, +b.querySelector("b").textContent, b.getAttribute("aria-pressed")]),
     fil: (z.querySelector(".jx-ofil") || {}).innerText || "", filAv: !!z.querySelector(".jx-ofil .av, .jx-ofil svg"), tris: [...z.querySelectorAll("[data-jx-otri]")].map(b => [b.dataset.jxOtri, b.textContent.trim(), b.getAttribute("aria-pressed")]),
@@ -156,11 +156,14 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     await clic(p, '[data-jx-obj="' + kb + '"]'); s = await lire(p);
     ok(!s.cases.some(c => c.ouvert), "5. toucher à nouveau : la case se referme" + tag);
     const c0 = s.cases.find(c => c.k === k0);
-    ok(c0 && (c0.equip || c0.porte) && !c0.lock, "5. une case à soi : « Équiper / Mettre » ou « ✓ Porté »" + tag, c0);
+    ok(c0 && c0.ok && !c0.lock && !c0.equip, "5. une case à soi fermée : petit ✓ dans le coin, pas de bouton (la case reste compacte)" + tag, c0);
+    await clic(p, '[data-jx-obj="' + k0 + '"]'); s = await lire(p); const c0o = s.cases.find(c => c.k === k0);
+    ok(c0o && (c0o.equip || c0o.porte), "5. une case à soi ouverte : « Équiper / Mettre » ou « ✓ Porté »" + tag, c0o);
+    await clic(p, '[data-jx-obj="' + k0 + '"]');
     await p.evaluate(k => { JX_OBJ.nouv = [k]; rendreTrophees(); }, k0); await p.waitForTimeout(250); s = await lire(p);
     ok(s.cases.find(c => c.k === k0).nouv && s.cases.filter(c => c.nouv).length === 1, "5. « ✨ Nouveau » reste sur un objet gagné pas encore vu" + tag);
     await p.evaluate(() => { JX_OBJ.nouv = []; rendreTrophees(); }); await p.waitForTimeout(200);
-    if (c0 && c0.equip) { await clic(p, '[data-jx-equip="' + k0 + '"]'); await p.waitForTimeout(900);
+    if (c0o && c0o.equip) { await clic(p, '[data-jx-obj="' + k0 + '"]'); await clic(p, '[data-jx-equip="' + k0 + '"]'); await p.waitForTimeout(900);
       const e = await p.evaluate(() => ({ mode: jxMode(), pod: typeof ETAT !== "undefined" && ETAT.podium }));
       ok(e.mode !== "jeux", "5. « Équiper » : comme avant, on part vers l'Écurie / la Vitrine avec l'objet" + tag, e); }
     ok(!err.length, "9. 0 erreur JS" + tag, err); await ctx.close(); }

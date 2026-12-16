@@ -704,7 +704,7 @@ function jxObjetsFailles(moi, own, L) {
 /** une récompense des Failles qui n'est pas un objet d'écurie : { nom, cat, img, t, p } */
 function jxSpecialFailles(x, moi, eq) {
   if (x.sp === "couronne") { let img = "👑"; try { img = avatar(moi, Object.assign({}, eq, { pilote: "tete", acc: FA_ROI_ACC, vignette: true })); } catch (e) { }
-    return { nom: "La couronne fracturée", cat: "Accessoire de tête", img, t: "💎 Légende · 👑 Roi des Failles 2027",
+    return { nom: "La couronne fracturée", cat: "Accessoire", img, t: "💎 Légende · 👑 Roi des Failles 2027",
       p: x.a ? "À toi pour toujours : tu as été le Roi des Failles 2027. Un seul roi au monde la porte." : "Le 1er du Roi des Failles au 24 décembre 2027 à 23 h 59 la gagne pour toujours : un seul roi au monde." }; }
   return { nom: "Étoile des Failles" + (x.n > 1 ? " ×" + x.n : ""), cat: "Vitrine", img: '<span class="fa-ag-et">🌠</span>', t: "🌀 La guerre des Failles · une par jeu gagné",
     p: x.a ? "Tu as été 1er de " + x.n + " jeu" + (x.n > 1 ? "x" : "") + " de la guerre des Failles : tes étoiles brillent dans ta vitrine." : "Sois 1er d'un jeu de la guerre des Failles au 24 décembre 2027 à 23 h 59 : une étoile des Failles dans ta vitrine, pour toujours." };
@@ -785,12 +785,15 @@ function htmlObjetsGrille(L, moi, vit) {
     const pr = !x.a && o.pris, gag = pr ? o.qui.join(", ") : "";
     const etat = x.a ? "à toi" : pr ? "objet unique déjà gagné par " + gag : "à gagner, image floue tant que ce n'est pas gagné";
     const det = ouv ? '<span class="jx-odet"><small class="jx-oorig">' + esc(og.t) + "</small>" + (og.p ? '<small class="jx-op">' + esc(og.p) + "</small>" : "") + (o.qui.length ? '<small class="jx-oqui">' + (o.qui.length === noms.length ? "À tout le monde" : "À " + o.qui.map(esc).join(", ")) + "</small>" : "") + "</span>" : "";
-    const bout = sp ? (x.a ? '<span class="jx-oeq jx-oporte">✓ À toi</span>' : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>')
+    // 🗜️ (Théo, 16/12/2026 : « ça prend beaucoup de place… le cadenas il sert à rien ») : case fermée = image + nom + catégorie ; 🔒 / ✓ en petit badge dans le coin ;
+    // « Équiper / Mettre » seulement une fois la case ouverte ; un objet unique pris : « 🏆 <gagnant> » à la place des pastilles
+    const badge = x.a ? '<i class="jx-obadge jx-obok" aria-hidden="true">✓</i>' : pr ? "" : '<i class="jx-obadge jx-olock" aria-hidden="true">🔒</i>';
+    const bout = !ouv ? "" : sp ? (x.a ? '<span class="jx-oeq jx-oporte">✓ À toi</span>' : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>')
       : x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (plq ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((plq ? "Mettre " : "Équiper ") + nom) + '">' + (plq ? "🏷️ Mettre" : "Équiper") + "</button>")
-      : pr ? '<span class="jx-oeq jx-opris">🏆 ' + esc(gag) + "</span>" : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>';
+      : "";
     return '<li class="jx-obj jx-oc' + (x.a ? " a-moi" : pr ? " pris" : " bloque") + (ouv ? " ouvert" : "") + '" data-jxb="obj-' + esc(k) + '" data-fam="' + o.f + '"><button type="button" class="jx-ocb" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '" aria-label="' + esc(nom + ", " + c + ", " + etat + (ouv ? "" : ". Toucher pour l'explication")) + '">' +
-      '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true">' + vg + '</span><span class="jx-ot" aria-hidden="true">' + (nv ? '<i class="jx-onew">✨ Nouveau</i>' : "") + '<b class="jx-on">' + esc(nom) + '</b><small class="jx-ok">' + esc(c) + "</small>" + (o.qui.length ? pastillesPilotes(o.qui) : "") + "</span>" + det + "</button>" +
-      '<span class="jx-opied">' + bout + "</span></li>"; };
+      '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true">' + vg + '</span><span class="jx-ot" aria-hidden="true">' + (nv ? '<i class="jx-onew">✨ Nouveau</i>' : "") + '<b class="jx-on">' + esc(nom) + '</b><small class="jx-ok">' + esc(c) + "</small>" + (pr ? '<small class="jx-opris">🏆 ' + esc(gag) + "</small>" : o.qui.length ? pastillesPilotes(o.qui) : "") + "</span>" + det + "</button>" + badge +
+      (bout ? '<span class="jx-opied">' + bout + "</span>" : "") + "</li>"; };
   const vide = !l.length ? '<p class="vide jx-ovide">' + (fil && tri !== "b" ? esc(fil) + " n'a encore aucun objet ici." : tri === "b" ? (autre ? esc(fil) + " a tout ici !" : "Tout est à toi ici !") : "Rien ici pour l'instant.") + "</p>" : "";
   // 🗂️ une famille = un titre et sa grille (comme les paliers des Succès) ; une famille sans objet ici ne s'affiche pas
   const grilles = JX_OFAM.map(([f, ico, nomF]) => { const z = l.filter(o => o.f === f); if (!z.length) return "";

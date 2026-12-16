@@ -111,9 +111,11 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
       await p.evaluate(() => { const x = document.querySelector("#jxs-md-202701"); if (x) x.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: DOSS + "/2a-janvier-jeu-par-jeu" + suf + ".png" });
       ok(/Théo/.test(d) && /grand jeu/i.test(d) && /petit jeu/i.test(d) && /fouille/i.test(d) && !d.includes("🎯"), "« Jeu par jeu » : janvier, le grand jeu, le petit jeu et la fouille avec leurs premiers (plus de 🎯 pour le petit jeu)" + tag, d.slice(0, 400));
       await clic(p, '[data-jxc-ouv="med"]'); await p.waitForTimeout(250);
-      const r = await p.evaluate(() => { const t = document.querySelector(".jxc-cl").innerText; return /1er 5 pts · 2e 3 · 3e 2 · 4e 1/.test(t) && /petit jeu/.test(t) && /fouille/.test(t) && !/10 pts|10 · 6/.test(t) && !/n°2|les deux comptent|2 meilleurs/.test(t); });
+      // ✂️ Théo, 16/12/2026 : plus de note du barème sous les médailles ; le barème se lit dans 📖 Règles › Ce mois-ci
+      const r = await p.evaluate(() => { const t = document.querySelector(".jxc-cl").innerText, d = document.createElement("div"); d.innerHTML = rgLignesMois(["mois"]).join(""); const g = d.textContent;
+        return !/1er 5 pts · 2e 3/.test(t) && /5 · 3 · 2 · 1/.test(g) && /petit jeu/.test(g) && /chasse au trésor|fouille/.test(g) && !/10 pts|10 · 6/.test(g + t) && !/n°2|les deux comptent|2 meilleurs/.test(g + t); });
       await p.locator(".jxc-cl").screenshot({ path: DOSS + "/2b-janvier-bareme" + suf + ".png" });
-      ok(r, "le barème sous les médailles : tous les jeux à 5 · 3 · 2 · 1 (🎮 grand jeu, 🎲 petit jeu, 🗝️ fouille ; plus de 10 · 6 · 4 · 2)" + tag, r);
+      ok(r, "le barème dans 📖 Règles (plus sous les médailles) : tous les jeux à 5 · 3 · 2 · 1 (🎮 grand jeu, 🎲 petit jeu, 🗝️ fouille ; plus de 10 · 6 · 4 · 2)" + tag, r);
       const deb = await p.evaluate(() => [...document.querySelectorAll(".jxc *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1) && !e.closest(".jxc-per"); }).length);
       ok(!deb, "rien ne déborde à 390 px" + tag, deb);
       await p.evaluate(() => document.querySelector(".jxc").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });

@@ -583,7 +583,7 @@ function htmlClassementJeux() {
     '<button type="button" class="jx-q" data-jx-regles aria-expanded="' + JX_REGLES.v + '" aria-controls="jx-regles" aria-label="Les règles du roi">?</button></div><ol class="jx-l">' +
     R.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (x.jeux ? "" : " zero") + '"><span class="jx-p">' + (x.jeux ? MED[k] || k + 1 + "e" : "–") + '</span><span class="jx-n">' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (roiF && x.nom === roiF ? " 🎅" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "") + htmlEssTps(ESS[x.nom], TJ.tous[x.nom]) +
       '</span><b class="jx-v">' + jxPts(x.pts) + "</b><small class=\"jx-e\">" + (x.or ? "⭐ " + x.or : "") + "</small></li>").join("") + "</ol>" +
-    (JX_REGLES.v ? "" : '<small class="jx-note">5·3·2·1 pts par jeu · égalité : ⭐ puis 2es, 3es, 4es places</small>') +   // (relecture jeu-joueur) pas en double quand le « ? » est ouvert
+    // ✂️ Théo, 16/12/2026 : plus de ligne « 5·3·2·1 pts par jeu · égalité : … » (la règle reste derrière le « ? » et dans 📖 Règles)
     (jxStatsOn() ? '<button type="button" class="jx-vcourbe" data-jx-courbe>📈 Voir la course au roi, jour par jour <span aria-hidden="true">›</span></button>' : "") +   // 📈 (03/12, Théo) le lien vers la courbe (📊 Stats)
 
     '<div class="jx-regles" id="jx-regles"' + (JX_REGLES.v ? "" : " hidden") + '><small class="jx-note">Par jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1. À égalité : le plus de ⭐, puis de 2es, de 3es, de 4es places, puis le premier arrivé à son dernier record. Seuls les jeux des cases ouvertes le jour même comptent. Les ⭐ (une par 1re place) restent le trophée de vitrine.</small>' +

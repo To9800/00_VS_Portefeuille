@@ -1,16 +1,16 @@
-/* Test (16/12/2026) · 🎞️ « TON ANNÉE » du 1er janvier (js/40-ton-annee.js ; Théo, 12/12 et 15/12 : ch-ton-annee + ch-diapo, « la même chaque année, sans personne »)
-   A. 31/12/2026 (veille) : rien (ni cartes, ni bouton dans les Bilans).
-   B. 1/1/2027, décembre (la chauffe) complet et course vue : « Ton année 2026 » s'ouvre SEULE, avant le paquet des nouvelles règles (qui suit, sans elle) :
+/* Test (16/12/2026) · 🎞️ « TON ANNÉE » du 5 janvier (js/40-ton-annee.js ; Théo, 12/12 et 15/12 : ch-ton-annee + ch-diapo, « la même chaque année, sans personne »)
+   A. 31/12/2026 (veille) : rien (ni cartes, ni bouton dans les Bilans). A2. 1/1 et 4/1/2027, tout prêt : rien (Théo, 16/12/2026 : jamais avant le 5 janvier).
+   B. 5/1/2027, décembre (la chauffe) complet et course vue : « Ton année 2026 » s'ouvre SEULE, avant le paquet des nouvelles règles (qui suit, sans elle) :
       🏁 la Bourse (tour de chauffe, %, S&P), 🎄 les jeux de Noël ; pas de carte 🏆 ; jamais un montant ; 390 px clair et sombre ; « vu » noté à l'ouverture
       (versus.tonAnneeVu.2026, clé de la mémoire commune) : rien au 2e lancement.
-   B2. 1/1/2027, décembre incomplet : rien, clé non posée ; B3. décembre complet mais course pas vue : rien, puis la course vue → les cartes ;
+   B2. 5/1/2027, décembre incomplet : rien, clé non posée ; B3. décembre complet mais course pas vue : rien, puis la course vue → les cartes ;
    B4. 25/1/2027, course de décembre toujours pas regardée : ce qu'on a (sans le tour de chauffe). (Un relevé manquant, lui, ne bloque plus le mois
        7 jours après le jour du relevé : règle du jeu, js/2-jeu.js.)
-   C. 1/1/2028 : décembre 2027 incomplet → rien ; complet et vu → « Ton année 2027 » : Bourse, jeux (classement 🎮 2027), trophées (« Champion ») ; « Bonne année ».
-   D. 1/1/2035 et 1/1/2050 : sans intervention, « Ton année 2034 » / « 2049 » ; rien de 2027 qui déborde sur ces années (le classement 🎮 du serveur parle de 2027).
+   C. 5/1/2028 : décembre 2027 incomplet → rien ; complet et vu → « Ton année 2027 » : Bourse, jeux (classement 🎮 2027), trophées (« Champion ») ; « Bonne année ».
+   D. 5/1/2035 et 5/1/2050 : sans intervention, « Ton année 2034 » / « 2049 » ; rien de 2027 qui déborde sur ces années (le classement 🎮 du serveur parle de 2027).
    E. 1/2/2027 : plus rien d'automatique ; Mois › Bilans › Annuel : « 🎞️ Ton année 2026 » rouvre les cartes.
    F. un joueur sans aucun chiffre : aucune carte, rien ne s'ouvre ; une donnée absente = pas de ligne ; arrivé en cours d'année : « N mois gagnés », sans total.
-   G. Admin : la tuile 🎞️ dans 🛠️ Admin › Aperçus ouvre l'aperçu (rien n'est noté) ; H. admin en date simulée au 1/1/2027 : aucune clé tonAnneeVu posée.
+   G. Admin : la tuile 🎞️ dans 🛠️ Admin › Aperçus ouvre l'aperçu (rien n'est noté) ; H. admin en date simulée au 5/1/2027 : aucune clé tonAnneeVu posée.
    I. données de 2026 à 2049 : blocBilans() « Annuel » en moins de 150 ms.
    0 erreur JS partout. FAUSSES données uniquement (https://script.google.com/** intercepté), jamais un montant.
    Lancer : python3 -m http.server 18880 &  puis  PORT=18880 CAPTURES=dossier node outils-tests/tton-annee.js */
@@ -112,13 +112,22 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
     ok(!r.ta && r.voir === null && !r.ans.length && !/Ton année/.test(r.bilans), "31/12/2026 (veille) : ni cartes « Ton année », ni bouton dans les Bilans", r);
     ok(!err.length, "31/12/2026 : 0 erreur JS", err); await ctx.close(); }
 
-  /* ---------- B. 1/1/2027, décembre prêt : seule, puis les nouvelles règles ---------- */
+  /* ---------- A2. Théo, 16/12/2026 : jamais avant le 5 janvier (1/1 et 4/1/2027, décembre complet ET course regardée : rien) ---------- */
+  const NOEL0 = { "versus.aventRoi": JSON.stringify({ roi: "Clément", etoiles: { Clément: 3, Kévin: 2 } }), "versus.aventDores": JSON.stringify({ l: ["Clément"], fin: true }) };
+  for (const q of ["2027-01-01T10:00:00", "2027-01-04T22:00:00"]) {
+    const { ctx, p, err } = await page(b, { quand: q, de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), ls: NOEL0 });
+    await p.waitForTimeout(9000);
+    const r = await p.evaluate(() => ({ ta: !!document.querySelector(".ta-carte"), voir: tonAnneeAVoir(), pret: taDecembrePret(2026), cle: localStorage.getItem("versus.tonAnneeVu.2026") }));
+    ok(r.pret && !r.ta && r.voir === null && !r.cle, q.slice(0, 10) + " : décembre prêt et course regardée, mais avant le 5 janvier : rien, clé non posée", r);
+    ok(!err.length, q.slice(0, 10) + " : 0 erreur JS", err); await ctx.close(); }
+
+  /* ---------- B. 5/1/2027, décembre prêt : seule, puis les nouvelles règles ---------- */
   const NOEL = { "versus.aventRoi": JSON.stringify({ roi: "Clément", etoiles: { Clément: 3, Kévin: 2 } }), "versus.aventDores": JSON.stringify({ l: ["Clément"], fin: true }) };
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)";
-    const { ctx, p, err } = await page(b, { quand: "2027-01-01T10:00:00", de: 2026, a: 2026, sombre, regles: REGLES_20, ls: NOEL });
+    const { ctx, p, err } = await page(b, { quand: "2027-01-05T10:00:00", de: 2026, a: 2026, sombre, regles: REGLES_20, ls: NOEL });
     const w = await attendreTA(p);
     const P = await lirePaquet(p);
-    ok(w.ok && P && P.seul && P.fenetres === 1, "1/1/2027 : « Ton année 2026 » s'ouvre seule, une seule fenêtre" + tag, [w, P && P.ids]);
+    ok(w.ok && P && P.seul && P.fenetres === 1, "5/1/2027 : « Ton année 2026 » s'ouvre seule, une seule fenêtre" + tag, [w, P && P.ids]);
     ok(P && P.ids.join() === "ta-bourse,ta-jeux", "🏁 Bourse puis 🎄 jeux (pas de carte trophées pour le tour de chauffe)" + tag, P && P.ids);
     ok(P && /Ton année 2026/i.test(P.titre), "le titre du haut : « 🎞️ Ton année 2026 »" + tag, P && P.titre);
     const B = P && P.ta.find(c => c.id === "ta-bourse"), J = P && P.ta.find(c => c.id === "ta-jeux");
@@ -141,18 +150,18 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
       const n = await p2.evaluate(() => ({ ta: !!document.querySelector(".ta-carte"), voir: tonAnneeAVoir() }));
       ok(!n.ta && n.voir === null, "2e lancement le même jour : plus de « Ton année »", n); await p2.close();
     }
-    ok(!err.length, "1/1/2027 : 0 erreur JS" + tag, err); await ctx.close(); }
+    ok(!err.length, "5/1/2027 : 0 erreur JS" + tag, err); await ctx.close(); }
 
-  /* ---------- B2. 1/1/2027, décembre incomplet ; B3. course pas vue, puis vue ; B4. 25/1, toujours incomplet ---------- */
-  { const { ctx, p, err } = await page(b, { quand: "2027-01-01T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), manque: "Kévin", ls: NOEL });
+  /* ---------- B2. 5/1/2027, décembre incomplet ; B3. course pas vue, puis vue ; B4. 25/1, toujours incomplet ---------- */
+  { const { ctx, p, err } = await page(b, { quand: "2027-01-05T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), manque: "Kévin", ls: NOEL });
     await p.waitForTimeout(9000);
     const r = await p.evaluate(() => ({ ta: !!document.querySelector(".ta-carte"), cle: localStorage.getItem("versus.tonAnneeVu.2026") }));
-    ok(!r.ta && !r.cle, "1/1/2027, décembre incomplet : rien ne s'ouvre, clé non posée", r);
+    ok(!r.ta && !r.cle, "5/1/2027, décembre incomplet : rien ne s'ouvre, clé non posée", r);
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
-  { const { ctx, p, err } = await page(b, { quand: "2027-01-01T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), ls: Object.assign({ "versus.gpVu.2026": "0" }, NOEL) });
+  { const { ctx, p, err } = await page(b, { quand: "2027-01-05T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), ls: Object.assign({ "versus.gpVu.2026": "0" }, NOEL) });
     await p.waitForTimeout(9000);
     const r = await p.evaluate(() => ({ ta: !!document.querySelector(".ta-carte"), cle: localStorage.getItem("versus.tonAnneeVu.2026") }));
-    ok(!r.ta && !r.cle, "1/1/2027, décembre complet mais course pas regardée : rien, clé non posée", r);
+    ok(!r.ta && !r.cle, "5/1/2027, décembre complet mais course pas regardée : rien, clé non posée", r);
     await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .ba").forEach(x => x.remove()); localStorage.setItem("versus.gpVu.2026", "202612"); verifierRevelation(); });
     const w = await attendreTA(p, 8000), P = await lirePaquet(p);
     ok(w.ok && P && P.seul && /Tour de chauffe/.test((P.ta[0] || {}).txt || ""), "course regardée : « Ton année 2026 » s'ouvre, avec le tour de chauffe", [w, P && P.ta[0]]);
@@ -162,18 +171,18 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
     ok(w.ok && P && P.seul && !/Tour de chauffe/.test(P.ta.map(c => c.txt).join(" ")) && /Performance/.test(P.ta.map(c => c.txt).join(" ")), "25/1/2027, décembre toujours pas regardé (course) : ce qu'on a, sans le tour de chauffe", [w, P && P.ta.map(c => c.txt)]);
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
 
-  /* ---------- C0. 1/1/2028, décembre 2027 incomplet : rien ---------- */
-  { const { ctx, p, err } = await page(b, { quand: "2028-01-01T10:00:00", de: 2027, a: 2027, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27, tresors: [TRESOR27], manque: "Kévin" });
+  /* ---------- C0. 5/1/2028, décembre 2027 incomplet : rien ---------- */
+  { const { ctx, p, err } = await page(b, { quand: "2028-01-05T10:00:00", de: 2027, a: 2027, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27, tresors: [TRESOR27], manque: "Kévin" });
     await p.waitForTimeout(10000);
     const r = await p.evaluate(() => ({ ta: !!document.querySelector(".ta-carte"), cle: localStorage.getItem("versus.tonAnneeVu.2027") }));
-    ok(!r.ta && !r.cle, "1/1/2028, décembre 2027 incomplet : rien, clé non posée", r);
+    ok(!r.ta && !r.cle, "5/1/2028, décembre 2027 incomplet : rien, clé non posée", r);
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
 
-  /* ---------- C. 1/1/2028 : seule ---------- */
+  /* ---------- C. 5/1/2028 : seule ---------- */
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)";
-    const { ctx, p, err } = await page(b, { quand: "2028-01-01T10:00:00", de: 2027, a: 2027, sombre, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27, tresors: [TRESOR27] });
+    const { ctx, p, err } = await page(b, { quand: "2028-01-05T10:00:00", de: 2027, a: 2027, sombre, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27, tresors: [TRESOR27] });
     const w = await attendreTA(p, 16000), P = await lirePaquet(p);
-    ok(w.ok && P && P.seul && /Ton année 2027/i.test(P.titre) && P.fenetres === 1, "1/1/2028 : « Ton année 2027 » s'ouvre seule, une fenêtre" + tag, [w, P && P.titre]);
+    ok(w.ok && P && P.seul && /Ton année 2027/i.test(P.titre) && P.fenetres === 1, "5/1/2028 : « Ton année 2027 » s'ouvre seule, une fenêtre" + tag, [w, P && P.titre]);
     ok(P && P.ids.join() === "ta-bourse,ta-jeux,ta-troph", "3 cartes : 🏁 Bourse, 🎮 jeux, 🏆 trophées" + tag, P && P.ids);
     const B = P && P.ta[0], J = P && P.ta[1], T = P && P.ta[2];
     ok(B && /Championnat/.test(B.txt) && /1er sur 5/.test(B.txt) && /Victoires\s*\d+ mois sur 12/.test(B.txt) && /pts/.test(B.txt), "🏁 : championnat 2027 (1er sur 5, points, mois gagnés)" + tag, B && B.txt);
@@ -181,21 +190,21 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
     ok(T && /Champion/.test(T.txt), "🏆 : champion de la saison 2027" + tag, T && T.txt);
     ok(P && P.ta.every(c => SANS_ARGENT(c.txt)), "jamais un montant (€)" + tag);
     ok(!(await mesurer(p)).length, "390 px : rien ne déborde, texte lisible" + tag, await mesurer(p));
-    for (let i = 0; i < 3; i++) { await capt(p, "4-1janvier-2028-" + ["bourse", "jeux", "trophees"][i] + "-" + (sombre ? "sombre" : "clair")); await allerCarte(p, 1); await p.waitForTimeout(300); }
+    for (let i = 0; i < 3; i++) { await capt(p, "4-5janvier-2028-" + ["bourse", "jeux", "trophees"][i] + "-" + (sombre ? "sombre" : "clair")); await allerCarte(p, 1); await p.waitForTimeout(300); }
     const fin = await p.evaluate(() => { const b = document.querySelector('.nvs .ta-carte:not([hidden]) [data-nv="ok"]'); const t = b && b.innerText; if (b) b.click(); return t; });
     await p.waitForTimeout(800);
     ok(/Bonne année/.test(fin || "") && !(await p.$(".ta-carte")), "dernière carte : « 🎆 Bonne année ! » ferme" + tag, fin);
-    ok(!err.length, "1/1/2028 : 0 erreur JS" + tag, err); await ctx.close(); }
+    ok(!err.length, "5/1/2028 : 0 erreur JS" + tag, err); await ctx.close(); }
 
-  /* ---------- D. 1/1/2035 et 1/1/2050, sans personne ---------- */
+  /* ---------- D. 5/1/2035 et 5/1/2050, sans personne ---------- */
   for (const y of [2035, 2050]) {
-    const { ctx, p, err } = await page(b, { quand: y + "-01-01T10:00:00", de: y - 1, a: y - 1, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27 });
+    const { ctx, p, err } = await page(b, { quand: y + "-01-05T10:00:00", de: y - 1, a: y - 1, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27 });
     const w = await attendreTA(p, 16000), P = await lirePaquet(p);
-    ok(w.ok && P && P.seul && new RegExp("Ton année " + (y - 1), "i").test(P.titre), "1/1/" + y + " : « Ton année " + (y - 1) + " » toute seule", [w, P && P.titre]);
-    ok(P && P.ta[0] && /Championnat/.test(P.ta[0].txt) && /Performance/.test(P.ta[0].txt) && !P.ids.includes("ta-jeux"), "1/1/" + y + " : la Bourse " + (y - 1) + ", et rien du classement 🎮 de 2027", P && P.ids);
-    ok(P && P.ta.every(c => SANS_ARGENT(c.txt)) && !(await mesurer(p)).length, "1/1/" + y + " : sans montant, rien ne déborde", P && P.ta.map(c => c.txt));
-    await capt(p, "5-1janvier-" + y);
-    ok(!err.length, "1/1/" + y + " : 0 erreur JS", err); await ctx.close(); }
+    ok(w.ok && P && P.seul && new RegExp("Ton année " + (y - 1), "i").test(P.titre), "5/1/" + y + " : « Ton année " + (y - 1) + " » toute seule", [w, P && P.titre]);
+    ok(P && P.ta[0] && /Championnat/.test(P.ta[0].txt) && /Performance/.test(P.ta[0].txt) && !P.ids.includes("ta-jeux"), "5/1/" + y + " : la Bourse " + (y - 1) + ", et rien du classement 🎮 de 2027", P && P.ids);
+    ok(P && P.ta.every(c => SANS_ARGENT(c.txt)) && !(await mesurer(p)).length, "5/1/" + y + " : sans montant, rien ne déborde", P && P.ta.map(c => c.txt));
+    await capt(p, "5-5janvier-" + y);
+    ok(!err.length, "5/1/" + y + " : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- E. 1/2/2027 : plus rien d'automatique ; le bouton des Bilans ---------- */
   for (const sombre of [false, true]) { const tag = sombre ? " (sombre)" : " (clair)";
@@ -215,13 +224,13 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
     ok(!err.length, "1/2/2027 : 0 erreur JS" + tag, err); await ctx.close(); }
 
   /* ---------- F. joueur sans chiffres ---------- */
-  { const { ctx, p, err } = await page(b, { quand: "2027-01-01T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), session: { role: "perso", nom: "Nicolas" }, sans: ["Nicolas"] });
+  { const { ctx, p, err } = await page(b, { quand: "2027-01-05T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), session: { role: "perso", nom: "Nicolas" }, sans: ["Nicolas"] });
     await p.waitForTimeout(9000);
     const r = await p.evaluate(() => ({ ta: !!document.querySelector(".ta-carte"), n: cartesTonAnnee(2026, "Nicolas").length, ans: anneesTonAnnee(), lignes: cartesTonAnnee(2026, "Clément").map(c => c.liste.map(l => l.d)) }));
     ok(!r.ta && r.n === 0 && !r.ans.length, "sans chiffres : aucune carte, rien ne s'ouvre, pas de bouton", r);
     ok(r.lignes.length === 1 && !r.lignes[0].includes("Victoires") && !r.lignes.flat().includes("Jeux gagnés"), "une donnée absente = pas de ligne (un seul mois de chauffe : pas de « mois gagnés » ; pas de Noël sans données : pas de carte jeux)", r.lignes);
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
-  { const { ctx, p, err } = await page(b, { quand: "2028-01-01T10:00:00", de: 2027, a: 2027, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27, debut: { Clément: 202705 } });
+  { const { ctx, p, err } = await page(b, { quand: "2028-01-05T10:00:00", de: 2027, a: 2027, regles: REGLES_20.concat(REGLES_1), jeux: JEUX27, debut: { Clément: 202705 } });
     const t = await p.evaluate(() => { const c = cartesTonAnnee(2027, "Clément")[0]; const l = c && c.liste.find(x => x.d === "Victoires"); return l ? l.t : ""; });
     ok(/^\d+ mois gagnés?$/.test(t), "arrivé en cours d'année : « N mois gagnés », sans le total", t);
     ok(!err.length, "0 erreur JS", err); await ctx.close(); }
@@ -235,13 +244,13 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
     await capt(p, "7-apercu-admin");
     ok(!err.length, "admin : 0 erreur JS", err); await ctx.close(); }
 
-  /* ---------- H. admin en date simulée au 1/1/2027 : rien de vrai n'est noté ---------- */
+  /* ---------- H. admin en date simulée au 5/1/2027 : rien de vrai n'est noté ---------- */
   { const { ctx, p, err } = await page(b, { quand: "2026-12-16T10:00:00", de: 2026, a: 2026, regles: REGLES_20.concat(REGLES_1), admin: true, session: { role: "admin", nom: "Théo" },
-      ls: Object.assign({ "versus.dateSim": "2027-01-01", "versus.vueJoueur": "Théo", "versus.apercuSaison": "0" }, NOEL) });
+      ls: Object.assign({ "versus.dateSim": "2027-01-05", "versus.vueJoueur": "Théo", "versus.apercuSaison": "0" }, NOEL) });
     const w = await attendreTA(p, 12000);
     await p.evaluate(() => { const b = document.querySelector('.nvs [data-nv="passer"]'); if (b) b.click(); }); await p.waitForTimeout(800);
     const r = await p.evaluate(() => ({ sim: typeof SIMULATION !== "undefined" && !!SIMULATION, cles: Object.keys(localStorage).filter(k => /tonAnneeVu/.test(k)) }));
-    ok(r.sim && !r.cles.length, "admin en date simulée (1/1/2027) : aucune clé tonAnneeVu dans le téléphone" + (w.ok ? " (cartes vues en simulation)" : ""), [r, w.ok]);
+    ok(r.sim && !r.cles.length, "admin en date simulée (5/1/2027) : aucune clé tonAnneeVu dans le téléphone" + (w.ok ? " (cartes vues en simulation)" : ""), [r, w.ok]);
     ok(!err.length, "H : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- I. 2050 : le bloc des Bilans reste rapide ---------- */

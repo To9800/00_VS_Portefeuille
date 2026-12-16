@@ -278,14 +278,39 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
     const k = await p.evaluate(CLES6), T = await tour(p, "joueur-cles-admin"), f = fuites(T.tout, 20261215), e = await etat(p);
     ok(!k.ls.length && !k.ss.length && !k.sim && k.jour === "2026-12-15", "6 · joueur avec les clés de l'aperçu admin posées à la main : clés effacées, plus de date simulée, l'appli est au vrai jour", k);
     ok(!f.length && !e.jxs && !e.fa.carte && !e.roi.carte && !e.aw.bandeau && !e.admin, "6 · joueur avec les clés admin : aucun mot du futur (saison des jeux, Failles, Roi, Awards), pas de bloc admin", f.slice(0, 4));
-    { const n = await charges(); ok(n === 2, "6 · un seul rechargement (pas de boucle)", n); }
+    { const n = await charges(); ok(n === 1, "6 · la date simulée n'a jamais été posée : aucun rechargement nécessaire (pas de boucle)", n); }   // 16/12 : refusée dès le démarrage (pas de copie « admin »)
     ok(!err.length, "6 · joueur avec les clés admin : 0 erreur JS", err.slice(0, 3)); await capt(p, "joueur-cles-admin"); await ctx.close(); }
   { // le vrai admin : sa date simulée tient (aperçu toujours possible), même téléphone en avance
     const { ctx, p, err, charges } = await page(b, { quand: "2027-03-01T10:00:00", serveur: "2026-12-15T10:00:00", session: ADMIN, admin: true, attente: 3000, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-01" } });
     await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("jouer"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1200); await nettoyer(p);
     const k = await p.evaluate(CLES6), e = await etat(p), n = await charges();
-    ok(k.sim === "2027-12-01" && k.jour === "2027-12-01" && k.ls.includes("versus.dateSim") && k.ss.includes("versus.adminOn") && e.fa.carte && e.jxs && n === 1, "6 · admin : la date simulée (1/12/2027) tient, l'aperçu montre les Failles, aucun rechargement", Object.assign(k, { fa: e.fa.carte, charges: n }));
+    ok(k.sim === "2027-12-01" && k.jour === "2027-12-01" && k.ls.includes("versus.dateSim") && k.ss.includes("versus.adminOn") && e.fa.carte && e.jxs && n === 2, "6 · admin : la date simulée (1/12/2027) tient, l'aperçu montre les Failles, un seul rechargement (16/12 : le temps que le serveur dise « admin »)", Object.assign(k, { fa: e.fa.carte, charges: n }));
     ok(!err.length, "6 · admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+
+  /* ---------- 6 bis. (16/12/2026) RÉSEAU COUPÉ : la date simulée ne se pose que si la dernière réponse gardée sur le téléphone dit « admin » ---------- */
+  const couper = async p => { await p.unroute("https://script.google.com/**"); await p.route("https://script.google.com/**", r => r.abort("internetdisconnected")); };
+  const relancerCoupe = async p => { await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(3500); await nettoyer(p); };
+  { // un joueur a ouvert l'appli (copie « joueur » gardée), pose lui-même les clés de l'aperçu, coupe le réseau et rouvre
+    const { ctx, p, err, charges } = await page(b, { quand: "2026-12-15T10:00:00", session: { role: "perso", nom: "Clément" } });
+    await p.evaluate(() => { sessionStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.dateSim", "2027-12-15"); localStorage.setItem("versus.vueJoueur", "Clément"); localStorage.setItem("versus.apercuSaison", "1"); });
+    await couper(p); await relancerCoupe(p);
+    const k = await p.evaluate(CLES6), src = await p.evaluate(() => SOURCE), T = await tour(p, "joueur-reseau-coupe"), f = fuites(T.tout, 20261215), e = await etat(p), n = await charges();
+    ok(!k.sim && k.jour === "2026-12-15" && src === "cache", "6 bis · réseau coupé, joueur avec les clés posées à la main : PAS de date simulée, l'appli reste au vrai jour (copie du téléphone)", Object.assign(k, { src }));
+    ok(!f.length && !e.jxs && !e.fa.carte && !e.roi.carte && !e.aw.bandeau && !e.admin, "6 bis · réseau coupé, joueur : aucun mot du futur (saison des jeux, Failles, Roi, Awards), pas de bloc admin", f.slice(0, 4));
+    ok(n === 2, "6 bis · réseau coupé, joueur : aucun rechargement en boucle", n);
+    ok(!err.length, "6 bis · réseau coupé, joueur : 0 erreur JS", err.slice(0, 3)); await capt(p, "joueur-reseau-coupe"); await ctx.close(); }
+  { // le vrai admin a ouvert l'appli (copie « admin » gardée), règle une date simulée, puis le réseau tombe : son aperçu tient
+    const { ctx, p, err, charges } = await page(b, { quand: "2026-12-15T10:00:00", session: ADMIN, admin: true });
+    await p.evaluate(() => { localStorage.setItem("versus.vueJoueur", "Théo"); localStorage.setItem("versus.dateSim", "2027-12-01"); });
+    await couper(p); await relancerCoupe(p);
+    const k = await p.evaluate(CLES6), src = await p.evaluate(() => SOURCE), n = await charges();
+    ok(k.sim === "2027-12-01" && k.jour === "2027-12-01" && k.ls.includes("versus.dateSim") && src === "cache" && n === 2, "6 bis · réseau coupé, admin (copie « admin » sur le téléphone) : la date simulée (1/12/2027) tient", Object.assign(k, { src, charges: n }));
+    ok(!err.length, "6 bis · réseau coupé, admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  { // aucune copie « admin » sur le téléphone (clés posées avant la première ouverture) : l'admin EN LIGNE retrouve sa date après un seul rechargement
+    const { ctx, p, err, charges } = await page(b, { quand: "2026-12-15T10:00:00", session: ADMIN, admin: true, attente: 3000, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-01" } });
+    const k = await p.evaluate(CLES6), n = await charges();
+    ok(k.sim === "2027-12-01" && k.jour === "2027-12-01" && n === 2, "6 bis · admin sans copie sur le téléphone, en ligne : le serveur dit « admin », la date simulée est posée après un seul rechargement", Object.assign(k, { charges: n }));
+    ok(!err.length, "6 bis · admin sans copie : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
 
   await b.close();
   console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); process.exit(ko ? 1 : 0);

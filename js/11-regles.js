@@ -55,6 +55,15 @@ function rgRepete(court, sec) {
   return md.filter(m => mc.has(m)).length / md.length >= 0.9;
 }
 
+/** ✂️ (Théo, 16/12/2026 : « retire tout », ce qui n'est écrit nulle part passe dans les règles) la légende des classements des jeux */
+function rgLireJeux(ess) { return "▲▼ = places gagnées ou perdues en 7 jours · " + ess + " · ⏱️ temps de jeu · 🔥 le plus d'essais · 🎯 % = ton record comparé à celui à battre."; }
+/** ⚖️ les départages des jeux du mois k (2027 →), repris tels quels de leur fiche (pjxDef, js/39-par-jeu.js) : rien d'un jeu qui n'existe pas ce mois-là */
+function rgDepartages(k) {
+  try { if (typeof pjxJeuxDuMois !== "function" || typeof pjxDef !== "function") return "";
+    const l = pjxJeuxDuMois(k, null).map(j => pjxDef(j, k, "")).filter(d => d && d.note).map(d => d.ico + " " + esc(d.nom) + " : " + esc(d.note.replace(/\.$/, "")));
+    return l.length ? "<b>Départages</b> : " + l.join(" · ") + ". Au classement du mois : le plus de 1<sup>res</sup> places, puis le grand jeu. Les points sont acquis à la fin du mois." : "";
+  } catch (e) { return ""; }
+}
 /* ---------- 🗓️ Ce mois-ci : seulement ce qui compte ce mois-là, calculé à la date (et seulement ce qui est déjà visible) ---------- */
 function rgBonusEnMain(y) {
   try {
@@ -70,7 +79,8 @@ function rgLignesMois(dispo) {
   const L = [], rv = kk => { const n = jourLimite(kk); return n === 1 ? "1<sup>er</sup>" : String(n); };   // jour de la révélation : celui du jeu (jourLimite), jamais recopié
   if (k < SAISON.premiere * 100 + 1) {   // décembre 2026 : le tour de chauffe (rien de 2027)
     L.push(rgL("🔥", "<b>Tour de chauffe</b> : tout marche, rien ne compte. Le championnat démarre le 1<sup>er</sup> janvier.", a("essentiel")));
-    if (typeof aventPeriode === "function" && aventPeriode() && j <= AVENT.derniere) L.push(rgL("🎄", "<b>Calendrier de l'Avent</b> : une case par jour jusqu'au 24, à ouvrir le jour même (" + (typeof jxActif === "function" && jxActif() ? "Podium › 🎮 Jeux" : "en haut du Podium") + "). Aucun point au championnat ; les jeux comptent pour le roi de Noël (5·3·2·1 pts par jeu).", ""));
+    if (typeof aventPeriode === "function" && aventPeriode() && j <= AVENT.derniere) L.push(rgL("🎄", "<b>Calendrier de l'Avent</b> : une case par jour jusqu'au 24, à ouvrir le jour même (" + (typeof jxActif === "function" && jxActif() ? "Podium › 🎮 Jeux" : "en haut du Podium") + "). Aucun point au championnat ; les jeux comptent pour le roi de Noël (5·3·2·1 pts par jeu ; égalité : le plus de ⭐, puis de 2es, 3es, 4es places).", ""));
+    if (typeof jxActif === "function" && jxActif()) L.push(rgL("📊", "<b>Classement des jeux</b> : " + rgLireJeux("✋ essais = parties jouées, comptées depuis le 2 décembre"), ""));   // ✂️ Théo, 16/12/2026 : les légendes retirées des écrans
     if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>La fouille de décembre</b> : une énigme et un objet caché dans la Visite 3D. Le 1<sup>er</sup> du classement gagne la plaque dorée Chercheur de Noël (résultat au plus tard le 31 décembre à minuit).", "tresor"));
     if (typeof ecurieOuverte === "function" && ecurieOuverte()) L.push(rgL("🏎️", "<b>Écurie ouverte</b> depuis le " + (typeof jourEcurie === "function" ? jourEcurie(true) : "1<sup>er</sup> décembre") + " : casque, livrée, numéro… purement cosmétique.", a("gp")));
     L.push(rgL("🃏", j < 20 ? "Les cartes de janvier se poseront à partir du <b>20 décembre</b> (Stand, onglet Saison 1)." : "<b>Fenêtre ouverte</b> : pose ta carte de janvier (Stand, onglet Saison 1) ; révélation le " + rv(kN) + " janvier.", a("cartes")));
@@ -92,7 +102,10 @@ function rgLignesMois(dispo) {
   if (nb) L.push(rgL("🎴", "Tu as <b>" + nb + " carte" + (nb > 1 ? "s" : "") + " bonus</b> en main : une par mois au plus, à jouer <b>en plus</b> de ta carte du mois (Stand).", a("pioche")));
   if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor</b> : la chasse du mois se lance depuis 🎮 Jeux › Jouer (« 🗝️ Fouiller ») et se joue sur le circuit de la Course ; son classement est dans 🎮 Jeux. Coincé ? Pendant ta recherche, les aides se débloquent une par une, quand tu veux : 💡 2<sup>e</sup> indice, 🧭 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid. Chaque aide te fait passer derrière ceux qui en ont pris moins." + (j >= 21 ? " Résultat au plus tard le dernier soir du mois, à minuit." : ""), "tresor"));   // v21.50 (Théo, 01/12) : aides à la demande, plus selon la date
   if (dispo.includes("mj")) L.push(rgL("🎮", "<b>Grand jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
-  if (typeof jxsVisible === "function" && jxsVisible()) L.push(rgL("🎮", "<b>Classement des jeux</b> (Podium › 🎮 Jeux › 🏆 Classement), à part du championnat : chaque mois, tous les jeux valent 5 · 3 · 2 · 1 aux 4 premiers : le grand jeu (tout le mois), le petit jeu du mois (dès le 8) et la chasse au trésor (dès le 16), tous jusqu'à la fin du mois.", ""));   // v22.08 ; Théo, 05/12/2026 : tout à 5 · 3 · 2 · 1, un seul petit jeu par mois
+  if (typeof jxsVisible === "function" && jxsVisible()) L.push(rgL("🎮", "<b>Classement des jeux</b> (Podium › 🎮 Jeux › 🏆 Classement), à part du championnat : chaque mois, tous les jeux valent 5 · 3 · 2 · 1 aux 4 premiers : le grand jeu (tout le mois), le petit jeu du mois (dès le 8) et la chasse au trésor (dès le 16), tous jusqu'à la fin du mois. " + rgLireJeux("🔁 essais = parties jouées"), ""));   // v22.08 ; Théo, 05/12/2026 : tout à 5 · 3 · 2 · 1, un seul petit jeu par mois
+  if (typeof jxsVisible === "function" && jxsVisible()) {   // ✂️ Théo, 16/12/2026 : les départages et légendes retirés des écrans des jeux vivent ici
+    const dep = rgDepartages(k); if (dep) L.push(rgL("⚖️", dep, ""));
+  }
   if (j >= 20) { const yN = Math.floor(kN / 100), rN = reglesDuMois(yN, kN), gN = GPS[circuitDe(kN)];
     if (gN && (yN > y || rN)) L.push(rgL("🔭", "<b>Le mois prochain</b> : " + gN.drap + " " + esc(gN.ville) + (rN && (rN.spe || rN.pg) ? " · " + (rN.spe ? "mois spécial" : "piège") + " : " + esc((rN.spe || rN.pg).nom) : "") + (rN && rN.df ? " · défi : " + esc(rN.df.txt) : "") + ".", rN && rN.spe ? a("speciaux") : rN && rN.pg ? a("pieges") : "", "prochain")); }
   L.push(rgL("📅", (j < 20 ? "<b>Le 20</b> : fenêtre des cartes de " + mN + (regleVisible("defi") ? " et son défi" : "") + ". " : "") + "<b>Fin du mois</b> : ton relevé, puis le résultat du mois.", ""));

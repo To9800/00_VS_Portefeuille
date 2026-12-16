@@ -132,7 +132,7 @@ const ETATV = () => {
       allerA("classement"); await w(500); scan("classement"); const bt = (document.querySelector("#vers-fiches") || {}).textContent || "", aide = (document.querySelector("#v-classement .tour-aide") || {}).textContent || "";
       return { gar, gr, bt, aide, fiche }; });
     ok(/^🏆 Vitrine de Devlin/.test(mots.gar) && mots.gr.length === 5 && mots.gr.every(x => /^🏆Vitrine\|Vitrine de /.test(x)), "Podium : « 🏆 Vitrine de Devlin » dans son garage, « 🏆 Vitrine » sur la grille " + JSON.stringify([mots.gar, mots.gr[0]]));
-    ok(mots.bt === "🏆 Vitrines" && /ouvrir sa vitrine/.test(mots.aide), "Classement : bouton « 🏆 Vitrines », aide « Touche un pilote pour ouvrir sa vitrine » " + JSON.stringify([mots.bt, mots.aide]));
+    ok(mots.bt === "🏆 Vitrines" && !mots.aide, "Classement : bouton « 🏆 Vitrines », plus de phrase « Touche un pilote… » (Théo, 16/12) " + JSON.stringify([mots.bt, mots.aide]));
     ok(!mots.fiche.length, "plus aucun « Fiche » visible (Classement, Course, Écurie) " + mots.fiche.slice(0, 4).join(" ; "));
     // la plaque et les badges de l'en-tête s'expliquent au toucher, sans débordement à 390 px
     await p.evaluate(() => ouvrirFicheDe("Kévin")); await w(p, 600); e = await p.evaluate(ETATV);

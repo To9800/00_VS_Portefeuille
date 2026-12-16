@@ -93,7 +93,6 @@ const UNE = [
   ["2026-12-22T10:00:00", STAND, "#v-trophees .prono-pole-aide", /^\+1 au plus proche du vrai chiffre \(partagé si égalité\)$/, "Stand : « +1 au plus proche du vrai chiffre (partagé si égalité) »"],
   ["2027-03-10T10:00:00", STAND, "#v-trophees .st-lt", /^🔒 Prochaines cartes le 20 mars, pour avril$/, "Stand fenêtre fermée : « 🔒 Prochaines cartes le 20 mars, pour avril »"],
   ["2027-03-10T10:00:00", STAND, "#v-trophees .s-corps > p.info:last-child", /^Le Stand : tout ce qui se joue · Règles des cartes$/, "Stand : « Le Stand : tout ce qui se joue · Règles des cartes »"],
-  ["2027-03-10T10:00:00", "allerA('classement')", "#v-classement .tour-aide", /^👆 Touche un pilote pour ouvrir sa vitrine\.?$/, "Classement : « 👆 Touche un pilote pour ouvrir sa vitrine. »"],
   ["2027-03-10T10:00:00", "allerA('mois')", "#v-mois h2.sec small", /^(★ meilleur · récent à gauche|% et places seulement)$/, "Mois : sous-titres « ★ meilleur · récent à gauche » et « % et places seulement »", true],
   ["2026-12-15T10:00:00", "jxChoisir('bourse'); ETAT.podium = 'ecurie'; garder(); allerA('trophees'); rendreTrophees()", "#v-trophees .eta-aide:not(.ecu-vu)", /^Touche un objet pour l'essayer, « \? » pour son origine\.$/, "Écurie : « Touche un objet pour l'essayer, « ? » pour son origine. »"],
   ["2026-12-15T10:00:00", "jxChoisir('vitrine'); allerA('trophees'); rendreTrophees()", "#v-trophees .vit-quoi", /^👆 Ta vitrine : ce que voient les autres en touchant ton nom\.$/, "Vitrine : « 👆 Ta vitrine : ce que voient les autres en touchant ton nom. »"],

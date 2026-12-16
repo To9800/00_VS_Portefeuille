@@ -5,10 +5,10 @@
    (aucun nom, aucun personnage ni aucun lieu tiré d'un film ou d'un livre).
    Un seul geste : TOUCHER UN AIGUILLAGE (il bascule à gauche ou à droite). Chaque bonbon doit tomber dans la boîte de sa couleur ; le chemin doré montre
    où ira le prochain bonbon, le hublot de la machine montre celui qui attend.
-   La chaîne part LENTEMENT (le temps de tout régler) et la difficulté vient surtout des nouveautés, une à une : la 3e boîte et un 2e aiguillage (12 s),
-   la 4e boîte et un 3e aiguillage (26 s), les commandes qui changent (une boîte pleine part, une autre couleur prend sa place, 38 s), le bloc de chocolat qui
-   coince un aiguillage (un toucher par carreau pour le casser, 50 s), le bonbon doré (62 s), les bonbons emballés (72 s), les gros blocs (84 s), les vagues (100 s),
-   les blocs partout (120 s) ; la chaîne accélère doucement jusqu'à ce que même le meilleur se trompe de boîte.
+   La chaîne part doucement (le temps de tout régler) et la difficulté vient surtout des nouveautés, une à une (16/12/2026 : bien plus tôt) : la 3e boîte et un
+   2e aiguillage (6,6 s), la 4e boîte et un 3e aiguillage (14 s), les commandes qui changent (une boîte pleine part, une autre couleur prend sa place, 18 s), le bloc
+   de chocolat qui coince un aiguillage (un toucher par carreau pour le casser, 32 s), le bonbon doré (37 s), les bonbons emballés (41 s), les gros blocs (44 s),
+   les vagues (60 s), les blocs partout (70 s) ; la chaîne accélère jusqu'à ce que même le meilleur se trompe de boîte.
    CHAQUE PARTIE EST DIFFÉRENTE : les bonbons sont tirés d'une graine donnée par le serveur au départ (le jeton) ; le moteur (sans dessin) est la copie EXACTE
    de celui du serveur (versus/Chocolaterie.js) : le serveur rejoue chaque partie à partir des seuls gestes et de cette graine (contrôlé par les tests).
    Fluidité : l'atelier, les tubes, les boîtes et les bonbons sont dessinés une fois puis recopiés (aucun flou ni ombre de canvas, aucun mélange de calques),
@@ -30,13 +30,15 @@ function vsChoMoteur_() {
   const G_HAUT = 0, G_GAUCHE = 1, G_DROITE = 2, G_FIN = 3;
   /* le tube : de la machine à l'aiguillage du haut (LA), puis à un aiguillage du bas (LB), puis à la boîte (LC) ; un bonbon emballé montre sa couleur en REVELE */
   const LA = 150 * FX, LB = 150 * FX, LC = 120 * FX, LAB = LA + LB, LT = LA + LB + LC, REVELE = 40 * FX;
-  /* la vitesse (1/16 px par pas) monte de 1 tous les ACC pas, jusqu'à VMAX */
-  const V0 = 30, VMAX = 104, ACC = 240;
+  /* la vitesse (1/16 px par pas) monte de 1 tous les ACC pas, jusqu'à VMAX ; 16/12/2026 (Théo, réglage des durées : une partie durait trop longtemps) :
+     retour à la vitesse d'origine (150 px/s au départ au lieu de 113, 495 px/s au plus au lieu de 390, accélération toutes les 2,5 s au lieu de 4 s) */
+  const V0 = 40, VMAX = 132, ACC = 150;
   const BESOIN = 4, NCOUL = 5, DORE = 5;
-  /* les nouveautés, une à la fois (en pas) : la menthe et l'aiguillage de droite (12 s), le citron et celui de gauche (26 s), les commandes qui changent (38 s),
-     le premier bloc de chocolat sur un aiguillage (50 s), le bonbon doré (62 s), les bonbons emballés (72 s), les gros blocs à 2 carreaux (84 s), les vagues (100 s),
-     les blocs partout (jusqu'à 2 à la fois, 2 ou 3 carreaux, 120 s) ; T_HASARD : les premiers bonbons sont les mêmes pour tous */
-  const T_MENTHE = 720, T_CITRON = 1560, T_COMMANDE = 2280, T_BLOC = 3000, T_DORE = 3720, T_EMBALLE = 4320, T_DUR = 5040, T_VAGUE = 6000, T_DEUX = 7200, T_HASARD = 900;
+  /* les nouveautés, une à la fois (en pas) : la menthe et l'aiguillage de droite (6,6 s), le citron et celui de gauche (14 s), les commandes qui changent (18 s),
+     le premier bloc de chocolat sur un aiguillage (32 s), le bonbon doré (37 s), les bonbons emballés (41 s), les gros blocs à 2 carreaux (44 s), les vagues (60 s),
+     les blocs partout (jusqu'à 2 à la fois, 2 ou 3 carreaux, 70 s) ; 16/12/2026 : bien plus tôt (avant : 12, 26, 38, 50, 62, 72, 84, 100 et 120 s) ;
+     T_HASARD : les premiers bonbons sont les mêmes pour tous */
+  const T_MENTHE = 396, T_CITRON = 858, T_COMMANDE = 1080, T_BLOC = 1920, T_DORE = 2220, T_EMBALLE = 2460, T_DUR = 2640, T_VAGUE = 3600, T_DEUX = 4200, T_HASARD = 900, T_AIDE = 720;
   /* le joueur « de référence » qui garantit qu'aucune situation n'est impossible : il voit un bonbon LAT pas après son arrivée dans la fenêtre de la machine
      (ou après qu'il est déballé) et fait un geste tous les P pas ; P baisse doucement avec le temps (au bout, même le meilleur ne suit plus) */
   const LAT = 15;
@@ -58,14 +60,16 @@ function vsChoMoteur_() {
   const vitesse = t => Math.min(VMAX, V0 + tr(t / ACC));
   /** 15/12/2026 (Théo : « corrige 2027 », règles 2) : après 3 minutes (T_VITE), la chaîne accélère davantage : la vitesse, l'écart entre deux bonbons
    *  et le rythme de gestes exigé suivent une horloge qui va 2,5 fois plus vite (vt) ; toujours faisable pour la référence ; le meilleur tombe vers
-   *  5 min (avant ≈ 6 min) ; un bon joueur (≈ 2 min 30) ne voit presque rien changer. Règles 1 (l'ancienne appli, rejouée par le serveur) : inchangé. */
+   *  5 min (avant ≈ 6 min) ; un bon joueur (≈ 2 min 30) ne voit presque rien changer. Règles 1 (l'ancienne appli, rejouée par le serveur) : sans cette horloge
+   *  (16/12/2026 : le reste du rythme a changé pour les deux, aucune partie d'octobre 2027 n'existe encore). */
   const T_VITE = 10800, vt = (S, t) => S.r === 1 || t <= T_VITE ? t : T_VITE + tr((t - T_VITE) * 5 / 2);
-  /** l'écart de base entre deux bonbons (en pas) : 2,5 s au début (le temps de tout régler), puis il se resserre doucement : une ligne brisée (pas, écart) */
-  const ECART = [[0, 150], [1560, 126], [2400, 104], [3600, 88], [4800, 76], [7200, 64], [10800, 56], [18000, 48], [27000, 36], [36000, 8]];
+  /** l'écart de base entre deux bonbons (en pas) : 2,5 s au début (le temps de tout régler), puis il se resserre : une ligne brisée (pas, écart) ;
+   *  16/12/2026 : 40 % plus tôt (avant : [[0, 150], [1560, 126], [2400, 104], [3600, 88], [4800, 76], [7200, 64], [10800, 56], [18000, 48], [27000, 36], [36000, 8]]) */
+  const ECART = [[0, 150], [936, 126], [1440, 104], [2160, 88], [2880, 76], [4320, 64], [6480, 56], [10800, 48], [16200, 36], [21600, 8]];
   const brisee = (L, t) => { for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; if (t < b[0]) return a[1] + tr((b[1] - a[1]) * (t - a[0]) / (b[0] - a[0])); } return L[L.length - 1][1]; };
   const ecart = t => { const r = rythme(t); return Math.max(r + Math.min(8, r), brisee(ECART, t)); };
   /** le rythme de gestes que la chaîne exige au plus (en pas entre deux gestes), de 0,8 s au début à 0,07 s très loin : une ligne brisée (pas, rythme) */
-  const RYTHME = [[0, 48], [2100, 35], [3600, 29], [6600, 20], [18000, 11], [24000, 5], [28800, 1]];
+  const RYTHME = [[0, 48], [1260, 35], [2160, 29], [3960, 20], [10800, 11], [14400, 5], [17280, 1]];   // 16/12/2026 : 40 % plus tôt (avant : 2100, 3600, 6600, 18000, 24000, 28800)
   function rythme(t) { return brisee(RYTHME, t); }
   /** la place (0..3) de la boîte d'une couleur, ou −1 */
   function place(S, c) { for (let k = 0; k < 4; k++) if (S.bx[k] && S.bx[k].c === c) return k; return -1; }
@@ -145,7 +149,7 @@ function vsChoMoteur_() {
   function livrer(S, b) {
     if (b.k === 1) { S.score += DORE; S.dores++; S.ev.push('dore:' + b.id + ':' + b.q); return; }
     const B = S.bx[b.q];
-    if ((!B || B.c !== b.c) && S.grace && S.t < T_MENTHE) { S.grace = 0; S.ev.push('oups:' + b.id + ':' + b.q); return; }   // la toute première erreur est offerte (on apprend)
+    if ((!B || B.c !== b.c) && S.grace && S.t < T_AIDE) { S.grace = 0; S.ev.push('oups:' + b.id + ':' + b.q); return; }   // la toute première erreur est offerte (on apprend ; dans les 12 premières secondes, T_AIDE)
     if (!B || B.c !== b.c) { S.vies--; S.erreurs++; S.ev.push('erreur:' + b.id + ':' + b.q); if (S.vies <= 0) { S.fin = true; S.ev.push('fin'); } return; }
     B.n++; S.score++; S.ranges++; S.ev.push('range:' + b.id + ':' + b.q);
     if (B.n >= BESOIN) {

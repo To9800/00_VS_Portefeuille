@@ -6,7 +6,7 @@
    4. pilote « humain parfait » (0,25 s pour voir, un geste toutes les 0,18 s) : aucune vie perdue avant 45 s, sur 30 parties, mais il finit TOUJOURS par perdre ;
    5. pilotes bon / moyen / débutant : durées visées (débutant 35-50 s, moyen 55-75 s, bon 90-150 s, médianes), chaque partie finit, le score rejoué
       depuis les gestes et la graine (ce que fait le serveur) est exactement le score affiché ; les 4 paliers de l'objectif commun ;
-   5 bis. la vraie montée (12/12/2026, Théo : « pas de montée en puissance ») : la mer accélère dès la 15e île, le chenal se serre dès le détroit,
+   5 bis. la vraie montée (12/12/2026, Théo : « pas de montée en puissance ») : la mer accélère jusqu'à la 15e île, puis dès Ithaque (16/12/2026), le chenal se serre dès le détroit,
       Éole souffle aussi dans le détroit, épaves aux îles 6 et 11 seulement ; après Ithaque +7,5 px/s par île, chenal jusqu'à 68 px, Cyclope plus vif,
       puis un danger renforcé toutes les 5 îles (Éole 25e, Cyclope 30e, Charybde 35e, Poséidon 40e) ; le moyen coule vers la 16e-18e, le très bon vers la 25e-30e ;
    6. le moteur de l'appli = celui du serveur (versus/Traversee.js), octet pour octet (APP_SCRIPTS=…, sinon ../app_scripts).
@@ -61,7 +61,7 @@ console.log("— 4. Le pilote « humain parfait » (0,25 s pour voir, un geste t
   ok(r.every(x => x.fin && x.duree < 1200), "il finit TOUJOURS par perdre : de " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s (médiane " + Math.round(med(r.map(x => x.duree))) + " s, " + med(r.map(x => x.pts)) + " îles)", r.map(x => Math.round(x.duree))); }
 
 console.log("— 5. Les autres pilotes (durées visées, paliers de l'objectif commun) —");
-const VISE = { debutant: [35, 50], moyen: [55, 75], bon: [75, 150] } /* (12/12) bon : 75 s au moins (la mer s'emballe plus tôt : ~23 îles en ~80 s) */, NB = rapide ? 25 : 41, SC = {};
+const VISE = { debutant: [35, 50], moyen: [55, 75], bon: [90, 150] } /* 16/12/2026 (Théo) : bon 90 s au moins */ /* (12/12) bon : 75 s au moins (la mer s'emballe plus tôt : ~23 îles en ~80 s) */, NB = rapide ? 25 : 41, SC = {};
 for (const niv of ["debutant", "moyen", "bon"]) {
   const r = []; for (let g = 0; g < NB; g++) r.push(sb.__TR_SIM(niv, g * 7 + 1, 900));
   ok(r.every(x => x.fin), niv + " : chaque partie finit (3 vies perdues), aucune sans fin");
@@ -74,12 +74,13 @@ for (const niv of ["debutant", "moyen", "bon"]) {
   /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part, pas avant le 8 ; 15/12 : en 8 jours) */
   ok(SC.debutant >= P[0] && SC.moyen >= P[1] && SC.bon >= P[3], "les 4 paliers (" + P.join(" / ") + " îles par pilote, × le nombre de pilotes ; part comptée plafonnée à 1,25 fois, pas avant le 8) : un débutant apporte au moins sa part de la 1re voile dorée en une partie, un moyen au moins celle de la 2e, un bon celle d'Ithaque (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " îles)", SC); }
 
-console.log("— 5 bis. La vraie montée : la mer accélère dès la 15e île, puis s'emballe après Ithaque (retours de Théo des 09 et 12/12/2026) —");
+console.log("— 5 bis. La vraie montée : la mer accélère jusqu'à la 15e île, puis dès Ithaque, puis s'emballe (retours de Théo des 09, 12 et 16/12/2026) —");
 { const px = u => u * 60 / M.U, I = M.ITHAQUE;
   const gain = k => px(M.vHaut(k + 1) - M.vHaut(k)), avant = [...Array(5).keys()].map(i => gain(I - 5 + i)), apres = [...Array(20).keys()].map(i => gain(I + i));
   const v = k => Math.round(px(M.vHaut(k)));
-  ok(px(M.vHaut(I) - M.vHaut(15)) / 5 >= 12 && px(M.vHaut(15) - M.vHaut(10)) / 5 <= 8 && px(M.vHaut(I + 10) - M.vHaut(I)) / 10 >= 7 && Math.min(...apres.map((g, i) => i % 2 ? g + gain(I + i - 1) : 99)) >= 14,
-    "la mer accélère nettement dès la 15e île (+" + (px(M.vHaut(I) - M.vHaut(15)) / 5).toFixed(1) + " px/s par île, contre +" + (px(M.vHaut(15) - M.vHaut(10)) / 5).toFixed(1) + " avant), puis +" + (px(M.vHaut(I + 10) - M.vHaut(I)) / 10).toFixed(1) + " par île après Ithaque : " + v(15) + " px/s à la 15e, " + v(I) + " à Ithaque, " + v(25) + " à la 25e, " + v(30) + " à la 30e", { avant, apres });
+  /* 16/12/2026 (Théo, réglage des durées : un bon joueur ne tenait que ≈ 80 s) : l'accélération de la 15e île est décalée à Ithaque (palier de 255 px/s de la 15e à la 20e) */
+  ok(avant.every(g => g === 0) && px(M.vHaut(15) - M.vHaut(10)) / 5 <= 8 && px(M.vHaut(26) - M.vHaut(I)) / 6 >= 10 && px(M.vHaut(I + 10) - M.vHaut(I)) / 10 >= 7 && Math.min(...apres.map((g, i) => i % 2 ? g + gain(I + i - 1) : 99)) >= 14,
+    "la mer accélère jusqu'à la 15e île (+" + (px(M.vHaut(15) - M.vHaut(10)) / 5).toFixed(1) + " px/s par île), garde sa vitesse jusqu'à Ithaque (16/12), puis accélère nettement (+" + (px(M.vHaut(26) - M.vHaut(I)) / 6).toFixed(1) + " px/s par île jusqu'à la 26e) et s'emballe : " + v(15) + " px/s à la 15e, " + v(I) + " à Ithaque, " + v(25) + " à la 25e, " + v(30) + " à la 30e", { avant, apres });
   const d = k => M.demi(k) / M.U;
   ok(d(8) === 44 && d(12) === 44 && d(I) < 44 && d(I + 3) < d(I) && d(I + 200) >= 34 && d(I + 200) * 2 >= 3.5 * (M.POUPE[1] / M.U) * 2, "le chenal libre se serre dès le détroit (" + d(12) * 2 + " px de large à la 12e, " + d(I) * 2 + " à Ithaque, " + d(25) * 2 + " à la 25e, jamais moins de " + d(I + 200) * 2 + " px : plus de 3,5 fois la largeur du bateau, " + (M.POUPE[1] / M.U * 2) + " px)");
   // le Cyclope : écart entre deux rochers (sur la mer du pilote sans faute)
@@ -116,7 +117,7 @@ console.log("— 5 bis. La vraie montée : la mer accélère dès la 15e île, p
   ok(M.P_TOURB2 > M.P_TOURB && px(M.vOrage(40)) > px(M.vOrage(39)) + 20, "Charybde attire plus fort après la 35e (" + M.P_TOURB2 / M.U + " px par pas au lieu de " + M.P_TOURB / M.U + "), la tempête colle après la 40e (" + Math.round(px(M.vOrage(40))) + " px/s contre " + Math.round(px(M.vOrage(39))) + ")");
   // le moyen et le très bon joueur (Théo : 33 îles le 12/12 avant ce réglage, « j'aurais pu éviter ») : le moyen coule vers la 12e-18e, le très bon vers la 25e-30e
   const NB = rapide ? 12 : 24, r = []; for (let g = 0; g < NB; g++) r.push(sb.__TR_SIM("tresbon", g * 7 + 1, 900).pts);
-  ok(SC.moyen >= 12 && SC.moyen <= 18, "joueur moyen : médiane " + SC.moyen + " îles (visé 12 à 18)", SC.moyen);
+  ok(SC.moyen >= 12 && SC.moyen <= 20, "joueur moyen : médiane " + SC.moyen + " îles (visé 12 à 20 ; 16/12 : la mer ne s'emballe plus avant Ithaque)", SC.moyen);
   ok(med(r) >= 25 && med(r) <= 30 && r.filter(x => x >= I).length >= NB * .75 && r.filter(x => x >= 40).length === 0, "très bon joueur : médiane " + med(r) + " îles (de " + Math.min(...r) + " à " + Math.max(...r) + ", visé 25 à 30), Ithaque dépassée " + r.filter(x => x >= I).length + " fois sur " + NB + ", 40 îles ou plus : jamais", r); }
 
 console.log("— 6. Le même moteur que le serveur —");

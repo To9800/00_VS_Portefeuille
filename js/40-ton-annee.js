@@ -2,9 +2,10 @@
    🎞️ TON ANNÉE (Théo, 12/12/2026 : ch-ton-annee + ch-diapo ; 15/12 : « et la même chaque année, sans personne »)
    Le 1er janvier de l'année Y+1, chaque joueur voit défiler « Ton année Y » côté Versus : 2 à 4 cartes compactes
    (🏁 la Bourse, 🎮 les jeux, 🏆 les trophées) : places, points, trophées, % ; JAMAIS un montant (le récap de Moi s'occupe de l'argent).
-   · Fondue dans le paquet du 1/1 (nouvelles règles, js/5-plateau.js ouvrirNouveautes) : ses cartes passent en tête ;
-     sans nouvelles règles ce jour-là (1/1/2028, 2029… 2050), elle s'ouvre seule, à sa place dans la file du 1er (js/26-file-du-1er.js, rang 34).
-   · Du 1er au 15 janvier, une seule fois par année et par joueur : versus.tonAnneeVu.<Y> (mémoire commune 🧠, js/memoire.js : « vu une fois = vu partout »).
+   · Seule, dans la file du 1er (js/26-file-du-1er.js, rang 34, juste avant le paquet des nouvelles règles du 1/1/2027), DÈS QUE DÉCEMBRE EST PRÊT
+     (relevés complets et course regardée ; 2026 : la chauffe) : le 1/1 si tout est là, sinon le jour où décembre arrive (relecture 16/12/2026).
+   · Du 1er au 31 janvier ; à partir du 25, si décembre manque toujours, ce qu'on a. Une seule fois par année et par joueur, notée à l'ouverture
+     réelle : versus.tonAnneeVu.<Y> (mémoire commune 🧠, js/memoire.js : « vu une fois = vu partout » ; jamais en date simulée : CLES_SIM).
    · Une donnée absente fait disparaître sa ligne ; une carte vide n'est pas montrée ; aucune carte = rien ne s'ouvre.
    · Un mois encore sous le rideau (course pas regardée) ne compte pas : rien ne se dévoile avant la course.
    · Ensuite : Mois › Bilans › Annuel, un bouton « 🎞️ Ton année Y » par année passée. Aperçu admin : 🛠️ Admin › Aperçus › 🎞️.
@@ -13,7 +14,8 @@
    ============================================================ */
 "use strict";
 const TA_PREMIERE = 2026;     // la première année racontée (l'année de la chauffe : novembre-décembre 2026)
-const TA_JOURS = 15;          // du 1er au 15 janvier
+const TA_JOURS = 31;          // du 1er au 31 janvier
+const TA_SANS_DEC = 25;       // à partir du 25 janvier, si décembre n'est toujours pas prêt : ce qu'on a
 function taCle(y) { return "versus.tonAnneeVu." + y; }
 function taAuj() { try { return aujNum(); } catch (e) { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } }
 function taOrd(r) { return r === 1 ? "1er" : r + "e"; }
@@ -33,8 +35,8 @@ function taBourse(y, nom) {
       L.push({ ico: c.chauffe ? "🔥" : "🏆", d: c.chauffe ? "Tour de chauffe" : "Championnat", t: taOrd(place) + " sur " + n + " · " + taPts(pts), s: fin ? "" : "à fin " + MOIS_L[der.k % 100 - 1] });
       g = taOrd(place);
     }
-    const v = ms.filter(m => m.l.some(x => x.nom === nom && x.rg === 1)).length;
-    if (v > 0 && ms.length > 1) L.push({ ico: "🏁", d: "Mois gagnés", t: v + " sur " + ms.length });
+    const v = ms.filter(m => m.l.some(x => x.nom === nom && x.rg === 1)).length, tous = ms.every(m => m.l.some(x => x.nom === nom));
+    if (v > 0 && ms.length > 1) L.push({ ico: "🏁", d: "Victoires", t: v + " mois " + (tous ? "sur " + ms.length : "gagné" + (v > 1 ? "s" : "")) });   // arrivé en cours d'année : sans le total
   });
   taSafe(() => {
     const p = D.personnes.find(x => x.nom === nom); if (!p) return;
@@ -111,7 +113,7 @@ function cartesTonAnnee(y, nom) {
   l.forEach(c => { c.entete = "🎞️ Ton année " + y; c.ta = true; });
   return l;
 }
-/** l'année à raconter aujourd'hui (du 1er au 15 janvier), ou 0 */
+/** l'année à raconter aujourd'hui (du 1er au 31 janvier), ou 0 */
 function anneeTonAnnee() {
   const a = taAuj(), y = Math.floor(a / 10000) - 1;
   return a % 10000 >= 101 && a % 10000 <= 100 + TA_JOURS && y >= TA_PREMIERE ? y : 0;
@@ -122,8 +124,17 @@ function tonAnneeAVoir() {
     if (typeof f1Actif === "function" && !f1Actif()) return null;   // rien avant le 1/1/2027
     if (typeof apercuSaison === "function" && apercuSaison()) return null;
     const y = anneeTonAnnee(); if (!y || stock.get(taCle(y))) return null;
+    if (!taDecembrePret(y) && taAuj() % 100 < TA_SANS_DEC) return null;   // on attend décembre (relevés complets et course regardée), au plus jusqu'au 25
     const c = cartesTonAnnee(y, moiVrai()); return c.length ? { y, cartes: c } : null;
   } catch (e) { return null; }
+}
+/** décembre de l'année y est-il connu ET regardé ? (tous les relevés, et la course de décembre vue : rien sous le rideau dans l'année y ; 2026 : la chauffe) */
+function taDecembrePret(y) {
+  try {
+    const c = championnat(y); if (!c || !c.complete) return false;
+    const kr = typeof moisSousRideau === "function" ? moisSousRideau() : 0;
+    return !(kr && kr <= y * 100 + 12);
+  } catch (e) { return false; }
 }
 function taNoterVu(y) { try { stock.set(taCle(y), "1"); } catch (e) { /* mémoire indisponible */ } }
 /** la dernière carte ferme le paquet quand « Ton année » s'ouvre seule */
@@ -137,20 +148,17 @@ function ouvrirTonAnnee(y, o) {
   o = o || {};
   const cartes = o.cartes || cartesTonAnnee(y, moiVrai());
   if (!cartes.length) { if (o.toast !== false) toast("Pas encore de chiffres pour " + y + "."); return null; }
-  if (!o.apercu && !o.revoir) taNoterVu(y);
   const l = o.apercu ? cartes.map(x => Object.assign({}, x, { entete: (x.entete || "🎞️ Ton année " + y) + " · aperçu" })) : cartes;
-  return ouvrirPaquetNv(taFin(l, o.revoir || o.apercu ? "Fermer" : ""), { titre: "🎞️ Ton année " + y + (o.apercu ? " · aperçu" : ""), classe: "ta-ov", apres: o.apercu || o.revoir ? () => { } : undefined });
+  const f = ouvrirPaquetNv(taFin(l, o.revoir || o.apercu ? "Fermer" : ""), { titre: "🎞️ Ton année " + y + (o.apercu ? " · aperçu" : ""), classe: "ta-ov", apres: o.apercu || o.revoir ? () => { } : undefined });
+  if (f && f.isConnected && !o.apercu && !o.revoir) taNoterVu(y);   // « vu » seulement une fois la fenêtre vraiment ouverte
+  return f;
 }
-/** paquet du 1/1 (nouvelles règles) : « Ton année » passe en tête, une seule fois */
-function tonAnneeEnTete(c) {
-  const t = tonAnneeAVoir(); if (!t) return c;
-  taNoterVu(t.y);
-  return t.cartes.concat(c);
-}
-/** Mois › Bilans › Annuel : les années passées qui ont des cartes (jamais l'année en cours) */
+/** Mois › Bilans › Annuel : les années finies où le joueur a des relevés (test léger, sans construire les cartes : elles se calculent au toucher) */
 function anneesTonAnnee() {
   const a = taAuj(), l = []; if (a < 20270101) return l;
-  for (let y = Math.floor(a / 10000) - 1; y >= TA_PREMIERE; y--) if (taSafe(() => cartesTonAnnee(y, moiVrai()).length)) l.push(y);
+  const p = taSafe(() => D.personnes.find(x => x.nom === moiVrai())); if (!p) return l;
+  const ys = new Set(); taSafe(() => serie(p, 0).forEach(z => { if (typeof z.r === "number") ys.add(Math.floor(z.k / 100)); }));
+  for (let y = Math.floor(a / 10000) - 1; y >= TA_PREMIERE; y--) if (ys.has(y)) l.push(y);
   return l;
 }
 /** 🛠️ aperçu admin : les vraies cartes de l'année (en décembre 2026 : 2026, en cours) ; sans chiffres, un exemple inventé (et c'est écrit) ; rien n'est noté */

@@ -224,11 +224,9 @@ function ouvrirNouveautes(l) {
   // 📣 15/12/2026 (Théo : « diapo par diapo c'est très long et tu retiens rien ; compact comme ça c'est parfait ») : les règles annoncées le 20/12
   // s'ouvrent comme l'annonce des autres mois, les 2 cartes « 🏁 La Bourse de janvier » + « 🎮 Les jeux de janvier » (js/35-annonces.js) ; le détail reste dans 📖 Règles
   try { if (typeof annCartes === "function" && l.every(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) { if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");
-    stock.set("versus.annonce." + (y * 100 + 1), "1"); return ouvrirPaquetNv(taEnTete(annCartes(y * 100 + 1)), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); } } catch (e) { }
-  return ouvrirPaquetNv(taEnTete(c), { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
+    stock.set("versus.annonce." + (y * 100 + 1), "1"); return ouvrirPaquetNv(annCartes(y * 100 + 1), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); } } catch (e) { }
+  return ouvrirPaquetNv(c, { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
 }
-/** 🎞️ (16/12/2026) le 1er janvier, « Ton année » (js/40-ton-annee.js) passe en tête du paquet, une seule fois */
-function taEnTete(c) { try { return typeof tonAnneeEnTete === "function" ? tonAnneeEnTete(c) : c; } catch (e) { return c; } }
 /** 🃏 le paquet de cartes à glisser (moteur commun, 10/12/2026) : les nouvelles règles, et l'annonce du 20 (js/35-annonces.js).
     o2 : { titre (en haut, et nom de la fenêtre), classe (en plus sur la fenêtre), apres (à la fermeture ; par défaut, verifierRevelation) } */
 function ouvrirPaquetNv(c, o2) {

@@ -39,7 +39,7 @@ function bandeauMillion() {
 function moisRecap() { const kr = typeof moisSousRideau === "function" ? moisSousRideau() : 0; return moisVerdict(0).filter(k => { const v = verdictMois(0, k); return v && v.complet && !(kr && k >= kr); }).slice().reverse().slice(0, 12); }
 function blocBilans() {
   const onglet = ETAT.bilans === "annuel" ? "annuel" : "mensuel";
-  const ms = moisRecap(), ys = anneesBilan(), vu = Number(stock.get("versus.recapVu") || 0);
+  const mensuel = onglet === "mensuel", ms = mensuel ? moisRecap() : [], ys = mensuel ? [] : anneesBilan(), vu = Number(stock.get("versus.recapVu") || 0);   // 🎞️ (16/12/2026) chaque onglet ne calcule que ce qu'il montre (2050 : rapide)
   let corps;
   const plus = (id, ouvert, n) => '<button class="lien voir-plus" type="button" id="' + id + '">' + (ouvert ? "Voir moins" : "Voir plus (" + n + ")") + "</button>";
   if (onglet === "mensuel") {

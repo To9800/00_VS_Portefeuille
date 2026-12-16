@@ -13,8 +13,8 @@
    sont ceux d'avant : le code qui les fait marcher (js/7-bilan.js) ne change pas. */
 "use strict";
 /** les 12 grands jeux de 2027 (octobre : la chaîne de la chocolaterie ; l'aperçu du ticket d'or a son propre bouton) : icône, mois, sous-titre, prêt (jeu construit : 1) ou à venir ; la liste de l'aperçu « Grands jeux » (gjListe, js/9-minijeux.js) */
-const ADM_MJ = [["🪱", "Janv.", "le ver", 1], ["🦉", "Févr.", "le hibou", 1], ["🦩", "Mars", "croquet", 1], ["💍", "Avr.", "l'Anneau", 1], ["🪨", "Mai", "montagnes", 1],
-  ["🚀", "Juin", "croiseur", 1], ["🍳", "Juil.", "coup de feu", 1], ["🔦", "Août", "la fuite", 1], ["⛵", "Sept.", "la traversée", 1], ["🍬", "Oct.", "chocolaterie", 1], ["🪝", "Nov.", "le grappin", 1], ["🌀", "Déc.", "simple"]];
+const ADM_MJ = [["🪱", "Janv.", "le ver", 1], ["🦉", "Févr.", "le hibou", 1], ["🦩", "Mars", "le croquet de la Reine", 1], ["💍", "Avr.", "l'Anneau", 1], ["🪨", "Mai", "les montagnes flottantes", 1],
+  ["🚀", "Juin", "l'assaut du croiseur", 1], ["🍳", "Juil.", "le coup de feu", 1], ["🔦", "Août", "la fuite", 1], ["⛵", "Sept.", "la traversée", 1], ["🍬", "Oct.", "la chaîne à bonbons", 1], ["🪝", "Nov.", "le grappin", 1], ["🌀", "Déc.", "simple"]];
 /** les aperçus « avant le 1er janvier » : id (APERCUS), attribut du bouton, icône, titre, sous-titre */
 const ADM_JANV = [["circuits", "data-bacirc", "🗺️", "Circuits 2027", "les 13 circuits en 2D et en 3D"],
   ["rideau", "data-barideau", "🏁", "La course avant le résultat", "classement caché, course, vainqueur"],

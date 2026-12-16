@@ -123,5 +123,7 @@ if (!rapide) { const R = {}, n = 24; for (const niv of ["bon", "moyen", "debutan
   const fS = path.join(process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), "versus", "Hibou.js"), pp = fs.existsSync(fS) ? JSON.parse((/VS_HIB_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(fS, "utf8")) || [])[1] || "null") : [45, 85, 108];
   const groupe = k => mDe(R.bon, k) + 2 * mDe(R.moyen, k) + 2 * mDe(R.debutant, k), PAL = pp.map(p => p * 5);
   console.log("   paliers (1 bon, 2 moyens, 2 débutants) : une tournée chacun " + groupe(1) + ", la meilleure de 2 : " + groupe(2) + ", de 3 : " + groupe(3) + ", de 4 : " + groupe(4) + ", de 6 : " + groupe(6));
-  ok(groupe(1) >= PAL[1] && groupe(1) < PAL[2] && groupe(4) >= PAL[2] && groupe(2) < PAL[2], "une tournée chacun : palier 2, pas le trophée ; la meilleure de 3 à 4 tournées chacun : le trophée (" + PAL.join(" / ") + ")"); }
+  /* règle B (15/12/2026) : parts plus basses, le frein est le plafond (1,25 × la part par pilote) : le bon seul ne compte que pour 1,25 part */
+  const cap = Math.floor(pp[2] * 1.25), bonSeul = Math.min(mDe(R.bon, 4), cap);
+  ok(groupe(1) >= PAL[0] && groupe(4) >= PAL[2] && bonSeul < PAL[2], "une tournée chacun : au moins le 1er palier ; la meilleure de 4 tournées chacun : le trophée (" + PAL.join(" / ") + ") ; le bon seul ne compte que " + bonSeul + " (plafond 1,25 × la part)"); }
 console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);

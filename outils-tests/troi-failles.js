@@ -57,7 +57,8 @@ const texte = (p, sel) => p.evaluate(s => { const z = document.querySelector(s);
 const flous = (p, sel) => p.evaluate(s => { const o = {}; document.querySelectorAll((s || ".fa-agagner") + " .av-rf-o").forEach(x => { const i = x.querySelector(".av-rf-i"); o[(x.querySelector("small") || {}).innerText || "?"] = /blur/.test(getComputedStyle(i).filter); }); return o; }, sel);
 /** 🎖️ Butin › 🎁 Objets : { nom: { a: à toi, flou: image floue, cache: « ??? » } } (les noms des récompenses des Failles : FA_NOMS) */
 const FA_NOMS = ["La couronne fracturée", "Roi des Failles 2027", "Roi des Failles", "Éclats du multivers", "Faille", "Portails", "Invasion 2027", "Ton double 2027", "Étoile des Failles"];
-const butin = p => p.evaluate(() => { const o = {}; document.querySelectorAll("#v-trophees .jx-obj").forEach(li => { const n = li.querySelector(".jx-rn").innerText.replace("✨ Nouveau", "").replace(/ ×\d+$/, "").trim(), ov = li.querySelector(".jx-ov > *");
+/* (16/12/2026) 🎁 Objets en grille façon succès : le nom d'une case est .jx-on (avant .jx-rn), la grille .jx-ogr (avant .jx-objs), un seul bloc obj-grille (avant obj-a / obj-b) */
+const butin = p => p.evaluate(() => { const o = {}; document.querySelectorAll("#v-trophees .jx-obj").forEach(li => { const n = li.querySelector(".jx-on").innerText.replace("✨ Nouveau", "").replace(/ ×\d+$/, "").trim(), ov = li.querySelector(".jx-ov > *");
   o[n] = { a: !li.classList.contains("bloque"), flou: ov ? /blur/.test(getComputedStyle(ov).filter) : null, cache: li.querySelector(".jx-ov").classList.contains("cache") }; }); return o; });
 /** le bouton « Voir dans 🎖️ Butin › » du calendrier des Failles (toucher ou clic), puis le sous-onglet 🎁 Objets affiché */
 const allerButin = async r => { ok(await appui(r, ".fa-ov [data-fa-butin]"), (r.pc ? "ordinateur" : "téléphone") + " · le bouton « Voir dans 🎖️ Butin › » existe dans le calendrier");
@@ -102,8 +103,8 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
       ok(Object.keys(B).filter(n => !B[n].a && !B[n].cache).every(n => B[n].flou === true), th + " · Butin : TOUS les objets « 🔒 À gagner » ont l'image floue (règle de Théo)", Object.keys(B).filter(n => !B[n].a && !B[n].flou));
       const an = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .jx-obj.bloque .jx-ov *")].filter(e => getComputedStyle(e).animationName !== "none").length);
       ok(an === 0, th + " · rien d'animé sous un flou du Butin", an);
-      ok(!(await deborde(p, "#v-trophees .jx-objs")).length, th + " · le Butin ne déborde pas", await deborde(p, "#v-trophees .jx-objs"));
-      if (!v.pc) await capt(p, "butin-a-gagner-apercu-" + th, '[data-jxb="obj-b"]'); else await capt(p, "butin-a-gagner-apercu-ordinateur"); }
+      ok(!(await deborde(p, "#v-trophees .jx-ogr")).length, th + " · le Butin ne déborde pas", await deborde(p, "#v-trophees .jx-ogr"));
+      if (!v.pc) await capt(p, "butin-a-gagner-apercu-" + th, '[data-jxb="obj-grille"]'); else await capt(p, "butin-a-gagner-apercu-ordinateur"); }
     await p.evaluate(() => apercuFailles()); await p.waitForSelector(".fa-ov .fa-butin");
     ok(!req.slice(n0).some(c => /failles|ecurie/i.test(c.action || "")), th + " · aperçu : rien n'est envoyé au serveur (ni Failles, ni écurie)", req.slice(n0));
     // l'aperçu de l'annonce
@@ -155,7 +156,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
       await allerButin(r);
       { const B = await butin(r.p); ok(FA_NOMS.every(n => B[n] && !B[n].a && B[n].flou === true), th + " · 20/12, joueur Kévin : Butin › « 🔒 À gagner » : les 9 récompenses des Failles, toutes FLOUES", B);
         ok(Object.keys(B).filter(n => !B[n].a && !B[n].cache).every(n => B[n].flou === true), th + " · 20/12 : tous les objets à gagner du Butin sont flous", Object.keys(B).filter(n => !B[n].a && !B[n].flou));
-        if (v.pc) await capt(r.p, "butin-joueur-ordinateur"); else await capt(r.p, "butin-joueur-" + th, '[data-jxb="obj-b"]'); }
+        if (v.pc) await capt(r.p, "butin-joueur-ordinateur"); else await capt(r.p, "butin-joueur-" + th, '[data-jxb="obj-grille"]'); }
       ok(await r.p.evaluate(() => etatMiniJeu("monza").etat === "en-cours" && !debloques("Kévin").has("casque.fracture")), th + " · 20/12 : monde de décembre « en cours », objets pas encore à personne");
       ok(!r.err.length, th + " · 20/12 : 0 erreur JS", r.err); await r.ctx.close(); }
     // b) le 25/12/2027 chez Kévin (le roi), Fléau battu, Invasion gagnée : l'annonce une seule fois, tout est net chez lui
@@ -203,7 +204,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
       { const B = await butin(p), aToi = FA_NOMS.filter(n => n !== "Ton double 2027");
         ok(aToi.every(n => B[n] && B[n].a && B[n].flou === false) && B["Ton double 2027"] && !B["Ton double 2027"].a && B["Ton double 2027"].flou === true,
           th + " · Butin chez Kévin : couronne, plaque, livrée, étoile, 3 objets de décembre, Invasion « ✅ À toi » NETS ; « Ton double » à gagner, FLOU", B);
-        if (!v.pc) { await p.evaluate(() => { const z = document.querySelector('[data-jxb="obj-a"]'); if (z) z.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(200); await capt(p, "butin-roi-" + th); } }
+        if (!v.pc) { await p.evaluate(() => { const z = document.querySelector('[data-jxb="obj-grille"]'); if (z) z.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(200); await capt(p, "butin-roi-" + th); } }
       await p.evaluate(() => ouvrirFailles()); await p.waitForSelector(".fa-ov .fa-butin");
       await p.evaluate(() => document.querySelector('.fa-c[data-fa="8"]').click()); await p.waitForTimeout(300);
       ok(await p.evaluate(() => { const z = document.querySelector(".fae-gain > span:last-child"); return z && !/blur/.test(getComputedStyle(z).filter) && !z.classList.contains("fa-flou"); }), th + " · case du 8 : la plaque Invasion 2027 est nette chez qui l'a gagnée");

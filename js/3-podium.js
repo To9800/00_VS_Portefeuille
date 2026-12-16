@@ -1319,6 +1319,16 @@ function apercuAnnonceLegende(toi) {
   const moi = moiVrai() || "Théo", autre = ((D && D.personnes) || []).map(p => p.nom).find(x => x !== moi) || "Pilote A";
   ouvrirAnnonceLegendes([{ id: "ex.apercu", ico: "🎩", nom: "Grand Chelem", court: LEG_COURT.chelem, gains: [], noms: [toi ? moi : autre], j: 0 }], moi, { apercu: true });
 }
+/** 🎅 les récompenses du Roi de Noël 2026 (couronne de houx d'or, livrée, plaque), dessinées sur un pilote comme l'aperçu du calendrier (htmlRoiFlou) :
+ *  FLOUES tant qu'il n'y a pas de roi, nettes une fois couronné. 2D seulement (la voiture dessinée, jamais la photo 3D). */
+function htmlGainsRoiNoel(nom, pris) {
+  let h = "";
+  try { const n = nom || (D.personnes[0] || {}).nom || "", e = Object.assign({}, n ? equipDe(n) : {}, { finition: "houx", livree: "roinoel", plaque: "roinoel26", trainee: "", vignette: true });
+    const bout = (x, lib, c) => '<span class="av-rf-o' + (c ? " " + c : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + "</small></span>";
+    h = bout(avatar(n, e), "la couronne de houx d'or") + bout(svgVoiture({ nom: n, e }), "la livrée", "av-rf-v") + bout(plaqueEmail("roinoel26", { deux: true, max: 8 }) || '<span class="plaque grande">🎅</span>', "la plaque"); }
+  catch (er) { return ""; }
+  return '<div class="av-rf-l fa-ag' + (pris ? " net" : "") + '"' + (pris ? "" : ' title="Aperçu flou : il se dévoile au roi de Noël"') + ">" + h + "</div>";
+}
 /* ---------- 👑 LE ROI DES FAILLES 2027 : ses récompenses en aperçu, et l'annonce (une seule fois) ---------- */
 /** la couronne fracturée sur la tête du pilote, la livrée, la plaque : FLOUES tant qu'il n'est pas couronné (CSS statique, rien d'animé dessous), nettes chez le roi */
 function htmlGainsRoiFa(nom, pris) {
@@ -3922,10 +3932,16 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
     if (x.id === "reforgee" && !v && !apercu) { const P = typeof JXS !== "undefined" && JXS.r && !JXS.r.exemple && JXS.r.legendes && JXS.r.legendes.reforgeeProv;   // ⏱️ le plus rapide, pas encore définitif (serveur : Legendes.js)
       if (P && Array.isArray(P.noms) && P.noms.length) extra = '<span class="lg-x">⏱️ En tête (provisoire) : ' + P.noms.map(esc).join(" et ") + (typeof P.s === "number" && typeof dureeChrono === "function" ? " en " + dureeChrono(P.s) : "") + "</span>"; }
     return carte(x.id, x.ico, x.nom, x.def, x.gains, v ? v.noms.join(" et ") : null, quand, extra, htmlGainLegende(x.gains, !!v, moi), apercu ? "" : "Encore ouverte"); }).join("");
-  const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "");
+  /* 🎫 16/12/2026 (Théo : « chaque carte montre l'image floue de sa récompense ») : la plaque Ticket d'or, TRÈS floue tant que personne ne l'a trouvée
+     (comme le Premier millionnaire : un objet secret, « ??? » dans 🎁 Objets), nette chez son gagnant. Même verrou de date qu'avant (tkOk, plus bas). */
+  const ticket = carte("ticket", "🎫", "Ticket d'or", "un seul ticket d'or caché dans les tablettes de la 🍫 Chocolaterie (octobre)", GAINS_TICKET, tk.length ? tk[0].nom : null, tk.length && tk[0].j ? "trouvé dans sa tablette" : "", "",
+    htmlGainLegende([GAIN_TICKET], !!tk.length, moi).replace(" lg-flou", " lg-flou lg-tres-flou"));
   const tkOk = (() => { try { return (adminActif() && !vueJoueur()) || ticketVisible(); } catch (e) { return false; } })();   /* v22.14 (Théo, 04/12) : l'admin le voit tout de suite ; les joueurs à partir du mois de la 🍫 Chocolaterie (puis pour toujours : la Légende garde son gagnant) */   /* v22.08 (relecture jeu-code-donnees) : le 🎫 Ticket d'or est une règle de 2027, rien avant l'heure */
   if (jeux) { let roi = null; try { roi = typeof aventRoiNoel === "function" ? aventRoiNoel() : null; } catch (e) { roi = null; }
-    const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
+    /* 🎅 16/12/2026 : l'image de sa récompense aussi, sur le modèle du Roi des Failles : floue tant qu'il n'y a pas de roi, et SEULEMENT quand le calendrier
+       la montre déjà floue à tous (avRoiFlouVisible, avant le 25) ; nette une fois le roi connu (dès le 25/12/2026) */
+    let gRoi = ""; try { gRoi = roi ? htmlGainsRoiNoel(roi, true) : typeof avRoiFlouVisible === "function" && avRoiFlouVisible() ? htmlGainsRoiNoel(moi, false) : ""; } catch (e) { gRoi = ""; }
+    const cRoi = carte("roi", "🎅", "Roi des jeux de Noël 2026", "le plus de points aux jeux du calendrier de l'Avent, au 24 décembre", roi ? GAINS_ROI : [], roi || null, roi ? "pour toujours" : "", "", gRoi ? '<div class="lg-gr">' + gRoi + "</div>" : "").replace('<span class="lg-o">🎁 </span>', '<span class="lg-o">🎁 des objets uniques, révélés le 25 décembre</span>');   // rien du roi ne fuit avant le 25
     let cRoiFa = "";   // 👑 Roi des Failles 2027 (Théo, 09/12/2026) : récompenses floues tant qu'il n'est pas couronné (verrou FA_ROI_JOUEURS)
     if (faRoiOuvert()) { const rf = apercu ? null : faRoiNom();
       cRoiFa = carte("roifailles", typeof svgCouronneFracturee === "function" ? svgCouronneFracturee(30) : "👑", "Roi des Failles 2027", "le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre 2027 à 23 h 59", GAINS_ROI_FA, rf, rf ? "pour toujours" : "", "",

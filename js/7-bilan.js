@@ -301,7 +301,7 @@ function rendreMois() {
 /** Victoires : qui gagne le plus de mois sur la période (bande de mois, séries, mois en tête) */
 /* ---------- v21.47 (Théo, 01/12 · « les histoires de la saison ») : le MUR DES RECORDS et les DUELS SERRÉS ----------
    Sur la période choisie (et jamais au-delà du mois dont la course n'est pas encore regardée : fin = finVisible). Seulement des % et des places.
-   Un record qui change depuis la dernière visite (sur cet appareil) est annoncé une fois. */
+   (17/12/2026) plus d'annonce « nouveau » : un record qui change montre simplement sa nouvelle date. */
 function recordsSaison(env, deb, fin, ks) {
   const ksA = (ks || []).slice().sort((a, b) => a - b); if (ksA.length < 2) return null;
   const iMois = {}; D.marche.mois.forEach(l => iMois[l[0]] = l[ETAT.i1 + 1]);
@@ -337,13 +337,9 @@ function htmlHistoires(env, deb, fin, ks) {
   const titre = '<div><h2 class="sec">Mur des records <small>' + (r27 ? "depuis janvier 2027 · " : "") + "% et places seulement</small></h2></div>";
   let H; try { H = recordsSaison(env, deb, fin, ks); } catch (e) { return ""; }
   if (!H || !H.rec.length) return r27 ? titre + '<p class="note">🧱 Tout le monde repart de zéro le 1<sup>er</sup> janvier 2027 : les premiers records tombent dès le 2<sup>e</sup> mois de course.</p>' : "";
-  // un record qui a changé depuis ma dernière visite : annoncé une fois
-  try { const cle = "versus.records." + (r27 ? "2027." : "") + env, mem = JSON.parse(stock.get(cle) || "null") || {}, avant = mem.v || null, marque = mem.n || {}, t = Date.now(), maint = {}; H.rec.forEach(r => maint[r.cle] = r.val);
-    const neufs = avant ? H.rec.filter(r => avant[r.cle] && avant[r.cle] !== r.val) : []; neufs.forEach(r => { marque[r.cle] = t + 864e5; });   // « nouveau » reste affiché 24 h
-    Object.keys(marque).forEach(k => { if (marque[k] < t) delete marque[k]; }); stock.set(cle, JSON.stringify({ v: maint, n: marque }));
-    H.rec.forEach(r => { r.neuf = marque[r.cle] > t; }); if (neufs.length) setTimeout(() => toast("🏆 Nouveau record : " + neufs[0].nom.toLowerCase() + " · " + neufs[0].txt), 600); } catch (e) { /* sans mémoire */ }
+  // 🧱 (Théo, 17/12/2026 : « ça met des nouveaux partout… pas besoin de mettre nouveau ») : plus d'étiquette « nouveau » ni d'annonce ; seule la date du record change
   return titre + '<div class="recs">' +
-    H.rec.map(r => '<div class="rec' + (r.neuf ? " neuf" : "") + '"><span class="rec-i" aria-hidden="true">' + r.ico + '</span><span class="rec-t"><small>' + esc(r.nom) + (r.neuf ? ' <b class="rec-n">nouveau</b>' : "") + "</small><b>" + esc(r.txt) + "</b><em>" + esc(r.quand) + "</em></span></div>").join("") + "</div>" +
+    H.rec.map(r => '<div class="rec"><span class="rec-i" aria-hidden="true">' + r.ico + '</span><span class="rec-t"><small>' + esc(r.nom) + "</small><b>" + esc(r.txt) + "</b><em>" + esc(r.quand) + "</em></span></div>").join("") + "</div>" +
     (H.duels.length ? '<div class="duels-s">' + H.duels.map(d => '<p class="duel-s">⚔️ <b>Duel ' + esc(d.a) + " – " + esc(d.b) + "</b> : " + d.n + " mois de suite à moins de 0,5 pt d'écart.</p>").join("") + "</div>" : "");
 }
 function palmaresMois(env, deb, fin, ksDesc) {

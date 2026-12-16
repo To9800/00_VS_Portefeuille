@@ -14666,6 +14666,7 @@
     VIT.raf = 0; if (!VIT.inst.size) return;
     const B = window.BATTERIE;   // v21.64 · 🔋 30 images par seconde en Économie et Aucune (une sur deux sautée selon l'horodatage), 60 en Toutes
     if (B && B.ips() <= 30 && VIT.der && now - VIT.der < 28 && now >= VIT.der) { VIT.raf = requestAnimationFrame(vitrineImage); return; }
+    if (VIT.defile && now < VIT.defile) return;   // Théo, 16/12/2026 · 🌀 pause pendant le défilement de la page : la voiture se fige, elle repart au lâcher (relance plus bas)
     VIT.der = now;
     let encore = false;
     VIT.inst.forEach(x => { if (!x.cv.isConnected) { x.fin(); return; } if (x.cv.offsetParent === null || x.hors) return; if (x.dessiner(now)) encore = true; });   // vitrine cachée (autre onglet) ou hors de l'écran (v21.64) : rien à dessiner
@@ -14673,6 +14674,11 @@
   }
   // v21.64 · 🔋 réglage « Animations » changé : les vitrines repartent (10 s en Économie, tout le temps en Toutes)
   if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("versus-batterie", () => { const n = performance.now(); VIT.inst.forEach(x => { x.eveil = n + 10000; }); if (!VIT.raf && VIT.inst.size) VIT.raf = requestAnimationFrame(vitrineImage); });
+  // Théo, 16/12/2026 · 🌀 la page défile : plus d'image 3D jusqu'à 180 ms après le dernier mouvement (défilement fluide sur téléphone modeste)
+  if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("scroll", () => {
+    if (!VIT.inst.size) return; VIT.defile = performance.now() + 180;
+    if (!VIT.tDef) VIT.tDef = setInterval(() => { if (performance.now() < VIT.defile) return; clearInterval(VIT.tDef); VIT.tDef = 0; VIT.defile = 0; if (!VIT.raf && VIT.inst.size) VIT.raf = requestAnimationFrame(vitrineImage); }, 60);
+  }, { passive: true });
   function monterVitrine(boite, v, opt) {
     const C = vitrineCtx(), gl = C.gl, PL = C.PL, PF = C.PF, o = opt || {};
     const cv = document.createElement("canvas"), x2 = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);

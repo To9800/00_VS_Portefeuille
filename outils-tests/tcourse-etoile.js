@@ -97,7 +97,7 @@ const toutesLesLignes = p => p.evaluate(async () => {
       const v = document.querySelector("#v-trophees .s-corps"), pos = s => { const e = v.querySelector(s); return e ? e.getBoundingClientRect().top + scrollY : -1; };
       const ordre = ["#gp-piste", ".cs-bloc-cl", ".pts-courbe", "#pts-det", "#gp-calend"].map(pos), txt = v.innerText;
       const y = yCourseGP(saisonCourante()), et = etapesGP(y), i = GP_ETAPE !== null ? GP_ETAPE : etapeParDefaut(et, y), attendu = ordreCourse(y, et, i);
-      const lignes = [...v.querySelectorAll(".cs-l")].map(l => ({ n: l.querySelector("[data-cs]").dataset.cs, pts: +l.querySelector(".pt b").textContent, rk: +l.querySelector(".rk").textContent }));
+      const lignes = [...v.querySelectorAll(".cs-l")].map(l => ({ n: l.querySelector("[data-cs]").dataset.cs, pts: +l.querySelector(".pt b").textContent, rk: (t => ({ "🥇": 1, "🥈": 2, "🥉": 3 })[t] || parseInt(t, 10))(l.querySelector(".rk").textContent.trim()) }));
       return { ordre, txt, ferme: !v.querySelector("#pts-det").open && !v.querySelector("#gp-calend").open, aide: !!v.querySelector(".aide-vitr"), bs: !!v.querySelector("#pts-bs, .pts-bs"), bilan: !!v.querySelector(".pts-bilan"),
         legende: v.querySelectorAll(".pts-courbe .legend span, .pts-courbe [data-fort]").length, barres: [...v.querySelectorAll(".cs-l, .cs-l *")].filter(e => /barre/.test(e.className && e.className.baseVal === undefined ? e.className : "")).length,
         lignes, attendu, pts: Object.fromEntries(attendu.map(n => [n, et[i].pts[n]])), une: (v.querySelector(".cs-une") || {}).textContent || "", note: (v.querySelector(".cs-note") || {}).textContent || "",

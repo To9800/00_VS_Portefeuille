@@ -12,6 +12,8 @@
    0 erreur JS ; captures 390 px clair et sombre (deviceScaleFactor 2) dans CAPTURES.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 CAPTURES=… node outils-tests/tfouille-2027.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+/* (relecture 16/12/2026) « (toi) » n'est plus lu que par les lecteurs d'écran (<span class="sr">) : ce test lit le texte qu'on VOIT (les .sr masqués) */
+{ const pw = require("playwright").chromium, l0 = pw.launch.bind(pw); pw.launch = async (...a) => { const b = await l0(...a), nc = b.newContext.bind(b); b.newContext = async (...o) => { const x = await nc(...o); await x.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".sr{display:none!important}"; document.head.appendChild(s); })); return x; }; return b; }; }
 const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "fouille-2027"); fs.mkdirSync(OUT, { recursive: true });
@@ -86,7 +88,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     await cap(p, "A-jouer-tuile-effectuee-" + tag, "#v-trophees .jxf-cl");
     await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);
     const w = await fenetre(p);
-    ok(/Fouille de janvier/i.test(w) && /Kévin \(toi\)/.test(w) && /Clément/.test(w) && /7 min 00 s/.test(w), "A · un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » : classement, ma ligne (toi), mon temps (" + tag + ")", w.slice(0, 300));
+    ok(/Fouille de janvier/i.test(w) && /Kévin/.test(w) && !/\(toi\)/.test(w) && /Clément/.test(w) && /7 min 00 s/.test(w), "A · un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » : classement, ma ligne (toi), mon temps (" + tag + ")", w.slice(0, 300));
     await cap(p, "A-jeux-fenetre-classement-" + tag); await fermerFen(p);
     // 🏆 Classement : la fouille compte, « ⏱️ Les temps de la fouille »
     await p.evaluate(async () => { jxChoisirOnglet("classement"); rendreTrophees(); await new Promise(r => setTimeout(r, 900)); }); await nettoyer(p);
@@ -143,7 +145,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     ok(f && /La fouille de décembre/.test(f.t) && /✅ Effectuée · ⏱️ voir le classement du trésor/.test(f.t) && !/sur la piste/.test(f.t) && f.cl === "abudhabi" && !f.fouiller, "D · décembre 2026 (" + tag + ") : tuile « ✅ Effectuée · ⏱️ voir le classement du trésor »", f);
     await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);
     const w = await fenetre(p);
-    ok(/Fouille de décembre/i.test(w) && /Kévin \(toi\)/.test(w) && /plaque dorée Chercheur de Noël/.test(w), "D · un toucher ouvre « 🗝️ Fouille de décembre » : classement + plaque dorée Chercheur de Noël (" + tag + ")", w.slice(0, 300));
+    ok(/Fouille de décembre/i.test(w) && /Kévin/.test(w) && !/\(toi\)/.test(w) && /plaque dorée Chercheur de Noël/.test(w), "D · un toucher ouvre « 🗝️ Fouille de décembre » : classement + plaque dorée Chercheur de Noël (" + tag + ")", w.slice(0, 300));
     await cap(p, "D-jeux-fenetre-dec2026-" + tag); await fermerFen(p);
     ok(!S.err.length, "D · 0 erreur JS (" + tag + ")", S.err.slice(0, 4)); await S.ctx.close(); }
 

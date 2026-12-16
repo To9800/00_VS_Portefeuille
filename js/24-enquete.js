@@ -124,9 +124,9 @@ function enqHtmlClas(v) {
   const l = Array.isArray(v.classement) ? v.classement.filter(x => x && typeof x.nom === "string") : [], moi = enqMoi(), i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"], P = [5, 3, 2, 1];
   const rang = i >= 0 ? '<p class="av-rang">' + (v.finie ? "Ton rang final" : "Ton rang") + " : <b>" + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>" : "";
   const L = l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") + '</span><span class="av-nm">' +
-    esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc((+x.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(x.s)) + (P[k] && !v.exemple ? " <small>· " + P[k] + " pt" + (P[k] > 1 ? "s" : "") + "</small>" : "") + "</b></li>").join("") + "</ol>"
+    esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + '</span><b class="av-sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc((+x.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(x.s)) + (P[k] && !v.exemple ? " <small>· " + P[k] + " pt" + (P[k] > 1 ? "s" : "") + "</small>" : "") + "</b></li>").join("") + "</ol>"
     : '<p class="av-vide">Personne n\'a encore fini l\'enquête.</p>';
-  return '<div class="av-clas"><div class="av-clas-h"><b>🏆 Classement ' + (v.finie ? "final" : "en direct") + "</b><small>" + (v.finie ? "l'enquête est fermée" : v.exemple ? "exemple" : "jusqu'au " + esc(enqJourTxt(v.ferme)) + ", 23 h 59") + " · le plus de bonnes réponses, puis le plus rapide</small></div>" + rang + L + "</div>";
+  return '<div class="av-clas"><div class="av-clas-h"><b>🏆 Classement ' + (v.finie ? "final" : "en direct") + "</b><small>" + (v.finie ? "l'enquête est fermée" : v.exemple ? "exemple" : "jusqu'au " + esc(enqJourTxt(v.ferme)) + ", 23 h 59") + " · le plus de bonnes réponses, puis le plus rapide</small></div>" + L + "</div>";
 }
 /** pose le panneau dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */
 /** pose le panneau de la case dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */

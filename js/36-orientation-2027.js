@@ -99,10 +99,10 @@ function ori27Html(mois) {
 function ori27HtmlClas(v, mois, ap) {
   const MED = ["🥇", "🥈", "🥉"], PTS = [5, 3, 2, 1], moi = ori27Moi(), l = v && Array.isArray(v.classement) ? v.classement.filter(x => x && typeof x.nom === "string") : [], i = l.findIndex(x => x.nom === moi);
   const L = ap ? '<p class="av-vide">👁️ Aperçu : le classement des joueurs s\'affiche ici (meilleur temps d\'abord).</p>' : l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") +
-    '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="av-sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(oriTempsCourt(x.s)) + (PTS[k] ? " <small>· " + PTS[k] + " pt" + (PTS[k] > 1 ? "s" : "") + "</small>" : "") + "</b></li>").join("") + "</ol>"
+    '</span><span class="av-nm">' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + '</span><b class="av-sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(oriTempsCourt(x.s)) + (PTS[k] ? " <small>· " + PTS[k] + " pt" + (PTS[k] > 1 ? "s" : "") + "</small>" : "") + "</b></li>").join("") + "</ol>"
     : '<p class="av-vide">Personne n\'a encore couru.</p>';
   const rang = i >= 0 ? '<p class="av-rang">Ton rang : <b>' + (i ? i + 1 + "e" : "1er") + "</b> sur " + l.length + (i === 0 ? " 👑" : "") + "</p>" : "";
-  return '<div class="av-clas"><div class="av-clas-h"><b>🏆 Classement en direct</b><small>jusqu\'au ' + esc(jxJ(ori27Ferme(mois), true)) + ", 23 h 59 · une course chacun, le meilleur temps gagne</small></div>" + rang + L + "</div>";
+  return '<div class="av-clas"><div class="av-clas-h"><b>🏆 Classement en direct</b><small>jusqu\'au ' + esc(jxJ(ori27Ferme(mois), true)) + ", 23 h 59 · une course chacun, le meilleur temps gagne</small></div>" + L + "</div>";
 }
 function ori27Ouvrir(mois) {
   const P = ori27Def(mois); if (!P) return null;

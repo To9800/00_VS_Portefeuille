@@ -9,6 +9,8 @@
    C. Awards (2/1/2028, admin) : « 🏅 Les titres de l'année » (🔥 L'acharné de l'année, 🎯 Le sniper, 🦉 Le noctambule) sous les résultats.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tessais-temps.js   (PORT=…, CAPTURES=dossier, AVANT=dossier) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
+/* (relecture 16/12/2026) « (toi) » n'est plus lu que par les lecteurs d'écran (<span class="sr">) : ce test lit le texte qu'on VOIT (les .sr masqués) */
+{ const pw = require("playwright").chromium, l0 = pw.launch.bind(pw); pw.launch = async (...a) => { const b = await l0(...a), nc = b.newContext.bind(b); b.newContext = async (...o) => { const x = await nc(...o); await x.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".sr{display:none!important}"; document.head.appendChild(s); })); return x; }; return b; }; }
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSS = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "essais-temps"), AVANT = process.env.AVANT || "";
 fs.mkdirSync(DOSS, { recursive: true });
@@ -99,7 +101,7 @@ const duel = p => p.evaluate(() => Object.fromEntries([...document.querySelector
       const anim = await p.evaluate(() => { const t = document.querySelector(".jx-tir"); return t ? getComputedStyle(t).animationName : null; });
       await p.waitForTimeout(400);
       const T = await p.evaluate(() => { const t = document.querySelector("#jx-tir-n-cadeaux"), b = document.querySelector('[data-jx-tir="n-cadeaux"]'); return t ? { l: [...t.querySelectorAll("li")].map(x => x.innerText.replace(/[\s ]+/g, " ")), exp: b.getAttribute("aria-expanded"), n: document.querySelectorAll(".jx-tir").length, foc: document.activeElement === b } : null; });
-      ok(T && T.exp === "true" && T.n === 1 && T.l.length === 5 && /^Kévin 🔁 23 · ⏱️ 45 min$/.test(T.l[0]) && T.l.some(x => /^Théo \(toi\) 🔁 14 · ⏱️ 30 min$/.test(x)), "déplier « Jeu par jeu » puis toucher « Les cadeaux » : le tiroir (5 joueurs, le plus d'essais d'abord : Kévin 23 · 45 min ; Théo (toi) 14 · 30 min)" + tag, T);
+      ok(T && T.exp === "true" && T.n === 1 && T.l.length === 5 && /^Kévin 🔁 23 · ⏱️ 45 min$/.test(T.l[0]) && T.l.some(x => /^Théo 🔁 14 · ⏱️ 30 min$/.test(x)), "déplier « Jeu par jeu » puis toucher « Les cadeaux » : le tiroir (5 joueurs, le plus d'essais d'abord : Kévin 23 · 45 min ; Théo 14 · 30 min, sans « (toi) »)" + tag, T);
       ok(T && T.foc, "le doigt (le focus) reste sur le jeu touché" + tag, T);
       ok(anim === "jxTirOuvre", "le tiroir s'ouvre en douceur (animation jxTirOuvre)" + tag, anim);
       ok(!(await debord(p)).length, "tiroir ouvert : rien ne déborde à 390 px" + tag, await debord(p));
@@ -144,7 +146,7 @@ const duel = p => p.evaluate(() => Object.fromEntries([...document.querySelector
       ok(btn.join() === "g-202701,p-202701", "janvier : un tiroir au grand jeu et au petit jeu, pas à la fouille (pas d'essais)" + tag, btn);
       await clic(p, '[data-jx-tir="g-202701"]'); await p.waitForTimeout(250);
       const T = await p.evaluate(() => [...document.querySelectorAll("#jx-tir-g-202701 li")].map(x => x.innerText.replace(/[\s ]+/g, " ")));
-      ok(T.length === 4 && /^Kévin 🔁 52 · ⏱️ 1 h 08$/.test(T[0]) && /^Théo \(toi\) 🔁 40 · ⏱️ 50 min$/.test(T[1]), "toucher le grand jeu de janvier : essais et temps de chacun sur ce jeu" + tag, T);
+      ok(T.length === 4 && /^Kévin 🔁 52 · ⏱️ 1 h 08$/.test(T[0]) && /^Théo 🔁 40 · ⏱️ 50 min$/.test(T[1]), "toucher le grand jeu de janvier : essais et temps de chacun sur ce jeu" + tag, T);
       ok(!(await debord(p)).length, "2027 : rien ne déborde à 390 px" + tag, await debord(p));
       ok(!/€|euros?\b/i.test(await p.evaluate(() => document.querySelector(".jx-stats").innerText)), "2027 : aucun montant" + tag);
       await p.evaluate(() => document.querySelector('[data-jx-tir="g-202701"]').closest("li").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);

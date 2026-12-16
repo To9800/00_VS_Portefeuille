@@ -26,13 +26,13 @@ const nettoyer = p => p.evaluate(() => document.querySelectorAll(".tuto, .nv-bul
 /** un classement des jeux (js/37-classement-jeux.js, le vrai dessin htmlJxcClassement) avec de longs noms, une plaque Jeux à chacun, posé dans la page */
 const POSER_CLASSEMENT = () => {
   const T = { "Kévin": "chercheuror", "Clément": "roinoel26", "Théo": "hiverdore", "Devlin": "chercheur", "Nicolas": "hiver26" };
-  plaqueJeuxDe = n => T[n] ? htmlPlaquePilote(n, T[n]) : "";
+  plaqueJeuxDe = n => T[n] ? htmlPlaquePilote(n, T[n]) : ""; if (!window.__eqT) { window.__eqT = 1; const e0 = equipDe; equipDe = (n, ...a) => T[n] ? Object.assign({}, e0(n, ...a), { plaquej: T[n], medaillon: true }) : e0(n, ...a); }   // 🏷️ le logo lit la plaque Jeux de l'écurie
   const cl = ["Kévin", "Clément", "Devlin", "Théo", "Nicolas"].map((n, i) => ({ nom: n, pts: 20 - i * 4, rang: i + 1, joue: true, exaequo: false }));
   const M = { cl, moi: "Kévin", G: [], per: { tout: false, k: "s" }, mode: "noel", course: null, regle: "5·3·2·1", roiF: "" };
   const z = document.querySelector("#v-trophees") || document.body, d = document.createElement("div"); d.className = "jx-stats jxb-test"; d.innerHTML = htmlJxcClassement(M);
   z.prepend(d); d.scrollIntoView({ block: "start" });
-  return [...d.querySelectorAll(".jxc-l li")].map(li => { const nm = li.querySelector(".jxc-nm > span"), nn = li.querySelector(".nm-jx-n"), r = nm.getBoundingClientRect(), x = li.querySelector(".nm-jx-x"), X = x && x.getBoundingClientRect(), vb = x ? [...x.querySelectorAll(".bdg")].map(q => q.getBoundingClientRect()).filter(q => q.top < X.bottom - 1 && q.width) : [], b = vb.length ? { l: Math.min(...vb.map(q => q.left)), r: Math.max(...vb.map(q => q.right)), n: vb.length } : null, pl = li.querySelector(".pl-jx"), rg = document.createRange(); rg.selectNodeContents(nn.firstChild); const t = rg.getBoundingClientRect();
-    return { nom: nn.firstChild.textContent.trim(), li: li.scrollWidth - li.clientWidth, sp: Math.round(r.right), nomFin: Math.round(t.right), bdg: b ? [Math.round(b.l), Math.round(b.r), b.n] : null, pl: pl ? Math.round(pl.getBoundingClientRect().left) : null, page: document.documentElement.scrollWidth - innerWidth }; });
+  return [...d.querySelectorAll(".jxc-l li")].map(li => { const nm = li.querySelector(".jxc-nm > span"), nn = li.querySelector(".nm-jx-n"), r = nm.getBoundingClientRect(), x = li.querySelector(".nm-jx-x"), X = x && x.getBoundingClientRect(), vb = x ? [...x.querySelectorAll(".bdg")].map(q => q.getBoundingClientRect()).filter(q => q.top < X.bottom - 1 && q.width) : [], b = vb.length ? { l: Math.min(...vb.map(q => q.left)), r: Math.max(...vb.map(q => q.right)), n: vb.length } : null, pl = li.querySelector(".nm-jx-x > .pq-past"), PL = pl && pl.getBoundingClientRect(), PZ = pl && pl.parentNode.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(nn.firstChild); const t = rg.getBoundingClientRect();
+    return { nom: nn.firstChild.textContent.trim(), li: li.scrollWidth - li.clientWidth, sp: Math.round(r.right), nomFin: Math.round(t.right), bdg: b ? [Math.round(b.l), Math.round(b.r), b.n] : null, pl: pl && PL.top < PZ.bottom - 1 ? Math.round(PL.left) : null, plR: pl ? Math.round(PL.right) : null, plW: pl ? Math.round(PL.width) : 0, page: document.documentElement.scrollWidth - innerWidth }; });
 };
 (async () => {
   const b = await chromium.launch();
@@ -108,14 +108,15 @@ const POSER_CLASSEMENT = () => {
     ok(rows.length === 5 && rows.every(r => r.li <= 0 && r.page <= 0), "classement des jeux (390 px) : aucune ligne ne déborde, la page non plus" + s, rows);
     ok(rows.every(r => r.nomFin <= r.sp), "le nom n'est jamais coupé" + s, rows.map(r => [r.nom, r.nomFin, r.sp]));
     const kv = rows.find(r => r.nom === "Kévin"), cv = rows.find(r => r.nom === "Clément");
-    ok(kv && kv.bdg && kv.bdg[1] <= kv.sp && kv.bdg[2] === 1 && (kv.pl === null || kv.pl >= kv.bdg[1]) && cv && !cv.bdg, "Kévin : le Lutin entier à côté du nom, avant la plaque Jeux ; Clément (aucun) : rien" + s, { kv, cv });
+    ok(kv && kv.bdg && kv.bdg[1] <= kv.sp && kv.bdg[2] === 1 && kv.pl !== null && kv.pl >= kv.nomFin && kv.pl <= kv.bdg[0] && cv && !cv.bdg, "Kévin : le logo de sa plaque Jeux juste après le nom, puis le Lutin entier ; Clément (aucun badge) : rien" + s, { kv, cv });
+    ok(rows.every(r => r.pl !== null && r.plW === 20 && r.plR <= r.sp + 1), "🏷️ chaque ligne : le logo rond de la plaque Jeux, entier (20 px), dans la ligne" + s, rows.map(r => [r.nom, r.pl, r.plW, r.plR, r.sp]));
     await nettoyer(p); await p.screenshot({ path: DOSSIER + "/3-classement-jeux-badges" + suf + ".png" });
     const br = await p.evaluate(() => [htmlJxcClassement, htmlSaisonJeux, pjxHtml].map(f => /nomJeuxLigne\(x\.nom/.test(String(f))).concat(/badgesJeuxLigne\(nom\)[^;]*plaqueJeuxLigne\(nom\)/.test(String(nomJeuxLigne))));
-    ok(br.every(Boolean), "les trois classements des jeux (37, 20, 39) passent par nomJeuxLigne : badges Jeux juste avant la plaque Jeux" + s, br);
+    ok(br.every(Boolean), "les trois classements des jeux (37, 20, 39) passent par nomJeuxLigne (nom, logo de la plaque Jeux, badges Jeux)" + s, br);
     // 5 bis. lignes étroites (js/39 .pjx-nm, js/20 .jx-n) : 🎫 Ticket d'or + 🧝 Lutin + « (toi) » + un long score, à 390 px : un badge n'est jamais coupé en « … »
     const et = await p.evaluate(() => { const bp = badgesPossedes, bs = basesSeules;
       basesSeules = () => false; badgesPossedes = n => [{ id: "ticket", ico: "🎫", nom: "Ticket d'or", html: '<span class="bdg ex n4 ticket" data-bdg="ticket">🎫</span>' }, badgeLutin()];
-      const plj = plaqueJeuxDe; plaqueJeuxDe = n => htmlPlaquePilote(n, "chercheuror");
+      const plj = plaqueJeuxDe, eqj = equipDe; plaqueJeuxDe = n => htmlPlaquePilote(n, "chercheuror"); equipDe = (n, ...a) => Object.assign({}, eqj(n, ...a), { plaquej: "chercheuror", medaillon: true });
       try { const z = document.querySelector("#v-trophees") || document.body, d = document.createElement("div"); d.className = "jx-bloc jxb-test";
         const nm = ["Zoé-Clémentine", "Maximilien-Alexandre", "Léa"];   // des noms sans choix enregistré (l'appli choisit : 🎫 + 🧝)
         d.innerHTML = '<ol class="pjx-l">' + nm.map((n, i) => '<li class="' + (i ? "" : "moi") + '"><span class="pjx-rg">' + (i + 1) + '</span><b class="pjx-nm">' + nomJeuxLigne(n, i ? "" : " <small>(toi)</small>") + '</b><span class="pjx-sc">' + (i === 2 ? "12 dalles" : "118 dalles · ⏱️ 2 min 05") + '</span><span class="pjx-pt">5 pts</span></li>').join("") + "</ol>" +
@@ -123,9 +124,11 @@ const POSER_CLASSEMENT = () => {
         z.prepend(d); d.scrollIntoView({ block: "start" });
         return [...d.querySelectorAll(".nm-jx")].map(c => { const r = c.getBoundingClientRect(), cel = c.closest(".pjx-nm, .jx-n").getBoundingClientRect(), n = c.querySelector(".nm-jx-n"), w = c.querySelector(".nm-jx-x");
           const vis = w ? [...w.querySelectorAll(".bdg")].filter(b => { const q = b.getBoundingClientRect(), W = w.getBoundingClientRect(); return q.top < W.bottom - 1 && q.width; }) : [];
-          return { nom: n.textContent, nomCoupe: n.scrollWidth > n.clientWidth + 1, dans: Math.round(r.right) <= Math.round(cel.right) + 1,
+          const lg = c.querySelector(".nm-jx-x > .pq-past"), LG = lg && lg.getBoundingClientRect(), LZ = lg && lg.parentNode.getBoundingClientRect(), logo = !lg ? "absent" : LG.top >= LZ.bottom - 1 ? "cache" : LG.width === 20 && LG.right <= Math.min(r.right, cel.right) + 0.5 && LG.left >= n.getBoundingClientRect().right - 0.5 ? "entier" : "coupe";
+          return { logo, nom: n.textContent, nomCoupe: n.scrollWidth > n.clientWidth + 1, dans: Math.round(r.right) <= Math.round(cel.right) + 1,
             coupes: vis.filter(b => { const q = b.getBoundingClientRect(); return q.right > Math.min(r.right, cel.right) + 0.5; }).length, vus: vis.length, page: document.documentElement.scrollWidth - innerWidth }; });
-      } finally { badgesPossedes = bp; basesSeules = bs; plaqueJeuxDe = plj; } });
+      } finally { badgesPossedes = bp; basesSeules = bs; plaqueJeuxDe = plj; equipDe = eqj; } });
+    ok(et.every(x => x.logo === "entier" || x.logo === "cache") && et.filter(x => /Léa/.test(x.nom)).every(x => x.logo === "entier"), "🏷️ lignes étroites : le logo de la plaque est entier ou absent, jamais coupé, jamais sur le nom (Léa : entier)" + s, et.map(x => [x.nom, x.logo]));
     ok(et.length === 6 && et.every(x => !x.coupes && x.dans && x.page <= 0), "lignes étroites (par jeu, saison) : aucun badge coupé ; ceux sans place disparaissent entiers" + s, et);
     ok(et.every(x => !x.nomCoupe || x.nom.length > 15), "le nom reste entier (sauf un nom démesuré)" + s, et);
     ok(et.filter(x => /Léa/.test(x.nom)).every(x => x.vus === 2) && et.filter(x => /Zoé/.test(x.nom))[0].vus < 2, "score court (Léa) : les deux badges ; « (toi) » + long score (Zoé, par jeu) : un badge ou rien, jamais coupé" + s, et);

@@ -555,23 +555,25 @@ function htmlClassementCourse(y, etapes, i, ordre) {
   if (CS_OUVERT && !ordre.includes(CS_OUVERT)) CS_OUVERT = "";
   const L = ordre[0], pL = et.pts[L] || 0;
   const vict = n => moisOk.filter(m => m.l.some(x => x.nom === n && x.rg === 1)).length;
+  const maxP = Math.max(0, ...ordre.map(n => et.pts[n] || 0));   // la barre de couleur derrière chaque pilote (comme les classements des jeux)
   const lignes = ordre.map((n, r) => {
     const ouv = CS_OUVERT === n, d = prec ? prec.indexOf(n) - r : null, e = pL - (et.pts[n] || 0), moi = n === qui;
     const fo = d === null ? '<span class="cs-fo eq" aria-label="pas encore de place gagnée ni perdue">=</span>' : d > 0 ? '<span class="cs-fo up" aria-label="gagne ' + d + " place" + (d > 1 ? "s" : "") + '">▲ ' + d + "</span>" : d < 0 ? '<span class="cs-fo dn" aria-label="perd ' + -d + " place" + (d < -1 ? "s" : "") + '">▼ ' + -d + "</span>" : '<span class="cs-fo eq" aria-label="même place">=</span>';
-    const sous = !ref ? "" : r === 0 ? (ordre.length > 1 && e === 0 && et.pts[ordre[1]] === pL ? "en tête, à égalité" : "en tête") + (vict(n) ? " · " + vict(n) + " victoire" + (vict(n) > 1 ? "s" : "") : "") : e ? "à " + ptsTxt(e) + " de " + esc(L) : "à égalité avec " + esc(L);
+    // Théo, 16/12/2026 (maquette validée) : plus de « à N pts de … » ; ses victoires et ses points du dernier mois révélé
+    const der = moisOk.length ? moisOk[moisOk.length - 1] : null, xd = der && der.l.find(z => z.nom === n), nv = vict(n);
+    const sous = !ref ? "" : [nv ? "🥇 " + nv + " victoire" + (nv > 1 ? "s" : "") : "", xd ? signePts(xd.p) + " en " + esc(MOIS[der.k % 100 - 1]) : ""].filter(Boolean).join(" · ");
     const ouvrable = moisOk.length > 0;
-    return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + '">' +
+    return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + ";--s:" + (maxP > 0 ? Math.max(0, et.pts[n] || 0) / maxP : 0).toFixed(3) + '">' +
       (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
         : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
-      '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
-      '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span>" + '<span class="cs-chev" aria-hidden="true">' + (ouvrable ? "▾" : "") + "</span></button>" +
+      '<span class="rk">' + (r < 3 && (et.pts[n] || 0) > 0 ? ["🥇", "🥈", "🥉"][r] : r + 1 + "e") + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
+      '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span></button>" +
       (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
   }).join("");
   const une = !ref || !pL ? "" : (() => { const D2 = ordre[1], e2 = D2 ? pL - (et.pts[D2] || 0) : 0;
     if (!D2) return ""; const t = L === qui ? "<em>Tu mènes</em>, " + esc(D2) + (e2 ? " à " + ptsTxt(e2) : " à égalité") : D2 === qui ? "<em>" + esc(L) + " mène</em>, " + (e2 ? "tu es à " + ptsTxt(e2) : "tu es à égalité") : "<em>" + esc(L) + " mène</em>, " + esc(D2) + (e2 ? " à " + ptsTxt(e2) : " à égalité");
     return '<p class="cs-une">' + t + "</p>"; })();
-  return une + '<ul class="gp-liste cs-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '" aria-label="Classement">' + lignes + "</ul>" +
-    (prec ? '<p class="cs-note">▲▼ places gagnées avec ' + esc(MOIS_L[ref.k % 100 - 1]) + "</p>" : "");
+  return une + '<ul class="gp-liste cs-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '" aria-label="Classement">' + lignes + "</ul>";   // Théo, 16/12/2026 : plus de phrase sous le classement (on sait qu'on peut toucher un pilote)
 }
 /** la ligne dépliée d'un pilote : les mois en boutons, le pourquoi du mois choisi, ses bonus de saison, sa vitrine */
 function htmlDetailLigne(y, c, n, moisOk, B, kMois) {

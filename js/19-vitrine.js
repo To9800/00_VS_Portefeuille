@@ -188,6 +188,7 @@ function annoncerNouveauxObjets() {
   try {
     if (typeof f1Apres === "function" && f1Apres(annoncerNouveauxObjets)) return;   // 📬 après la file du 1er
     if (!vitrineActive() || simulation() || apercuSaison()) return;
+    if (typeof roiNoelAVoir === "function" && roiNoelAVoir()) return;   // 👑 la cérémonie du Roi de Noël passe d'abord (elle montre déjà ses objets ; js/43-roi-noel.js)
     const qui = quiEcurie(); if (!qui || document.querySelector(".nv-bulle")) return;
     try { if (VUE_AFFICHEE === "trophees" && jxMode() === "vitrine") return; } catch (e) { }   // v22.09 : déjà dans la Vitrine, pas de bulle par-dessus
     if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d, .tuto, .lutin-an")) return;   // une autre fenêtre : au prochain affichage

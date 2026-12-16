@@ -128,7 +128,7 @@ function echEvenements() {
   // 🎄 Noël 2026
   add(ap("avent"), "🎄", "Calendrier de l'Avent 2026 : une case par jour", "avent26", { fin: apFin("avent"), voir: "data-baavent" });
   add(apFin("avent"), "🎄", "Dernier jour de l'Avent 2026", "avent26");
-  if (apFin("avent")) { add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26"); add(echNum(echJour(apFin("avent")) + 864e5), "📜", "Les jeux de Noël entrent dans les archives", "avent26"); }
+  if (apFin("avent")) add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26", { voir: "data-baroinoel" });   // 👑 la cérémonie (js/43-roi-noel.js) ; 16/12/2026 (Théo) : plus de ligne « archives »
   if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); add(VN.resultats, "🏆", "Résultats du vote de Noël", "votenoel"); }
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"], orientation: ["🧭", "Course d'orientation", "ori27"] };

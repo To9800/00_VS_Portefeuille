@@ -15,6 +15,11 @@ const CLES_APERCU_LOCAL = ["versus.adminOn", "versus.vueJoueur", "versus.dateSim
   /* Le mode admin ne dure que jusqu'à la fermeture de l'appli (sessionStorage) : à l'ouverture suivante, plus d'admin ni de simulation */
   try { if (sessionStorage.getItem("versus.adminOn") !== "1" && sessionStorage.getItem("versus.vraiJoueur") !== "1") CLES_APERCU_LOCAL.forEach(k => localStorage.removeItem(k)); } catch (e) { /* stockage indisponible */ }
   let s = null; try { s = localStorage.getItem("versus.dateSim"); } catch (e) { s = null; }
+  /* 🔒 16/12/2026 · hors connexion aussi : la date simulée ne se pose QUE si la dernière réponse du serveur gardée sur ce téléphone dit « admin ».
+     Sinon (joueur qui pose la clé lui-même, réseau coupé ou pas) l'horloge reste la vraie ; la clé attend la réponse du serveur : « admin » → la copie
+     est gardée et l'appli se recharge une fois avec la date simulée ; autre rôle → clés effacées (controlerApercu). Test : outils-tests/tverrous-dates.js (6). */
+  if (s) { let adm = false; try { const c = JSON.parse(localStorage.getItem("versus.cache") || "null"), se = c && c.session; adm = !!se && (se.role === "admin" || se.vraiJoueur === true); } catch (e) { adm = false; }
+    if (!adm) { window.APERCU_ATTENTE = s; s = null; } }
   const cible = s ? new DATE_APPAREIL(s + "T10:00:00").getTime() : NaN;
   if (!cible) return;
   const D0 = DATE_APPAREIL, decal = cible - D0.now();
@@ -186,11 +191,17 @@ try { const a = stock.get(CLES.api); if (a && a.trim() !== API_URL) stock.del(CL
 function apiUrl() { return (stock.get(CLES.api) || API_URL || "").trim(); }
 /* 🔒 Audit (15/12/2026) · un aperçu admin (date simulée, vue joueur, saison simulée, vrai joueur) n'existe que si le SERVEUR a dit « admin ».
    Un joueur qui pose lui-même ces clés dans son navigateur : à la première réponse du serveur, elles sont effacées et l'appli se recharge,
-   une seule fois (sans boucle). Sans réponse du serveur (hors connexion), rien ne change. Test : outils-tests/tverrous-dates.js (partie 6). */
+   une seule fois (sans boucle). Sans réponse du serveur (hors connexion) : la date simulée n'est posée au démarrage que si la copie gardée dit « admin » (16/12). Test : outils-tests/tverrous-dates.js (partie 6). */
 function apercuPose() { try { return !!window.DATE_SIM || CLES_APERCU_LOCAL.some(k => localStorage.getItem(k) && localStorage.getItem(k) !== "0") || CLES_APERCU_SESSION.some(k => sessionStorage.getItem(k)); } catch (e) { return !!window.DATE_SIM; } }
 /** vrai si l'appli se recharge */
 function controlerApercu(json) {
-  if (!json || !json.session || json.session.role === "admin" || !apercuPose()) return false;
+  if (!json || !json.session) return false;
+  if (json.session.role === "admin") {   // 16/12 : date simulée mise en attente au démarrage (aucune copie « admin » sur ce téléphone) → on garde la réponse, puis un seul rechargement
+    if (!window.APERCU_ATTENTE) return false;
+    try { if (sessionStorage.getItem("versus.apercuRelance")) return false; sessionStorage.setItem("versus.apercuRelance", "1"); garderCopieDonnees(json); } catch (e) { return false; }
+    location.reload(); return true;
+  }
+  if (!apercuPose()) return false;
   try { CLES_APERCU_LOCAL.forEach(k => localStorage.removeItem(k)); CLES_APERCU_SESSION.forEach(k => sessionStorage.removeItem(k)); if (localStorage.getItem("versus.dateSim")) return false; } catch (e) { return false; }
   if (!window.DATE_SIM) return false;
   location.reload(); return true;   // l'horloge simulée est déjà posée : seul un rechargement l'enlève (clés effacées : pas de boucle possible)

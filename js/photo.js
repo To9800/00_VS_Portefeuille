@@ -72,10 +72,14 @@ function photoCaseConfirmee() {
   return new Promise(res => { const t0 = Date.now(), k = () => { let att = false; try { att = typeof fileCases === "function" && fileCases().length > 0; } catch (e) { }
     if (!att || Date.now() - t0 > 12000) return res(); setTimeout(k, 250); }; k(); });
 }
+/* 🔒 16/12/2026 · une photo n'entre dans la page que si c'est bien une image JPEG en base64 (la même règle que le serveur, versus/Photo.js) :
+   tout autre texte reçu (adresse, balise, guillemet…) est ignoré, jamais posé dans un src ni dans un style. Test : outils-tests/tphoto.js */
+const PH_IMG_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
+function phImgSure(u) { return typeof u === "string" && u.length <= 2000000 && PH_IMG_RE.test(u) ? u : ""; }
 async function photoImage(id, tok) {
   const k = id + "|" + tok; if (PHOTO_IMG[k]) return PHOTO_IMG[k];
-  const r = await posterAdmin({ action: "photo", op: "image", id, tok }).catch(() => null);
-  if (r && r.ok && r.image) { PHOTO_IMG[k] = r.image; return r.image; }
+  const r = await posterAdmin({ action: "photo", op: "image", id, tok }).catch(() => null), u = r && r.ok ? phImgSure(r.image) : "";
+  if (u) { PHOTO_IMG[k] = u; return u; }
   return null;
 }
 /** remplit les <img data-ph-tok> d'une zone, une par une */
@@ -83,9 +87,9 @@ function photoRemplir(z, id) {
   z.querySelectorAll("img[data-ph-tok]:not([src])").forEach(async im => { const u = await photoImage(id, im.dataset.phTok); if (u && im.isConnected) phPoser(im, u); });
 }
 /** pose la photo dans son cadre : entière (portrait ou paysage, jamais déformée), sur un fond flou d'elle-même */
-function phPoser(im, u) { im.src = u; const c = im.closest(".ph-cadre"); if (c) { c.classList.add("ok"); c.style.setProperty("--ph-fond", 'url("' + u + '")'); } }
+function phPoser(im, u) { u = phImgSure(u); if (!u) return; im.src = u; const c = im.closest(".ph-cadre"); if (c) { c.classList.add("ok"); c.style.setProperty("--ph-fond", 'url("' + u + '")'); } }
 /** le style d'un cadre déjà rempli (essai) */
-function phFond(u) { return ' style="--ph-fond:url(&quot;' + u + '&quot;)"'; }
+function phFond(u) { u = phImgSure(u); return u ? ' style="--ph-fond:url(&quot;' + u + '&quot;)"' : ""; }
 /* ---------- la case du calendrier ---------- */
 function photoMonter(zone) {
   if (!zone) return null;
@@ -525,7 +529,7 @@ function photoPrendre() {
   const h = photoHote(), barre = document.querySelector(".ph-barre"); if (barre) barre.hidden = true;
   document.querySelectorAll(".ph-apercu:not(.ph-essai-ov)").forEach(x => x.remove());
   const o = document.createElement("div"); o.className = "ph-apercu ph-pp-ap"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ta photo");
-  o.innerHTML = '<div class="ph-ap-c"><b>📸 Ta photo</b><img alt="Ta photo" src="' + u + '"><small>Une seule photo par personne : tu pourras la refaire tant que le vote n’est pas ouvert.</small>' + (PHOTO_ESSAI ? '<small class="ph-essai-note">🧪 Essai : « Envoyer » ne part nulle part, la photo reste sur ton téléphone le temps de l’essai.</small>' : "") + '<div class="btn-row"><button class="btn ghost" type="button" data-ph-refaire>🔁 Refaire</button><button class="btn acc" type="button" data-ph-envoyer>✓ Envoyer cette photo</button></div></div>';
+  o.innerHTML = '<div class="ph-ap-c"><b>📸 Ta photo</b><img alt="Ta photo" src="' + phImgSure(u) + '"><small>Une seule photo par personne : tu pourras la refaire tant que le vote n’est pas ouvert.</small>' + (PHOTO_ESSAI ? '<small class="ph-essai-note">🧪 Essai : « Envoyer » ne part nulle part, la photo reste sur ton téléphone le temps de l’essai.</small>' : "") + '<div class="btn-row"><button class="btn ghost" type="button" data-ph-refaire>🔁 Refaire</button><button class="btn acc" type="button" data-ph-envoyer>✓ Envoyer cette photo</button></div></div>';
   h.appendChild(o);
   o.addEventListener("click", async e => { const x = e.target.closest("button"); if (!x) return;
     if (x.dataset.phRefaire !== undefined) { o.remove(); const b = document.querySelector(".ph-barre"); if (b) b.hidden = false; else if (PH_PP) photoBarre(); return; }   // le plein écran est resté ouvert : même cadrage
@@ -583,7 +587,7 @@ function photoEssaiEcran(etape) {
   const avant = o.dataset.etape, c0 = o.querySelector(".ph-ap-c"), st = c0 ? c0.scrollTop : 0; o.dataset.etape = etape;
   const ou = PHOTO && PHOTO.mois ? phOuCompte(PHOTO) : " dans la course au roi de Noël", ouCase = PHOTO && PHOTO.mois ? "la carte « 📸 Le concours photo du mois » de 🎮 Jeux › Jouer" : "la case 13 du calendrier";
   const regle = '<p class="ph-regle">Chacun classe les photos des autres (5 · 3 · 2 · 1 pts de vote) · le plus de pts gagne, s\'il a voté · ' + phGainsTxt(PHOTO && PHOTO.mois ? PHOTO : { bonus: 2 }) + ou + '.</p>';
-  const img = s => '<span class="ph-cadre ok"' + phFond(s) + '><img alt="" src="' + s + '"></span>';
+  const img = s => '<span class="ph-cadre ok"' + phFond(s) + '><img alt="" src="' + phImgSure(s) + '"></span>';
   let h = "";
   if (etape === "envoye") {
     h = '<b>🧪 Ce que voit un joueur</b><small>Juste après « Envoyer », le joueur lit : « 📸 Photo envoyée. Tu la retrouves dans ' + ouCase + '. » Puis :</small>' +

@@ -59,7 +59,7 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll(".fa-ov *, .
 /* ---------- Dans la page : les robots (ils ne lisent que ce qu'un joueur voit, avec son temps de réaction), sur le VRAI moteur du jeu ---------- */
 function installer() {
   window.PROF = {
-    parfait: { lat: .25, pas: .18, err: 0, bruit: 0, marge: 0, tape: 12, vise: 1, mem: 1, fouille: .03, sigma: 0 },
+    parfait: { parfait: true, lat: .25, pas: .18, err: 0, bruit: 0, marge: 0, tape: 12, vise: 1, mem: 1, fouille: .03, sigma: 0 },
     bon: { lat: .35, pas: .24, err: .01, bruit: 5, marge: 6, jit: .2, tape: 8.5, vise: 5, mem: .9, fouille: .04, sigma: .03 },
     moyen: { lat: .5, pas: .32, err: .05, bruit: 10, marge: 10, jit: .3, tape: 7, vise: 9, mem: .75, fouille: .05, sigma: .045 },
     debutant: { lat: .75, pas: .5, err: .1, bruit: 14, marge: 14, jit: .45, tape: 5.5, vise: 14, mem: .55, fouille: .07, sigma: .07 } };
@@ -67,6 +67,9 @@ function installer() {
     const n = Math.floor((x1 - x0) / pas) + 1, k = Math.max(1, Math.floor(vmax * dt / pas)); let cur = new Uint8Array(n).fill(1); bloque(t1, cur);
     for (let t = t1 - dt; t >= t0 - 1e-9; t -= dt) { const nx = new Uint8Array(n); for (let i = 0; i < n; i++) { let o = 0; for (let j = Math.max(0, i - k); j <= Math.min(n - 1, i + k) && !o; j++) o = cur[j]; nx[i] = o; } bloque(t, nx); cur = nx; }
     return cur; };
+  /** 🌀 les variantes (16/12/2026) : ce qu'elles coûtent à un joueur qui n'est pas parfait (temps pour voir en plus, geste moins précis, erreurs ×) ;
+   *  le reste (brouillard, fantômes, mémoire brouillée, vent, saut, à rebours) est dans les pilotes eux-mêmes, qui ne voient que ce qui est dessiné */
+  window.FA_VAR_PEN = { surf: { lat: .12, bruit: 1.4 }, toile: { lat: .06, bruit: 1.3 }, mondes: { err: 2 }, compte: { err: 1.6 }, gemme: { err: 1.6 } };
   const proche = (m, x0, pas, x) => { let best = null, d = 1e9; for (let i = 0; i < m.length; i++) if (m[i] && Math.abs(x0 + i * pas - x) < d) { d = Math.abs(x0 + i * pas - x); best = x0 + i * pas; } return best; };
   const PIL = {
     // 🕸️ la toile : le pilote des cadeaux de Noël (même moteur) ; le doigt est donné EN MIROIR, comme le vrai joueur (le jeu le remet à l'endroit)
@@ -88,7 +91,7 @@ function installer() {
         if (now >= pret) { pret = now + 1 / 61;
           const con = S.b.filter(o => now >= vu.get(o) && faPluieFen(o)[1] > now);
           if (con.length) { const t1 = Math.min(now + 2, Math.max(...con.map(o => faPluieFen(o)[1])) + .02);
-            const B = avViable(Q.x0, Q.x1, 4, P === PROF.parfait ? Q.vmax : Q.vmax * .7, now + 1 / 60, t1, .02, (t, m) => con.forEach(o => { const [a, b] = faPluieFen(o);
+            const B = avViable(Q.x0, Q.x1, 4, P.parfait ? Q.vmax : Q.vmax * .7, now + 1 / 60, t1, .02, (t, m) => con.forEach(o => { const [a, b] = faPluieFen(o);
               if (t > a - .03 && t < b + .03) avEfface(m, Q.x0, 4, o.x - o.w - Q.demi - 2 - P.marge, o.x + o.w + Q.demi + 2 + P.marge); }));
             const c = proche(B, Q.x0, 4, S.hx); if (c !== null && (Math.abs(c - doigt) > 3 || !B[Math.round((doigt - Q.x0) / 4)])) doigt = c + (P.bruit ? (rnd() - .5) * 2 * P.bruit : 0); } }
         M.toucher(G, doigt, 300, "move"); }; },
@@ -96,19 +99,23 @@ function installer() {
       return () => { const S = G.s;
         S.tr.forEach((t, i) => { const cle = i + ":" + t.t0; if (t.type && !vu.has(cle)) vu.set(cle, G.t); if (!t.type) vu.delete(cle); });
         if (G.t < pret) return;
+        if (faVarOn(G) && G.var.mir.length && rnd() < P.err * 1.5) { const t = S.tr[G.var.mir[0].j]; M.toucher(G, t.x, t.y - 30, "down"); pret = G.t + P.pas; return; }   // 👻 un mirage touché pour rien
         const c = S.tr.map((t, i) => ({ t, i })).filter(o => o.t.type === "lutin" && !o.t.touche && o.t.h > .3 && G.t - vu.get(o.i + ":" + o.t.t0) >= P.lat).sort((a, b) => a.t.vie - b.t.vie)[0];
         if (!c) return; let t = c.t; if (rnd() < P.err) { const r = S.tr.find(z => z.type === "renne" && !z.touche && z.h > .3); if (r) t = r; }
         M.toucher(G, t.x + (rnd() - .5) * 2 * P.bruit, t.y - 30, "down"); pret = G.t + P.pas; }; },
     fragments(G, P, rnd, M) { const vu = new WeakMap(); let pret = 0;
       return () => { const S = G.s; S.f.forEach(f => { if (!vu.has(f)) vu.set(f, G.t); });
         if (G.t < pret) return;
-        const c = S.f.filter(f => G.t - vu.get(f) >= P.lat && f.y > 0).sort((a, b) => (G.H - 26 - a.y) / a.v - (G.H - 26 - b.y) / b.v)[0];
+        const c = S.f.filter(f => G.t - vu.get(f) >= P.lat && f.y > 0 && (P.parfait || !faVarCache(G, f)))   /* 👻 un fragment effacé n'est pas visé (sauf par l'humain parfait, qui sait où il est) */.sort((a, b) => (G.H - 26 - a.y) / a.v - (G.H - 26 - b.y) / b.v)[0];
         if (!c) return; const rate = rnd() < P.err; M.toucher(G, c.x + (rate ? 45 : (rnd() - .5) * 2 * P.bruit), c.y, "down"); pret = G.t + P.pas; }; },
     // 👊 tapoter à P.tape touchers par seconde (un doigt)
     poing(G, P, rnd, M) { let pret = 0; return () => { if (G.t < pret) return; M.toucher(G, 160, 300, "down"); pret = G.t + 1 / P.tape * (.85 + rnd() * .3); }; },
     // 🃏 retourner : une carte déjà vue est retrouvée avec la probabilité P.mem
-    ecussons(G, P, rnd, M) { const vus = new Map(); let pret = 0; const xy = n => [10 + (n % 4) * 76 + 35, 58 + Math.floor(n / 4) * 86 + 39];
-      return () => { const S = G.s; S.k.forEach((k, n) => { if (k.vu) vus.set(n, k.id); }); if (G.t < pret || S.att > 0) return;
+    ecussons(G, P, rnd, M) { const vus = new Map(); let pret = 0, nsw = 0; const xy = n => [10 + (n % 4) * 76 + 35, 58 + Math.floor(n / 4) * 86 + 39];
+      return () => { const S = G.s;
+        if (faVarOn(G) && G.var.n !== nsw) { nsw = G.var.n; const [a, b] = G.var.sw, ia = vus.get(a), ib = vus.get(b);   // 🔀 deux écussons échangés : vu et retenu (P.mem), ou oublié
+          if (rnd() < P.mem) { vus.delete(a); vus.delete(b); if (ib !== undefined) vus.set(a, ib); if (ia !== undefined) vus.set(b, ia); } else { vus.delete(a); vus.delete(b); } }
+        S.k.forEach((k, n) => { if (k.vu) vus.set(n, k.id); }); if (G.t < pret || S.att > 0) return;
         const caches = S.k.map((k, n) => n).filter(n => !S.k[n].ok && !S.k[n].vu);
         let n;
         if (S.sel.length === 1) { const id = S.k[S.sel[0]].id, connu = [...vus].find(([m, i]) => i === id && m !== S.sel[0] && !S.k[m].ok);
@@ -119,21 +126,22 @@ function installer() {
     // 💎 suivre la gemme : le parfait ne se trompe jamais ; les autres se trompent de plus en plus (manche, casques, échanges doubles)
     gemme(G, P, rnd, M) { let quand = -1, cle = null;
       return () => { const S = G.s; if (S.ph !== "choix") { cle = null; return; } if (cle !== S.r) { cle = S.r; quand = G.t + P.lat; } if (G.t < quand) return;
-        const pE = P === PROF.parfait ? 0 : Math.min(.9, P.err * 3 + (S.r * .012 + (S.N - 3) * .05) * (P.vise / 5));
+        const pE = P.parfait ? 0 : Math.min(.9, P.err * 3 + (S.r * .012 + (S.N - 3) * .05) * (P.vise / 5));
         let slot = S.pos[S.cad]; if (rnd() < pE) slot = (slot + 1 + Math.floor(rnd() * (S.N - 1))) % S.N;
         const Pl = avGobPlaces(S.N); M.toucher(G, Pl.x[slot], 240, "down"); quand = 1e9; }; },
     // 💡 refaire la séquence : le parfait ne se trompe jamais ; les autres oublient une lumière de plus en plus souvent (longueur au-delà de leur mémoire)
     sequence(G, P, rnd, M) { let pret = 0, decide = null; const Pt = [[56, 220], [128, 250], [192, 250], [264, 220]];
       return () => { const S = G.s; if (S.ph !== "joue" || G.t < pret) return;
-        const L = S.seq.length, cap = P === PROF.parfait ? 1e9 : 3 + P.mem * 10;
+        const L = S.seq.length, cap = P.parfait ? 1e9 : (3 + P.mem * 10) * (G.var && G.var.rev ? .85 : 1);   // ⏪ à rebours : plus dur à retenir
         if (decide !== L + ":" + S.i) { decide = L + ":" + S.i; }
         let k = S.seq[S.i]; if (S.i === 0 && L > cap * (.7 + rnd() * .6)) k = (k + 1) % 4;
         M.toucher(G, Pt[k][0], Pt[k][1], "down"); pret = G.t + P.pas + (S.i === 0 ? P.lat : 0); }; },
     // ---- étape 3 : les pilotes des jeux de Noël (outils-tests/tavent-faisable.js), branchés sur le moteur de la faille (M) ----
     // 🚀 décollage : réagit P.lat après l'extinction ; de temps en temps (P.err × 2) touche trop tôt, pendant l'attente
-    decollage(G, P, rnd, M) { let cle = null, faux = -1, go = null, quand = 0;
+    decollage(G, P, rnd, M) { let cle = null, faux = -1, go = null, quand = 0, fant = false;
       return () => { const S = G.s;
-        if (S.ph === "feux") { if (cle !== S.lum) { cle = S.lum; faux = rnd() < P.err * 2 ? S.lum[4] + rnd() * S.att : -1; } if (faux >= 0 && S.tm >= faux) { faux = -1; M.toucher(G, 160, 200, "down"); } return; }
+        if (S.ph === "feux") { if (cle !== S.lum) { cle = S.lum; fant = false; faux = rnd() < P.err * 2 ? S.lum[4] + rnd() * S.att : -1; } if (faux >= 0 && S.tm >= faux) { faux = -1; M.toucher(G, 160, 200, "down"); }
+          if (!fant && faVarEteint(G)) { fant = true; if (rnd() < P.err * 3) M.toucher(G, 160, 200, "down"); } return; }   // 👻 la rune fantôme : piégé de temps en temps
         if (S.ph === "go") { if (go !== S.t0) { go = S.t0; quand = G.t + P.lat * (1 + (P.jit ? (rnd() - .5) * P.jit : 0)); } if (G.t >= quand) M.toucher(G, 160, 200, "down"); } }; },
     sbire(G, P, rnd, M) { let cle = null, quand = 0;
       return () => { const S = G.s, n = S.n;
@@ -144,8 +152,9 @@ function installer() {
       return () => { const b = G.s.b; if (!b || b.c !== null) return;
         if (b !== cle) { cle = b; quand = G.t + P.lat * (P.jit ? 1 + (rnd() - .5) * P.jit : 1); cote = rnd() < P.err ? 1 - b.k : b.k; }
         if (G.t >= quand) M.toucher(G, cote ? 250 : 70, 250, "down"); }; },
-    lessive(G, P, rnd, M) { let cle = null, quand = 0;
+    lessive(G, P, rnd, M) { let cle = null, quand = 0, evt = -9;
       return () => { const S = G.s; if (S.nv) return;
+        if (faVarOn(G) && G.var.evt > evt) { evt = G.var.evt; quand = Math.max(quand, G.t + P.lat * .6); }   // 💨 deux capes aspirées : on regarde à nouveau
         if (S.l !== cle) { cle = S.l; quand = G.t + P.lat; }
         if (G.t < quand) return;
         const reste = S.l.map((z, i) => ({ z, i })).filter(o => !o.z.ok); if (!reste.length) return; let i;
@@ -156,15 +165,15 @@ function installer() {
     // 🔢 compter : le parfait ne se trompe jamais ; les autres se trompent d'un, plus souvent quand la troupe est grande et rapide
     compte(G, P, rnd, M) { let cle = null, quand = 0;
       return () => { const S = G.s; if (S.ph !== "choix") { cle = null; return; } if (cle !== S.l) { cle = S.l; quand = G.t + P.lat * 2; } if (G.t < quand) return;
-        const pE = P === PROF.parfait ? 0 : Math.min(.85, P.err * 2 + (S.n * .025 + S.m * .03) * (P.vise / 5));
+        const pE = P.parfait ? 0 : Math.min(.85, P.err * 2 + (S.n * .025 + S.m * .03) * (P.vise / 5));
         let v = S.n; if (rnd() < pE) v = S.n + (rnd() < .5 ? -1 : 1); let i = S.ch.indexOf(v); if (i < 0) i = S.ch.indexOf(S.n) === 0 ? 1 : 0;
         M.toucher(G, avRenPos(S.ch.length).x[i], 230, "down"); quand = 1e9; }; },   // 🔢 sans fin (14/12/2026) : 3 ou 4 cercles
     reacteurs(G, P, rnd, M) { const vise = new WeakSet(), jit = new WeakMap(), vu = new WeakMap(); let pret = 0;
-      return () => { const S = G.s, v = faReacV(G.t);
+      return () => { const S = G.s, v = faReacV(G.t), w = faVarOn(G) ? G.var.w * (P.parfait ? 1 : .8) : 0;   // 🌬️ le vent : compensé (80 % s'il n'est pas parfait)
         S.m.forEach(m => { if (!vu.has(m) && m.x + m.cx < G.W) vu.set(m, G.t); if (vise.has(m) || m.servie || m.ratee || G.t < pret || !vu.has(m) || G.t - vu.get(m) < P.lat) return;
           if (!jit.has(m)) jit.set(m, (rnd() - .5) * 2 * P.sigma + (rnd() < P.err ? (rnd() < .5 ? -1 : 1) * .25 : 0));
           const top = G.H - 40 - m.h - 26, T = Math.sqrt(2 * (top - 84) / 520) + 1 / 120, cx = m.x + m.cx;
-          if ((cx - 80) / v - T <= jit.get(m) && S.c.length < 2) { vise.add(m); M.toucher(G, 160, 200, "down"); pret = G.t + P.pas; } }); }; },
+          if ((cx - 80 - w * T) / v - T <= jit.get(m) && S.c.length < 2) { vise.add(m); M.toucher(G, 160, 200, "down"); pret = G.t + P.pas; } }); }; },
     surf(G, P, rnd, M) { const vu = new WeakMap(); let doigt = 160;
       return () => { const S = G.s, now = G.t; S.o.forEach(o => { if (!vu.has(o) && o.y < G.H) vu.set(o, now); });
         const con = S.o.filter(o => vu.has(o) && now - vu.get(o) >= P.lat && o.y > 104 - o.r - 16);
@@ -175,7 +184,7 @@ function installer() {
           const c = proche(B, 40, 3, S.x); if (c !== null) doigt = avBorne(S.x + 3 * (c + (P.bruit ? (rnd() - .5) * P.bruit : 0) - S.x), 16, 304); }
         M.toucher(G, doigt, 300, "move"); }; },
     soucoupe(G, P, rnd, M) { const vu = new WeakMap(); let pret = 0, decal = 0;
-      return () => { const S = G.s; S.o.forEach(o => { if (!vu.has(o) && o.x < G.W) vu.set(o, G.t); });
+      return () => { const S = G.s; S.o.forEach(o => { if (!vu.has(o) && o.x < G.W && (!faVarOn(G) || o.x - 28 < G.var.brume)) vu.set(o, G.t); });   // 🌫️ le brouillard : une colonne n'est vue qu'en sortant de la brume
         if (rnd() < .02) decal = rnd() * P.bruit;
         if (G.t < pret) return;
         const v = avChemV(G.t), vus = S.o.filter(z => vu.has(z) && G.t - vu.get(z) >= P.lat), h = 1 / 60, H = 1.2, marge = 2 + decal;
@@ -209,7 +218,7 @@ function installer() {
     // 🔨 frapper quand la plaque passe au-dessus de la tour : erreur de visée P.vise px (au hasard), plus le temps de réaction
     marteau(G, P, rnd, M) { let cible = null;
       return () => { const S = G.s, h = S.p[S.p.length - 1], c = S.c; if (!c) return;
-        if (!cible || cible.c !== c) cible = { c, e: (rnd() - .5) * 2 * P.vise * (P === PROF.parfait ? .2 : 1) };
+        if (!cible || cible.c !== c) cible = { c, e: (rnd() - .5) * 2 * P.vise * (P.parfait ? .2 : 1) };
         if (Math.abs(c.x - (h.x + cible.e)) <= c.v / 60) M.toucher(G, 160, 200, "down"); }; }
   };
   /** une partie complète sur le vrai moteur (aperçu : rien n'est gardé) ; jusquaPerte : on s'arrête à la 1re vie perdue */
@@ -228,8 +237,11 @@ function installer() {
       const G = h.etat(), M = h.M, J = FA_DEFS[id]; G.son = () => { }; G.finir = () => { G.fin = true; };
       if (J.parcours) { G.rp = avParcours("failles·" + id + "·2027#" + graine); G.s = {}; M.init(G); }
       G.t0 = 0; performance.now = () => G.t * 1000;   // le chrono suit le temps du jeu (le robot joue plus vite que le temps réel)
-      const pil = PIL[id](G, PROF[profil], rnd, M); let v0 = G.vies, perte = null;
-      while (!G.fin && G.t < tmax) { pil(); avPas(M, G, 1 / 60); if (J.vies && G.vies < v0 && perte === null) { perte = G.t; if (jusquaPerte) break; } }
+      const P0 = PROF[profil], Pc = Object.assign({}, P0), pen = (window.FA_VAR_PEN || {})[id]; let penal = false;
+      const Mr = { toucher: (g, x, y, t) => M.toucher(g, g.var && g.var.miroirX ? 320 - x : x, y, t) };   // 🪞 le robot sait que c'est inversé (ce que ça lui coûte : FA_VAR_PEN)
+      const pil = PIL[id](G, Pc, rnd, Mr); let v0 = G.vies, perte = null;
+      while (!G.fin && G.t < tmax) { if (!penal && pen && faVarOn(G) && !P0.parfait) { penal = true; if (pen.lat) Pc.lat += pen.lat; if (pen.bruit) Pc.bruit *= pen.bruit; if (pen.err) Pc.err *= pen.err; }
+        pil(); avPas(M, G, 1 / 60); if (J.vies && G.vies < v0 && perte === null) { perte = G.t; if (jusquaPerte) break; } }
       if (!J.vies && G.fin && perte === null && !FA_DEFS[id].bas && id !== "compte") perte = G.t;   // surf, soucoupe : la partie perdue compte comme une perte
       return { t: Math.round(G.t * 10) / 10, score: Math.round((J.chrono ? avChrono(G) : G.score) * 10) / 10, fin: G.fin, perte: perte === null ? null : Math.round(perte * 10) / 10,
         trace: J.preuveTrace && G.fin ? J.preuveTrace(G) : null, brut: G.score };

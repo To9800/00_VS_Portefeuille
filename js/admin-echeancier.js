@@ -40,18 +40,18 @@ const ECH_ETATS = {
     clé (6e case) : l'identifiant gardé par le serveur quand Théo touche « 👍 Je valide » (lettres, chiffres, - ; ne jamais la changer) */
 const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
-  // 🔝 CE QUI RESTE, par priorité (mis à jour le 16/12/2026 au soir) ; tout en bas, ce qui est fait,
-  // avant le 1er janvier,
+  // 🔝 CE QUI RESTE, par priorité (mis à jour le 16/12/2026 au soir) ; tout en bas, ce qui est fait
+  // avant le 1er janvier
   ["en cours", "à valider", "✨", "v23.93 : ✨ « nouvel objet », ✨ du Butin, fin du diaporama « Nouvelles règles »", "construit le 16/12 : le ✨ sur 🏁 Bourse, l'Écurie et 🎁 Objets tant qu'un objet attend ; le 1/1, plus de fenêtre « Nouvelles règles » (📖 Règles reste)", "ch-v2393", 1, "noel"],
   ["en cours", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "podium des 3, récompenses du 1er, « C'est toi ! » ; la ligne « Les jeux de Noël entrent dans les archives » retirée", "ch-roi-noel", 1, "noel"],
   ["à faire", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "à même score, le premier à avoir fait ce record prend la meilleure place (comme les petits jeux), appli et serveur", "ch-egalites-2027", 1, "noel"],
   ["à faire", "à valider", "❓", "Moins de pavés de texte", "une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes…)", "ch-paves", 1, "noel"],
   ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, carte « Bientôt » qui saute, cosmétiques des 24 cases seulement à la 24e", "ch-restes", 1, "noel"],
   ["à faire", "à valider", "🎬", "À toi : mettre à jour puis envoyer les vidéos (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 0, "noel"],
-  // pendant 2027,
+  // pendant 2027
   ["en cours", "à valider", "💀", "Finale contre le Fléau (combat du 21 au 23/12/2027, dénouement le 24)", "construite et vérifiée (16/12) ; joue 2 ou 3 essais contre les robots (Aperçus › 💀 Essai de la finale) d'ici l'été 2027, puis on cale la difficulté sur ton ressenti", "ch-finale", 2, "2027"],
   ["à faire", "à valider", "📈", "Artema : décalage d'une séance", "quand il y aura assez de points (10), vérifié avec l'outil 🔍", "ch-artema-decalage", 1, "2027"],
-  // 2028 et après,
+  // 2028 et après
   ["à faire",  "à valider", "🔌", "Brancher 2028 sur le championnat",         "+ diapo « nouvelle année » chaque 1er janvier", "ch-branchement-2028", 3, "plus tard"],
   ["à faire",  "à valider", "📜", "Calendriers de 2028 à 2050",               "après 2030 : circuits tirés au hasard une fois pour toutes", "ch-calendriers", 3, "plus tard"],
   ["à faire",  "à valider", "🔥", "Paliers qui durcissent sur tous les grands jeux", "", "ch-paliers", 2, "plus tard"],
@@ -61,7 +61,7 @@ const ECH_CHANTIERS = [
   ["à faire",  "à valider", "🎬", "Vidéos d'annonce des univers 2028, 2029, 2030", "une par année, avec les cartes 2D, prêtes d'avance", "ch-videos-univers", 3, "plus tard"],
   ["à faire", "à valider", "🛂", "Passeport des 12 mondes (2028)", "l'équivalent du Gant pour les Jeux : 6 tampons → lot arc-en-ciel", "ch-passeport", 2, "plus tard"],
   ["à faire", "à valider", "🧩", "Puzzle caché sur les cartes 2D (2028 à 2030)", "validé le 16/12 : pas en 2027", "ch-puzzle", 2, "plus tard"],
-  // ✔️ FAIT (le plus récent en haut),
+  // ✔️ FAIT (le plus récent en haut)
   ["fait", "à valider", "🧤", "Premier millionnaire grandiose, récompenses à la hauteur", "✅ souvenirs du 2e au 5e, journée dorée, Gant à vie (v23.82)", "ch-recompenses", 2, "noel"],
   ["fait", "à valider", "🎩", "Aucun jeu trop long, difficulté qui monte petit à petit", "✅ durées mesurées aux robots et corrigées : v23.61, v23.65, v23.70, v23.75, v23.89", "ch-sans-fin", 2, "noel"],
   ["fait", "à valider", "🗂️", "Grand rangement + relecture sécurité", "✅ 16/12 · docs et agents sortis du public, historique purgé, carte du code (CARTE.md) · ✅ v23.89 sécurité", "ch-rangement", 3, "noel"],

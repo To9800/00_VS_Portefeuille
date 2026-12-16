@@ -589,7 +589,12 @@ function teintesHex(nom, e) { const o = {}; ["livree", "casque", "finition"].for
     le 24, se gagne en ouvrant la 24e case ; dès le 25/12 : tout le monde l'a (même qui a manqué la case 24, qui ne se rouvre plus) */
 const SOUVENIR_AUTRES = new Date(2026, 11, 25);
 function souvenirOuvert(nom) {
-  if (saisonJouee() || Date.now() >= SOUVENIR_AUTRES.getTime()) return true; if (Date.now() < SOUVENIR_DES.getTime()) return false;   // dès le 25 : tout le monde (la case 24 manquée ne se rouvre plus)
+  if (saisonJouee()) return true;
+  let j = 0; try { j = typeof aventNum === "function" ? aventNum() : 0; } catch (e) { j = 0; }   // heure de Paris (relecture du 16/12 : pas le fuseau du téléphone)
+  if (!j) j = Date.now() >= SOUVENIR_AUTRES.getTime() ? 20261225 : Date.now() >= SOUVENIR_DES.getTime() ? 20261224 : 0;
+  if (j >= 20261225) return true; if (j < 20261224) return false;   // dès le 25 : tout le monde (la case 24 manquée ne se rouvre plus)
+  // le 24 : ce que le pilote porte déjà fait foi (le serveur l'a accepté) : un 2e téléphone avant la réponse de l'Avent, ou la voiture d'un autre pilote
+  try { const eq = (((D || {}).ecurie || {})[nom] || {}).equip || {}; if (GAINS_SOUVENIR.some(g => eq[g[0]] === g[1])) return true; } catch (e) { /* rien */ }
   let moi = ""; try { moi = typeof moiVrai === "function" ? moiVrai() : ""; } catch (e) { moi = ""; }
   if (nom && moi && nom !== moi) return false;
   try { return typeof aventOuvertes === "function" && aventOuvertes().includes(24); } catch (e) { return false; }

@@ -29,7 +29,7 @@ function roiNoelAttendu() {
     if (typeof D === "undefined" || !D || SOURCE !== "api" || simulation() || (typeof aventApercu === "function" && aventApercu())) return false;
     const n = aventNum(); if (n < RN_DEBUT || n > RN_FIN || stock.get(RN_VU)) return false;
     if (navigator.webdriver && stock.get("versus.roiNoelTest") !== "1") return false;
-    return !!aventRoiNoel() || (!AVENT_SRV && !AVENT_ECHEC);
+    return (!!aventRoiNoel() && !!aventVu()) || (!AVENT_SRV && !AVENT_ECHEC);   // n'attendre que si la cérémonie peut vraiment s'ouvrir (liste du serveur là, ou Avent pas encore répondu)
   } catch (e) { return false; }
 }
 /** le podium final : la liste du serveur (la même qui a désigné le roi), sinon le calcul de l'appli ; le roi toujours en tête */

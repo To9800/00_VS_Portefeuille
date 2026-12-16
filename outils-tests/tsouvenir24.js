@@ -39,6 +39,13 @@ const vu = p => p.evaluate(() => { const moi = moiVrai(), autre = D.personnes.ma
     ok(!err.length, nom + " : 0 erreur JS", err); await ctx.close(); }
   QUAND = "2026-12-25T09:00:00Z"; { const { ctx, p, err } = await page(b, false); const v = await vu(p);
     ok(v.plaque && v.autreP, "25/12 : tout le monde l'a, même sans avoir ouvert la case 24 (elle ne se rouvre plus)", v); ok(!err.length, "25/12 : 0 erreur JS", err); await ctx.close(); }
+  // relecture du 16/12 : le 24, ce qu'un pilote porte déjà (accepté par le serveur) fait foi : 2e téléphone avant la réponse de l'Avent, voiture d'un autre
+  QUAND = "2026-12-24T09:00:00Z"; { const { ctx, p, err } = await page(b, false); const v = await p.evaluate(() => { const moi = moiVrai(), autre = D.personnes.map(x => x.nom).find(n => n !== moi);
+      D.ecurie = D.ecurie || {}; const sans = { moi: souvenirOuvert(moi), autre: souvenirOuvert(autre) };
+      D.ecurie[moi] = Object.assign({}, D.ecurie[moi], { equip: Object.assign({}, (D.ecurie[moi] || {}).equip, { trainee: "flocons" }) });
+      D.ecurie[autre] = Object.assign({}, D.ecurie[autre], { equip: Object.assign({}, (D.ecurie[autre] || {}).equip, { plaque: "hiver26" }) });
+      return { sans, moi: souvenirOuvert(moi), autre: souvenirOuvert(autre), case24: aventOuvertes().includes(24) }; });
+    ok(!v.sans.moi && !v.sans.autre && v.moi && v.autre && !v.case24, "24/12 : sans la case 24 sur ce téléphone, un souvenir déjà porté reste (moi et un autre pilote) ; rien sinon", v); ok(!err.length, "24/12 porté : 0 erreur JS", err); await ctx.close(); }
   QUAND = "2027-02-05T09:00:00Z"; { const { ctx, p } = await page(b, false); const v = await p.evaluate(() => ({ j: saisonJouee(), m: debloques(moiVrai()).has("plaque.hiver26") }));
     ok(!v.j || v.m, "saison 2027 jouée : tout le monde l'a", v); await ctx.close(); }
   await b.close(); console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); process.exit(ko ? 1 : 0);

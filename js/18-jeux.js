@@ -831,7 +831,7 @@ function htmlButinOnglets(tete, L, grille, moi, pied) {
   const o = BUTIN_ONGLETS.some(z => z[0] === JX_OBJ.sous) ? JX_OBJ.sous : "coupe", ap = !saisonJouee(), noms = D.personnes.map(p => p.nom);
   // ✨ (Théo, 16/12/2026 : « on ne sait pas dans quel onglet il y a des nouveautés ») : le ✨ du Butin se retrouve sur le sous-onglet qui les contient
   const nvSous = id => { if (id === o) return false; try { const nv = JX_OBJ.nouv !== null ? JX_OBJ.nouv : jxNouvJeux(); if (!nv.length) return false;
-    if (id === "objets") return true; return false; } catch (e) { return false; } };
+    if (id === "objets") return !JX_OBJ.vus; return false; } catch (e) { return false; } };
   const nav = '<nav class="vit-tabs jx-butin-tabs" role="tablist" aria-label="Butin">' + BUTIN_ONGLETS.map(([id, ico, lib]) => { const nv = nvSous(id);
     return '<button type="button" role="tab" data-jx-sous="' + id + '" aria-selected="' + (o === id) + '"' + (nv ? ' aria-label="' + esc(lib + " (du nouveau)") + '"' : "") + '><span aria-hidden="true">' + ico + "</span>" + lib + (nv ? '<i class="jx-vnv jx-snv" aria-hidden="true">✨</i>' : "") + "</button>"; }).join("") + "</nav>";
   let corps = "";

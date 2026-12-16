@@ -46,7 +46,7 @@ const ECH_CHANTIERS = [
   ["en cours", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "podium des 3, récompenses du 1er, « C'est toi ! » ; l'ancienne ligne des archives de Noël retirée", "ch-roi-noel", 1, "noel"],
   ["à faire", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "à même score, le premier à avoir fait ce record prend la meilleure place (comme les petits jeux), appli et serveur", "ch-egalites-2027", 1, "noel"],
   ["à faire", "à valider", "❓", "Moins de pavés de texte", "une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes…)", "ch-paves", 1, "noel"],
-  ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, carte « Bientôt » qui saute, cosmétiques des 24 cases seulement à la 24e", "ch-restes", 1, "noel"],
+  ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, carte « Bientôt » qui saute", "ch-restes", 1, "noel"],
   ["à faire", "à valider", "🎬", "À toi : mettre à jour puis envoyer les vidéos (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 0, "noel"],
   // pendant 2027
   ["en cours", "à valider", "💀", "Finale contre le Fléau (combat du 21 au 23/12/2027, dénouement le 24)", "construite et vérifiée (16/12) ; joue 2 ou 3 essais contre les robots (Aperçus › 💀 Essai de la finale) d'ici l'été 2027, puis on cale la difficulté sur ton ressenti", "ch-finale", 2, "2027"],

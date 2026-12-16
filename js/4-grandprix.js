@@ -840,7 +840,7 @@ function ouvrirRevelation(r) {
 function verifierRevelation() {
   if (typeof f1Actif === "function" && f1Actif()) { f1Calculer(); return; }   // 📬 2027 : la file du 1er (js/26-file-du-1er.js) ; les cartes révélées restent dans le Podium
   if (document.querySelector(".tuto, .revel, .regles")) return;
-  if (typeof roiNoelAttendu === "function" && roiNoelAttendu()) { if ((verifierRevelation.n = (verifierRevelation.n || 0) + 1) < 10) setTimeout(verifierRevelation, 1500); return; }   // 👑 25-31/12/2026 : la cérémonie du Roi de Noël passe d'abord (js/43-roi-noel.js)
+  if (typeof roiNoelAttendu === "function" && roiNoelAttendu() && (verifierRevelation.n = (verifierRevelation.n || 0) + 1) < 10) { setTimeout(verifierRevelation, 1500); return; }   // au 10e essai (~15 s), la suite passe quand même (relecture du 16/12)   // 👑 25-31/12/2026 : la cérémonie du Roi de Noël passe d'abord (js/43-roi-noel.js)
   const r = revelationAVoir(); if (r) { ouvrirRevelation(r); return; }
   const n = nouveautesAVoir(); if (n.length && stock.get("versus.tuto1") && ouvrirNouveautes(n)) return;
   const c = typeof piegeDuMoisAVoir === "function" ? piegeDuMoisAVoir() : null; if (c) ouvrirPiegeDuMois(c);   // v20.62 : l'affichette du mois, puis le mini-jeu

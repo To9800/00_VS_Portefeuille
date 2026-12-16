@@ -36,7 +36,7 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand));
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
-    const rep = c.action === "avent" && c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : c.action === "avent" || c.action === "aventCase" ? fauxAvent(o)
+    const rep = o.panne && (c.action === "avent" || c.action === "aventCase") ? { ok: false, erreur: "reseau" } : c.action === "avent" && c.op === "historique" ? { ok: true, historique: { courant: null, archives: [] } } : c.action === "avent" || c.action === "aventCase" ? fauxAvent(o)
       : c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "mj" ? { ok: true, ouvert: false }
       : c.action === "journal" ? { ok: true, version: 170, jauge: null, mouchard: { n: 0, types: {} }, journal: [] } : c.action === "valider" ? { ok: true, valides: {} }
       : c.action === "memoire" ? { ok: true, cles: {} } : c.action === "demarrage" ? { ok: false, erreur: "format", message: "Action inconnue." } : donnees(o.session);
@@ -140,6 +140,10 @@ const secret = t => /€|%|million|jour d'or|Coupe|badge secret/i.test(t);
     await p.screenshot({ path: path.join(DOSSIER, "apercu-admin-toi-" + (sombre ? "sombre" : "clair") + ".png") });
     ok(!err.length, "6 · 0 erreur JS" + tag, err); await ctx.close();
   }
+  // relecture du 16/12 (M1) : roi déjà sur le téléphone, cérémonie pas vue, l'Avent en panne le 26/12 → les autres fenêtres ne restent pas bloquées
+  { const { ctx, p, err } = await page(b, { quand: "2026-12-26T09:00:00Z", session: { role: "perso", nom: "Clément" }, panne: true, stock: { "versus.aventRoi": JSON.stringify({ roi: "Kévin", etoiles: { Kévin: 5 } }) } });
+    const t0 = Date.now(), vu = await p.waitForSelector(".ann-ov, .tuto, .revel, .regles", { timeout: 22000 }).then(() => true, () => false);
+    ok(vu && !(await p.$(".rn-cer")) && !err.length, "26/12, Avent en panne, roi déjà en mémoire : pas de cérémonie, et l'annonce (ou la fenêtre suivante) s'ouvre quand même en moins de 22 s (" + Math.round((Date.now() - t0) / 1000) + " s)", err); await ctx.close(); }
   await b.close();
   console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); console.log("Captures : " + DOSSIER);
   process.exit(ko ? 1 : 0);

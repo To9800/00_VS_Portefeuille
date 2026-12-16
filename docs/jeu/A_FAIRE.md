@@ -11,6 +11,15 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 - 🔐 **Sécurité : tout corriger** (relecture du 16/12) : date simulée refusée hors connexion sans état admin ; alerte mail quand les Propriétés du script dépassent 70 % ; purge de « Santé appli » activée et vieilles photos allégées (accord de Théo pour ce nettoyage du Sheet) ; message d'erreur brut d'un fichier d'ami (API.js test de liaison) ; format des photos revérifié dans l'appli ; empreintes de la Coupe sorties du dépôt public ; docs/jeu, docs/moi, docs/transferts et agents rangés hors du dépôt public.
 - 🧹 Historique public purgé le 16/12 (main) ; reste : supprimer les 144 vieilles branches et demander à GitHub de vider les anciennes demandes de fusion.
 
+## 💀 Programme décembre 2027, VALIDÉ par Théo (16/12/2026, matin), dans l'ordre
+1. 💀 Finale contre le Fléau.
+2. 🌀 Les Failles : Théo a fait presque tous ses essais ; caler l'équilibrage sur celui de Noël 2026 (jeux semblables) et ajouter les variantes des jeux réutilisés (propositions faites le 16/12, à valider).
+3. 🧩 Propositions dès maintenant : puzzle caché et incursions de la 4e semaine (faites le 16/12, à valider).
+4. En parallèle ou à la suite : 🤖 pilote automatique (un mail seulement si quelque chose casse) ; 🎁 butin et flou des récompenses de décembre 2027 ; 📅 décalage d'Artema (Moi : vérifier la séance de la part avec l'outil 🔍 quand il y a 10 points).
+5. 🎬 Vidéo du Fléau : dire à Théo ce qu'elle contiendra AVANT de la construire.
+6. 🧹 Petits restes : images floutées des 11 petits jeux, bouton Pause de l'enquête (vérifier dès maintenant).
+7. 📝 Rapport final, puis 2028 → 2050.
+
 ## 🌙 Soir du 14/12/2026 : TOUT faire (Théo, 14/12 à midi)
 « Ce soir, c'est crédit illimité… Je veux que tu fasses toute la feuille de route qu'on a définie à la base et toutes les idées qu'on avait prévues et le check-up, tout. »
 - Ne pas se limiter aux priorités : faire **tout ce fichier**, phase par phase (ordre de la tâche programmée : Clément et jeux datés → fluidité → relecture → équilibre et jeux sans fin → écrans compacts et retouches → Artema → grand rangement), chaque lot fini, testé, relu, publié, captures envoyées, puis le suivant.

@@ -9,6 +9,9 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 - 🎞️ **« Ton année »** : jamais avant le 5 janvier (et toujours après la cérémonie de la course de décembre).
 - ⏱️ **Réglages de durée validés** : 🦉 hibou (nuits qui accélèrent plus tôt, moyen ≈ 75 s), 🦩 croquet (arceaux plus vifs dès le trou 6), 🍬 chaîne à bonbons (vitesse de départ d'origine), ⛵ traversée (accélération un peu plus tard, bon ≥ 90 s).
 - 🔐 **Sécurité : tout corriger** (relecture du 16/12) : date simulée refusée hors connexion sans état admin ; alerte mail quand les Propriétés du script dépassent 70 % ; purge de « Santé appli » activée et vieilles photos allégées (accord de Théo pour ce nettoyage du Sheet) ; message d'erreur brut d'un fichier d'ami (API.js test de liaison) ; format des photos revérifié dans l'appli ; empreintes de la Coupe sorties du dépôt public ; docs/jeu, docs/moi, docs/transferts et agents rangés hors du dépôt public.
+- 🏁 **Classement de la Bourse façon Jeux** (maquette validée le 16/12) : barre de couleur selon les points, 🥇🥈🥉, victoires + points du dernier mois, plus de phrase dessous.
+- 🌀 **Pause de la 3D pendant le défilement : VALIDÉE (Théo, 16/12 après-midi)** : la voiture qui tourne se fige pendant qu'on fait défiler, reprend au lâcher (plus fluide sur téléphone modeste).
+- 🎨 **Habillage des classements (Théo, 16/12 après-midi)** : garder le concept (barres de couleur), mais un petit « skin » léger qui entoure le classement : un style F1 pour la Bourse, un autre pour les Jeux. Claude propose des maquettes d'abord ; doit rester léger (pas de ralentissement).
 - 🧹 Historique public purgé le 16/12 (main) ; reste : supprimer les 144 vieilles branches et demander à GitHub de vider les anciennes demandes de fusion.
 
 ## 💀 Programme décembre 2027, VALIDÉ par Théo (16/12/2026, matin), dans l'ordre

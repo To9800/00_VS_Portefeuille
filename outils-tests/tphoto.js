@@ -71,7 +71,8 @@ async function page(b, o) {
       return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, photo: W }) }); }
     if (c.action === "photo") {
       const V = etat.vue ? JSON.parse(JSON.stringify(VUES[etat.vue])) : null;
-      if (c.op === "image") rep = { ok: true, id: c.id, tok: c.tok, image: IMGS[Math.max(0, TOKS.indexOf(c.tok))] };
+      if (c.op === "image" && o.pieges && /^piege\d$/.test(c.tok)) rep = { ok: true, id: c.id, tok: c.tok, image: o.pieges[+c.tok.slice(5)] };   // 🔒 16/12 : un serveur qui renverrait autre chose qu'une image JPEG
+      else if (c.op === "image") rep = { ok: true, id: c.id, tok: c.tok, image: IMGS[Math.max(0, TOKS.indexOf(c.tok))] };
       else if (c.op === "cartes") rep = { ok: true, cartes: o.cartes ? [{ id: "noel2026", titre: "Le concours photo de Noël", quand: 202612, carte: "l'Atelier du Père Noël", gagnant: "Kévin", tok: TOKS[1] }] : [] };
       else if (c.op === "envoyer") { const W = JSON.parse(JSON.stringify(VUES.photo)); W.compte.photos = 4; rep = { ok: true, message: "📸 Photo envoyée.", photo: W }; }
       else if (c.op === "voter" && c.choix) { V.finale.monChoix = c.choix; V.finale.compte.n++; rep = { ok: true, message: "⚖️ Voix enregistrée (" + V.finale.compte.n + " sur 3).", photo: V }; etat.vue = null; etat.apres = V; }
@@ -321,6 +322,21 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
   }
   { const { ctx, p } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13] }); await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1200);
     ok(!(await p.$("#ph-cp")), "sans carte postale : aucune rubrique vide dans la vitrine"); await ctx.close(); }
+  /* 🔒 16/12/2026 · une photo reçue n'entre dans la page que si c'est une image JPEG en base64 (même règle que le serveur) ; sinon elle est ignorée */
+  { const PIEGES = ['x" onerror="window.__piege=1', "https://exemple.invalid/suivi.png", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIG9ubG9hZD0id2luZG93Ll9fcGllZ2U9MSIvPg==",
+      "data:text/html;base64,PHNjcmlwdD53aW5kb3cuX19waWVnZT0xPC9zY3JpcHQ+", 'data:image/jpeg;base64,AAAA");background:url("https://exemple.invalid/x', { src: "objet" }, "javascript:window.__piege=1", "data:image/jpeg;base64,"];
+    const { ctx, p, err, posts } = await page(b, { session: { role: "perso", nom: "Théo" }, pieges: PIEGES }), dehors = [];
+    p.on("request", r => { if (/exemple\.invalid/.test(r.url())) dehors.push(r.url()); });
+    const r = await p.evaluate(async n => { const l = [];
+      for (let i = 0; i < n; i++) { const u = await photoImage("noel2026", "piege" + i), c = document.createElement("span"); c.className = "ph-cadre"; const im = document.createElement("img"); c.appendChild(im); document.body.appendChild(c);
+        phPoser(im, typeof PHOTO_IMG !== "undefined" && PHOTO_IMG["noel2026|piege" + i] || u || ""); l.push({ u, garde: !!PHOTO_IMG["noel2026|piege" + i], src: im.getAttribute("src"), fond: c.style.getPropertyValue("--ph-fond"), ok: c.classList.contains("ok") }); c.remove(); }
+      const bon = await photoImage("noel2026", "t0"); const d = document.createElement("div"); d.innerHTML = '<span class="ph-cadre"' + phFond('x" onmouseover="window.__piege=1') + '><img alt="" src="' + phImgSure('x" onerror="window.__piege=1') + '"></span>'; document.body.appendChild(d); await new Promise(f => setTimeout(f, 400));
+      const at = [...d.querySelectorAll("*")].flatMap(e => [...e.attributes].map(a => a.name)); d.remove();
+      return { l, bon: /^data:image\/jpeg;base64,/.test(bon || ""), sure: phImgSure(bon) === bon, at, piege: window.__piege || 0 }; }, PIEGES.length);
+    ok(r.l.length === PIEGES.length && r.l.every(x => x.u === null && !x.garde && !x.src && !x.fond && !x.ok), "🔒 photo reçue qui n'est pas un JPEG en base64 (balise, adresse, SVG, HTML, style, objet, vide) : ignorée, jamais gardée ni posée dans la page", r.l.filter(x => x.u !== null || x.garde || x.src || x.fond || x.ok).slice(0, 3));
+    ok(r.bon && r.sure, "🔒 une vraie photo JPEG passe toujours", { bon: r.bon, sure: r.sure });
+    ok(!r.piege && !r.at.some(a => /^on/.test(a)) && !dehors.length, "🔒 aucun code exécuté, aucun attribut « on… » créé, aucune adresse extérieure appelée", { piege: r.piege, at: r.at, dehors });
+    ok(posts.filter(c => c.op === "image" && /^piege/.test(c.tok)).length === PIEGES.length && !err.length, "🔒 les photos pièges ont bien été demandées au faux serveur, 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   await b.close();
   console.log(ko ? "\n✗ " + ko + " NON" : "\nTout est OUI (" + NAV + ")");
   process.exit(ko ? 1 : 0);

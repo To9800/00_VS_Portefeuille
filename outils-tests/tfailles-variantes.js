@@ -6,11 +6,14 @@
       (écussons), à mi-parcours (Suis la faille) ; l'aperçu admin avec le bouton : après 2 s ; un joueur avec le même réglage : toujours 20 s ;
    3. le tirage est le même à chaque partie (même graine = même partie, robot compris) et propre à chaque jeu ;
    4. appli et serveur : le bloc FA-VARIANTE-MOTEUR et le bloc FAILLE-MOTEUR (demi-tour rejoué au serveur) identiques au caractère près ;
-   5. fluidité, processeur ralenti ×4, variante en cours : aucune image au-delà de 50 ms (une seule tolérée sous 100 ms, comme tavent2027) ; 0 erreur JS.
+   5. fluidité, processeur ralenti ×4, préavis puis variante en cours : aucune image au-delà de 50 ms (une seule tolérée sous 100 ms, comme tavent2027) ; 0 erreur JS.
+   6. ⚠️ le préavis (16/12/2026) : « La faille se réveille… » + l'écran qui tremble, ~2 s avant la variante (rien avant), effacé à son arrivée ;
+      aperçu admin « ⏩ » : de 0 à 2 s ; tremblement coupé avec « animations réduites » et le réglage 🔋 Animations « Aucune ».
    CAPTURES=dossier : chaque variante en jeu (390 px, clair et sombre) + l'annonce sur la case + le bouton de l'aperçu admin.
+   PREAVIS=dossier : le préavis en jeu (surf, lessive, soucoupe ; 390 px, clair et sombre).
    Lancer : python3 -m http.server 18996 &  PORT=18996 APP_SCRIPTS=../app_scripts node outils-tests/tfailles-variantes.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
-const PORT = process.env.PORT || 18996, CAP = process.env.CAPTURES || "", SRV = process.env.APP_SCRIPTS || path.join(__dirname, "../../app_scripts");
+const PORT = process.env.PORT || 18996, CAP = process.env.CAPTURES || "", PRE = process.env.PREAVIS || "", SRV = process.env.APP_SCRIPTS || path.join(__dirname, "../../app_scripts");
 const JEUX = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };
 const AVEC = Object.keys(JEUX).filter(id => id !== "pluie");
 const src = fs.readFileSync(__dirname + "/tavent2027.js", "utf8"), installer = src.slice(src.indexOf("function installer() {"), src.indexOf("\nconst med = "));
@@ -91,24 +94,32 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
           G.t0 = 0; performance.now = () => G.t * 1000;
           const Mr = { toucher: (g, x, y, t) => M.toucher(g, g.var && g.var.miroirX ? 320 - x : x, y, t) }, pil = PILF[id](G, PROF[profil], rnd, Mr);
           let avant = false; while (!G.fin && G.t < tmax && !(G.var && G.var.on)) { pil(); avPas(M, G, 1 / 60); }
-          return { on: !!(G.var && G.var.on), t: G.var && G.var.t !== null ? Math.round(G.var.t * 100) / 100 : null, fin: !!G.fin, tj: Math.round(G.t * 10) / 10 };
+          const pre = G.var && G.var.preT ? Math.round(G.var.preT * 100) / 100 : null;
+          return { on: !!(G.var && G.var.on), t: G.var && G.var.t !== null ? Math.round(G.var.t * 100) / 100 : null, fin: !!G.fin, tj: Math.round(G.t * 10) / 10, pre, preReste: G.var ? +(G.var.pre || 0).toFixed(2) : null };
         } finally { Math.random = mr; performance.now = pn; FA_VAR_TOT = false; } };
     });
     const Q = await p.evaluate(() => Object.fromEntries(Object.entries(FA_VARIANTE.L).map(([id, L]) => [id, L[3]])));
     const PREP_VIRE = await p.evaluate(() => FAILLE_MOTEUR.PREP + FAILLE_MOTEUR.VIRE[0] - .6);
-    const mal = [], malTot = [], malJoueur = [];
+    const mal = [], malTot = [], malJoueur = [], malPre = [], malPreTot = [], ecarts = {};
     for (const id of AVEC) { const q = Q[id];
       const n = await p.evaluate(id => arrivee(id, false, false, "parfait", 200), id);   // un joueur, sans aucun réglage
       const bon = q === "t" ? n.on && n.t >= 20 && n.t < 20.1 : q === "faille" ? n.on && Math.abs(n.t - PREP_VIRE) < .05 : n.on && n.t > 0;
       if (!bon) mal.push({ id, q, n });
+      // ⚠️ le préavis : commence ~2 s avant (décollage : la pause de 1,2 s ; poing : dès le 1er coup, 1 à 4 s avant ; écussons : à la 3e paire, donc avant), rien avant, effacé à l'arrivée
+      const e = n.pre === null ? null : Math.round((n.t - n.pre) * 100) / 100; ecarts[id] = e;
+      const bonPre = e !== null && n.preReste === 0 && (q === "essai" ? e >= 1 && e <= 1.4 : q === "mi" ? e >= 1 && e <= 4 : q === "paires" ? e > 0 : Math.abs(e - 2) < .05);
+      if (!bonPre) malPre.push({ id, q, n, e });
       if (q === "faille") continue;
       const a = await p.evaluate(id => arrivee(id, true, true, "parfait", 60), id);   // aperçu admin + bouton
       if (!(a.on && a.t <= 2.05)) malTot.push({ id, a });
+      if (q === "t" && !(a.pre !== null && a.pre <= .05 && a.preReste === 0)) malPreTot.push({ id, a });
       const j = await p.evaluate(id => arrivee(id, false, true, "parfait", 200), id);   // un joueur dont FA_VAR_TOT serait vrai : ignoré
       if (!(j.on && (q !== "t" || j.t >= 20))) malJoueur.push({ id, j }); }
     ok(!mal.length, "⏱️ chaque variante arrive à son moment : après 20 s (pas avant) ; 2e essai, mi-course, 4e paire, mi-parcours pour les autres", mal);
     ok(!malTot.length, "⏩ aperçu admin avec le bouton : la variante arrive après 2 s (ou tout de suite pour 2e essai, mi-course, 4e paire)", malTot);
     ok(!malJoueur.length, "🔒 un joueur : le réglage de l'aperçu ne change rien (après 20 s quand même)", malJoueur);
+    ok(!malPre.length, "⚠️ le préavis commence ~2 s avant chaque variante (rien avant), et s'efface à son arrivée (17 jeux) · écarts : " + JSON.stringify(ecarts), malPre);
+    ok(!malPreTot.length, "⚠️ aperçu admin « ⏩ » : le préavis se montre dès le départ, jusqu'à l'arrivée à 2 s", malPreTot);
     // le tirage : même graine = même suite, et propre à chaque jeu
     const g = await p.evaluate(ids => { const s = id => { const r = FA_VARIANTE.graine(id); return Array.from({ length: 8 }, r).map(x => x.toFixed(6)).join(); };
       return { meme: ids.every(id => s(id) === s(id)), distincts: new Set(ids.map(s)).size === ids.length, bornes: ids.every(id => s(id).split(",").every(x => +x >= 0 && +x < 1)) }; }, AVEC);
@@ -124,19 +135,33 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
     const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre });
     await p.evaluate(() => apercuFailles()); await p.waitForSelector(".fa-ov .fa-grille");
     const cdp = sombre ? null : await ctx.newCDPSession(p); if (cdp) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
-    const lents = [];
+    const lents = [], malPre5 = [], malPreFin = [], Q5 = await p.evaluate(() => Object.fromEntries(Object.entries(FA_VARIANTE.L).map(([id, L]) => [id, L[3]])));
     for (const id of AVEC) {
       await p.evaluate(n => { FA_VAR_TOT = true; faOuvrirCase(n); }, JEUX[id]); await p.waitForSelector(".fa-case canvas");
+      const capPre = PRE && ["surf", "lessive", "soucoupe"].includes(id); if (capPre) await p.locator(".fa-case canvas").scrollIntoViewIfNeeded();   // la capture du préavis : tout est prêt avant le départ
       await p.evaluate(() => document.querySelector(".fa-case [data-faj='go']").click());
       await p.evaluate(id => { const G = document.querySelector(".fa-case").jeu.etat(); G.vies = 99; G.finir = () => { }; if (id === "suisfaille") G.t = 13; }, id);
       if (cdp) await p.evaluate(() => { window.__IMG = []; let d = 0, n = 0; const f = t => { if (!document.querySelector(".fa-case")) return; if (d && ++n > 3) __IMG.push(t - d); d = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
-      await p.waitForTimeout(2900);   // la variante arrive à 2 s : son bandeau est affiché
+      if (Q5[id] === "t") { await p.waitForTimeout(500);   // ⚠️ le préavis (de 0 à 2 s dans l'aperçu « ⏩ »)
+        if (capPre) { fs.mkdirSync(PRE, { recursive: true }); await p.screenshot({ path: path.join(PRE, "preavis-" + id + "-" + th + ".png") }); }
+        const v = await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); return { cls: document.querySelector(".fa-case .avj").classList.contains("fa-pre"), pre: G.var.pre > 0, on: G.var.on }; });
+        if (!(v.cls && v.pre && !v.on)) malPre5.push({ id, v });
+        await p.waitForTimeout(2400); }
+      else await p.waitForTimeout(2900);   // la variante arrive à 2 s : son bandeau est affiché
+      { const v = await p.evaluate(() => { const G = document.querySelector(".fa-case").jeu.etat(); return { cls: document.querySelector(".fa-case .avj").classList.contains("fa-pre"), pre: G.var.pre > 0 }; });
+        if (v.cls || v.pre) malPreFin.push({ id, v }); }
       await p.locator(".fa-case canvas").scrollIntoViewIfNeeded(); await capt(p, "var-" + id + "-" + th);
       await p.waitForTimeout(cdp ? 3500 : 300);
       if (cdp) { const m = await p.evaluate(() => { const v = __IMG.slice().sort((a, b) => a - b); return { n: v.length, max: Math.round(v[v.length - 1]), lentes: v.filter(x => x > 50).length, on: !!document.querySelector(".fa-case").jeu.etat().var?.on }; });
         if (!(m.n > 60 && m.lentes <= 1 && m.max < 100 && (m.on || id === "suisfaille"))) lents.push({ id, m }); }
       await p.evaluate(() => { FA_VAR_TOT = false; document.querySelector(".fa-case .fa-x").click(); }); await p.waitForTimeout(150); }
     if (cdp) { await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); ok(!lents.length, "⚡ processeur ×4, variante en cours (17 jeux) : aucune image au-delà de 50 ms (une seule tolérée sous 100 ms)", lents); }
+    ok(!malPre5.length, th + " · ⚠️ en vrai jeu (aperçu « ⏩ ») : peu après le départ, le bandeau du préavis est là et l'écran tremble, variante pas encore arrivée", malPre5);
+    ok(!malPreFin.length, th + " · ⚠️ la variante arrivée : plus de préavis ni de tremblement (17 jeux)", malPreFin);
+    if (sombre) { const anim = async () => p.evaluate(() => { const d = document.createElement("div"); d.className = "avj fa-pre"; document.body.appendChild(d); const a = getComputedStyle(d).animationName; d.remove(); return a; });
+      const nrm = await anim(); await p.emulateMedia({ reducedMotion: "reduce" }); const red = await anim(); await p.emulateMedia({ reducedMotion: "no-preference" });
+      await p.evaluate(() => document.documentElement.classList.add("anim-aucune")); const auc = await anim(); await p.evaluate(() => document.documentElement.classList.remove("anim-aucune"));
+      ok(nrm === "faPre" && red === "none" && auc === "none", "⚠️ le tremblement : là d'habitude, coupé avec « animations réduites » et avec 🔋 Animations « Aucune »", { nrm, red, auc }); }
     ok(!err.length, th + " · jeux avec variante : 0 erreur JS", err); await ctx.close(); }
 
   await b.close();

@@ -1,7 +1,7 @@
 /* Test (15/12/2026) · 🎯 « PROCHAIN PALIER » sur l'écran de fin des 11 grands jeux 2027 (Théo, 12/12/2026 : « une phrase concrète, plutôt qu'une formule » ;
    js/9-minijeux.js : prochainPalierMJ, htmlProchainMJ ; inséré dans le finir() de chaque grand jeu).
    1. le calcul, avec la vraie forme de la carte du serveur (commun : paliers, mini des 10 %, part comptée du jour, parts ; tableau) :
-      prochain palier commun, part minimum, part pleine du jour, objectif commun, 1re place, seul en tête, déjà en tête, pilote « hors » du calcul,
+      prochain palier commun, part minimum, part pleine du jour, objectif commun, 1re place (devant le 1er, dans l'ordre du tableau du serveur : à même score, le premier arrivé reste devant ; 16/12/2026), déjà en tête, pilote « hors » du calcul,
       le ver (chrono : « encore 1,9 s plus vite = +10 dégâts », Baron à 0 PV, part minimum), rien hors du mois du jeu ; jamais « € » ;
    2. les 11 grands jeux (janvier → novembre 2027), un joueur (Kévin), faux serveur : une vraie partie finie → la phrase est sur l'écran de fin,
       sur UNE ligne à 390 px, dans l'écran, juste ; 0 erreur JS ; captures clair (et sombre pour le ver et la traversée).
@@ -78,7 +78,8 @@ async function ouvrir(b, o) {
       cas("reussi", "traversee", k => { k.reussi = true; });
       cas("premiere", "traversee", (k, t) => { k.reussi = true; t[2].val = 55; });
       cas("tete", "traversee", (k, t) => { k.reussi = true; t[2].val = 70; });
-      cas("egal", "traversee", (k, t) => { k.reussi = true; t[2].val = 60; });
+      cas("egal", "traversee", (k, t) => { k.reussi = true; t[2].val = 60; });   // 🥇 même score que Clément, arrivé avant (devant au tableau du serveur)
+      cas("egalDevant", "traversee", (k, t) => { k.reussi = true; t[2].val = 60; t.unshift(t.pop()); });   // 🥇 même score, mais Kévin arrivé le premier : il mène
       cas("hors", "traversee", k => { k.parts[0].hors = true; });
       cas("devant", "hibou", (k, t) => { k.reussi = true; t[0].val = 90; });
       cas("metres", "grappin", () => { });
@@ -101,8 +102,8 @@ async function ouvrir(b, o) {
       out.autreJeu = prochainPalierMJ("grappin", 50, 0);
       return out; }, { ver: etat("ver") });
     const att = { palier: "🎯 Encore 50 îles = palier 2 pour tous", cettePartie: "🎯 Encore 45 îles = palier 2 pour tous", mini: "🎯 Encore 20 îles = ta part minimum (10 %)",
-      plafond: "🎯 Encore 5 îles = ta part pleine du jour", dernier: "🎯 Encore 20 îles = objectif commun atteint", reussi: "🎯 Encore 11 îles = devant Devlin", premiere: "🎯 Encore 6 îles = la 1re place",
-      tete: "🏆 Tu mènes le mois · 10 îles d'avance", egal: "🎯 Encore 1 île = seul en tête", hors: "🎯 Encore 11 îles = devant Devlin", devant: "🎯 Encore 11 points = devant Devlin",
+      plafond: "🎯 Encore 5 îles = ta part pleine du jour", dernier: "🎯 Encore 20 îles = objectif commun atteint", reussi: "🎯 Encore 11 îles = devant Devlin", premiere: "🎯 Encore 6 îles = devant Clément",
+      tete: "🏆 Tu mènes le mois · 10 îles d'avance", egal: "🎯 Encore 1 île = devant Clément", egalDevant: "🏆 Tu mènes le mois", hors: "🎯 Encore 11 îles = devant Devlin", devant: "🎯 Encore 11 points = devant Devlin",
       metres: "🎯 Encore 50 m = palier 2 pour tous", bonbons: "🎯 Encore 1 bonbon = palier 2 pour tous",
       ver10: "🎯 Encore 1,9 s plus vite = +10 dégâts", verBaron: "🎯 Encore 0,7 s plus vite = le Baron à 0 PV", verMini: "🎯 Encore 0,7 s plus vite = ta part minimum (10 %)", verTete: "🏆 Tu mènes le mois · 15 s d'avance",
       sous10: "🎯 Encore 20 îles = le total (manque les 10 % de Théo)", verSous10: "🎯 Encore 0,7 s plus vite = 0 PV au total (manque les 10 % de Devlin)",

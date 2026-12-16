@@ -249,13 +249,14 @@ function prochainPalierMJ(type, score, ancien) {
       }
     }
     if (r) return r;
-    // sinon, la place juste devant (à égalité, tous les ex æquo gagnent : il faut faire mieux pour passer seul devant)
-    const autres = L.filter(x => x && x.nom !== moi && x.val !== null && x.val !== undefined && Number(x.val) > 0).map(x => ({ nom: x.nom, v: Number(x.val) }));
-    const d = autres.filter(x => bas ? x.v <= rec : x.v >= rec).sort((x, y) => bas ? y.v - x.v : x.v - y.v)[0];
+    // sinon, la place juste devant, dans l'ordre du tableau du serveur (🥇 16/12/2026 : à même score, le premier arrivé reste devant ; il faut faire mieux pour le passer)
+    const pos = n => L.findIndex(x => x && x.nom === n), ici = srv > 0 && rec === srv && lig ? pos(moi) : -1;   // mon record est déjà au tableau : sa place fait foi
+    const autres = L.filter(x => x && x.nom !== moi && x.val !== null && x.val !== undefined && Number(x.val) > 0).map(x => ({ nom: x.nom, v: Number(x.val), i: pos(x.nom) }));
+    const mieuxQue = x => bas ? x.v < rec : x.v > rec, devant = x => mieuxQue(x) || (x.v === rec && (ici < 0 || x.i < ici));   // nouveau record pas encore au tableau : à égalité, l'autre y était avant
+    const dv = autres.filter(devant), d = dv.sort((x, y) => (bas ? y.v - x.v : x.v - y.v) || y.i - x.i)[0];
     if (!d) { const s = autres.sort((x, y) => bas ? x.v - y.v : y.v - x.v)[0], ec = s ? (bas ? s.v - rec : rec - s.v) : 0;
       return "🏆 Tu mènes le mois" + (s && ec > 0 ? " · " + (bas ? secMJ(ec) + " s" : nbPartMJ(ec) + " " + (ec > 1 ? U[1] : U[0])) + " d'avance" : ""); }
-    const tete = autres.every(x => bas ? x.v >= d.v : x.v <= d.v), egal = Math.abs(d.v - rec) < 1e-9;
-    return dire(bas ? Math.round((rec - d.v + .1) * 10) / 10 : d.v - rec + 1, tete ? (egal ? "seul en tête" : "la 1re place") : "devant " + d.nom);
+    return dire(bas ? Math.round((rec - d.v + .1) * 10) / 10 : d.v - rec + 1, "devant " + d.nom);
   } catch (e) { return ""; }
 }
 /** la ligne HTML de l'écran de fin (mise à jour toute seule quand la carte du serveur revient : majProchainMJ) */
@@ -888,7 +889,7 @@ function regleMJ() {
   const C = MJ && MJ.courant;
   const emp = MJ && MJ.calendrier ? '<ol class="mj-emp">' + MJ.calendrier.filter(c => c.empreinte).map(c => { const r = (MJ.finis || []).find(x => x.mois === c.mois), dp = String(c.depuis || "");
     return "<li>" + MJ_MOIS_NOMS[c.mois % 100 - 1] + ' <code class="tk-emp">' + esc(c.empreinte) + "</code>" + (dp.length === 8 ? " (publiée le " + (+dp.slice(6)) + "/" + (+dp.slice(4, 6)) + "/" + dp.slice(0, 4) + ")" : "") + (r && r.revele && r.revele.graine ? ' · graine dévoilée <code class="tk-emp">' + esc(r.revele.graine) + "</code>" : "") + "</li>"; }).join("") + "</ol>" : '<span class="tk-emp attente">(empreintes en chargement…)</span>';
-  return '<li id="rg-mj"><b>🎮 Grands jeux du mois</b> : chaque univers a sa surprise, dévoilée le 1<sup>er</sup> du mois sur la page Course. Au <b>classement des jeux 🎮</b> : 5·3·2·1 aux 4 premiers ; en plus, des trophées, des surnoms du mois et des objets d\'écurie. <b>À égalité</b> dans la compétition du mois, tous les ex æquo gagnent. Les tirages sont faits à l\'avance par le serveur. Chaque mois a son <b>empreinte</b> (ci-dessous) : un code qui prouve que le tirage était fait d\'avance, donc que personne n\'y touche en cours de route. La « graine » du tirage est dévoilée à la fin du mois : on peut alors vérifier qu\'elle donne bien la même empreinte.' +
+  return '<li id="rg-mj"><b>🎮 Grands jeux du mois</b> : chaque univers a sa surprise, dévoilée le 1<sup>er</sup> du mois sur la page Course. Au <b>classement des jeux 🎮</b> : 5·3·2·1 aux 4 premiers ; en plus, des trophées, des surnoms du mois et des objets d\'écurie. <b>À égalité</b> dans la compétition du mois, le premier à avoir atteint ce score passe devant (un seul gagnant). Les tirages sont faits à l\'avance par le serveur. Chaque mois a son <b>empreinte</b> (ci-dessous) : un code qui prouve que le tirage était fait d\'avance, donc que personne n\'y touche en cours de route. La « graine » du tirage est dévoilée à la fin du mois : on peut alors vérifier qu\'elle donne bien la même empreinte.' +
     (C && C.contenu ? '<div class="mj-rg-c"><b>' + esc(C.contenu.ico + " Ce mois-ci : " + C.contenu.titre) + "</b>" + ((C.contenu.regle || [])[0] ? "<p>👆 " + esc(gesteCourtMJ(C.contenu.regle[0])) + "</p>" + repliRegleMJ(C.contenu) : "") + "</div>" : "")   // 08/12/2026 : le geste visible, tout le reste dans le repli + emp + "</li>";
 }
 

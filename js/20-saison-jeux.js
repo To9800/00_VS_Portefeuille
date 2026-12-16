@@ -22,7 +22,8 @@ function jxsSaison() { try { return aujNum() >= JXS_DEBUT; } catch (e) { return 
 function jxsVisible() { try { return typeof jxActif === "function" && jxActif() && (jxsSaison() || (adminActif() && !vueJoueur() && apercuSaison())); } catch (e) { return false; } }   // v22.09 (Théo, 04/12) : tout le monde le 1er janvier 2027, tout seul ; avant, l'aperçu (exemple) pour l'admin seul, v22.11 : seulement quand le mode admin est allumé
 /** 🎲 un tirage pseudo-aléatoire RÉPÉTABLE (même graine = mêmes nombres) : l'exemple inventé est le même à chaque ouverture */
 function jxsAlea(g) { let a = g >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-/** les mêmes règles que le serveur (JeuxSaison.js) : rangs « olympiques », 5 · 3 · 2 · 1, classement (points, puis victoires, puis grand jeu) */
+/** les mêmes règles que le serveur (JeuxSaison.js) : rangs « olympiques » du classement de la saison, 5 · 3 · 2 · 1, classement (points, puis victoires, puis grand jeu) ;
+ *  dans un jeu du mois, une place par pilote (grand jeu compris depuis le 16/12/2026 : à égalité, le premier arrivé) */
 const JXS_BAREME = [5, 3, 2, 1];
 function jxsRangs(l, val) { let r = 0; return l.map((x, k) => { if (k === 0 || val(x) !== val(l[k - 1])) r = k + 1; return { nom: x.nom, rang: r }; }); }
 function jxsPoints(rangs) { const o = {}; rangs.forEach(x => { const p = JXS_BAREME[x.rang - 1] || 0; if (p) o[x.nom] = p; }); return o; }
@@ -51,14 +52,14 @@ function jxsExemple(jour) {
     const jeu = (deb, part, type) => {
       const l = forme.filter(() => R() < part).map(f => ({ nom: f.nom, v: f.base + f.pente * k + R() * 2.4 })).sort((a, b) => b.v - a.v);
       l.forEach((x, i) => { x.a = type === "c" ? deb + Math.round((i + R()) * (dern - deb - 2) / Math.max(1, l.length)) : deb + Math.floor(R() * (dern - deb) * 0.6); x.b = (R() - 0.5) * 4; });   // 🗝️ la fouille : dans l'ordre où ils trouvent
-      return { deb, type, l, ech: R() < 0.3 ? 1 : 4 };   // ech 1 : des égalités au grand jeu (mêmes points)
+      return { deb, type, l, ech: R() < 0.3 ? 1 : 4 };   // ech 1 : des égalités au grand jeu (départagées au premier arrivé)
     };
     const ptsJour = (G, d) => {
       if (!G || d < G.deb) return null;
       const f = Math.max(0, 1 - (d - G.deb) / Math.max(1, dern - G.deb)), l = G.l.filter(x => x.a <= d);
       if (G.type === "c") return jxsPoints(l.map((x, i) => ({ nom: x.nom, rang: i + 1 })));
       const v = l.map(x => ({ nom: x.nom, val: Math.round((x.v + x.b * f) * G.ech) })).sort((a, b) => b.val - a.val);
-      return jxsPoints(G.type === "g" ? jxsRangs(v, x => x.val) : v.map((x, i) => ({ nom: x.nom, rang: i + 1 })));
+      return jxsPoints(v.map((x, i) => ({ nom: x.nom, rang: i + 1 })));   // 🥇 16/12/2026 : au grand jeu aussi, une place par pilote (à égalité, le premier arrivé)
     };
     const sans = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[m];   // 🌀 décembre 2027 : ni grand jeu ni petit jeu (les Failles, à part)
     const G = sans ? null : jeu(1, 0.92, "g"), P = sans ? null : jeu(8, 0.85, "p"), C = jeu(16, 0.7, "c");
@@ -229,7 +230,7 @@ function htmlSaisonJeux() {
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];
   const rang = me && me.pts ? '<p class="jx-rang">Ton rang : <b>' + (me.rang > 1 ? me.rang + "e" : "1er") + (me.exaequo ? " ex æquo" : "") + "</b> sur " + R.classement.length + " · " + jxPts(me.pts) +
     (me.rang > 1 ? " · à " + jxPts(p1.pts - me.pts) + " du 1er" : R.classement[1] && R.classement[1].pts < me.pts ? " · " + jxPts(me.pts - R.classement[1].pts) + " d'avance" : "") + "</p>" : "";
-  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à score égal : départage si la règle du jeu le dit, sinon mêmes points) ; 🎲 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 16), le plus de bonnes réponses puis le temps ; 🧭 course d\'orientation (les mois pairs, dès le 22), le meilleur temps ; pas joué = 0. 📸 Concours photo du mois (janvier → novembre) : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale ; encore à égalité : +3 chacun, pas de 2e). 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small></div>';   // ✂️ Théo, 16/12/2026 : plus de « Un classement à part… » (déjà dans 📖 Règles : « à part du championnat »)
+  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à score égal : départage si la règle du jeu le dit, puis le premier à l\'avoir atteint) ; 🎲 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 16), le plus de bonnes réponses puis le temps ; 🧭 course d\'orientation (les mois pairs, dès le 22), le meilleur temps ; pas joué = 0. 📸 Concours photo du mois (janvier → novembre) : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale ; encore à égalité : +3 chacun, pas de 2e). 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small></div>';   // ✂️ Théo, 16/12/2026 : plus de « Un classement à part… » (déjà dans 📖 Règles : « à part du championnat »)
   return zone(tete + htmlJxsCourbe(R, !!ex) +
     '<div class="jx-bloc jxs-cl" data-jxb="jxs"><div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
     '<button type="button" class="jx-q" data-jxs-regles aria-expanded="' + JXS.regles + '" aria-controls="jxs-regles" aria-label="Le barème des jeux">?</button></div>' +

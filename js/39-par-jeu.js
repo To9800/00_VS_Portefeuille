@@ -33,23 +33,28 @@ function pjxMois(mois) {
   return { M, ex: S.ex || "", noms };
 }
 /** ⏱️ (16/12/2026, équilibre de la compète) le départage du grand jeu d'un mois, d'après le jeu vraiment en place ce mois-là (état du serveur : courant, finis,
- *  calendrier) : seulement pour le Ver, le hibou, l'Anneau invisible et la traversée (même règle que le serveur, vsMjDepartage_) ; un autre jeu, ou rien de connu : mêmes points */
+ *  calendrier) : seulement pour le Ver, le hibou, l'Anneau invisible et la traversée (même règle que le serveur, vsMjDepartage_) ; ensuite, partout, le premier arrivé
+ *  (🥇 Théo, 16/12/2026 : vsMjPremier_ du serveur, plus jamais « mêmes points ») */
 function pjxJeuGrand(mois) {
   try { if (typeof MJ === "undefined" || !MJ) return "";
     const C = MJ.courant, f = (MJ.finis || []).find(x => x && +x.mois === +mois), c = (MJ.calendrier || []).find(x => x && +x.mois === +mois);
     const x = C && +C.mois === +mois ? C : f || c; return x ? String(x.type || x.id || "") : ""; } catch (e) { return ""; }
 }
 function pjxNoteGrand(mois) {
-  const z = " ; un score de 0 compte dès que tu as joué.", j = +mois >= 202701 && +mois <= 202712 ? pjxJeuGrand(mois) : "";
-  if (j === "ver") return "le meilleur chrono, au centième de seconde (égalité parfaite : mêmes points)" + z;
-  if (j === "hibou") return "à score égal, le plus rapide à l'atteindre passe devant" + z;
-  if (j === "anneau" || j === "invisible") return "à mètres égaux, la marche la plus longue au millimètre passe devant" + z;
-  if (j === "traversee") return "à score égal, la galère allée le plus loin vers l'île suivante passe devant" + z;
+  const j = +mois >= 202701 && +mois <= 202712 ? pjxJeuGrand(mois) : "", e = " ; encore à égalité, le premier à l'avoir faite passe devant";
+  // 🥇 les 11 grands jeux rejouables : un 0 ne rapporte rien (le serveur ne compte un 0 que dans un jeu de rechange à geste du jour, joué ce mois-là)
+  const onze = ["ver", "hibou", "croquet", "anneau", "invisible", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee", "chocolaterie", "grappin"].indexOf(j) >= 0;
+  const z = onze ? " ; un score de 0 ne rapporte pas de point." : " ; un score de 0 compte dès que tu as joué.";
+  if (j === "ver") return "le meilleur chrono, au centième de seconde" + e.replace("faite", "fait") + z;
+  if (j === "hibou") return "à score égal, la tournée qui l'atteint le plus vite passe devant" + e + z;
+  if (j === "anneau" || j === "invisible") return "à mètres égaux, la marche allée le plus loin, au millimètre, passe devant" + e + z;
+  if (j === "traversee") return "à îles égales, la galère allée le plus loin vers l'île suivante passe devant" + e + z;
+  if (onze) return "à score égal, le premier à l'avoir atteint passe devant" + z;
   return "à égalité de score, mêmes points" + z;
 }
 /** le score d'une ligne ; son départage (« · ⏱️ 3 min 05 », « · 📏 376,13 m », « · 🌊 87 % vers la 10e », vsMjDepartage_ du serveur) passe en petit dessous :
  *  le nom et sa plaque gardent leur place (relecture 16/12/2026) */
-function pjxScTxt(t) { t = String(t == null ? "" : t); const k = t.search(/ · (⏱️|📏|🌊) /);
+function pjxScTxt(t) { t = String(t == null ? "" : t); const k = t.search(/ · (⏱️|📏|🌊|⏳) /);
   return k < 0 ? esc(t) : esc(t.slice(0, k)) + '<small class="pjx-dep">' + esc(t.slice(k + 3)) + "</small>"; }
 /** ce que l'on sait d'un jeu k du mois : ico, nom, jours, mode, note, pts (serveur), l (le score de chacun, dans l'ordre du jeu), ecart(moi, 1er) */
 function pjxDef(k, mois, ex) {

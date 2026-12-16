@@ -162,7 +162,8 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     if (tag === "15/1/2027") { await p.evaluate(() => document.querySelector("#v-classement").scrollIntoView()); await capture(p, "vitrines-classement-2027-01-15"); }
     await p.click("#v-classement #vers-fiches"); await w(p, 700); await nettoie(p);
     const f1 = await p.evaluate(() => ({ vue: vueActive(), fiche: ETAT.fiche, puces: [...document.querySelectorAll("#v-fiche .chips [data-fiche]")].map(b => b.dataset.fiche), on: (document.querySelector('#v-fiche .chips [aria-pressed="true"]') || {}).textContent || "", montant: /\d\s?€/.test(document.querySelector("#v-fiche").innerText.replace(/Théo[\s\S]*/, "")) }));
-    ok(f1.vue === "fiche" && f1.fiche === "Théo" && /Théo/.test(f1.on), tag + " : « 🏆 Vitrines » ouvre MA fiche " + JSON.stringify([f1.vue, f1.fiche, f1.on]));
+    const att1 = await p.evaluate(() => { const r = [...document.querySelectorAll("#v-classement .tour .pos[data-nom]")].map(x => x.dataset.nom); return r.find(n => n !== "Théo") || "Théo"; });
+    ok(f1.vue === "fiche" && f1.fiche === att1 && f1.fiche !== "Théo" && f1.on.includes(att1), tag + " : « 🏆 Vitrines » ouvre la vitrine du 1er du classement (le 2e si c'est moi, Théo 16/12) " + JSON.stringify([f1.vue, f1.fiche, att1, f1.on]));
     ok(f1.puces.length === 5, tag + " : la fiche a la rangée des pilotes (" + f1.puces.join(", ") + ")");
     await p.click('#v-fiche .chips [data-fiche="Kévin"]'); await w(p, 500);
     const f2 = await p.evaluate(() => ({ fiche: ETAT.fiche, on: (document.querySelector('#v-fiche .chips [aria-pressed="true"]') || {}).textContent || "", d: document.documentElement.scrollWidth > innerWidth + 1 }));
@@ -181,7 +182,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     await P2.p.evaluate(() => document.querySelector("#v-trophees .gp-lh .vers-fiches").scrollIntoView({ block: "center" })); await w(P2.p, 200);
     await P2.p.click("#v-trophees .gp-lh .vers-fiches"); await w(P2.p, 700); await nettoie(P2.p);
     const g1 = await P2.p.evaluate(() => ({ vue: vueActive(), fiche: ETAT.fiche, retour: !!document.querySelector("#fiche-retour") }));
-    ok(g1.vue === "fiche" && g1.fiche === "Théo" && g1.retour, tag + " : depuis la Course, ma fiche, avec « ‹ Retour au Podium » " + JSON.stringify(g1));
+    ok(g1.vue === "fiche" && g1.fiche && g1.fiche !== "Théo" && g1.retour, tag + " : depuis la Course, la vitrine du 1er (pas la mienne), avec « ‹ Retour au Podium » " + JSON.stringify(g1));
     await P2.p.evaluate(() => history.back()); await w(P2.p, 700);
     ok(await P2.p.evaluate(() => vueActive() === "trophees"), tag + " : le retour du téléphone ramène à la Course");
     ok(!(await deborde(P2.p)), tag + " (Vitrines) : 390 px sans débordement");

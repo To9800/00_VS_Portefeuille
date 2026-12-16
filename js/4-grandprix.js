@@ -661,7 +661,7 @@ function htmlGrandPrix(y) {
     piste + (v2 ? '<div class="gp-vues2">' + selVuesGP(vue, "") + menuV2 + '<button class="gp-plein-gros" type="button" id="gp-plein-gros"><span aria-hidden="true">⛶</span> Plein écran</button></div>' : "") + chips +
     // ★ (Théo, 15/12/2026) : 🏆 le classement compact (le détail des points dans la ligne touchée), 📈 la courbe, puis 📊 Mois par mois et 📅 Calendrier repliés.
     // Retirés : « Touche un pilote pour voir sa vitrine », le paragraphe de règles du bas (tout est dans 📖 Règles), le barème et le tableau des bonus de tout le monde.
-    '<section class="cs-bloc cs-bloc-cl"><div class="gp-lh cs-bh"><b>🏆 Le classement</b>' + (D.personnes.some(p => p.nom === moiPilote()) ? '<button class="vers-fiches" type="button" data-gp-fiche="' + esc(moiPilote()) + '" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button>' : "") + "</div>" +
+    '<section class="cs-bloc cs-bloc-cl"><div class="gp-lh cs-bh"><b>🏆 Le classement</b>' + (D.personnes.some(p => p.nom === moiPilote()) ? '<button class="vers-fiches" type="button" data-gp-fiche="' + esc(ordre.find(n => n !== moiPilote()) || moiPilote()) + '" aria-label="La vitrine du premier (puis celles des autres pilotes)">🏆 Vitrines</button>' : "") + "</div>" +
     (APERCU_RIDEAU && APERCU_RIDEAU.leve ? htmlListeApercu() + "</section>" + annonces : rideauGP(y, et) ? htmlRideau(APERCU_RIDEAU ? APERCU_RIDEAU.k : kGP) + "</section>" + annonces :   // v21.44 : la course avant le résultat
       '<div class="cs-corps">' + htmlClassementCourse(y, etapes, i, ordre) + "</div></section>" + htmlDetailPoints(y, annonces)) + cal +
     (et.m ? '<button class="btn ghost gp-carte" type="button" id="gp-carte">📸 Carte postale · ' + esc(moisLong(et.k)) + "</button>" : "") +

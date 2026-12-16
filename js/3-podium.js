@@ -891,9 +891,9 @@ const EXCLUSIFS = [
   { id: "centurion", niv: 3, ico: "🎺", nom: "Soixante", def: "atteindre 60 points de championnat, toutes saisons confondues", gain: ["klaxon", "fanfare"], saison: 2028 },
   /* 🏅 Théo, 11/12/2026 · 12 succès BOURSE de plus en 2027 (24 au lieu de 12), calculés ici ET au serveur (PodiumCommun.js, extrait de ce fichier), figés comme les autres.
      Objets : ceux de la réserve 2028 encore libres (aucun nouvel objet, « moins mais mieux ») ; l'exclusif du premier seulement pour les succès or et platine. */
-  { id: "voyant", niv: 1, palier: 1, ico: "🔮", nom: "Voyant", def: "réussir un pronostic parfait : bon vainqueur, bon pari sur le S&P 500 (plus ou moins de +1 %) et pole juste au dixième près", gain: ["finition", "argent"] },
+  { id: "voyant", regles: ["prono", "pole"], niv: 1, palier: 1, ico: "🔮", nom: "Voyant", def: "réussir un pronostic parfait : bon vainqueur, bon pari sur le S&P 500 (plus ou moins de +1 %) et pole juste au dixième près", gain: ["finition", "argent"] },
   // (Théo, 11/12/2026 : « Départ canon » retiré, doublon de « Premier sang ») → 🎴 Joueur assidu
-  { id: "assidu", niv: 1, palier: 1, ico: "🎴", nom: "Joueur assidu", def: "poser une carte 6 mois d'affilée (carte du mois ou carte bonus)", gain: ["klaxon", "trophees"] },
+  { id: "assidu", regles: ["pioche"], niv: 1, palier: 1, ico: "🎴", nom: "Joueur assidu", def: "poser une carte 6 mois d'affilée (carte du mois ou carte bonus)", gain: ["klaxon", "trophees"] },
   { id: "feuvert", niv: 1, palier: 1, ico: "🟢", nom: "Feu vert", def: "finir 3 mois en positif dans la même saison (pas forcément d'affilée)", gain: ["finition", "neon"] },
   { id: "bouclier", niv: 2, palier: 2, ico: "🛡️", nom: "Bouclier", def: "finir un mois en positif alors que l'indice est négatif ce mois-là", gain: ["casque", "chrome"] },
   { id: "poker", niv: 2, palier: 2, ico: "🃏", nom: "Coup de poker", def: "finir 1er des points du mois grâce aux points de sa carte (sans eux, il ne l'aurait pas été)", gain: ["klaxon", "fanfare"] },
@@ -910,7 +910,7 @@ const EXCLUSIFS = [
      Plusieurs le même mois : chacun (règle des exclusifs du 05/11/2026). Récompense : une plaque à leur nom + une traînée exclusive, visible en course. */
   { id: "double", niv: 4, legende: true, ico: "🥇", nom: "Le Doublé", def: "gagner le championnat 🏁 Bourse ET le classement 🎮 des jeux la même saison", gain: ["plaque", "doublee"], bonus: ["trainee", "doublor"] },
   { id: "comeback", niv: 4, legende: true, ico: "🔥", nom: "Remontada", def: "être dernier du championnat 🏁 Bourse fin juin, puis champion en fin de saison", gain: ["plaque", "comeback"], bonus: ["trainee", "brasier"] },
-  { id: "devin", niv: 4, legende: true, ico: "🔮", nom: "Le Devin", def: "le premier à réussir 3 pronostics parfaits d'affilée : bon vainqueur, bon pari sur le S&P 500 (plus ou moins de +1 %) et pole juste au dixième près", gain: ["plaque", "devin"], bonus: ["trainee", "oracle"] },
+  { id: "devin", regles: ["prono", "pole"], niv: 4, legende: true, ico: "🔮", nom: "Le Devin", def: "le premier à réussir 3 pronostics parfaits d'affilée : bon vainqueur, bon pari sur le S&P 500 (plus ou moins de +1 %) et pole juste au dixième près", gain: ["plaque", "devin"], bonus: ["trainee", "oracle"] },
   { id: "mur25", niv: 4, ico: "🪐", nom: "Le mur des 25 %", def: "atteindre +25 % cumulés depuis le départ de la saison 1", gain: ["livree", "galaxie"], saison: 2028 },
   { id: "marathon", niv: 4, ico: "🌈", nom: "Marathonien", def: "verser 24 mois d'affilée", gain: ["trainee", "arcenciel"], saison: 2028 },
   { id: "mur50", niv: 4, ico: "🌹", nom: "Le mur des 50 %", def: "atteindre +50 % cumulés depuis le départ de la saison 1", gain: ["livree", "orrose"], saison: 2028 },
@@ -1396,8 +1396,8 @@ function badgesPossedes(nom) {
   { const g = gantDe(nom); if (g.n === 6) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini" + (g.premier ? " · 1er" : ""), niv: 4, html: '<span class="bdg ex n4' + (g.premier ? " bdg-gant1" : "") + '" data-bdg="' + esc("🧤 Gant de l'infini : " + nom + " a allumé les 6 pierres (en " + moisLong(g.fini) + ")" + (g.premier ? ", le 1er du groupe à le finir" : "") + ". Gardé pour toujours.") + '">🧤</span>' }); }
   if (possede(CHAMPION_EX.id, nom)) l.push({ id: CHAMPION_EX.id, ico: CHAMPION_EX.ico, nom: CHAMPION_EX.nom, niv: 4, html: '<span class="bdg ex n4 or" data-bdg="' + esc("💎 🌿 Premier champion · Légende : " + nom + " a remporté la première saison. Il garde " + libGains(gainsSecret(CHAMPION_EX)) + ", en un seul exemplaire.") + '">' + CHAMPION_EX.ico + "</span>" });
   // Trophées v2 : succès DORÉS (le premier) puis succès réussis ensuite (badge à la couleur du palier)
-  exclusifsDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: x.id, ico: x.ico, nom: x.nom, niv: x.palier, html: '<span class="bdg ex n' + x.palier + ' or" data-bdg="' + esc("🥇 " + x.ico + " " + x.nom + " · succès doré : " + nom + " a été le premier à " + x.def.replace("l'indice", "le " + idx) + (x.bonus ? ". Il garde l'exclusif " + libGains([x.bonus]) + ", en un seul exemplaire." : ". Il garde la version dorée, son nom gravé.")) + '">' + x.ico + "</span>" }));
-  succesSuivantDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: "a-" + x.id, ico: x.ico, nom: x.nom, niv: 0, html: '<span class="bdg ex sc-b p-' + PALIERS[x.palier].id + '" data-bdg="' + esc(PALIERS[x.palier].ico + " " + x.ico + " " + x.nom + " · succès " + PALIERS[x.palier].nom.toLowerCase() + " : " + nom + " l'a réussi (" + x.def.replace("l'indice", "le " + idx) + ").") + '">' + x.ico + "</span>" }));
+  exclusifsDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: x.id, ico: x.ico, nom: x.nom, niv: x.palier, html: '<span class="bdg ex n' + x.palier + ' or" data-bdg="' + esc("🥇 " + x.ico + " " + x.nom + " · succès doré : " + nom + " a été le premier à " + defSucces(x).replace("l'indice", "le " + idx) + (x.bonus ? ". Il garde l'exclusif " + libGains([x.bonus]) + ", en un seul exemplaire." : ". Il garde la version dorée, son nom gravé.")) + '">' + x.ico + "</span>" }));
+  succesSuivantDe(nom).sort((a, b) => b.palier - a.palier).forEach(x => l.push({ id: "a-" + x.id, ico: x.ico, nom: x.nom, niv: 0, html: '<span class="bdg ex sc-b p-' + PALIERS[x.palier].id + '" data-bdg="' + esc(PALIERS[x.palier].ico + " " + x.ico + " " + x.nom + " · succès " + PALIERS[x.palier].nom.toLowerCase() + " : " + nom + " l'a réussi (" + defSucces(x).replace("l'indice", "le " + idx) + ").") + '">' + x.ico + "</span>" }));
   if (aLutin(nom)) l.push(badgeLutin());   // 🧝 v21.61 : offert à tous (le moins prestigieux, en dernier)
   return l;
 }
@@ -1491,7 +1491,7 @@ function texteOrigineItem(qui, slot, id) {
   const ouvert = debloques(qui).has(slot + "." + id), org = origineItem(slot, id), idx = D.marche.indices[iRef()];
   if (estDepart(slot, id)) return { t: "🏁 " + (BASE_ECURIE[slot] === id ? "De série" : "Objet de départ"), p: "Fourni à tout le monde dès le départ." };
   if (org.succes) {
-    const x = org.succes, r = rangsSucces(x.id), d = r.or, P = PALIERS[x.palier], obj = x.def.replace("l'indice", "le " + idx), moiOk = reussi(x.id, qui);
+    const x = org.succes, r = rangsSucces(x.id), d = r.or, P = PALIERS[x.palier], obj = defSucces(x).replace("l'indice", "le " + idx), moiOk = reussi(x.id, qui);
     if (!org.exclusif) return { t: "🏅 Succès · " + x.ico + " " + x.nom + " (" + P.ico + " " + P.nom + ")", p: (moiOk ? "À toi : tu as réussi à " : "Pour l'avoir : ") + obj + ". Chacun qui réussit le gagne." + (d ? " Déjà réussi par " + d.noms.concat(r.autres.map(o => o.nom)).join(", ") + "." : "") };
     if (!d) return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: "Seul le PREMIER à " + obj + " gagnera cet objet, en un seul exemplaire. Personne ne l'a encore réussi." };
     if (d.noms.includes(qui)) return { t: "🥇 Exclusif du succès · " + x.ico + " " + x.nom, p: (d.noms.length > 1 ? "À toi, avec " + d.noms.filter(n => n !== qui).join(" et ") + " (le même mois)" : "À toi seul") + " : tu as été le premier à " + obj + " (" + moisLong(d.k) + ")." };
@@ -1529,7 +1529,7 @@ function texteOrigineItem(qui, slot, id) {
     : { t: "⚡ La guerre des Failles · 👾 L'Invasion", p: ouvert ? "À toi pour toujours : l'invasion du 8 décembre 2027 a été repoussée, tous ensemble." : "Défi commun du 8 décembre 2027 : 12 records battus par le groupe, et la plaque va à chaque pilote qui a ouvert la faille." };
   if (org.recrue) return { t: "🔰 Souvenir · Recrue 2026", p: ouvert ? "À toi : tu as joué le tour de chauffe de décembre 2026. Elle est à toi pour toujours, aucun point." : "Offerte à chaque pilote qui a joué le tour de chauffe de décembre 2026." };
   if (org.souvenir) return { t: "🎄 Souvenir du tour de chauffe", p: "Offert à chaque pilote du tour de chauffe : le cadeau de la case du 24 décembre 2026, dans le calendrier de l'Avent." };
-  if (org.legendeBourse) { const x = org.legendeBourse, d = detenteur(x.id); return { t: "💎 Légende · " + x.ico + " " + x.nom, p: d ? (d.noms.includes(qui) ? "À toi pour toujours : " + x.def + " (" + moisLong(d.k) + ")." : "Réservé à " + d.nom + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + x.def + "." }; }   // 💎 v22.41
+  if (org.legendeBourse) { const x = org.legendeBourse, d = detenteur(x.id); return { t: "💎 Légende · " + x.ico + " " + x.nom, p: d ? (d.noms.includes(qui) ? "À toi pour toujours : " + defSucces(x) + " (" + moisLong(d.k) + ")." : "Réservé à " + d.nom + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + defSucces(x) + "." }; }   // 💎 v22.41
   if (org.legendeJeux) { const x = org.legendeJeux, v = legendeJeux(x.id); return { t: "💎 Légende des jeux · " + x.ico + " " + x.nom, p: v ? (v.noms.includes(qui) ? "À toi pour toujours : " + x.def + "." : "Réservé à " + v.noms.join(" et ") + " : plus personne ne pourra l'avoir.") : "Un seul gagnant au monde : " + x.def + "." }; }
   if (org.champion) { const d = detenteur(CHAMPION_EX.id); return { t: "💎 Légende · 🌿 Premier champion", p: d ? (d.noms.includes(qui) ? "À toi : tu as remporté la première saison." : "Réservé à " + d.nom + ", premier champion.") : "Réservé au vainqueur de la première saison complète." }; }
   if (org.millionRang) { const r = org.millionRang, l = millionnaires(), qu = l[r - 1];
@@ -2257,12 +2257,25 @@ function blocSaison() {
     (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && !vitOn() && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
     (basesSeules() && !trophAVenir() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
-    '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() && !(adminActif() && !vueJoueur()) ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
+    '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() && !(adminActif() && !vueJoueur()) && !trophBourseApercu() ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
 }
 /** Onglet du Podium : l'ancien « Championnat » est maintenant dans le Grand Prix */
 /** v22.10 (Théo, 04/12 : « la partie Trophées sera affichée, mais il n'y aura rien dedans : à venir ») · pendant la chauffe, avec la nouvelle
  *  présentation (🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine), l'onglet 🏆 Trophées est là mais vide : rien n'est dévoilé avant le 1er janvier */
+/** 🔒 (relecture du 16/12/2026) l'objectif d'un succès ou d'une Légende qui cite une règle pas encore annoncée (pronostic et pole le 20/12, rattrapage le 1/1) :
+ *  un texte neutre tant que la règle n'est pas visible (regleVisible), pour que l'aperçu des trophées ne dévoile rien avant sa date */
+function defSucces(x) {
+  try { const r = (x.regles || []).filter(id => !regleVisible(id)); if (!r.length) return x.def;
+    const j = Math.max.apply(null, r.map(id => annonceEtape(etape(id)))), jj = j % 100, mm = Math.floor(j / 100) % 100;
+    return "objectif dévoilé le " + (jj === 1 ? "1er" : jj) + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][mm - 1] + ", avec sa règle 🔒"; }
+  catch (e) { return x.def; }
+}
 function trophAVenir() { try { return typeof vitOn === "function" && vitOn(); } catch (e) { return false; } }
+/** 🏆 (Théo, 16/12/2026 : « mets en ligne les trophées de la Bourse », avec la vidéo de la Bourse envoyée le même jour) · à partir du 16/12/2026 à 0 h (heure de Paris),
+ *  l'onglet 🏁 Bourse › 🏆 Trophées montre à tous l'APERÇU des trophées (Succès, Titres, Gant, Légendes : ce qui est dans la vidéo), comme l'admin le voyait ;
+ *  rien n'est gagnable avant le 1er janvier 2027 (bandeau « Aperçu »), et toujours rien des 12 univers (les Mondes sont dans 🎮 Jeux). */
+const TROPH_BOURSE_APERCU = new Date("2026-12-16T00:00:00+01:00").getTime();
+function trophBourseApercu() { try { return Date.now() >= TROPH_BOURSE_APERCU && typeof vitOn === "function" && vitOn(); } catch (e) { return false; } }
 function htmlTrophAVenir() { return '<div class="troph-avenir"><span aria-hidden="true">🏆</span><b>Trophées : à venir</b><small>Ils seront dévoilés bientôt. Patience…</small></div>'; }
 function ongletPodium() {   // v20.44 (règle de Théo) : pendant la chauffe et le Stand de fin décembre, PAS d'onglet Trophées pour les joueurs (révélations du 20/12 et du 1/1) ; l'admin voit tout en « Tout afficher »
   if (standSeul(saisonCourante())) return ETAT.podium === "ecurie" && ecurieOuverte() ? "ecurie" : ETAT.podium === "defis" && trophAVenir() ? "defis" : "stand"; return (basesSeules() ? (ecurieOuverte() ? ["gp", "stand", "ecurie"] : ["gp", "stand"]).concat(trophAVenir() ? ["defis"] : []) : ["gp", "stand", "ecurie", "defis"]).includes(ETAT.podium) ? ETAT.podium : "gp";   // v20.61 : l'Écurie dès le 1/12
@@ -3052,7 +3065,7 @@ function badgesAGagner(qui) {
   if (!a.has("titre")) l.push({ id: "titre", ico: "🏆", nom: "Champion de saison", t: "Pour l'avoir : finir 1er du championnat à la fin d'une saison." });
   TITRES.forEach(c => { if (!a.has("t-" + c.id)) l.push({ id: "t-" + c.id, ico: c.ico, nom: c.nom, t: "Pour l'avoir : " + c.def + " Il se vole chaque mois." }); });
   if (!a.has("gant")) l.push({ id: "gant", ico: "🧤", nom: "Gant de l'infini", t: "Pour l'avoir : allumer les 6 pierres du Gant (la liste est dans Trophées › 🧤 Gant). Les pierres allumées le restent pour toujours." });
-  SUCCES.forEach(x => { if (!a.has(x.id) && !a.has("a-" + x.id)) l.push({ id: "s-" + x.id, ico: x.ico, nom: x.nom, t: "Pour l'avoir : " + x.def.replace("l'indice", "le " + idx) + " (le premier à le réussir le garde en doré)." }); });
+  SUCCES.forEach(x => { if (!a.has(x.id) && !a.has("a-" + x.id)) l.push({ id: "s-" + x.id, ico: x.ico, nom: x.nom, t: "Pour l'avoir : " + defSucces(x).replace("l'indice", "le " + idx) + " (le premier à le réussir le garde en doré)." }); });
   return l;
 }
 function htmlChoixBadges(qui, e) {
@@ -3834,7 +3847,7 @@ function htmlCaseSucces(x, r, moi) {
     '<span class="cc-in"><span class="cc-art"><span class="cc-palier">' + P.ico + " " + esc(P.nom) + "</span>" +
     '<span class="cc-petits">' + svgObjet(x.gain[0], x.gain[1], 20) + (x.bonus ? '<span class="cc-excl" title="exclusif du premier">' + svgObjet(x.bonus[0], x.bonus[1], 20) + "</span>" : "") + "</span>" +
     '<span class="cc-medw">' + svgMedaille(x.palier, st === "premier") + '<span class="cc-emo" aria-hidden="true">' + x.ico + "</span></span></span>" +
-    '<span class="cc-ruban">' + esc(x.nom) + '</span><span class="cc-txt"><small>' + esc(x.def.replace("l'indice", "le " + D.marche.indices[iRef()]).replace(/^./, c => c.toUpperCase())) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
+    '<span class="cc-ruban">' + esc(x.nom) + '</span><span class="cc-txt"><small>' + esc(defSucces(x).replace("l'indice", "le " + D.marche.indices[iRef()]).replace(/^./, c => c.toUpperCase())) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + "</button>"; // Théo, 11/12/2026 : plus de grande étoile qui dépasse sur un succès « en premier » (la petite étoile de la médaille et le cadre doré suffisent)
 }
 /* 🏅 Théo, 11/12/2026 · 24 succès : sous-onglets compacts par rareté (Tous · 🥉 · 🥈 · 🥇 · 💎), le choix est retenu sur l'appareil (versus.succesPal) */
@@ -3911,7 +3924,7 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
     (apercuGain || "") + "</div>"; };
   /* les Légendes de la Bourse en plus du Premier champion (EXCLUSIFS légendaires, figées par le serveur) */
   const cBourse = () => LEGENDES_BOURSE.map(x => { const d = apercu ? null : detenteur(x.id), g = gainsSecret(x);
-    return carte(x.id, x.ico, x.nom, x.def, g, d ? d.nom : null, d ? moisLong(d.k) : "", "", htmlGainLegende(g, !!d, moi), apercu ? "" : etatLegende(x.id, moi)); }).join("");
+    return carte(x.id, x.ico, x.nom, defSucces(x), g, d ? d.nom : null, d ? moisLong(d.k) : "", "", htmlGainLegende(g, !!d, moi), apercu ? "" : etatLegende(x.id, moi)); }).join("");
   /* les Légendes des jeux (serveur : Legendes.js) */
   const cJeux = () => LEGENDES_JEUX.map(x => { const v = apercu ? null : legendeJeux(x.id);
     const quand = !v ? "" : x.id === "chelem" ? "3e chelem en " + moisLong(v.mois) : x.id === "detective" ? v.bonnes + " bonne" + (v.bonnes > 1 ? "s" : "") + " réponse" + (v.bonnes > 1 ? "s" : "") + " en 2027"
@@ -3977,7 +3990,7 @@ function ouvrirSucces(id, de) {   // v20.83 : « de » = le pilote de la vitrine
   const ors = r.or ? r.or.noms.map(n => r.tous.find(o => o.nom === n) || { nom: n, k: r.or.k }) : [];
   ov.innerHTML = '<div class="rv-c cc-c sc-c p-' + P.id + '"><span class="tuto-k">🏅 Succès · ' + P.ico + " " + esc(P.nom) + "</span>" +
     '<div class="sc-grand p-' + P.id + '">' + svgMedaille(x.palier, dore) + '<span class="cc-emo">' + x.ico + "</span></div>" +
-    "<h3>" + esc(x.nom) + "</h3>" + (de && !apercu ? lignePiloteSucces(x, r, de, moi) : "") + '<p class="cc-cond"><b>Objectif :</b> ' + esc(x.def.replace("l'indice", "le " + idx)) + ".</p>" +
+    "<h3>" + esc(x.nom) + "</h3>" + (de && !apercu ? lignePiloteSucces(x, r, de, moi) : "") + '<p class="cc-cond"><b>Objectif :</b> ' + esc(defSucces(x).replace("l'indice", "le " + idx)) + ".</p>" +
     '<ul class="sc-gains"><li>🎁 <b>Pour chacun qui réussit :</b> ' + esc(libGains([x.gain])) + "</li>" + (x.bonus ? "<li>🥇 <b>En plus, au premier seulement :</b> " + esc(libGains([x.bonus])) + " (exclusif), la version dorée et son nom gravé</li>" : "") + "</ul>" +
     (r.or ? '<p class="sec-histoire">📜 ' + esc(ligneHistoire(x, ors[0])) + '</p><ol class="sec-rangs">' + ors.map(o => hist(o, "or")).join("") + r.autres.map(o => hist(o, "arg")).join("") + "</ol>"
       : '<p class="cc-cond">' + (apercu ? "Il se joue dès janvier." : "Personne ne l'a encore réussi : le premier gagnera la version dorée et l'objet exclusif.") + "</p>") +

@@ -105,17 +105,21 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
       "2 · grand jeu (" + tag + ") : « … · mars », classement en direct provisoire jusqu'au 31 mars, Toi 2e, Kévin 🥇 212 plumes 5 pts, moi surligné 3 pts, Nicolas « pas encore joué », « Rejouer »", g);
     await cap(p, "P2-fenetre-grand-" + tag); await fermer(p);
     const s = await ouvrir(p, "petit");
-    ok(s && s.toi === "" && s.l[0].pt === "5 pts" && s.l[1].moi && /26 /.test(s.l[1].sc) && /plus rapide/.test(s.note), "2 · petit jeu (" + tag + ") : « encore 14 … pour passer 1er », scores dans l'unité du jeu, départage « le plus rapide »", s);
+    ok(s && s.toi === "" && s.l[0].pt === "5 pts" && s.l[1].moi && /26 /.test(s.l[1].sc) && s.note === "", "2 · petit jeu (" + tag + ") : « encore 14 … pour passer 1er », scores dans l'unité du jeu, plus de note de départage (Théo, 16/12/2026 : dans 📖 Règles)", s);
     await cap(p, "P2-fenetre-petit-" + tag); await fermer(p);
     const f = await ouvrir(p, "chasse");
-    ok(f && /La fouille · mars/i.test(f.titre) && f.l[2].moi && /2 min 41 s · sans indice/.test(f.l[2].sc) && f.l[2].pt === "2 pts" && f.toi === "" && !f.bt && /moins d'aide/.test(f.note), "2 · fouille (" + tag + ") : temps + palier, 3e = 2 pts, « à … du 1er », pas de bouton (déjà trouvée)", f);
+    ok(f && /La fouille · mars/i.test(f.titre) && f.l[2].moi && /2 min 41 s · sans indice/.test(f.l[2].sc) && f.l[2].pt === "2 pts" && f.toi === "" && !f.bt && f.note === "", "2 · fouille (" + tag + ") : temps + palier, 3e = 2 pts, « à … du 1er », pas de bouton (déjà trouvée)", f);
     await fermer(p);
     const e = await ouvrir(p, "enquete");
     ok(e && e.l[0].moi && /3\/3/.test(e.l[0].sc) && e.l[0].pt === "5 pts" && e.toi === "" && !e.bt, "2 · enquête (" + tag + ") : 1er avec 3/3, 5 pts, 👑, pas de bouton (déjà faite)", e);
     await fermer(p);
     const ph = await ouvrir(p, "photo");
-    ok(ph && ph.l[0].pt === "+3" && /Clément/.test(ph.l[0].nm) && /secrets/.test(ph.note) && /Ouvrir/.test(ph.bt), "2 · concours photo (" + tag + ") : +3 / +1, votes secrets, « Ouvrir »", ph);
+    ok(ph && ph.l[0].pt === "+3" && /Clément/.test(ph.l[0].nm) && ph.note === "" && /Ouvrir/.test(ph.bt), "2 · concours photo (" + tag + ") : +3 / +1, « Ouvrir », plus de note", ph);
     await fermer(p);
+    /* ✂️ (Théo, 16/12/2026) les départages retirés des fenêtres sont dans 📖 Règles › Ce mois-ci */
+    const RG = await p.evaluate(() => { const h = rgLignesMois(["mois"]).join(""), d = document.createElement("div"); d.innerHTML = h; return d.textContent; });
+    ok(/Départages/.test(RG) && /plus rapide/.test(RG) && /moins d'aide/.test(RG) && /secrets/.test(RG) && /acquis à la fin du mois/.test(RG) && /▲▼ = places gagnées ou perdues en 7 jours/.test(RG) && /🔁 essais = parties jouées/.test(RG),
+      "2 · 📖 Règles › Ce mois-ci (" + tag + ") : départages (petit jeu « le plus rapide », fouille « moins d'aide », photo « votes secrets »), points acquis à la fin du mois, légende ▲▼ et 🔁", RG.slice(0, 900));
     /* 3 · 🏆 Classement : le tableau de mars */
     await p.evaluate(async () => { jxChoisirOnglet("classement"); rendreTrophees(); await new Promise(r => setTimeout(r, 800)); }); await nettoyer(p);
     await p.evaluate(() => { const x = document.querySelector('[data-jxc-p="202703"]'); if (x) x.click(); }); await p.waitForTimeout(600);

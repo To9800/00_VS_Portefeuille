@@ -97,7 +97,7 @@ const toutesLesLignes = p => p.evaluate(async () => {
       const v = document.querySelector("#v-trophees .s-corps"), pos = s => { const e = v.querySelector(s); return e ? e.getBoundingClientRect().top + scrollY : -1; };
       const ordre = ["#gp-piste", ".cs-bloc-cl", ".pts-courbe", "#pts-det", "#gp-calend"].map(pos), txt = v.innerText;
       const y = yCourseGP(saisonCourante()), et = etapesGP(y), i = GP_ETAPE !== null ? GP_ETAPE : etapeParDefaut(et, y), attendu = ordreCourse(y, et, i);
-      const lignes = [...v.querySelectorAll(".cs-l")].map(l => ({ n: l.querySelector("[data-cs]").dataset.cs, pts: +l.querySelector(".pt b").textContent, rk: +l.querySelector(".rk").textContent }));
+      const lignes = [...v.querySelectorAll(".cs-l")].map(l => ({ n: l.querySelector("[data-cs]").dataset.cs, pts: +l.querySelector(".pt b").textContent, rk: (t => ({ "🥇": 1, "🥈": 2, "🥉": 3 })[t] || parseInt(t, 10))(l.querySelector(".rk").textContent.trim()) }));
       return { ordre, txt, ferme: !v.querySelector("#pts-det").open && !v.querySelector("#gp-calend").open, aide: !!v.querySelector(".aide-vitr"), bs: !!v.querySelector("#pts-bs, .pts-bs"), bilan: !!v.querySelector(".pts-bilan"),
         legende: v.querySelectorAll(".pts-courbe .legend span, .pts-courbe [data-fort]").length, barres: [...v.querySelectorAll(".cs-l, .cs-l *")].filter(e => /barre/.test(e.className && e.className.baseVal === undefined ? e.className : "")).length,
         lignes, attendu, pts: Object.fromEntries(attendu.map(n => [n, et[i].pts[n]])), une: (v.querySelector(".cs-une") || {}).textContent || "", note: (v.querySelector(".cs-note") || {}).textContent || "",
@@ -109,7 +109,7 @@ const toutesLesLignes = p => p.evaluate(async () => {
     ok(A.legende === 0 && A.fins.length === 5 && A.fins.some(t => /^Théo \d+$/.test(t)), tag + " · courbe : pas de pastilles de noms, le prénom au bout de chaque courbe (" + A.fins.join(", ") + ")");
     ok(A.barres === 0, tag + " · pas de barre de couleur sous les lignes");
     ok(JSON.stringify(A.lignes.map(l => l.n)) === JSON.stringify(A.attendu) && A.lignes.every((l, j) => l.rk === j + 1 && l.pts === A.pts[l.n]), tag + " · classement = celui de l'appli (ordre et points) : " + A.lignes.map(l => l.n + " " + l.pts).join(", "));
-    ok(/mène|Tu mènes/.test(A.une) && /places gagnées avec mai/.test(A.note), tag + " · phrase « " + A.une + " » et « " + A.note + " »");
+    ok(/mène|Tu mènes/.test(A.une) && A.note === "", tag + " · phrase « " + A.une + " », plus de ligne « ▲▼ places gagnées avec … » (Théo, 16/12/2026)", A.note);
     ok(/Côté obscur : le dernier marque double/.test(A.met), tag + " · règle du mois en une ligne : « " + A.met.trim() + " »");
     // B. chaque ligne, chaque mois
     const L = await toutesLesLignes(p);
@@ -154,7 +154,7 @@ const toutesLesLignes = p => p.evaluate(async () => {
       document.querySelector('#v-trophees [data-cs="Théo"]').click(); await new Promise(r => setTimeout(r, 50));
       return { ks: [...document.querySelectorAll("#v-trophees .cs-l.ouvert [data-cs-mois]")].map(b => +b.dataset.csMois), pts: [...document.querySelectorAll("#v-trophees .cs-l")].map(l => +l.querySelector(".pt b").textContent),
         att: ordreCourse(y, et, j).map(n => et[j].pts[n]), note: (document.querySelector(".cs-note") || {}).textContent || "" }; });
-    ok(r.ks.join() === "202701,202702,202703" && JSON.stringify(r.pts) === JSON.stringify(r.att) && /avec mars/.test(r.note), "mars choisi : mois janv.→mars seulement, points de fin mars (" + r.pts.join(", ") + "), « " + r.note + " »");
+    ok(r.ks.join() === "202701,202702,202703" && JSON.stringify(r.pts) === JSON.stringify(r.att) && r.note === "", "mars choisi : mois janv.→mars seulement, points de fin mars (" + r.pts.join(", ") + "), sans ligne ▲▼", r.note);
     errs.push(...err); await ctx.close(); }
   /* ---------- D. mai pas encore regardé : le rideau cache le classement et la courbe ---------- */
   { const { ctx, p, err } = await page(b, { quand: "2027-06-03T10:00:00", jusqua: 202705, vu: { 2027: 202704 } });

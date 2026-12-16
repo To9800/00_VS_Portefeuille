@@ -2220,7 +2220,7 @@ function htmlDetailPoints(y, annonces) {
   const noms = c.classement;
   // 🧮 (Théo, 12/12/2026) : chaque case se touche → le pourquoi de ses points, juste sous le tableau (comme le détail par jeu du classement des Jeux)
   if (PTS_CASE && !caseDePoints(c, PTS_CASE)) PTS_CASE = "";
-  const tab = '<p class="pts-astuce">👆 Touche une case pour voir d\'où viennent ses points.</p><div class="scroll-x"><table class="tab ch-t" data-pts-y="' + y + '"><thead><tr><th>Mois</th>' + noms.map(n => '<th><i style="background:' + couleur(n) + '"></i>' + esc(n) + "</th>").join("") + "</tr></thead><tbody>" +
+  const tab = '<div class="scroll-x"><table class="tab ch-t" data-pts-y="' + y + '"><thead><tr><th>Mois</th>' + noms.map(n => '<th><i style="background:' + couleur(n) + '"></i>' + esc(n) + "</th>").join("") + "</tr></thead><tbody>" +
     c.mois.slice().reverse().map(m => "<tr><td>" + GPS[circuitDe(m.k)].drap + " " + esc(moisCourt(m.k)) + (m.spec ? " " + m.spec.ico : "") + "</td>" + noms.map(n => { const x = m.l.find(z => z.nom === n), cle = m.k + "|" + n, on = PTS_CASE === cle;
       return x ? '<td class="pts-c' + (x.rg === 1 ? " r1" : "") + (on ? " on" : "") + '" data-pts-case="' + esc(cle) + '" role="button" tabindex="0" aria-expanded="' + on + '" aria-controls="pts-pq" aria-label="' + esc(n + ", " + moisLong(m.k) + " : " + x.p + " point" + (Math.abs(x.p) > 1 ? "s" : "") + ". Toucher pour le détail.") + '">' + x.p + (x.bonus ? "<sup>🎯</sup>" : "") + "</td>" : '<td class="muted">·</td>'; }).join("") + "</tr>").join("") +
     '<tr class="cs-tot"><td>Total</td>' + noms.map(n => "<td>" + (c.tot[n] ? c.tot[n].pts : 0) + "</td>").join("") + "</tr>" +

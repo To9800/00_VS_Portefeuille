@@ -122,7 +122,9 @@ const haut = async (p, sel) => { await p.evaluate(s => { const x = document.quer
         const fl = await p.evaluate(() => [...document.querySelectorAll(".jxc-fl")].map(x => x.textContent));
         ok(fl.length === 5, "2 · ▲▼ places gagnées ou perdues en 7 jours sur chaque ligne", fl);
         const ss = await p.evaluate(() => [...document.querySelectorAll(".jxc-nm > small")].map(x => x.textContent));
-        ok(ss.every(t => /^(🥇 1er de \d+ jeux?|pas encore 1er|pas encore joué)/.test(t)), "2 · « 1er de N jeux » / « pas encore 1er »", ss);
+        ok(ss.length && ss.every(t => /^(🥇 1er de \d+ jeux?|pas encore joué|📸 \+\d|🌌 \+\d)/.test(t)) && !ss.some(t => /pas encore 1er|^ ·/.test(t)), "2 · « 1er de N jeux », plus de « pas encore 1er » (Théo, 16/12/2026), rien qui commence par « · »", ss);
+        const plus = await p.evaluate(() => { JXC.ouv.med = JXC.ouv.rec = true; rendreTrophees(); const t = document.querySelector("#v-trophees").textContent; JXC.ouv.med = JXC.ouv.rec = false; rendreTrophees(); return t; });
+        ok(!/record comparé au sien|Barre du haut|places gagnées ou perdues en 7 jours|Sur \d+ jeux? ·|5·3·2·1 pts par jeu/.test(plus), "2 · ✂️ plus de légendes « % = ton record… », « Barre du haut… », « Sur N jeux · ▲▼… » (Théo, 16/12/2026), médailles et records dépliés");
         await photo(p, "noel-haut-clair"); await photo(p, "noel-pleine-page-clair", true);
         // la somme des semaines = Tout
         const sem = await p.evaluate(() => { const o = {}; jxcSemaines().filter(x => !x.tout).forEach(P => jxcRoiSemaine(P).forEach(x => { o[x.nom] = (o[x.nom] || 0) + x.pts; })); const t = {}; courseRoiAvent().forEach(x => { t[x.nom] = x.pts; }); return { o, t }; });

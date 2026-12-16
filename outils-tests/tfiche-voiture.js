@@ -85,8 +85,12 @@ const ETATV = () => {
   // 1. en saison, vu par Kévin : ma vitrine puis celle des autres
   { const { ctx, p, err } = await page(b, Object.assign({ moi: "Kévin" }, FEV));
     await p.evaluate(() => document.querySelector("#vers-fiches") && document.querySelector("#vers-fiches").click()); await w(p, 900);   // le bouton « 🏆 Vitrines » du Classement
+    const e0 = await p.evaluate(ETATV);
+    ok(e0.vue === "fiche" && e0.fiche && e0.fiche !== "Kévin", "« 🏆 Vitrines » ouvre la vitrine du 1er du classement, pas la mienne (Théo, 16/12) " + JSON.stringify([e0.vue, e0.fiche]));
+    await p.evaluate(() => history.back()); await w(p, 700);
+    await p.evaluate(() => ouvrirFicheDe(ETAT.moi)); await w(p, 900);   // ma vitrine (toucher mon nom)
     let e = await p.evaluate(ETATV);
-    ok(e.vue === "fiche" && e.fiche === "Kévin", "« 🏆 Vitrines » ouvre MA vitrine " + JSON.stringify([e.vue, e.fiche]));
+    ok(e.vue === "fiche" && e.fiche === "Kévin", "toucher mon nom ouvre MA vitrine " + JSON.stringify([e.vue, e.fiche]));
     ok(JSON.stringify(e.blocs.filter(x => !/vit-modif/.test(x))) === JSON.stringify(["pastilles", "entete", "vitrine", "voiture", "chiffres"]), "ordre des blocs : pastilles, en-tête, vitrine, sa F1, Ses chiffres " + JSON.stringify(e.blocs));
     ok(e.vivantes === 1 && e.canvas === 1 && e.fiche3d && e.fiche3d.nom === "Kévin", "ma vitrine : UNE voiture 3D, la mienne " + JSON.stringify([e.vivantes, e.canvas, e.fiche3d && e.fiche3d.nom]));
     ok(e.ecuVue === "2d" && e.bouton === "✏️ 2D", "ouverte en 3D même si l'Écurie est en 2D, bouton « ✏️ 2D » " + JSON.stringify([e.ecuVue, e.bouton]));

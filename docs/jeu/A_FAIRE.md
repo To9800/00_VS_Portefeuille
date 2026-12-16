@@ -11,7 +11,8 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 - 🔐 **Sécurité : tout corriger** (relecture du 16/12) : date simulée refusée hors connexion sans état admin ; alerte mail quand les Propriétés du script dépassent 70 % ; purge de « Santé appli » activée et vieilles photos allégées (accord de Théo pour ce nettoyage du Sheet) ; message d'erreur brut d'un fichier d'ami (API.js test de liaison) ; format des photos revérifié dans l'appli ; empreintes de la Coupe sorties du dépôt public ; docs/jeu, docs/moi, docs/transferts et agents rangés hors du dépôt public.
 - 🏁 **Classement de la Bourse façon Jeux** (maquette validée le 16/12) : barre de couleur selon les points, 🥇🥈🥉, victoires + points du dernier mois, plus de phrase dessous.
 - 🌀 **Pause de la 3D pendant le défilement : VALIDÉE (Théo, 16/12 après-midi)** : la voiture qui tourne se fige pendant qu'on fait défiler, reprend au lâcher (plus fluide sur téléphone modeste).
-- 🕹️ **Bourse : habillage « néon arcade » à la couleur de l'interface : VALIDÉ (Théo, 16/12)** ; Jeux : choix à venir.
+- 🏁 **Bourse : habillage « vibreur » VALIDÉ (Théo, 16/12)** (le néon est abandonné : « pas ouf finalement »). Jeux : à choisir (habillage selon l'univers du mois, maquette envoyée le 16/12).
+- 🔐 **Purge des anciennes empreintes de la Coupe dans l'historique public : VALIDÉE (Théo, 16/12)**, à faire juste après la mise en ligne qui retire ces empreintes de main (les vieilles branches partent avec la commande de Théo de 18 h).
 - 🎨 **Habillage des classements (Théo, 16/12 après-midi)** : garder le concept (barres de couleur), mais un petit « skin » léger qui entoure le classement : un style F1 pour la Bourse, un autre pour les Jeux. Claude propose des maquettes d'abord ; doit rester léger (pas de ralentissement).
 - 🧹 Historique public purgé le 16/12 (main) ; reste : supprimer les 144 vieilles branches et demander à GitHub de vider les anciennes demandes de fusion.
 

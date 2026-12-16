@@ -84,7 +84,7 @@ const ECH_CHANTIERS = [
   ["à faire",  "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas", "ch-butin", 1, "2027"],
   ["à faire",  "oui",       "📈", "Artema : décalage d'une séance",           "quand il y aura assez de points", "ch-artema-decalage", 1, "2027"],
   ["à faire",  "à valider", "🤖", "Pilote automatique",                       "un e-mail seulement si quelque chose casse", "ch-pilote", 2, "2027"],
-  ["à faire",  "à valider", "🎬", "Vidéo d'annonce de la guerre des Failles (le Fléau)", "épique, prête d'avance, à envoyer à l'automne 2027", "ch-video-fleau", 1, "2027"],
+  ["fait",     "oui",       "🎬", "Vidéo d'annonce de la guerre des Failles (le Fléau)", "faite et validée le 16/12/2026 (75 s) ; à envoyer sur WhatsApp le 20/11/2027 (rappel dans le calendrier)", "ch-video-fleau", 0, "2027"],
   // 2028 et après
   ["à faire",  "à valider", "🔌", "Brancher 2028 sur le championnat",         "+ diapo « nouvelle année » chaque 1er janvier", "ch-branchement-2028", 3, "plus tard"],
   ["à faire",  "à valider", "📜", "Calendriers de 2028 à 2050",               "après 2030 : circuits tirés au hasard une fois pour toutes", "ch-calendriers", 3, "plus tard"],
@@ -153,6 +153,7 @@ function echEvenements() {
   // 🌀 décembre 2027
   add(ap("failles"), "🌀", "La guerre des Failles : une faille par jour", "failles", { fin: apFin("failles"), voir: "data-bafailles" });
   (typeof FA_EVTS !== "undefined" ? FA_EVTS : [4, 8, 12, 16, 20]).forEach(j => add(20271200 + j, "⚡", "Événement des Failles (jour " + j + ")", "failles"));
+  add(20271120, "🎬", "Envoyer la vidéo du Fléau sur WhatsApp (dépôt privé : versus/docs/videos/fleau/)", "fleau", { jour: true });
   add(ECH_FLEAU.attaque, "💀", "Le Fléau attaque", "fleau", { fin: ECH_FLEAU.finAttaque });
   add(ECH_FLEAU.finale, "💀", "Le dénouement : la finale contre le Fléau", "fleau");
   if (apFin("failles")) add(echNum(echJour(apFin("failles")) + 864e5), "👑", "Annonce du Roi des Failles 2027", "roifailles", { voir: "data-baroifa" });

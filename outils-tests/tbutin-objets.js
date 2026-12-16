@@ -4,7 +4,9 @@
      1. titre « 🎁 Les objets des jeux · x / N à toi » juste (N = les objets visibles pour ce joueur à cette date, x = les siens) ;
      2. tableau des pilotes : chacun avec son nombre d'objets, du plus grand au plus petit ; toucher un nom = ses objets (sa tête, « ✕ Tous ») ;
         toucher à nouveau ou « ✕ Tous » = tout le monde ;
-     3. tris (Tous · ✅ À toi · 🔒 À gagner · familles) : bons objets, bons compteurs « a/b » ; filtré sur un pilote, « à <nom> » ;
+     3. 3 cases fixes (Tous · ✅ À toi · 🔒 À gagner), jamais de rangée qui défile ; les familles = des titres dans la grille, dans l'ordre, avec « a / b » ;
+        bons objets, bons compteurs ; filtré sur un pilote, « à <nom> » ;
+     3b. un objet UNIQUE (Légende) déjà gagné par Kévin : net, « 🏆 Kévin », sans cadenas, absent de « 🔒 À gagner », présent dans les objets de Kévin ;
      4. vignettes floues (pas à toi) et nettes (à toi) aux bons endroits ; un objet secret reste « ??? », jamais flouté ;
      5. une case touchée s'ouvre (son explication) ; une case à soi garde « Équiper / Mettre » ou « ✓ Porté » ; « ✨ Nouveau » reste ;
         « 🔒 À gagner » : les objets du mois en cours d'abord ;
@@ -75,17 +77,19 @@ async function butin(p, sous) {
 /** les faux objets de chacun : pris dans la liste visible du joueur (jxObjets, inchangée), puis debloques() remplacé (Kévin : tous sauf un, au plus 4 ; Théo 2 ; Clément 1 ; Devlin 1) */
 async function fauxGains(p) {
   return p.evaluate(() => { const L = jxObjets().L.filter(x => !x.sp && !objetCache(x.slot, x.id)), k = L.map(x => x.slot + "." + x.id);
-    const G = { Kévin: k.slice(0, Math.max(1, Math.min(4, k.length - 1))), Théo: k.slice(1, 3), Clément: k.slice(2, 3), Devlin: k.slice(0, 1), Nicolas: [] };
+    const U = jxObjets().L.find(x => !x.sp && jxObjUnique(x)), u = U ? U.slot + "." + U.id : null, k2 = k.filter(x => x !== u);   // 💎 un objet unique, à Kévin seul
+    const G = { Kévin: k2.slice(0, Math.max(1, Math.min(4, k2.length - 1))).concat(u ? [u] : []), Théo: k2.slice(1, 3), Clément: k2.slice(2, 3), Devlin: k2.slice(0, 1), Nicolas: [], U: u };
     const d0 = window.debloques; window.debloques = n => { const s = new Set(d0(n)); (G[n] || []).forEach(x => s.add(x)); return s; };
     rendreTrophees(); return G; });
 }
 /** l'état de la grille à l'écran */
 const lire = p => p.evaluate(() => { const z = document.querySelector(".jx-objets"); if (!z) return null;
   const cases = [...z.querySelectorAll("li.jx-oc")].map(li => { const ov = li.querySelector(".jx-ov"), f = ov && ov.firstElementChild ? getComputedStyle(ov.firstElementChild).filter : "none";
-    return { k: li.querySelector("[data-jx-obj]").dataset.jxObj, fam: li.dataset.fam, bloque: li.classList.contains("bloque"), cache: ov.classList.contains("cache"), flou: /blur/.test(f), nom: li.querySelector(".jx-on").textContent, lock: !!li.querySelector(".jx-olock"),
+    return { k: li.querySelector("[data-jx-obj]").dataset.jxObj, fam: li.dataset.fam, bloque: li.classList.contains("bloque"), pris: li.classList.contains("pris"), cache: ov.classList.contains("cache"), flou: /blur/.test(f), nom: li.querySelector(".jx-on").textContent, lock: !!li.querySelector(".jx-olock"),
       equip: !!li.querySelector("[data-jx-equip]"), porte: !!li.querySelector(".jx-oporte"), nouv: !!li.querySelector(".jx-onew"), ouvert: li.classList.contains("ouvert"), txt: li.innerText }; });
   return { titre: z.querySelector(".vit-h").textContent, tab: [...z.querySelectorAll(".jx-otab [data-jx-onom]")].map(b => [b.dataset.jxOnom, +b.querySelector("b").textContent, b.getAttribute("aria-pressed")]),
     fil: (z.querySelector(".jx-ofil") || {}).innerText || "", filAv: !!z.querySelector(".jx-ofil .av, .jx-ofil svg"), tris: [...z.querySelectorAll("[data-jx-otri]")].map(b => [b.dataset.jxOtri, b.textContent.trim(), b.getAttribute("aria-pressed")]),
+    fams: [...z.querySelectorAll("h4.jx-ofam")].map(h => { const ul = h.nextElementSibling; return { f: h.dataset.fam, t: h.textContent, ks: ul ? [...ul.querySelectorAll("li.jx-oc")].map(li => li.dataset.fam) : [] }; }),
     cases, vide: (z.querySelector(".jx-ovide") || {}).textContent || "", texte: z.innerText }; });
 const clic = async (p, sel) => { await p.evaluate(s => { const e = document.querySelector(s); if (!e) throw new Error("introuvable : " + s); e.click(); }, sel); await p.waitForTimeout(250); };
 const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
@@ -104,7 +108,13 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     ok(s.tab.length === NOMS.length && s.tab.every((x, i) => x[1] === attendu[i][1]) && s.tab.every(x => x[1] === G[x[0]].length) && s.tab.every((x, i) => !i || s.tab[i - 1][1] >= x[1]),
       "2. tableau des pilotes : chacun avec son nombre d'objets, du plus grand au plus petit" + tag, { tab: s.tab, attendu });
     ok(s.cases.length === N && memes(s.cases.map(c => c.k), L.map(x => x.k)), "1. « Tous » : tous les objets visibles, exactement ceux d'avant (jxObjets)" + tag, { n: s.cases.length, N });
-    ok(s.cases.every(c => c.bloque === !G.Clément.includes(c.k)) && s.cases.filter(c => c.bloque).every(c => c.lock), "4. cadenas 🔒 sur chaque objet qui n'est pas à Clément, aucun sur les siens" + tag);
+    ok(s.cases.every(c => c.bloque === (!G.Clément.includes(c.k) && c.k !== G.U)) && s.cases.filter(c => c.bloque).every(c => c.lock), "4. cadenas 🔒 sur chaque objet qui n'est pas à Clément (sauf l'objet unique déjà pris), aucun sur les siens" + tag);
+    const cu = s.cases.find(c => c.k === G.U);
+    if (G.U) ok(cu && cu.pris && !cu.bloque && !cu.lock && !cu.flou && /🏆 Kévin/.test(cu.txt), "3b. l'objet unique " + G.U + " gagné par Kévin : net, « 🏆 Kévin », sans cadenas" + tag, cu);
+    const ordre = await p.evaluate(() => JX_OFAM.map(f => f[0]));
+    ok(s.fams.length > 0 && s.fams.every(f => f.ks.length && f.ks.every(x => x === f.f)) && s.fams.every((f, i) => !i || ordre.indexOf(s.fams[i - 1].f) < ordre.indexOf(f.f))
+      && s.fams.every(f => { const z = s.cases.filter(c => c.fam === f.f); return f.t.endsWith(z.filter(c => G.Clément.includes(c.k)).length + " / " + z.length); }),
+      "3. les familles en titres (" + s.fams.map(f => f.f).join(", ") + "), dans l'ordre, chacune avec ses objets et « a / b »" + tag, s.fams.map(f => f.t));
     ok(s.cases.filter(c => c.bloque && !c.cache).every(c => c.flou) && s.cases.filter(c => !c.bloque).every(c => !c.flou), "4. vignette FLOUE tant que ce n'est pas à toi, NETTE une fois à toi" + tag, s.cases.map(c => [c.k, c.bloque, c.flou]));
     ok(!s.cases.some(c => c.bloque) || s.cases.findIndex(c => c.bloque) > s.cases.findIndex(c => !c.bloque), "« Tous » : les tiens d'abord" + tag);
     await p.evaluate(() => scrollTo(0, document.querySelector(".jx-objets").getBoundingClientRect().top + scrollY - 8)); await p.waitForTimeout(200);
@@ -129,15 +139,12 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     await clic(p, '[data-jx-otri="b"]'); s = await lire(p);
     const cur = await p.evaluate(() => Math.floor(aujNum() / 100)), moisDe = await p.evaluate(k => k.map(x => { const [sl, id] = x.split("."); return jxObjMois({ slot: sl, id }); }), s.cases.map(c => c.k));
     const premAutre = moisDe.findIndex(m => m !== cur), dernCur = moisDe.lastIndexOf(cur);
-    ok(memes(s.cases.map(c => c.k), L.filter(x => !x.a).map(x => x.k)) && s.tris.find(x => x[0] === "b")[1].endsWith(String(N - mes)), "3. « 🔒 À gagner » : tout ce qui n'est pas à Clément (" + (N - mes) + ")" + tag);
+    ok(memes(s.cases.map(c => c.k), L.filter(x => !x.a && x.k !== G.U).map(x => x.k)) && s.tris.find(x => x[0] === "b")[1].endsWith(String(N - mes - (G.U ? 1 : 0))), "3. « 🔒 À gagner » : tout ce qui n'est pas à Clément ni déjà pris (" + (N - mes - (G.U ? 1 : 0)) + ")" + tag, s.tris);
+    ok(!s.cases.some(c => c.k === G.U), "3b. l'objet unique de Kévin n'est PAS dans « 🔒 À gagner » de Clément" + tag);
     ok(dernCur < 0 || premAutre < 0 || dernCur < premAutre, "5. « 🔒 À gagner » : les objets du mois en cours d'abord" + tag, moisDe);
     await p.evaluate(() => scrollTo(0, document.querySelector(".jx-objets").getBoundingClientRect().top + scrollY - 8)); await p.waitForTimeout(150);
     await p.screenshot({ path: path.join(DOSSIER, "3-tri-a-gagner" + suf + ".png") });
-    const fams = s.tris.filter(x => !["tous", "a", "b"].includes(x[0])).map(x => x[0]);
-    let famOk = fams.length > 0, famD = [];
-    for (const f of fams) { await clic(p, '[data-jx-otri="' + f + '"]'); const z = await lire(p), att = await p.evaluate(f => jxObjets().L.filter(x => jxObjFamille(x) === f).map(x => x.slot + "." + x.id), f), mien = att.filter(k => G.Clément.includes(k)).length, bt = z.tris.find(x => x[0] === f)[1];
-      if (!(memes(z.cases.map(c => c.k), att) && z.cases.every(c => c.fam === f) && bt.endsWith(mien + "/" + att.length))) { famOk = false; famD.push({ f, bt, n: z.cases.length, att: att.length }); } }
-    ok(famOk, "3. chaque famille (" + fams.join(", ") + ") : ses objets et son compteur « a/b »" + tag, famD);
+    ok(s.tris.length === 3, "3. exactement 3 cases de tri (Tous · À toi · À gagner), plus aucune famille en onglet" + tag, s.tris.map(x => x[0]));
     // 5 · une case ouverte, l'équipement, ✨ Nouveau
     await clic(p, '[data-jx-otri="tous"]');
     const k0 = G.Clément[0], kb = L.find(x => !x.a).k;
@@ -185,12 +192,12 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     const s = await lire(p), L = await p.evaluate(() => jxObjets().L.map(x => x.slot + "." + x.id)), MJ = await p.evaluate(() => MJ_OBJETS), ym = Math.floor(j / 100);
     const ks = s ? s.cases.map(c => c.k) : [], tris = s ? s.tris.map(x => x[0]) : [];
     ok(s && memes(ks, L), "6. les cases = exactement les objets visibles d'avant (jxObjets : mêmes verrous)" + tag, { ks: ks.length, L: L.length });
-    if (j < 20271201) { ok(!ks.some(k => FAILLES.test(k)) && !tris.includes("failles") && !/Failles|Fléau/i.test(s.texte) && !s.cases.some(c => c.fam === "failles"), "6. rien des Failles avant le 1/12/2027 (ni objet, ni famille, ni « Failles » ni « Fléau » ; la traînée « Faille » du monde de décembre se voit comme avant)" + tag, { k: ks.filter(k => FAILLES.test(k)), t: /Failles|Fléau/i.test(s.texte) });
+    if (j < 20271201) { ok(!ks.some(k => FAILLES.test(k)) && !s.fams.some(f => f.f === "failles") && !/Failles|Fléau/i.test(s.texte) && !s.cases.some(c => c.fam === "failles"), "6. rien des Failles avant le 1/12/2027 (ni objet, ni famille, ni « Failles » ni « Fléau » ; la traînée « Faille » du monde de décembre se voit comme avant)" + tag, { k: ks.filter(k => FAILLES.test(k)), t: /Failles|Fléau/i.test(s.texte) });
       const mz = ks.filter(k => MONZA.test(k));
       for (const k of mz) await clic(p, '[data-jx-obj="' + k + '"]');   // chaque objet du monde de décembre ouvert : son texte reste celui des mondes
       const tx = mz.length ? await p.evaluate(() => document.querySelector(".jx-objets").innerText) : "";
       ok(s.cases.filter(c => MONZA.test(c.k)).every(c => c.fam === "mondes") && !/Failles|Fléau/i.test(tx), "6. les objets du monde de décembre : famille 🗺️ Mondes, aucun mot des Failles même ouverts" + tag, mz); }
-    else ok(tris.includes("failles") && ks.includes("fa.etoile"), "6. dès décembre 2027 : la famille 🌀 Failles et l'étoile des Failles" + tag, tris);
+    else ok(s.fams.some(f => f.f === "failles") && ks.includes("fa.etoile"), "6. dès décembre 2027 : la famille 🌀 Failles et l'étoile des Failles" + tag, tris);
     if (j < 20271001) ok(!ks.some(k => /ticketor|feuilledor/.test(k)), "6. rien du ticket d'or avant octobre 2027" + tag);
     else ok(ks.some(k => /ticketor/.test(k)), "6. le ticket d'or (« ??? ») apparaît en octobre 2027" + tag);
     ok(!ks.some(k => MJ[k] && MJ[k] > ym), "6. aucune plaque d'un grand jeu à venir" + tag, ks.filter(k => MJ[k] && MJ[k] > ym));
@@ -205,13 +212,29 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
   { // l'admin (hors « vue joueur ») voit en avance, comme avant ; en « vue joueur », comme un joueur
     const { ctx, p, err } = await page(b, { quand: "2026-12-20T10:00:00", session: ADMIN, admin: true });
     await butin(p, "objets"); let s = await lire(p);
-    ok(s && s.cases.some(c => FAILLES.test(c.k)) && s.tris.some(x => x[0] === "failles"), "6. l'admin voit les objets des Failles en avance (famille 🌀)", s && s.tris);
+    ok(s && s.cases.some(c => FAILLES.test(c.k)) && s.fams.some(f => f.f === "failles"), "6. l'admin voit les objets des Failles en avance (famille 🌀)", s && s.tris);
     const vj = await p.evaluate(() => { try { stock.set("versus.vueJoueur", typeof joueurAdmin === "function" && joueurAdmin() || "Théo"); return true; } catch (e) { return String(e); } });
     await butin(p, "objets"); s = await lire(p);
     const vue = await p.evaluate(() => typeof vueJoueur === "function" && vueJoueur());
-    if (vue) ok(s && !s.cases.some(c => FAILLES.test(c.k)) && !s.tris.some(x => x[0] === "failles"), "6. l'admin en « vue joueur » : comme un joueur (rien des Failles)", s && s.tris);
+    if (vue) ok(s && !s.cases.some(c => FAILLES.test(c.k)) && !s.fams.some(f => f.f === "failles"), "6. l'admin en « vue joueur » : comme un joueur (rien des Failles)", s && s.tris);
     else console.log("(info) vue joueur non basculée par le test : " + vj);
     ok(!err.length, "9. 0 erreur JS (admin)", err); await ctx.close(); }
+
+  /* ---------- 3b · un objet unique déjà gagné par un ami (26/12/2027 : les Légendes des jeux sont là) ---------- */
+  for (const sombre of [false, true]) { const tag = " (26/12/2027, " + (sombre ? "sombre" : "clair") + ")";
+    const { ctx, p, err } = await page(b, { quand: "2027-12-26T10:00:00", session: CLEMENT, sombre });
+    await butin(p, "objets"); const G = await fauxGains(p); await p.waitForTimeout(300);
+    let s = await lire(p); const cu = s.cases.find(c => c.k === G.U);
+    ok(G.U && cu && cu.pris && !cu.bloque && !cu.lock && !cu.flou && /🏆 Kévin/.test(cu.txt) && cu.fam === "legendes", "3b. l'objet unique " + G.U + " gagné par Kévin : net, « 🏆 Kévin », sans cadenas, sous 💎 Légendes" + tag, cu || { U: G.U, dans: s.cases.some(c => c.k === G.U), n: s.cases.length, fams: s.fams.map(f => f.t), vide: s.vide });
+    await p.evaluate(k => { document.querySelectorAll(".regles, .aw-ov, .ba, .nvs").forEach(x => x.remove()); document.body.style.overflow = ""; document.querySelector('[data-jxb="obj-' + k + '"]').scrollIntoView({ block: "center" }); }, G.U); await p.waitForTimeout(150);
+    await p.screenshot({ path: path.join(DOSSIER, "3b-unique-pris" + (sombre ? "-sombre" : "-clair") + ".png") });
+    await clic(p, '[data-jx-otri="b"]'); s = await lire(p);
+    ok(G.U && !s.cases.some(c => c.k === G.U) && s.cases.length && s.cases.every(c => c.bloque), "3b. il n'est PAS dans « 🔒 À gagner » de Clément" + tag);
+    await clic(p, '[data-jx-otri="tous"]'); await clic(p, '.jx-otab [data-jx-onom="Kévin"]'); s = await lire(p);
+    ok(s.cases.some(c => c.k === G.U), "3b. il est dans les objets de Kévin" + tag);
+    await clic(p, '[data-jx-otri="b"]'); s = await lire(p);
+    ok(!s.cases.some(c => c.k === G.U) && !s.cases.some(c => c.pris), "3b. « 🔒 À gagner » de Kévin : ni son objet, ni un unique pris par un autre" + tag);
+    ok(!err.length, "9. 0 erreur JS" + tag, err); await ctx.close(); }
 
   /* ---------- 8 · lisibilité 390 / 360 px, clair / sombre ; fluidité ×4 ---------- */
   for (const largeur of [390, 360]) for (const sombre of [false, true]) { const tag = " (" + largeur + " px, " + (sombre ? "sombre" : "clair") + ")";
@@ -229,6 +252,7 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
         const pied = [...z.querySelectorAll(".jx-opied")].filter(e => { const r = e.getBoundingClientRect(), li = e.closest("li").getBoundingClientRect(); return r.bottom > li.bottom + .5; }).length;
         return { deb, rec, debTxt, petits, pied, defile: tri.scrollWidth > tri.clientWidth ? "oui" : "non", d3: z.querySelectorAll("canvas, img.vg-3d").length }; });
       ok(!m.deb.length && !m.rec.length && !m.debTxt.length && !m.pied, "8. " + etape + " : rien ne déborde ni ne se recouvre" + tag, m);
+      ok(m.defile === "non", "8. " + etape + " : les 3 cases de tri tiennent sans défiler" + tag, m.defile);
       ok(!m.petits.length, "8. " + etape + " : zones à toucher ≥ 40 px" + tag, m.petits);
       ok(!m.d3, "8. " + etape + " : aucune 3D dans les objets" + tag, m.d3); }
     if (largeur === 390 && !sombre) {   // ⏱️ téléphone lent : processeur ×4, le dessin de l'onglet et un tri

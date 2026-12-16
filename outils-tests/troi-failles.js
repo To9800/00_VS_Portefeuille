@@ -59,7 +59,7 @@ const flous = (p, sel) => p.evaluate(s => { const o = {}; document.querySelector
 const FA_NOMS = ["La couronne fracturée", "Roi des Failles 2027", "Roi des Failles", "Éclats du multivers", "Faille", "Portails", "Invasion 2027", "Ton double 2027", "Étoile des Failles"];
 /* (16/12/2026) 🎁 Objets en grille façon succès : le nom d'une case est .jx-on (avant .jx-rn), la grille .jx-ogr (avant .jx-objs), un seul bloc obj-grille (avant obj-a / obj-b) */
 const butin = p => p.evaluate(() => { const o = {}; document.querySelectorAll("#v-trophees .jx-obj").forEach(li => { const n = li.querySelector(".jx-on").innerText.replace("✨ Nouveau", "").replace(/ ×\d+$/, "").trim(), ov = li.querySelector(".jx-ov > *");
-  o[n] = { a: !li.classList.contains("bloque"), flou: ov ? /blur/.test(getComputedStyle(ov).filter) : null, cache: li.querySelector(".jx-ov").classList.contains("cache") }; }); return o; });
+  o[n] = { a: li.classList.contains("a-moi"), pris: li.classList.contains("pris"), flou: ov ? /blur/.test(getComputedStyle(ov).filter) : null, cache: li.querySelector(".jx-ov").classList.contains("cache") }; }); return o; });
 /** le bouton « Voir dans 🎖️ Butin › » du calendrier des Failles (toucher ou clic), puis le sous-onglet 🎁 Objets affiché */
 const allerButin = async r => { ok(await appui(r, ".fa-ov [data-fa-butin]"), (r.pc ? "ordinateur" : "téléphone") + " · le bouton « Voir dans 🎖️ Butin › » existe dans le calendrier");
   await r.p.waitForSelector('#v-trophees [data-jx-sous="objets"][aria-selected="true"]', { timeout: 6000 }).catch(() => {}); await r.p.waitForTimeout(500);
@@ -155,7 +155,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
       ok(!(await r.p.$(".fa-roi-an")), th + " · 20/12 : pas d'annonce avant le 25");
       await allerButin(r);
       { const B = await butin(r.p); ok(FA_NOMS.every(n => B[n] && !B[n].a && B[n].flou === true), th + " · 20/12, joueur Kévin : Butin › « 🔒 À gagner » : les 9 récompenses des Failles, toutes FLOUES", B);
-        ok(Object.keys(B).filter(n => !B[n].a && !B[n].cache).every(n => B[n].flou === true), th + " · 20/12 : tous les objets à gagner du Butin sont flous", Object.keys(B).filter(n => !B[n].a && !B[n].flou));
+        ok(Object.keys(B).filter(n => !B[n].a && !B[n].pris && !B[n].cache).every(n => B[n].flou === true), th + " · 20/12 : tous les objets à gagner du Butin sont flous (les objets uniques déjà pris par un autre, eux, sont nets à son nom)", Object.keys(B).filter(n => !B[n].a && !B[n].pris && !B[n].flou));
         if (v.pc) await capt(r.p, "butin-joueur-ordinateur"); else await capt(r.p, "butin-joueur-" + th, '[data-jxb="obj-grille"]'); }
       ok(await r.p.evaluate(() => etatMiniJeu("monza").etat === "en-cours" && !debloques("Kévin").has("casque.fracture")), th + " · 20/12 : monde de décembre « en cours », objets pas encore à personne");
       ok(!r.err.length, th + " · 20/12 : 0 erreur JS", r.err); await r.ctx.close(); }
@@ -234,9 +234,9 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
       await ouvrir(r);
       await allerButin(r);
       { const B = await butin(p), k = n => B[n] || {};
-        ok(!k("La couronne fracturée").a && k("La couronne fracturée").flou === true && !k("Roi des Failles 2027").a && k("Roi des Failles 2027").flou === true && k("Étoile des Failles").a && k("Étoile des Failles").flou === false &&
+        ok(!k("La couronne fracturée").a && k("La couronne fracturée").pris && k("La couronne fracturée").flou === false && !k("Roi des Failles 2027").a && k("Roi des Failles 2027").flou === false &&   // 💎 (Théo, 16/12/2026) objets uniques pris par Kévin : nets, à son nom k("Étoile des Failles").a && k("Étoile des Failles").flou === false &&
           !k("Éclats du multivers").a && k("Éclats du multivers").flou === true && k("Ton double 2027").a && k("Ton double 2027").flou === false,
-          th + " · Butin chez Clément : roi flou (à gagner), son étoile nette (à lui), monde de décembre flou, Ton double net", B); }
+          th + " · Butin chez Clément : roi net au nom de Kévin (objet unique déjà pris), son étoile nette (à lui), monde de décembre flou, Ton double net", B); }
       await p.evaluate(() => ouvrirFailles()); await p.waitForSelector(".fa-ov .fa-butin");
       // la case du 2 (portails), figée : Kévin 1er → l'étoile reste floue chez Clément
       await p.evaluate(() => document.querySelector('.fa-c[data-fa="2"]').click()); await p.waitForSelector(".fa-case .fa-et-case");

@@ -678,10 +678,14 @@ function jxObjets() {
   const moi = jxNom(), own = moi ? debloques(moi) : new Set(), pub = [].concat(GAINS_SOUVENIR, [GAIN_DORE]), L = [];
   SLOTS.forEach(([slot]) => { let vis = []; try { vis = idsSlot(slot); } catch (e) { }
     Object.keys(ITEMS[slot]).forEach(id => { if (familleItem(slot, id) !== "jeux") return; const a = own.has(slot + "." + id);
-      if (!a && (!(vis.includes(id) || pub.some(g => g[0] === slot && g[1] === id)) || objetRetire(slot, id))) return;
+      if (!a && (!(vis.includes(id) || pub.some(g => g[0] === slot && g[1] === id) || jxUniquePris(slot, id, moi)) || objetRetire(slot, id))) return;
       L.push({ slot, id, a }); }); });
   jxObjetsFailles(moi, own, L);
   return { moi, L };
+}
+/** 💎 une Légende des jeux déjà gagnée par un autre pilote : elle reste dans la grille, nette, au nom de son gagnant (Théo, 16/12/2026), au lieu de disparaître */
+function jxUniquePris(slot, id, moi) {
+  try { if (!origineItem(slot, id).legende) return false; return D.personnes.some(p => p.nom !== moi && debloques(p.nom).has(slot + "." + id)); } catch (e) { return false; }
 }
 /* 🌀 (Théo, 09/12/2026) les récompenses de l'Avent 2027 (la guerre des Failles) vivent ici, plus dans le calendrier : la couronne fracturée, la plaque et
    la livrée du Roi des Failles, l'étoile des Failles, les 3 objets du monde de décembre, la plaque Invasion 2027 et la livrée Ton double. Seulement quand
@@ -737,6 +741,8 @@ function jxObjFamille(x) {
   if (o.mj) return "mondes"; if (o.souvenir) return "souvenirs";
   return "autres";
 }
+/** 💎 objet unique (un seul gagnant au monde) : toute Légende, et la couronne du Roi des Failles */
+function jxObjUnique(x) { if (x.sp) return x.sp === "couronne"; try { return !!origineItem(x.slot, x.id).legende; } catch (e) { return false; } }
 /** le mois (aaaamm) où l'objet se gagne, s'il est connu (0 sinon) : sert à mettre ceux du mois en cours en tête de « 🔒 À gagner » */
 function jxObjMois(x) {
   if (x.sp) return 202712; const o = origineItem(x.slot, x.id);
@@ -760,30 +766,36 @@ function htmlObjetsGrille(L, moi, vit) {
   const tab = '<div class="ex-tab jx-otab"><small class="ex-leg">👆 un nom = ses objets</small>' + noms.slice().sort((a, b) => nb(b) - nb(a)).map(n => { const c = nb(n);
     return '<button type="button" class="' + (fil === n ? "on" : "") + '" data-jx-onom="' + esc(n) + '" aria-pressed="' + (fil === n) + '" style="--c:' + couleur(n) + '" aria-label="' + esc(n + " : " + c + " objet" + (c > 1 ? "s" : "") + " des jeux. " + (fil === n ? "Toucher pour revoir tout le monde." : "Toucher pour voir ses objets.")) + '"><em>' + esc(n) + "</em> <b>" + c + "</b></button>"; }).join("") + "</div>" +
     (fil ? '<div class="sc-filtre jx-ofil" style="--c:' + couleur(fil) + '" role="status">' + avatar(fil) + "<b>Objets de " + esc(fil) + "</b><small>" + nb(fil) + " / " + N + '</small><button type="button" data-jx-onom="' + esc(fil) + '" aria-label="Revoir les objets de tout le monde">✕ Tous</button></div>' : "");
-  // 🔀 les tris : Tous · ✅ À toi (à <nom>) · 🔒 À gagner · une famille dès qu'elle a un objet visible
-  const fams = JX_OFAM.filter(([f]) => P.some(o => o.f === f));
-  if (!["tous", "a", "b"].includes(JX_OBJ.tri) && !fams.some(([f]) => f === JX_OBJ.tri)) JX_OBJ.tri = "tous";
+  // 💎 un objet UNIQUE (une Légende : un seul au monde) déjà gagné par un autre n'est plus « à gagner » : il reste visible, net, au nom de son gagnant (Théo, 16/12/2026)
+  P.forEach(o => { o.pris = !!o.qui.length && jxObjUnique(o.x); });
+  const prisPour = o => o.pris && !aLui(o);
+  // 🔀 3 cases fixes, jamais de rangée qui défile (Théo, 16/12/2026 : « évite au maximum des onglets comme ça ») ; les familles deviennent des titres dans la grille
+  if (!["tous", "a", "b"].includes(JX_OBJ.tri)) JX_OBJ.tri = "tous";
   const tri = JX_OBJ.tri, lib = autre ? "à " + fil : "à toi";
-  const T = [["tous", "Tous", P, true], ["a", "✅ " + (autre ? "À " + fil : "À toi"), P.filter(aLui), false], ["b", "🔒 À gagner", P.filter(o => !aLui(o)), false]].concat(fams.map(([f, ico, l]) => [f, ico + " " + l, P.filter(o => o.f === f), true]));
+  const T = [["tous", "Tous", P, true], ["a", "✅ " + (autre ? "À " + fil : "À toi"), P.filter(aLui), false], ["b", "🔒 À gagner", P.filter(o => !aLui(o) && !prisPour(o)), false]];
   const tris = '<div class="jx-otri" role="group" aria-label="Trier les objets">' + T.map(([id, l, z, ab]) => { const a = z.filter(aLui).length, cpt = ab ? a + "/" + z.length : String(z.length);
-    return '<button type="button" data-jx-otri="' + id + '" aria-pressed="' + (tri === id) + '" aria-label="' + esc(l.replace(/^\S+ /, "") + " : " + (ab ? a + " " + lib + " sur " + z.length : z.length + " objet" + (z.length > 1 ? "s" : ""))) + '">' + esc(l) + " <small>" + cpt + "</small></button>"; }).join("") + "</div>";
-  // la liste : un pilote touché = ses objets (sauf « À gagner » : ce qui lui manque) ; à toi d'abord, puis ceux du mois en cours, puis les autres
-  let l = tri === "a" ? P.filter(aLui) : tri === "b" ? P.filter(o => !aLui(o)) : P.filter(o => (tri === "tous" || o.f === tri) && (!fil || aLui(o)));
+    return '<button type="button" data-jx-otri="' + id + '" aria-pressed="' + (tri === id) + '" aria-label="' + esc(l.replace(/^[^ÀT]+/, "") + " : " + (ab ? a + " " + lib + " sur " + z.length : z.length + " objet" + (z.length > 1 ? "s" : ""))) + '"><span>' + esc(l) + "</span><small>" + cpt + "</small></button>"; }).join("") + "</div>";
+  // la liste : un pilote touché = ses objets (sauf « À gagner » : ce qui lui manque et qu'il peut encore avoir) ; rangée par famille ; à toi d'abord, puis ceux du mois en cours, puis les autres
+  let l = tri === "a" ? P.filter(aLui) : tri === "b" ? P.filter(o => !aLui(o) && !prisPour(o)) : P.filter(o => !fil || aLui(o));
   l = l.slice().sort((p, q) => (q.x.a - p.x.a) || ((q.m === cur) - (p.m === cur)) || p.i - q.i);
   const caseObj = o => { const x = o.x, k = o.k, sp = x.sp ? jxSpecialFailles(x, moi, eq) : null, cache = !sp && !x.a && objetCache(x.slot, x.id), nom = sp ? sp.nom : cache ? "???" : ITEMS[x.slot][x.id];
     const ouv = JX_OBJ.q === k, porte = !sp && eq[x.slot] === x.id, nv = (JX_OBJ.nouv || []).includes(k), c = sp ? sp.cat : cat(x.slot), plq = x.slot === "plaque" && vit;
     let og = { t: "", p: "" }; if (sp) og = sp; else if (ouv) try { og = texteOrigineItem(moi, x.slot, x.id) || og; } catch (e) { }
     const vg = cache ? '<span class="it-emo">?</span>' : sp ? sp.img : ouv ? jxVignetteGrande(x, moi, eq) : svgObjet(x.slot, x.id, 48);
-    const etat = x.a ? "à toi" : "à gagner, image floue tant que ce n'est pas gagné";
+    const pr = !x.a && o.pris, gag = pr ? o.qui.join(", ") : "";
+    const etat = x.a ? "à toi" : pr ? "objet unique déjà gagné par " + gag : "à gagner, image floue tant que ce n'est pas gagné";
     const det = ouv ? '<span class="jx-odet"><small class="jx-oorig">' + esc(og.t) + "</small>" + (og.p ? '<small class="jx-op">' + esc(og.p) + "</small>" : "") + (o.qui.length ? '<small class="jx-oqui">' + (o.qui.length === noms.length ? "À tout le monde" : "À " + o.qui.map(esc).join(", ")) + "</small>" : "") + "</span>" : "";
     const bout = sp ? (x.a ? '<span class="jx-oeq jx-oporte">✓ À toi</span>' : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>')
       : x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (plq ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((plq ? "Mettre " : "Équiper ") + nom) + '">' + (plq ? "🏷️ Mettre" : "Équiper") + "</button>")
-      : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>';
-    return '<li class="jx-obj jx-oc' + (x.a ? " a-moi" : " bloque") + (ouv ? " ouvert" : "") + '" data-jxb="obj-' + esc(k) + '" data-fam="' + o.f + '"><button type="button" class="jx-ocb" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '" aria-label="' + esc(nom + ", " + c + ", " + etat + (ouv ? "" : ". Toucher pour l'explication")) + '">' +
+      : pr ? '<span class="jx-oeq jx-opris">🏆 ' + esc(gag) + "</span>" : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>';
+    return '<li class="jx-obj jx-oc' + (x.a ? " a-moi" : pr ? " pris" : " bloque") + (ouv ? " ouvert" : "") + '" data-jxb="obj-' + esc(k) + '" data-fam="' + o.f + '"><button type="button" class="jx-ocb" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '" aria-label="' + esc(nom + ", " + c + ", " + etat + (ouv ? "" : ". Toucher pour l'explication")) + '">' +
       '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true">' + vg + '</span><span class="jx-ot" aria-hidden="true">' + (nv ? '<i class="jx-onew">✨ Nouveau</i>' : "") + '<b class="jx-on">' + esc(nom) + '</b><small class="jx-ok">' + esc(c) + "</small>" + (o.qui.length ? pastillesPilotes(o.qui) : "") + "</span>" + det + "</button>" +
       '<span class="jx-opied">' + bout + "</span></li>"; };
   const vide = !l.length ? '<p class="vide jx-ovide">' + (fil && tri !== "b" ? esc(fil) + " n'a encore aucun objet ici." : tri === "b" ? (autre ? esc(fil) + " a tout ici !" : "Tout est à toi ici !") : "Rien ici pour l'instant.") + "</p>" : "";
-  return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux <small>' + mes + " / " + N + " à toi</small></h3>" + tab + tris + (vide || '<ul class="jx-ogr">' + l.map(caseObj).join("") + "</ul>") + "</section>";
+  // 🗂️ une famille = un titre et sa grille (comme les paliers des Succès) ; une famille sans objet ici ne s'affiche pas
+  const grilles = JX_OFAM.map(([f, ico, nomF]) => { const z = l.filter(o => o.f === f); if (!z.length) return "";
+    return '<h4 class="jx-ofam" data-fam="' + f + '">' + ico + " " + nomF + " <small>" + z.filter(aLui).length + " / " + z.length + "</small></h4>" + '<ul class="jx-ogr" data-fam="' + f + '">' + z.map(caseObj).join("") + "</ul>"; }).join("");
+  return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux <small>' + mes + " / " + N + " à toi</small></h3>" + tab + tris + (vide || grilles) + "</section>";
 }
 /** la vignette d'une case ouverte : plus grande, toujours en 2D (la plaque émaillée, la voiture dessinée ; jamais la photo 3D) */
 function jxVignetteGrande(x, moi, eq) {

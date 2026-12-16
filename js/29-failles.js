@@ -1117,25 +1117,26 @@ function faVarBrancher(id, M, o) {
 /** par-dessus le jeu : le dessin de la variante, le bandeau à son arrivée (2,4 s) et la pastille à côté du score */
 function faVarDessin(G, c, dt) {
   const V = G.var, pre = !!(V && !V.on && V.pre > 0 && G.enJeu), boite = c.canvas.parentNode;
-  if (boite && boite.classList.contains("fa-pre") !== pre) boite.classList.toggle("fa-pre", pre);   // ⚠️ l'écran tremble (CSS, transform seul ; coupé si animations réduites)
+  const trem = pre && V.id !== "suisfaille";   // (relecture jeu-arbitre) pas de tremblement à « Suis la faille » : le doigt suit au pixel près, ça fausserait le %
+  if (boite && boite.classList.contains("fa-pre") !== trem) boite.classList.toggle("fa-pre", trem);   // ⚠️ l'écran tremble (CSS, transform seul ; coupé si animations réduites)
   if (pre) { const a = Math.min(1, (FA_PREAVIS - V.pre) * 6, V.pre * 6), p = reduit ? 1 : .75 + .25 * Math.sin(G.horloge * 14);
-    c.globalAlpha = a; c.fillStyle = "rgba(18,6,42,.92)"; avRond(c, 40, 62, 240, 38, 14); c.fill();
+    c.globalAlpha = a; c.fillStyle = "rgba(18,6,42,.5)"; avRond(c, 40, 62, 240, 38, 14); c.fill();
     c.strokeStyle = "#FF3DCB"; c.lineWidth = 2.5; c.globalAlpha = a * p; avRond(c, 40, 62, 240, 38, 14); c.stroke(); c.globalAlpha = a;
     avTexte(c, "⚠️ La faille se réveille…", 160, 81, 16, "#FFE14A"); c.globalAlpha = 1; }
   if (!V || !V.on || !G.enJeu) return; const L = FA_VARIANTE.L[V.id], D = FA_VARS[V.id];
   if (D && D.dessin) D.dessin(G, c, dt, V);
   c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 146, 8, 32, 28, 14); c.fill(); avTexte(c, L[0], 162, 22, 15);
   if (V.flash > 0) { const a = Math.min(1, V.flash * 2, (2.4 - V.flash) * 6); c.globalAlpha = a;
-    const l = faVarLignes(L[2]), h = 34 + 16 * l.length;
-    c.fillStyle = "rgba(18,6,42,.92)"; avRond(c, 12, 62, 296, h, 14); c.fill(); c.strokeStyle = "#FF3DCB"; c.lineWidth = 2.5; avRond(c, 12, 62, 296, h, 14); c.stroke();
-    avTexte(c, L[0] + " " + L[1].toUpperCase() + " !", 160, 81, 17, "#FFE14A"); l.forEach((t, i) => avTexte(c, t, 160, 102 + i * 16, 12.5, "#fff")); c.globalAlpha = 1; }
+    // (relecture jeu-joueur, 16/12/2026) une seule ligne, fond à moitié transparent : le joueur reste visible dessous au moment où la règle change ; la phrase complète est sur la case du jour
+    c.fillStyle = "rgba(18,6,42,.5)"; avRond(c, 30, 62, 260, 38, 14); c.fill(); c.strokeStyle = "#FF3DCB"; c.lineWidth = 2.5; avRond(c, 30, 62, 260, 38, 14); c.stroke();
+    avTexte(c, L[0] + " " + L[1].toUpperCase() + " !", 160, 81, 17, "#FFE14A"); c.globalAlpha = 1; }
 }
 /** la phrase du bandeau, en lignes de 44 signes au plus (coupées entre deux mots) */
 function faVarLignes(t) { const l = []; let r = t; while (r.length > 44) { const k = r.lastIndexOf(" ", 44); l.push(r.slice(0, k)); r = r.slice(k + 1); } l.push(r); return l;
 }
 /** la ligne de la case du jour : « 🪞 Après 20 s : Le miroir · Gauche et droite s'inversent… » */
 function faVarHtml(id) { const L = FA_VARIANTE.L[id]; if (!L) return "";
-  return '<p class="fa-var"><span class="fa-var-i" aria-hidden="true">' + L[0] + '</span><span><b>' + esc(FA_VARIANTE.quand(id)) + " : " + esc(L[1].toLowerCase()) + "</b> " + esc(L[2]) + "</span></p>"; }
+  return '<p class="fa-var"><span class="fa-var-i" aria-hidden="true">' + L[0] + '</span><span><b>' + esc(FA_VARIANTE.quand(id)) + " : " + esc(L[1].toLowerCase()) + ".</b> " + esc(L[2]) + "</span></p>"; }
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 

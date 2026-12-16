@@ -1265,7 +1265,7 @@ function majLiaison() {
   bi.title = im.texte || "";
   const l = D.liaison || {};
   const qui = (l.personnes || [l.personne || "Théo"]).join(", ");
-  $("#liaison-etat").textContent = l.active ? "Activée : le dernier jour ouvré de chaque mois, entre " + l.heure + " h et " + (l.heure + 1) + " h, les relevés de " + qui + " sont remplis depuis leurs fichiers « Portefeuille & Épargne ». Une saisie faite à la main n'est jamais écrasée."
+  $("#liaison-etat").textContent = l.active ? "Activée : le dernier jour ouvré de chaque mois" + (Number.isFinite(+l.heure) && l.heure !== "" && l.heure != null ? ", entre " + l.heure + " h et " + (+l.heure + 1) + " h" : "") + ", les relevés" + (qui ? " de " + qui : "") + " sont remplis depuis leurs fichiers « Portefeuille & Épargne ». Une saisie faite à la main n'est jamais écrasée."
     : "Désactivée. Une fois activée, les relevés de " + qui + " se remplissent seuls le dernier jour ouvré du mois après la clôture, depuis leurs fichiers « Portefeuille & Épargne ».";
   $("#liaison-bascule").textContent = l.active ? "Désactiver" : "Activer";
 }
@@ -1342,7 +1342,7 @@ function blocSignalements(l) {
     (l.length > 15 ? '<p class="info">… et ' + (l.length - 15) + " plus anciens dans l'onglet « Bugs » du classeur.</p>" : "");
 }
 /* ✉️ 10/12/2026 (Théo : « il ne faut pas que je reçoive des mails tout le temps ») · couper / rallumer chaque mail automatique de l'admin */
-const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], journal: ["📜", "Résumé de la semaine", "le lundi"], pilote: ["🤖", "Pilote automatique", "seulement si quelque chose casse"] };
+const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], journal: ["📜", "Résumé de la semaine", "le lundi"], pilote: ["🤖", "Pilote automatique", "quand quelque chose casse, puis quand c'est réparé"] };
 function blocMailsAdmin(m) {
   if (!m || typeof m !== "object") return "";
   return '<div class="mails-adm"><p class="info sante-titre">✉️ Mes mails</p>' + Object.keys(MAILS_ADMIN_LIB).map(k => { const [i, t, q] = MAILS_ADMIN_LIB[k], on = m[k] !== false;
@@ -1382,8 +1382,8 @@ function santeGrouper(soucis) {
   return Object.keys(g).map(k => g[k]).sort((a, b) => a.dernier.q < b.dernier.q ? 1 : a.dernier.q > b.dernier.q ? -1 : 0);
 }
 /** la phrase du haut : « ✅ Tout va bien » ou « ⚠️ 2 soucis à regarder : … » */
-function santePhrase(gr) {
-  if (!gr.length) return '<p class="sante-phrase ok">✅ <b>Tout va bien</b> : aucune erreur, lenteur ni score refusé à regarder.</p>';
+function santePhrase(gr, pilotePb) {   // pilotePb : le pilote signale un problème → « Côté joueurs, tout va bien » (relecture jeu-joueur : pas deux messages contraires)
+  if (!gr.length) return '<p class="sante-phrase ok">✅ <b>' + (pilotePb ? "Côté joueurs, tout va bien" : "Tout va bien") + '</b> : aucune erreur, lenteur ni score refusé à regarder.</p>';
   const chez = x => Object.keys(x.app).join(", ");
   const corps = gr.length <= 3 ? gr.map(x => esc(SANTE_LIB[x.type] || x.type) + " sur « " + esc(x.ecran || "?") + " » chez " + esc(chez(x))).join(" ; ")
     : Object.entries(gr.reduce((t, x) => { t[x.type] = (t[x.type] || 0) + 1; return t; }, {})).sort((a, b) => b[1] - a[1]).map(([t, n]) => n + " " + esc(n > 1 ? SANTE_PLUR[t] || t : SANTE_LIB[t] || t)).join(", ") + " ; le plus récent " + esc(santeQuand(gr[0].dernier.jour, gr[0].dernier.heure));
@@ -1412,7 +1412,7 @@ function blocPilote(p) {
 function rendreSante(rep) {
   SANTE_REP = rep; SANTE_GROUPES = santeGrouper(rep.soucis);
   const autres = blocSignalements(rep.signalements) + blocMailsAdmin(rep.mails) + blocVitesse(rep.vitesse);   // 🐞 signalements des joueurs et ✉️ mes mails (serveur V178), ⏱️ vitesse du serveur (V133)
-  $("#liaison-res").innerHTML = blocPilote(rep.pilote) + santePhrase(SANTE_GROUPES) +
+  $("#liaison-res").innerHTML = blocPilote(rep.pilote) + santePhrase(SANTE_GROUPES, !!(rep.pilote && (rep.pilote.enRetard || Number(rep.pilote.n) > 0))) +
     SANTE_GROUPES.map(santeCarte).join("") +
     (SANTE_GROUPES.length > 1 && rep.lu ? '<p class="sante-vider"><button type="button" class="sante-btn" id="sante-vider">🧹 Tout ranger</button><small>marque « traité » tous les soucis de la liste (rien n\'est effacé)</small></p>' : "") +
     autres;

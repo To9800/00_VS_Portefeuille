@@ -13,7 +13,7 @@
 /** les 11 grands jeux de 2027 (décembre : les Failles, pas d'incursion) */
 const INC_MOIS = { 202701: "ver", 202702: "hibou", 202703: "croquet", 202704: "anneau", 202705: "montagnes", 202706: "croiseur", 202707: "coupdefeu", 202708: "fuite", 202709: "traversee", 202710: "chocolaterie", 202711: "grappin" };
 const INC_JOUR = 22;   // la 4e semaine commence le 22 à 0 h (Paris)
-const INC_REGLE = "🌀 Cette semaine, un autre monde fait irruption (décor seulement, ton score n'est pas touché).";
+const INC_REGLE = "🌀 Une faille s'est ouverte jusqu'à la fin du mois (décor seulement, ton score n'est pas touché).";
 window.INCURSIONS = window.INCURSIONS || {};
 const INC_PARIS = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }); } catch (e) { return null; } })();
 /** aujourd'hui à Paris (aaaammjj) ; ms = un autre instant. L'heure du serveur si elle est connue (écart du petit jeu), comme les ouvertures du mois */

@@ -761,7 +761,7 @@ function vsTrMoteur_() {
     // les îles (le sable = la côte où l'on s'échoue)
     for (const o of S.ob) if (o.k === "ile" && vis(o.y, 160)) { const x = o.x / M.U, y = Y(o.y), v = o.n === M.ITHAQUE ? 9 : o.n % 3;
       g.imageSmoothingEnabled = false; if (o.x > 0) g.drawImage(imgIle(J, v), x - 160, y - 160, 320, 320); else { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(imgIle(J, v), -160, -160, 320, 320); g.restore(); } g.imageSmoothingEnabled = true;
-      if (INC && v !== 9) INC.ile(g, J, x, y, o.x > 0 ? 1 : -1, o.n, ts); }   // 🌀 la 4e semaine : le ver de la Mer de dunes sur la plage de l'île (décor seulement)
+      if (INC && v !== 9) INC.ile(g, J, x, y, o.x > 0 ? 1 : -1, o.n, ts); }   // 🌀 la 4e semaine : le décor de l'incursion sur l'île (js/incursions/, décor seulement)
     // 🌀 les tourbillons (ils tournent ; leur cœur noir fait chavirer)
     for (const o of S.ob) if (o.k === "tourb" && vis(o.y, 100)) { g.save(); g.translate(o.x / M.U, Y(o.y)); if (!R) g.rotate(-ts * 1.6); g.drawImage(img(J, "tourb"), -102, -102, 204, 204); g.restore(); }
     // l'épave (planches liées) et les écueils

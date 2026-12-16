@@ -794,7 +794,7 @@ function vsGrpMoteur_() {
     g.drawImage(img(J, "soleil"), W * .62 - 80 * s, H * .30 - 80 * s - cy * s * .05, 160 * s, 160 * s);
     // au loin (lent), puis la ville (moins lent) : en pixels d'écran, posés sur l'horizon du monde
     const toEcrY = y => (y - Y0) * s;
-    { const I = window.incursionDe && incursionDe(202711); if (I) I.dessiner(g, J, toEcrY(50 + cy * .7), ts); }   // 🌀 la 4e semaine : la tour noire et son œil, au-delà du Mur (décor seulement)
+    { const I = window.incursionDe && incursionDe(202711); if (I) I.dessiner(g, J, toEcrY(50 + cy * .7), ts); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     { const L = img(J, "loin"), lw = 1200 * s, off = -((hx * .12) % 1200) * s, y = toEcrY(50 + cy * .7); for (let x = off; x < W; x += lw) g.drawImage(L, x, y, lw, 400 * s);
       if (y + 399 * s < H) { g.fillStyle = "#BA9983"; g.fillRect(0, y + 399 * s, W, H); } }   // (quand on grimpe, le pied du Mur continue jusqu'en bas)
     { const V = img(J, "ville"), vw = 900 * s, off = -((hx * .35) % 900) * s, y = toEcrY(380 + cy * .4); for (let x = off; x < W; x += vw) g.drawImage(V, x, y, vw, 240 * s);

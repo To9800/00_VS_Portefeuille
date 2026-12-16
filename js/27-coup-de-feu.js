@@ -754,7 +754,7 @@ function vsCfMoteur_() {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const p = S ? S.pays : 0, sh = J.secousse > 0 && !J.reduit ? J.secousse * 4 : 0;
     g.drawImage(couche(J, "fond" + p, () => fond(J, p)), 0, 0, J.W, J.H);
-    { const I = window.incursionDe && incursionDe(202707); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : le sourire du chat dans le ciel de Paris, derrière la fenêtre (décor seulement)
+    { const I = window.incursionDe && incursionDe(202707); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     // le terrain (360 × 640) : tout se dessine en pixels du terrain
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (J.ox + (sh ? (Math.random() - .5) * sh : 0)), dpr * (J.oy + (sh ? (Math.random() - .5) * sh : 0)));
     const couper = !!S && S.svc >= M.K_COUPE, cuire = !!S && S.svc >= M.K_CUIRE, T = S ? S.t : 0;

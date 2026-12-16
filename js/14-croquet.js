@@ -685,7 +685,7 @@
       hachures(x, 0, 0, J.W, J.H, 7, -.5, "rgba(10,20,6,.22)", .6);
       const by = J.oy + LH * J.s + 4; x.fillStyle = "#D9C9A3"; x.fillRect(0, by, J.W, J.H - by); x.fillStyle = "rgba(90,70,40,.4)"; const r = alea(9); for (let i = 0; i < 900; i++) x.fillRect(r() * J.W, by + r() * (J.H - by), 1, 1); }));
     g.drawImage(fond, 0, 0, J.W, J.H);
-    { const I = window.incursionDe && incursionDe(202703); if (I) I.dessiner(g, J, J.oy + LH * J.s + 4, tt); }   // 🌀 la 4e semaine : le petit chef et son chariot, dans l'allée sous le terrain (décor seulement)
+    { const I = window.incursionDe && incursionDe(202703); if (I) I.dessiner(g, J, J.oy + LH * J.s + 4, tt); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     g.setTransform(dpr * J.s, 0, 0, dpr * J.s, dpr * J.ox, dpr * J.oy);
     if (!S) { const T = trouDe(1); g.drawImage(couche(J, "p1-" + pal, () => pelouse(J, T, pal)), 0, 0, LW, LH); g.drawImage(herissonLutin(J), T.dep.x - 15, T.dep.y - 15, 30, 30); return; }
     const T = S.H;

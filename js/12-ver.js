@@ -744,7 +744,7 @@ function vsVerMoteur_() {
     const tu = sprite(J, "sable", tuileSable);
     for (let yb = H + (S.dist % TH) + 8; yb > -8; yb -= TH) g.drawImage(tu, 0, yb - TH, W, TH + 1);
     if (ox || oy) { g.fillStyle = "#DDAE6E"; g.fillRect(-8, -8, W + 16, 8); g.fillRect(-8, H, W + 16, 8); g.fillRect(-8, 0, 8, H); g.fillRect(W, 0, 8, H); }
-    { const I = window.incursionDe && incursionDe(202701); if (I) I.dessiner(g, J, S.dist, Y); }   // 🌀 la 4e semaine : l'épave venue d'une galaxie lointaine, sous tout le reste (décor seulement)
+    { const I = window.incursionDe && incursionDe(202701); if (I) I.dessiner(g, J, S.dist, Y); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     const hs = M.teteS(S), bas = S.dist - 40, haut = S.dist + H + 40;
     if (!J.accueil || S.dist > 0) falaises(g, Y, bas, haut);
     // la trace : bourrelets clairs + sillon sombre, plus large quand le ver a grossi

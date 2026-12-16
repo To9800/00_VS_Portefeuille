@@ -763,7 +763,7 @@ function htmlObjetsGrille(L, moi, vit) {
   const nb = n => P.filter(o => o.qui.includes(n)).length, N = P.length, mes = nb(moi);
   const fil = JX_OBJ.nom, qui = fil || moi, aLui = o => o.qui.includes(qui), autre = fil && fil !== moi;
   // 👆 le tableau des pilotes (comme les succès) : chacun avec son nombre d'objets des jeux, du plus grand au plus petit
-  const tab = '<div class="ex-tab jx-otab"><small class="ex-leg">👆 un nom = ses objets</small>' + noms.slice().sort((a, b) => nb(b) - nb(a)).map(n => { const c = nb(n);
+  const tab = '<div class="ex-tab jx-otab"><small class="ex-leg">👆 un nom = ses objets · ● = qui l\'a</small>' + noms.slice().sort((a, b) => nb(b) - nb(a)).map(n => { const c = nb(n);
     return '<button type="button" class="' + (fil === n ? "on" : "") + '" data-jx-onom="' + esc(n) + '" aria-pressed="' + (fil === n) + '" style="--c:' + couleur(n) + '" aria-label="' + esc(n + " : " + c + " objet" + (c > 1 ? "s" : "") + " des jeux. " + (fil === n ? "Toucher pour revoir tout le monde." : "Toucher pour voir ses objets.")) + '"><em>' + esc(n) + "</em> <b>" + c + "</b></button>"; }).join("") + "</div>" +
     (fil ? '<div class="sc-filtre jx-ofil" style="--c:' + couleur(fil) + '" role="status">' + avatar(fil) + "<b>Objets de " + esc(fil) + "</b><small>" + nb(fil) + " / " + N + '</small><button type="button" data-jx-onom="' + esc(fil) + '" aria-label="Revoir les objets de tout le monde">✕ Tous</button></div>' : "");
   // 💎 un objet UNIQUE (une Légende : un seul au monde) déjà gagné par un autre n'est plus « à gagner » : il reste visible, net, au nom de son gagnant (Théo, 16/12/2026)
@@ -776,7 +776,7 @@ function htmlObjetsGrille(L, moi, vit) {
   const tris = '<div class="jx-otri" role="group" aria-label="Trier les objets">' + T.map(([id, l, z, ab]) => { const a = z.filter(aLui).length, cpt = ab ? a + "/" + z.length : String(z.length);
     return '<button type="button" data-jx-otri="' + id + '" aria-pressed="' + (tri === id) + '" aria-label="' + esc(l.replace(/^[^ÀT]+/, "") + " : " + (ab ? a + " " + lib + " sur " + z.length : z.length + " objet" + (z.length > 1 ? "s" : ""))) + '"><span>' + esc(l) + "</span><small>" + cpt + "</small></button>"; }).join("") + "</div>";
   // la liste : un pilote touché = ses objets (sauf « À gagner » : ce qui lui manque et qu'il peut encore avoir) ; rangée par famille ; à toi d'abord, puis ceux du mois en cours, puis les autres
-  let l = tri === "a" ? P.filter(aLui) : tri === "b" ? P.filter(o => !aLui(o) && !prisPour(o)) : P.filter(o => !fil || aLui(o));
+  let l = tri === "a" ? P.filter(aLui) : tri === "b" ? P.filter(o => !aLui(o) && !prisPour(o)) : P;   // « Tous » montre toujours tout (relecture jeu-joueur) ; avec un nom touché, ses objets portent ✓
   l = l.slice().sort((p, q) => (q.x.a - p.x.a) || ((q.m === cur) - (p.m === cur)) || p.i - q.i);
   const caseObj = o => { const x = o.x, k = o.k, sp = x.sp ? jxSpecialFailles(x, moi, eq) : null, cache = !sp && !x.a && objetCache(x.slot, x.id), nom = sp ? sp.nom : cache ? "???" : ITEMS[x.slot][x.id];
     const ouv = JX_OBJ.q === k, porte = !sp && eq[x.slot] === x.id, nv = (JX_OBJ.nouv || []).includes(k), c = sp ? sp.cat : cat(x.slot), plq = x.slot === "plaque" && vit;
@@ -787,17 +787,18 @@ function htmlObjetsGrille(L, moi, vit) {
     const det = ouv ? '<span class="jx-odet"><small class="jx-oorig">' + esc(og.t) + "</small>" + (og.p ? '<small class="jx-op">' + esc(og.p) + "</small>" : "") + (o.qui.length ? '<small class="jx-oqui">' + (o.qui.length === noms.length ? "À tout le monde" : "À " + o.qui.map(esc).join(", ")) + "</small>" : "") + "</span>" : "";
     // 🗜️ (Théo, 16/12/2026 : « ça prend beaucoup de place… le cadenas il sert à rien ») : case fermée = image + nom + catégorie ; 🔒 / ✓ en petit badge dans le coin ;
     // « Équiper / Mettre » seulement une fois la case ouverte ; un objet unique pris : « 🏆 <gagnant> » à la place des pastilles
-    const badge = x.a ? '<i class="jx-obadge jx-obok" aria-hidden="true">✓</i>' : pr ? "" : '<i class="jx-obadge jx-olock" aria-hidden="true">🔒</i>';
+    const aQui = autre ? aLui(o) : x.a;   // le petit ✓ / 🔒 dit ce que possède le pilote regardé (le flou, lui, reste pour ce qui n'est pas à toi)
+    const badge = aQui ? '<i class="jx-obadge jx-obok" aria-hidden="true">✓</i>' : pr ? "" : '<i class="jx-obadge jx-olock" aria-hidden="true">🔒</i>';
     const bout = !ouv ? "" : sp ? (x.a ? '<span class="jx-oeq jx-oporte">✓ À toi</span>' : '<span class="jx-oeq jx-olock" aria-label="à gagner">🔒</span>')
-      : x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (plq ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((plq ? "Mettre " : "Équiper ") + nom) + '">' + (plq ? "🏷️ Mettre" : "Équiper") + "</button>")
+      : x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (plq ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((plq ? "Mettre " : "Équiper ") + nom) + '">' + (plq ? "🏷️ Mettre ma plaque" : "Équiper") + "</button>")
       : "";
     return '<li class="jx-obj jx-oc' + (x.a ? " a-moi" : pr ? " pris" : " bloque") + (ouv ? " ouvert" : "") + '" data-jxb="obj-' + esc(k) + '" data-fam="' + o.f + '"><button type="button" class="jx-ocb" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '" aria-label="' + esc(nom + ", " + c + ", " + etat + (ouv ? "" : ". Toucher pour l'explication")) + '">' +
       '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true">' + vg + '</span><span class="jx-ot" aria-hidden="true">' + (nv ? '<i class="jx-onew">✨ Nouveau</i>' : "") + '<b class="jx-on">' + esc(nom) + '</b><small class="jx-ok">' + esc(c) + "</small>" + (pr ? '<small class="jx-opris">🏆 ' + esc(gag) + "</small>" : o.qui.length ? pastillesPilotes(o.qui) : "") + "</span>" + det + "</button>" + badge +
       (bout ? '<span class="jx-opied">' + bout + "</span>" : "") + "</li>"; };
   const vide = !l.length ? '<p class="vide jx-ovide">' + (fil && tri !== "b" ? esc(fil) + " n'a encore aucun objet ici." : tri === "b" ? (autre ? esc(fil) + " a tout ici !" : "Tout est à toi ici !") : "Rien ici pour l'instant.") + "</p>" : "";
   // 🗂️ une famille = un titre et sa grille (comme les paliers des Succès) ; une famille sans objet ici ne s'affiche pas
-  const grilles = JX_OFAM.map(([f, ico, nomF]) => { const z = l.filter(o => o.f === f); if (!z.length) return "";
-    return '<h4 class="jx-ofam" data-fam="' + f + '">' + ico + " " + nomF + " <small>" + z.filter(aLui).length + " / " + z.length + "</small></h4>" + '<ul class="jx-ogr" data-fam="' + f + '">' + z.map(caseObj).join("") + "</ul>"; }).join("");
+  const grilles = JX_OFAM.map(([f, ico, nomF]) => { const z = l.filter(o => o.f === f); if (!z.length) return ""; const zt = P.filter(o => o.f === f);   // le compteur d'une famille compte toujours toute la famille, quel que soit le tri
+    return '<h4 class="jx-ofam" data-fam="' + f + '">' + ico + " " + nomF + " <small>" + zt.filter(aLui).length + " / " + zt.length + "</small></h4>" + '<ul class="jx-ogr" data-fam="' + f + '">' + z.map(caseObj).join("") + "</ul>"; }).join("");
   return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux <small>' + mes + " / " + N + " à toi</small></h3>" + tab + tris + (vide || grilles) + "</section>";
 }
 /** la vignette d'une case ouverte : plus grande, toujours en 2D (la plaque émaillée, la voiture dessinée ; jamais la photo 3D) */

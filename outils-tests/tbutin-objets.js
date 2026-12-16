@@ -121,8 +121,8 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     await p.screenshot({ path: path.join(DOSSIER, "1-objets-tous" + suf + ".png") });
     // 2 · toucher Kévin
     await clic(p, '.jx-otab [data-jx-onom="Kévin"]'); s = await lire(p);
-    ok(/Objets de Kévin/i.test(s.fil) && s.fil.includes(G.Kévin.length + " / " + N) && /✕ Tous/.test(s.fil) && s.filAv && memes(s.cases.map(c => c.k), G.Kévin) && s.tab.find(x => x[0] === "Kévin")[2] === "true",
-      "2. toucher Kévin : ses " + G.Kévin.length + " objets seulement, sa tête, « ✕ Tous »" + tag, { fil: s.fil, cases: s.cases.map(c => c.k), G: G.Kévin });
+    ok(/Objets de Kévin/i.test(s.fil) && s.fil.includes(G.Kévin.length + " / " + N) && /✕ Tous/.test(s.fil) && s.filAv && s.cases.length === N && memes(s.cases.filter(c => c.ok).map(c => c.k), G.Kévin) && s.tab.find(x => x[0] === "Kévin")[2] === "true",
+      "2. toucher Kévin : « Tous » garde les " + N + " objets, ✓ sur ses " + G.Kévin.length + ", sa tête, « ✕ Tous »" + tag, { fil: s.fil, cases: s.cases.map(c => [c.k, c.ok]), G: G.Kévin });
     const tk = s.tris.find(x => x[0] === "a");
     ok(tk && /À Kévin/.test(tk[1]) && tk[1].endsWith(String(G.Kévin.length)) && /\d+\/\d+$/.test(s.tris.find(x => x[0] === "tous")[1]) && s.tris.find(x => x[0] === "tous")[1].endsWith(G.Kévin.length + "/" + N),
       "3. filtré sur Kévin : « ✅ À Kévin " + G.Kévin.length + " » et « Tous " + G.Kévin.length + "/" + N + " »" + tag, s.tris);

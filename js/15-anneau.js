@@ -499,7 +499,7 @@
     const cam = J.cam = E ? E.x : tt * 6, S = E ? M.segment(E.seg) : M.segment(0), t = E ? E.n - E.n0 : -1;
     // le ciel (toile hors écran, une fois par taille d'écran) recopié jusqu'au sol (la bande du sol, opaque, couvre le reste) : il remplace aussi l'effacement de l'image d'avant
     { const yc = Math.min(J.cv.height, Math.ceil(GY * J.s * dpr)), q = dpr / J.dpr0; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(J.fond, 0, 0, J.fond.width, Math.min(J.fond.height, yc / q), 0, 0, J.cv.width, yc); }
-    { const I = window.incursionDe && incursionDe(202704); if (I) { I.dessiner(g, J, GY, tt); g.setTransform(1, 0, 0, 1, 0, 0); } }   // 🌀 la 4e semaine : un Titan au loin, derrière les collines (décor seulement)
+    { const I = window.incursionDe && incursionDe(202704); if (I) { I.dessiner(g, J, GY, tt); g.setTransform(1, 0, 0, 1, 0, 0); } }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     // les collines (parallaxe) et le sol immobile : des bandes hors écran, recopiées à la bonne place
     defilants(J, cam);
     const xg = cam - (PX + J.decal) / PPM, xd = cam + (vw - PX - J.decal) / PPM;

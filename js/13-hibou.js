@@ -763,7 +763,7 @@
     // les montagnes au loin (parallaxe 0,1)
     const mo = couche(J, "mont", 720, 270, x => { x.fillStyle = "#121835"; x.beginPath(); x.moveTo(0, 270); for (let k = 0; k < 3; k++) { const b = k * 240; x.lineTo(b, 100); x.lineTo(b + 70, 30); x.lineTo(b + 130, 80); x.lineTo(b + 180, 10); x.lineTo(b + 240, 100); } x.lineTo(720, 270); x.fill(); });
     const m0 = -(cam * .1 % 720); g.drawImage(mo, m0, LH - 270, 720, 270); if (m0 + 720 < LW) g.drawImage(mo, m0 + 720, LH - 270, 720, 270);
-    { const I = window.incursionDe && incursionDe(202702); if (I) I.dessiner(g, J, cam, tt); }   // 🌀 la 4e semaine : les montagnes flottantes de Pandora, derrière le château (décor seulement)
+    { const I = window.incursionDe && incursionDe(202702); if (I) I.dessiner(g, J, cam, tt); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     // le château au bord du lac (parallaxe 0,25) : tours gothiques, la tour aux hiboux, fenêtres allumées ; palier 1 : les cheminées fument
     chateauLoin(J, g, cam, tt, pal);
     // le lac (ou le sol de la forêt)

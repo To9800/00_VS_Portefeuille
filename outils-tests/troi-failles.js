@@ -234,7 +234,7 @@ const attendreAnnonce = async p => { for (let i = 0; i < 30; i++) { if (await p.
       await ouvrir(r);
       await allerButin(r);
       { const B = await butin(p), k = n => B[n] || {};
-        ok(!k("La couronne fracturée").a && k("La couronne fracturée").pris && k("La couronne fracturée").flou === false && !k("Roi des Failles 2027").a && k("Roi des Failles 2027").flou === false &&   // 💎 (Théo, 16/12/2026) objets uniques pris par Kévin : nets, à son nom k("Étoile des Failles").a && k("Étoile des Failles").flou === false &&
+        ok(!k("La couronne fracturée").a && k("La couronne fracturée").pris && k("La couronne fracturée").flou === false && !k("Roi des Failles 2027").a && k("Roi des Failles 2027").flou === false && k("Étoile des Failles").a && k("Étoile des Failles").flou === false &&   // 💎 (Théo, 16/12/2026) objets uniques pris par Kévin : nets, à son nom
           !k("Éclats du multivers").a && k("Éclats du multivers").flou === true && k("Ton double 2027").a && k("Ton double 2027").flou === false,
           th + " · Butin chez Clément : roi net au nom de Kévin (objet unique déjà pris), son étoile nette (à lui), monde de décembre flou, Ton double net", B); }
       await p.evaluate(() => ouvrirFailles()); await p.waitForSelector(".fa-ov .fa-butin");

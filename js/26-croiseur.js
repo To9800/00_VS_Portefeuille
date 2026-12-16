@@ -754,7 +754,7 @@ function vsCrMoteur_() {
     // les étoiles défilent (deux vitesses) : on fonce vers le croiseur
     for (const [k, v] of [[0, 18], [1, 70]]) { const E = couche(J, "et" + k, () => etoiles(J, k)), off = ((J.reduit ? 0 : t * v) % H + H) % H;
       for (let i = 0; i < E.length; i++) { const e = E[i]; let y = e.y + off; if (y >= H) y -= H; g.fillStyle = e.c; g.fillRect(e.x, y, e.w, e.h); } }
-    { const I = window.incursionDe && incursionDe(202706); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : l'ascenseur de verre de la Chocolaterie, sous tout le reste (décor seulement)
+    { const I = window.incursionDe && incursionDe(202706); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     // le croiseur
     const CR = couche(J, "cr" + pal, () => croiseur(J, pal)); g.drawImage(CR, ox - 40 * s, oy - 170 * s, 440 * s, 300 * s);
     // ses lumières qui clignotent et, aux derniers blindages, ses incendies

@@ -676,7 +676,7 @@ function vsChoMoteur_() {
     g.drawImage(img(J, "fond"), 0, 0, J.W, J.H);
     const sh = J.secousse > 0 && !J.reduit ? J.secousse * 4 : 0;
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (J.ox + (sh ? (Math.random() - .5) * sh : 0)), dpr * (J.oy + (sh ? (Math.random() - .5) * sh : 0)));
-    { const I = window.incursionDe && incursionDe(202710); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : le Monde à l'envers sur les murs de l'atelier (décor seulement)
+    { const I = window.incursionDe && incursionDe(202710); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     // la rivière de chocolat (elle coule doucement vers la droite)
     if (anime) J.riv = (J.riv + dt * 26) % 120;
     const R = img(J, "riv"); g.drawImage(R, -120 + J.riv - 120, 612, 480, 34); g.drawImage(R, 360 - 120 + J.riv - 120, 612, 480, 34);

@@ -40,22 +40,14 @@ const ECH_ETATS = {
     clé (6e case) : l'identifiant gardé par le serveur quand Théo touche « 👍 Je valide » (lettres, chiffres, - ; ne jamais la changer) */
 const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
-  // 🔝 CE QUI RESTE, par priorité (mis à jour le 16/12/2026 au soir) ; tout en bas, ce qui est fait,
-  // avant le 1er janvier,
-  ["en cours", "à valider", "✨", "v23.93 : ✨ « nouvel objet », ✨ du Butin, fin du diaporama « Nouvelles règles »", "construit le 16/12 : le ✨ sur 🏁 Bourse, l'Écurie et 🎁 Objets tant qu'un objet attend ; le 1/1, plus de fenêtre « Nouvelles règles » (📖 Règles reste)", "ch-v2393", 1, "noel"],
-  ["en cours", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "podium des 3, récompenses du 1er, « C'est toi ! » ; la ligne « Les jeux de Noël entrent dans les archives » retirée", "ch-roi-noel", 1, "noel"],
-  ["à faire", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "à même score, le premier à avoir fait ce record prend la meilleure place (comme les petits jeux), appli et serveur", "ch-egalites-2027", 1, "noel"],
-  ["à faire", "à valider", "❓", "Moins de pavés de texte", "une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes…)", "ch-paves", 1, "noel"],
-  ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, cosmétiques des 24 cases seulement à la 24e, carte « Bientôt » qui saute", "ch-restes", 1, "noel"],
-  ["à faire", "à valider", "🎬", "Vidéos à mettre à jour avant envoi (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 1, "noel"],
-  ["à faire", "à valider", "🧤", "Premier millionnaire grandiose, récompenses à la hauteur", "appli dorée un jour ; souvenirs 2e à 5e (le Gant : fait en v23.82)", "ch-recompenses", 2, "noel"],
-  ["en cours", "à valider", "🎩", "Aucun jeu trop long, difficulté qui monte petit à petit", "✅ v23.61, v23.65, v23.70, v23.89 · reste : chaque jeu 2027 vérifié aux robots", "ch-sans-fin", 2, "noel"],
-  ["à faire", "à valider", "🗂️", "Grand rangement du code + relecture finale sécurité", "docs et agents déjà sortis du public (16/12) ; reste le code et la fiche claire pour le prochain Claude", "ch-rangement", 3, "noel"],
-  // pendant 2027,
+  // 🔝 CE QUI RESTE, par priorité (mis à jour le 16/12/2026 au soir) ; tout en bas, ce qui est fait
+  // avant le 1er janvier
+  ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, carte « Bientôt » qui saute", "ch-restes", 1, "noel"],
+  ["à faire", "à valider", "🎬", "À toi : mettre à jour puis envoyer les vidéos (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 0, "noel"],
+  // pendant 2027
   ["en cours", "à valider", "💀", "Finale contre le Fléau (combat du 21 au 23/12/2027, dénouement le 24)", "construite et vérifiée (16/12) ; joue 2 ou 3 essais contre les robots (Aperçus › 💀 Essai de la finale) d'ici l'été 2027, puis on cale la difficulté sur ton ressenti", "ch-finale", 2, "2027"],
-  ["à faire", "à valider", "🎁", "Butin et flou des récompenses de décembre 2027", "ce qui est à gagner reste flou tant qu'on ne l'a pas ; image floue du 🎫 Ticket d'or dans les Légendes", "ch-butin", 1, "2027"],
   ["à faire", "à valider", "📈", "Artema : décalage d'une séance", "quand il y aura assez de points (10), vérifié avec l'outil 🔍", "ch-artema-decalage", 1, "2027"],
-  // 2028 et après,
+  // 2028 et après
   ["à faire",  "à valider", "🔌", "Brancher 2028 sur le championnat",         "+ diapo « nouvelle année » chaque 1er janvier", "ch-branchement-2028", 3, "plus tard"],
   ["à faire",  "à valider", "📜", "Calendriers de 2028 à 2050",               "après 2030 : circuits tirés au hasard une fois pour toutes", "ch-calendriers", 3, "plus tard"],
   ["à faire",  "à valider", "🔥", "Paliers qui durcissent sur tous les grands jeux", "", "ch-paliers", 2, "plus tard"],
@@ -65,7 +57,15 @@ const ECH_CHANTIERS = [
   ["à faire",  "à valider", "🎬", "Vidéos d'annonce des univers 2028, 2029, 2030", "une par année, avec les cartes 2D, prêtes d'avance", "ch-videos-univers", 3, "plus tard"],
   ["à faire", "à valider", "🛂", "Passeport des 12 mondes (2028)", "l'équivalent du Gant pour les Jeux : 6 tampons → lot arc-en-ciel", "ch-passeport", 2, "plus tard"],
   ["à faire", "à valider", "🧩", "Puzzle caché sur les cartes 2D (2028 à 2030)", "validé le 16/12 : pas en 2027", "ch-puzzle", 2, "plus tard"],
-  // ✔️ FAIT (le plus récent en haut),
+  // ✔️ FAIT (le plus récent en haut)
+  ["fait", "à valider", "✨", "v23.93 : ✨ « nouvel objet », ✨ du Butin, fin du diaporama « Nouvelles règles »", "✅ v23.93 · ✨ sur 🏁 Bourse, l'Écurie et 🎁 Objets tant qu'un objet attend · le 1/1, l'affichette remplace le diaporama (📖 Règles reste) · une ligne courte + « ? » sous chaque titre · 🌀 « Voir le décor » depuis la simulation", "ch-v2393", 1, "noel"],
+  ["fait", "à valider", "❓", "Moins de pavés de texte", "✅ v23.93 · une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes)", "ch-paves", 1, "noel"],
+  ["fait", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "✅ v23.93 · podium des 3, récompenses du 1er, « C'est toi ! » ; l'ancienne ligne des archives de Noël retirée", "ch-roi-noel", 1, "noel"],
+  ["fait", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "✅ v23.93 + serveur V190 · à même score, le premier à avoir fait ce record passe devant ; sans heure connue, mêmes points", "ch-egalites-2027", 1, "noel"],
+  ["fait", "à valider", "🧤", "Premier millionnaire grandiose, récompenses à la hauteur", "✅ souvenirs du 2e au 5e, journée dorée, Gant à vie (v23.82)", "ch-recompenses", 2, "noel"],
+  ["fait", "à valider", "🎩", "Aucun jeu trop long, difficulté qui monte petit à petit", "✅ durées mesurées aux robots et corrigées : v23.61, v23.65, v23.70, v23.75, v23.89", "ch-sans-fin", 2, "noel"],
+  ["fait", "à valider", "🗂️", "Grand rangement + relecture sécurité", "✅ 16/12 · docs et agents sortis du public, historique purgé, carte du code (CARTE.md) · ✅ v23.89 sécurité", "ch-rangement", 3, "noel"],
+  ["fait", "à valider", "🎁", "Butin et flou des récompenses", "✅ v23.91 · ce qui est à gagner reste flou ; Ticket d'or très flou dans les Légendes", "ch-butin", 1, "2027"],
   ["fait", "à valider", "🎁", "Butin compact, Failles 2027 qui changent, incursions, pilote automatique", "✅ v23.92 + serveur V189 · Objets en 3 cases fixes, Légende prise au nom du gagnant · variante des Failles après 20 s + préavis · 🌀 incursions du 22 (décor seulement) + petit message · 🤖 un e-mail seulement si ça casse · duel : premier arrivé devant", "ch-v2392", 1, "noel"],
   ["fait", "à valider", "🏆", "Trophées de la Bourse visibles par tous", "✅ v23.91 · aperçu dès le 16/12 pour la vidéo, récompenses floues, objectifs pas encore annoncés masqués", "ch-v2391", 1, "noel"],
   ["fait", "à valider", "🧩", "Cosmétiques Bourse / Jeux de même valeur, essai de la finale", "✅ v23.90 · étiquettes Souvenir, objet or du meilleur du mois, plaque Vainqueur de GP (acier → or) · 💀 Aperçus › Essai de la finale · 🏆 Vitrines début janvier", "ch-v2390", 1, "noel"],
@@ -138,7 +138,7 @@ function echEvenements() {
   // 🎄 Noël 2026
   add(ap("avent"), "🎄", "Calendrier de l'Avent 2026 : une case par jour", "avent26", { fin: apFin("avent"), voir: "data-baavent" });
   add(apFin("avent"), "🎄", "Dernier jour de l'Avent 2026", "avent26");
-  if (apFin("avent")) { add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26"); add(echNum(echJour(apFin("avent")) + 864e5), "📜", "Les jeux de Noël entrent dans les archives", "avent26"); }
+  if (apFin("avent")) add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26", { voir: "data-baroinoel" });   // 👑 la cérémonie (js/43-roi-noel.js) ; 16/12/2026 (Théo) : plus de ligne « archives »
   if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); add(VN.resultats, "🏆", "Résultats du vote de Noël", "votenoel"); }
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"], orientation: ["🧭", "Course d'orientation", "ori27"] };

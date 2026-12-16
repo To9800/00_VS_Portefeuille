@@ -426,7 +426,7 @@ function plaqueGPDe(nom) { const v = victoiresGP(nom); let id = ""; GP_PALIERS.f
    🧠 Stratège → plaque « Stratège » (la carte et sa loupe : le plan de bataille) ; 💠 Le mur des 10 % → pour le premier, plaque d'or « Mur des 10 % » (le sceau de cire d'or).
    Voir EXCLUSIFS (gain / bonus) ; serveur : dans VS_OBJETS_2027 (rien avant 2027). */
 ITEMS.plaque.galon = "Premier sang"; ITEMS.plaque.stratege = "Stratège"; ITEMS.plaque.mur10 = "Mur des 10 %";
-/* ⭐ B (Théo, 16/12/2026) · le MEILLEUR DU MOIS au grand jeu (gagnantsMJ, js/9-minijeux.js : la liste du serveur, une fois le mois fini et révélé ; ex æquo : chacun)
+/* ⭐ B (Théo, 16/12/2026) · le MEILLEUR DU MOIS au grand jeu (gagnantsMJ, js/9-minijeux.js : la liste du serveur, une fois le mois fini et révélé ; à même score, le premier arrivé seul (Théo, 16/12/2026) ; sans heure connue ou jeu de rechange, ex æquo : chacun)
    gagne aussi l'objet principal du monde de ce mois en TEINTE OR exclusive, avec le système de teintes (🎨) existant : « veror » = Ver des sables en or,
    comme « rayuresor ». Seul le gagnant peut choisir l'or (teinteAutorisee) ; le serveur refuse « …or » à tout autre (OrDuMois.js). Aucun nouveau dessin :
    2D = l'objet passé à l'or (filtre), 3D = carrosserie ou coque du casque dorée (voitureEcurie → orMJ). Décembre 2027 : pas de grand jeu, donc rien. */
@@ -585,7 +585,20 @@ function ecrireTeinte(slot, id, t) { const l = teintesDe(slot, id); return t && 
 function teinteDe(slot, e) { const t = e && e.teintes && e.teintes[slot], l = e && teintesDe(slot, e[slot]); return t && l && l.includes(t) && t !== teinteDefaut(slot, e[slot]) ? t : null; }
 function hexTeinte(nom, slot, e) { const t = teinteDe(slot, e); if (!t) return null; try { return t === "pilote" ? couleurReelle(couleur(nom)) : TEINTES[t][1]; } catch (er) { return null; } }
 function teintesHex(nom, e) { const o = {}; ["livree", "casque", "finition"].forEach(s => { const h = hexTeinte(nom, s, e); if (h) o[s] = h; }); return o; }
-function souvenirOuvert() { return Date.now() >= SOUVENIR_DES.getTime() || saisonJouee(); }
+/** 🎄 (Théo, 16/12/2026 : « c'est uniquement quand on affiche la 24e case qu'on a les deux cosmétiques ») : le souvenir (plaque Hiver 2026 + traînée Flocons)
+    le 24, se gagne en ouvrant la 24e case ; dès le 25/12 : tout le monde l'a (même qui a manqué la case 24, qui ne se rouvre plus) */
+const SOUVENIR_AUTRES = new Date(2026, 11, 25);
+function souvenirOuvert(nom) {
+  if (saisonJouee()) return true;
+  let j = 0; try { j = typeof aventNum === "function" ? aventNum() : 0; } catch (e) { j = 0; }   // heure de Paris (relecture du 16/12 : pas le fuseau du téléphone)
+  if (!j) j = Date.now() >= SOUVENIR_AUTRES.getTime() ? 20261225 : Date.now() >= SOUVENIR_DES.getTime() ? 20261224 : 0;
+  if (j >= 20261225) return true; if (j < 20261224) return false;   // dès le 25 : tout le monde (la case 24 manquée ne se rouvre plus)
+  // le 24 : ce que le pilote porte déjà fait foi (le serveur l'a accepté) : un 2e téléphone avant la réponse de l'Avent, ou la voiture d'un autre pilote
+  try { const eq = (((D || {}).ecurie || {})[nom] || {}).equip || {}; if (GAINS_SOUVENIR.some(g => eq[g[0]] === g[1])) return true; } catch (e) { /* rien */ }
+  let moi = ""; try { moi = typeof moiVrai === "function" ? moiVrai() : ""; } catch (e) { moi = ""; }
+  if (nom && moi && nom !== moi) return false;
+  try { return typeof aventOuvertes === "function" && aventOuvertes().includes(24); } catch (e) { return false; }
+}
 function ticketVisible() { return Date.now() >= TICKET_MOIS.debut.getTime() || gagnantsTicket().some(g => g.nom === moiPilote()); }
 /* ⚡ 16/12/2026 (Écurie lente sur téléphone lent : 962 appels par dessin, 1,2 s à l'ouverture le 3/1) : pendant le dessin de l'Écurie
    SEULEMENT (htmlEcurie), debloques() est calculé une fois par pilote ; hors de ce dessin, toujours recalculé (aperçus admin, cartes, trésors…) */
@@ -605,7 +618,7 @@ function debloquesCalc(nom) {
     { const v = victoiresGP(nom); GP_PALIERS.forEach(([n, k]) => { if (v >= n) o.add("plaque." + k); }); }   // 🏁 D · Vainqueur de Grand Prix 2027 : chaque palier atteint
   }
   orMJGains(nom).forEach(k => { o.add(k.slice(0, -2)); o.add(k); });   // ⭐ B · meilleur du mois au grand jeu : l'objet principal du monde et sa version or (liste du serveur, mois fini)
-  if (souvenirOuvert()) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
+  if (souvenirOuvert(nom)) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
   { const ch = chercheursNoel(), i = ch.findIndex(x => x.nom === nom); if (i >= 0) { o.add(GAIN_CHERCHEUR.join(".")); if (i === 0 && noelFinal()) o.add(GAIN_CHERCHEUR_OR.join(".")); } }   // 🎁 Chercheur de Noël   // 🎄 souvenir du tour de chauffe, pour tous (dès le 24/12/2026)
   if (roiNoel(nom)) GAINS_ROI.forEach(g => o.add(g.join(".")));   // 🎅 roi des jeux de Noël 2026 (serveur, dès le 25/12/2026)
   if (roiFailles(nom)) GAINS_ROI_FA.forEach(g => o.add(g.join(".")));   // 👑 Roi des Failles 2027 (serveur, dès le 25/12/2027 à 0 h 02 ; verrou FA_ROI_JOUEURS)
@@ -2265,7 +2278,7 @@ function blocSaison() {
     (ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
     (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
-    '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && !vitOn() && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
+    '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
     (basesSeules() && !trophAVenir() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
     '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() && !(adminActif() && !vueJoueur()) && !trophBourseApercu() ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives
 }
@@ -3840,10 +3853,20 @@ function htmlCaseMonde(t, apercu, noms, moi) {
     '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du grand jeu " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? etoileCC() : "") + "</button>";
 }
+/** ❓ (Théo, 16/12/2026 : « moins de pavés… soit réduire beaucoup, soit mettre un point d'interrogation ») : sous un titre d'onglet, une ligne courte ;
+    l'explication complète derrière un petit « ? » (ouverte ou fermée le temps de l'appli). Test : outils-tests/tpaves.js */
+const INFO_Q = {};
+function infoQ(id, court, long) {
+  const o = !!INFO_Q[id];
+  return '<p class="info info-q"><span>' + court + '</span> <button type="button" class="jx-q info-q-b" data-infoq="' + id + '" aria-expanded="' + o + '" aria-label="En savoir plus">?</button></p>' +
+    '<p class="info info-plus" data-infoq-t="' + id + '"' + (o ? "" : " hidden") + ">" + long + "</p>";
+}
+document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-infoq]"); if (!b) return; const id = b.dataset.infoq; INFO_Q[id] = !INFO_Q[id];
+  document.querySelectorAll('[data-infoq="' + id + '"]').forEach(x => x.setAttribute("aria-expanded", String(INFO_Q[id]))); document.querySelectorAll('[data-infoq-t="' + id + '"]').forEach(x => { x.hidden = !INFO_Q[id]; }); });
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
   return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un par grand jeu · chacun peut tout avoir' + (TM && moi ? " · " + mes + "/12 à toi" : "") + "</small></h3>" +
-    '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b>, un <b>objet exclusif doré</b> 🌟 et l\'<b>objet principal du monde en or</b> (🎨 Or dans l\'Écurie).</p>' +
+    infoQ("mondes", "Réussissez <b>ensemble</b> l'objectif du mois : chacun gagne son trophée.", "Chaque mois, réussissez <b>ensemble</b> l'objectif commun du grand jeu de l'univers : chacun gagne son trophée et ses objets d'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b>, un <b>objet exclusif doré</b> 🌟 et l'<b>objet principal du monde en or</b> (🎨 Or dans l'Écurie).") +
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
 
@@ -3883,7 +3906,7 @@ function htmlSucces(apercu, noms, moi) {
   if (SC_NOM && !h) h = '<p class="vide sc-vide">' + esc(SC_NOM) + (pal ? " n'a aucun succès " + esc(PALIERS[pal].nom.toLowerCase()) + " pour l'instant." : " n'a encore aucun succès.") + "</p>";
   // 🏅 Théo, 11/12/2026 : 24 succès Bourse en 2027 (12 de plus) ; plus de case « ??? 2028 » (la réserve 2028 reste dans le code, invisible)
   return '<section class="vit" id="vit-succes"><h3 class="vit-h">🏅 Les succès <small>' + SUCCES.length + " objectifs de bourse · " + (apercu ? "à réussir dès janvier" : (moi ? nb(moi).tous + " / " + SUCCES.length + " à toi" : "")) + "</small></h3>" +
-    '<p class="info">Chacun qui réussit gagne le <b>badge</b> et l\'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s\'il y en a un (la petite icône cerclée d\'or en haut à droite), un <b>objet exclusif</b> que personne d\'autre n\'aura.</p>' + tab + sous + h + "</section>";
+    infoQ("succes", "Réussis-le : badge + objet. Le <b>1er</b> à y arriver l'a en doré.", "Chacun qui réussit gagne le <b>badge</b> et l'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s'il y en a un (la petite icône cerclée d'or en haut à droite), un <b>objet exclusif</b> que personne d'autre n'aura.") + tab + sous + h + "</section>";
 }
 
 /* ---------- 🧤 Le Gant de l'infini (direction C : cristal cosmique) ---------- */
@@ -3960,10 +3983,10 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
       cRoiFa = carte("roifailles", typeof svgCouronneFracturee === "function" ? svgCouronneFracturee(30) : "👑", "Roi des Failles 2027", "le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre 2027 à 23 h 59", GAINS_ROI_FA, rf, rf ? "pour toujours" : "", "",
         '<div class="lg-gr">' + htmlGainsRoiFa(rf || moi, !!rf) + "</div>", apercu ? "" : "Décembre 2027").replace('<span class="lg-o">🎁 ', '<span class="lg-o">🎁 Couronne fracturée + '); }
           return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
-      (nouv ? '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura. Récompense <b>floue</b> jusqu\'au premier gagnant.</p>' : "") +
+      (nouv ? infoQ("legj", "💎 Récompense floue tant que personne ne l'a gagnée.", "Objets uniques : une fois gagnés, plus personne ne les aura. Récompense <b>floue</b> jusqu'au premier gagnant.") : "") +
 '<div class="lg-l">' + cRoi + cRoiFa + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
-    '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura.' + (nouv ? " Récompense <b>floue</b> jusqu'au premier gagnant." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
+    infoQ("legb", "💎 Récompense floue tant que personne ne l'a gagnée.", "Objets uniques : une fois gagnés, plus personne ne les aura." + (nouv ? " Récompense <b>floue</b> jusqu'au premier gagnant." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "")) + '<div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "", "", htmlGainLegende(GAINS_MILLION, !!pm, moi).replace(" lg-flou", " lg-flou lg-tres-flou")) +   /* 09/12 (Théo) : ce qui est à gagner se voit, mais TRÈS flou */
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "", htmlGainLegende(gainsSecret(CHAMPION_EX), !!ch, moi)) +   /* 09/12 (Théo) : sa récompense aussi, floue */
@@ -3974,7 +3997,7 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
 function htmlTitres(apercu, y) {
   const C = apercu ? {} : etatTitres(y), moi = moiPilote();
   return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>' + (vitTitresOnglet() ? "" : "à part · ") + 'ils se volent · gardés en fin de saison</small></h3>' +
-    '<p class="info">Recalculés à chaque mois joué. Aucun point : l\'honneur de les tenir, jusqu\'à ce qu\'un autre te les prenne. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau ' + TITRES_AN + ' », « Flamme ' + TITRES_AN + ' » ou « Fusée ' + TITRES_AN + ' »).</p>' +
+    infoQ("titres", "Aucun point : l'honneur de les tenir, jusqu'à ce qu'on te les prenne.", "Recalculés à chaque mois joué. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau " + TITRES_AN + " », « Flamme " + TITRES_AN + " » ou « Fusée " + TITRES_AN + " »).") +
     (G0 => Object.keys(G0).length ? '<p class="info titres-gardes">🏛️ Gardés pour toujours, saison ' + TITRES_AN + " : " + TITRES.filter(c => G0[c.id]).map(c => c.ico + " <b>" + esc(G0[c.id]) + "</b>").join(" · ") + "</p>" : "")(titresGardes()) + '<div class="cour-l">' +
     TITRES.map(c => {
       const o = C[c.id], vide = apercu ? "À prendre dès janvier" : "Personne pour l'instant";

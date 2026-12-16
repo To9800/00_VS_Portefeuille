@@ -32,6 +32,21 @@ function incBoutonApercu() { if (!(typeof apercuAutorise === "function" && aperc
   return '<button type="button" class="btn ghost gj-inc" data-gj-inc aria-pressed="' + on + '">🌀 Incursion (du 22 à la fin du mois) : ' + (on ? "<b>montrée</b>" : "selon la date") + "</button>"; }
 /** 🛠️ l'aperçu : « 🌀 Le message du 22 » (exemple du message d'ouverture, rien n'est noté) */
 function incBoutonMessage() { if (!(typeof apercuAutorise === "function" && apercuAutorise())) return ""; return '<button type="button" class="btn ghost gj-inc" data-inc-msg>🌀 Le message du 22 (exemple)</button>'; }
+/** 🛠️ (Théo, 16/12/2026 : « je peux pas voir l'incursion malgré la petite annonce ») : en simulation (date simulée, vue joueur), le grand jeu ne se lance
+    pas (sa partie vient du serveur, jamais appelé en simulation). « 🌀 Voir le décor » : retour au réel, puis l'aperçu admin du mois s'ouvre seul,
+    incursion montrée (rien n'est envoyé ni compté). Admin seulement (rôle donné par le serveur). */
+function incVoirApercu(m) {
+  m = Number(m); if (!INC_MOIS[m] || !(typeof roleAdminServeur === "function" && roleAdminServeur()) && !(typeof vraiJoueurActif === "function" && vraiJoueurActif())) return;
+  try { sessionStorage.setItem("versus.incAp", "1"); sessionStorage.setItem("versus.incOuvrir", String(m)); } catch (e) { return; }
+  if (typeof vraiJoueurActif === "function" && vraiJoueurActif() && typeof revenirAdmin === "function") { revenirAdmin(); return; }
+  try { stock.del("versus.vueJoueur"); stock.del("versus.dateSim"); stock.set("versus.apercuSaison", "0"); sessionStorage.setItem("versus.adminOn", "1"); } catch (e) { return; }
+  location.reload();
+}
+/** au retour (bloc admin dessiné) : l'aperçu du mois demandé, une seule fois */
+function incOuvrirApres() {
+  let m = 0; try { m = Number(sessionStorage.getItem("versus.incOuvrir")); if (m) sessionStorage.removeItem("versus.incOuvrir"); } catch (e) { return; }
+  if (m && INC_MOIS[m] && typeof apercuMJ === "function" && typeof apercuAutorise === "function" && apercuAutorise() && !(typeof simulation === "function" && simulation())) setTimeout(() => apercuMJ(m), 300);
+}
 /** visible maintenant ? (gardé 2 s : le dessin le demande à chaque image) */
 const INC_VU = { t: 0, v: {} };
 function incursionVisible(aaaamm) {

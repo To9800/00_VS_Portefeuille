@@ -1,5 +1,5 @@
 /* Test v20.62 · 🗺️ l'affichette du 1er du mois (piège ou règle spéciale), avec la révélation du mini-jeu du mois.
-   Une fois par mois et par joueur, jamais avant sa date, pas de doublon le 1/1 (la révélation des 12 circuits en tient lieu),
+   Une fois par mois et par joueur, jamais avant sa date, le 1/1 aussi (plus de diaporama depuis v23.93),
    jamais deux fenêtres l'une sur l'autre, ordre : nouvelles règles → affichette → mini-jeu. Règles : le mois en cours en évidence.
    Fausses données uniquement (tmj-commun.js, textes de mini-jeu inventés). Serveur local ouvert : python3 -m http.server 8771 &
    puis node outils-tests/tpiege.js (PORT=… pour un autre port, CAPTURES=… pour le dossier des captures). */
@@ -26,9 +26,9 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(45
     ok(!err.length && r.voir === null && !r.cle.length && !f.l.includes("piege"), "31/12/2026 23:30 : aucune affichette, rien de noté " + JSON.stringify([r, f.l, err])); await ctx.close(); }
   // 2. le 1/1 : la grande révélation (12 circuits) puis le mini-jeu ; pas d'affichette de janvier en double
   { const { ctx, p, err } = await ouvrir(b, "2027-01-01T10:00:00", 202701, 202612, { stock: {} });
-    const a = await fen(p); ok(a.l[0] === "nouveautes+circuits", "1/1 : d'abord les nouvelles règles avec les 12 circuits " + JSON.stringify(a.l));
-    await fermer(p, '[data-nv="passer"]');
-    const f = await fen(p); ok(!err.length && !f.l.includes("piege") && f.l[f.l.length - 1] === "mj" && f.max === 1, "1/1 : puis le mini-jeu, sans affichette de janvier en double, une seule fenêtre à la fois " + JSON.stringify([f, err]));
+    const a = await fen(p), gj = await p.evaluate(() => !!document.querySelector(".pg-aff .f1-gj, .tuto .f1-gj")); ok(a.l[0] === "piege" && !a.l.includes("nouveautes+circuits"), "1/1 : d'abord l'affichette de janvier (plus de diaporama « Nouvelles règles » depuis v23.93) " + JSON.stringify(a.l));
+    await fermer(p, '[data-pg="ok"]');
+    const f = await fen(p); ok(!err.length && f.l.filter(x => x === "piege").length === 1 && (f.l[f.l.length - 1] === "mj" || gj) && f.max === 1, "1/1 : le grand jeu (dans l'affichette ou juste après), une seule affichette, une seule fenêtre à la fois " + JSON.stringify([f, err]));
     await ctx.close(); }
   // 3. les 1/2, 1/5, 1/6, 1/12 : l'affichette, puis le mini-jeu ; une seule fois
   const CAS = [

@@ -74,10 +74,13 @@ function jxAFaire() {
 }
 function htmlSwitchJeux() {
   const m = jxMode(), b = (id, lib, aria) => '<button type="button" data-jx="' + id + '" aria-pressed="' + (m === id) + '" aria-label="' + aria + '">' + lib + "</button>";
-  return '<div class="jx-switch" role="group" aria-label="Bourse ou jeux">' + b("bourse", "🏁 Bourse", "Bourse : la course, le stand et l'écurie") +
+  const nvB = m !== "bourse" && jxNouvBourse();   // ✨ (Théo, 16/12/2026 : « Oui vas-y ») un objet gagné attend dans l'Écurie
+  return '<div class="jx-switch" role="group" aria-label="Bourse ou jeux">' + b("bourse", "🏁 Bourse" + (nvB ? '<i class="jx-vnv" aria-hidden="true">✨</i>' : ""), "Bourse : la course, le stand et l'écurie" + (nvB ? " (un nouvel objet t'attend dans l'Écurie)" : "")) +
     b("jeux", '🎮 Jeux<i class="jx-pas" aria-hidden="true"' + (jxAFaire() ? "" : " hidden") + "></i>", "Jeux : calendrier, grands jeux et stats") +
     (typeof vitOn === "function" && vitOn() ? b("vitrine", "🗄️ Vitrine" + (m !== "vitrine" && jxNouvTous() ? '<i class="jx-vnv" aria-hidden="true">✨</i>' : ""), "Ma vitrine : ce que je montre et tout ce que j'ai gagné" + (m !== "vitrine" && jxNouvTous() ? " (du nouveau)" : "")) : "") + "</div>";
 }
+/** ✨ des objets gagnés pas encore vus, hors objets des jeux (ceux-là ont leur ✨ dans 🎮 Jeux › Butin) : le point sur « 🏁 Bourse » */
+function jxNouvBourse() { try { const q = jxNom(); return !!q && nouveauxEcurie(q).some(k => { const [sl, id] = k.split("."); return familleItem(sl, id) !== "jeux"; }); } catch (e) { return false; } }
 function jxNouvTous() { try { const q = jxNom(); return !!q && nouveauxEcurie(q).length > 0; } catch (e) { return false; } }
 function jxMajPastille() {
   try { const p = document.querySelector("#v-trophees .jx-switch .jx-pas"); if (!p) return; const a = jxAFaire(); if (p.hidden === a) p.hidden = !a;
@@ -188,9 +191,11 @@ function jxHtmlFouille(F, j) {
 function jxHtmlGrandSim(mois) {
   if (mois < 202701 || mois > 202712 || typeof ADM_MJ === "undefined" || (typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[mois])) return "";   // 🌀 décembre 2027 : pas de grand jeu
   const G = ADM_MJ[mois % 100 - 1]; if (!G) return "";
+  const inc = typeof incursionVisible === "function" && typeof incVoirApercu === "function" && incursionVisible(mois);   // 🌀 la 4e semaine : le jeu ne se lance pas en simulation, le décor se voit dans l'aperçu
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
     '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + (typeof incPuce === "function" ? incPuce(mois) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
-    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : sa vraie carte vient du serveur (pas appelé ici)</small></span></div></section>';
+    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : le jeu ne se lance pas ici' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
+    (inc ? '<button type="button" class="btn acc jxf-b" data-jx-incap="' + mois + '">🌀 Voir le décor (quitte la simulation)</button>' : "") + "</div></section>";
 }
 /** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */
 function jxHtmlPetitSim() {
@@ -251,6 +256,7 @@ function jxClicJouer(e) {
   if (d.jxapOuvre) { if (typeof oaApercu === "function") oaApercu(+d.jxapOuvre); return; }   // 🆕 l'exemple de la bannière « Ça s'ouvre aujourd'hui »
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
+  if (d.jxIncap) { if (typeof incVoirApercu === "function") incVoirApercu(+d.jxIncap); return; }   // 🌀 vue joueur simulée : voir le décor de l'incursion dans l'aperçu
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }
   if (d.jxapMj) { const m = +d.jxapMj; if (m === 202710 && !(typeof AW_GROS !== "undefined" && AW_GROS[m])) { if (typeof apercuTicket === "function") apercuTicket(); } else if (typeof apercuMJ === "function") apercuMJ(m); return; }   // 🍬 octobre a son grand jeu depuis le 08/12/2026 (sinon, le ticket d'or)
   if (d.jxapSem) { ouvrirSemaine(d.jxapSem, { apercu: true }); return; }
@@ -714,7 +720,8 @@ function htmlObjetsJeuxCalc() {
   const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux grands jeux, au calendrier et à la chasse au trésor");
   const vit = typeof vitOn === "function" && vitOn();
   const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque grand jeu apportera les siens ici.</p>";
-  if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); if (JX_OBJ.nouv.length) marquerVus(jxNom(), JX_OBJ.nouv); }   // ✨ montrés pendant cette visite, puis vus
+  if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); JX_OBJ.vus = false; }   // ✨ montrés pendant cette visite…
+  if (!JX_OBJ.vus && JX_OBJ.nouv.length && (!(vit && jxButinOnglets()) || JX_OBJ.sous === "objets")) { JX_OBJ.vus = true; marquerVus(jxNom(), JX_OBJ.nouv); }   // … et vus seulement une fois 🎁 Objets ouvert (Théo, 16/12/2026)
   let X; try { X = jxObjets(); } catch (e) { return tete + '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>' + pied; }
   const { moi, L } = X; if (!moi) return tete + '<p class="jx-vide" data-jxb="obj-moi">Choisis ton pilote pour voir tes objets.</p>' + pied;
   let grille; try { grille = htmlObjetsGrille(L, moi, vit); } catch (e) { grille = '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>'; }
@@ -817,12 +824,16 @@ function htmlCoupeButin() {
   const c = typeof coupeDonnees === "function" ? coupeDonnees() : null, n = c ? c.n || 0 : null;
   return '<section class="vit jx-coupe" data-jxb="obj-coupe"><h3 class="vit-h">🏆 La Coupe brisée <small>12 éclats, un par trésor de circuit · ' + (n === null ? "toute la saison 2027" : n + " / 12 à toi") + "</small></h3>" +
     (c && typeof svgCoupe === "function" ? '<div class="jx-cb-svg">' + svgCoupe(c) + "</div>" : "") +
-    '<p class="info">Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d\'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu\'ils contiennent.</p>' +
+    (typeof infoQ === "function" ? infoQ("coupe", "Chaque mois, trouve le trésor caché dans le décor du circuit.", "Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu'ils contiennent.") : "") +
     '<button type="button" class="btn acc jx-cb-go" data-jx-coupe>🏆 Ouvrir la Coupe</button></section>';
 }
 function htmlButinOnglets(tete, L, grille, moi, pied) {
   const o = BUTIN_ONGLETS.some(z => z[0] === JX_OBJ.sous) ? JX_OBJ.sous : "coupe", ap = !saisonJouee(), noms = D.personnes.map(p => p.nom);
-  const nav = '<nav class="vit-tabs jx-butin-tabs" role="tablist" aria-label="Butin">' + BUTIN_ONGLETS.map(([id, ico, lib]) => '<button type="button" role="tab" data-jx-sous="' + id + '" aria-selected="' + (o === id) + '"><span aria-hidden="true">' + ico + "</span>" + lib + "</button>").join("") + "</nav>";
+  // ✨ (Théo, 16/12/2026 : « on ne sait pas dans quel onglet il y a des nouveautés ») : le ✨ du Butin se retrouve sur le sous-onglet qui les contient
+  const nvSous = id => { if (id === o) return false; try { const nv = JX_OBJ.nouv !== null ? JX_OBJ.nouv : jxNouvJeux(); if (!nv.length) return false;
+    if (id === "objets") return !JX_OBJ.vus; return false; } catch (e) { return false; } };
+  const nav = '<nav class="vit-tabs jx-butin-tabs" role="tablist" aria-label="Butin">' + BUTIN_ONGLETS.map(([id, ico, lib]) => { const nv = nvSous(id);
+    return '<button type="button" role="tab" data-jx-sous="' + id + '" aria-selected="' + (o === id) + '"' + (nv ? ' aria-label="' + esc(lib + " (du nouveau)") + '"' : "") + '><span aria-hidden="true">' + ico + "</span>" + lib + (nv ? '<i class="jx-vnv jx-snv" aria-hidden="true">✨</i>' : "") + "</button>"; }).join("") + "</nav>";
   let corps = "";
   try { corps = o === "coupe" ? htmlCoupeButin()
     : o === "mondes" ? (universVisible() ? '<div class="jx-tro" data-jxb="obj-mondes">' + htmlMondes(ap, noms, moi) + "</div>" : BUTIN_A_VENIR("🗺️", "les mondes se découvrent avec la saison"))

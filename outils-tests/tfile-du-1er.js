@@ -5,7 +5,7 @@
       enquête, ma place au classement 🎮 ; jamais « € » ; « Voir » ouvre l'ancienne cérémonie puis ramène au bilan ; rien de plus au 2e lancement.
    B. 1/3/2027, manche de février close et course pas encore vue : toujours bilan → affichette, aucune fenêtre résultats ni course qui surgit.
    C. 1/3/2027, course déjà vue la veille : bilan → affichette, rien d'autre.
-   D. 1/1/2027 : plaque dorée du trésor de Noël, révélation de la saison (12 circuits), grand jeu de janvier : dans l'ordre, sans chevauchement.
+   D. 1/1/2027 : plaque dorée du trésor de Noël, affichette de janvier avec le grand jeu (plus de diaporama « Nouvelles règles » depuis v23.93) : dans l'ordre, sans chevauchement.
       Depuis la v22.85 (Théo, 10/12/2026), PAS de fenêtre des résultats du vote de Noël (vnAnnonceUneFois ne fait plus rien) : les résultats sont dans
       le bandeau de 🎮 Jeux › Jouer (jusqu'au 7/1, un toucher les ouvre) et dans 🎮 Jeux › 📊 Stats.
    E. 10/3/2027 (jour normal, tout déjà vu) : aucune fenêtre, la file ne retient rien.
@@ -143,14 +143,14 @@ const fermer = async (p, sel) => { await p.click(sel); await p.waitForTimeout(22
       const f = await fen(p); const cur = f.l[f.l.length - 1];
       if (!cur || ordre.includes(cur)) break; ordre.push(cur);
       if (i === 0) await p.screenshot({ path: CAP + "/4-1janvier-premiere.png" });
-      const sel = { tresor: ".tv-rev [data-cb-ok]", "vote-noel": ".vn-ov [data-vn-x], .vn-ov .rg-x, .vn-ov [aria-label=Fermer]", saison: '[data-nv="passer"]', grandjeu: ".mj-rev [data-mj-ok]" }[cur];
+      const sel = { tresor: ".tv-rev [data-cb-ok]", "vote-noel": ".vn-ov [data-vn-x], .vn-ov .rg-x, .vn-ov [aria-label=Fermer]", "affichette+grandjeu": '[data-pg="ok"]', affichette: '[data-pg="ok"]', grandjeu: ".mj-rev [data-mj-ok]" }[cur];
       if (!sel) break;
       await p.evaluate(s => { const x = document.querySelector(s); if (x) x.click(); else { const o = document.querySelector(".vn-ov"); if (o) o._fermer ? o._fermer() : o.remove(); } }, sel);
       await p.waitForTimeout(3500);
     }
     const f = await fen(p);
-    const iT = ordre.indexOf("tresor"), iV = ordre.indexOf("vote-noel"), iS = ordre.indexOf("saison"), iG = ordre.indexOf("grandjeu");
-    ok(iT >= 0 && iS > iT && iG > iS && (iV < 0 || (iV < iS)) && f.max === 1 && !ordre.some(x => /^(cartes|affichette|bilan)/.test(x)), "1/1/2027 : Noël (trésor" + (iV >= 0 ? ", vote" : "") + ") puis la révélation de la saison puis le grand jeu de janvier, une fenêtre à la fois, sans affichette en double", [ordre, f]);
+    const iT = ordre.indexOf("tresor"), iV = ordre.indexOf("vote-noel"), iS = ordre.indexOf("affichette+grandjeu");
+    ok(iT >= 0 && iS > iT && (iV < 0 || (iV < iS)) && f.max === 1 && !ordre.some(x => /^(cartes|bilan|saison|grandjeu)$/.test(x)) && ordre.filter(x => /affichette/.test(x)).length === 1, "1/1/2027 : Noël (trésor" + (iV >= 0 ? ", vote" : "") + ") puis l'affichette de janvier avec le grand jeu, une fenêtre à la fois, sans diaporama ni grand jeu en double", [ordre, f]);
     // v22.85 : aucune fenêtre du vote de Noël le 1/1 ; les résultats attendent dans le bandeau (🎮 Jouer) et dans 📊 Stats
     const vn = await p.evaluate(() => { const b = document.querySelector("#v-trophees .vn-zone [data-vn-res]"), g = vnNom("luge");
       return { g, memoire: localStorage.getItem("versus.vnRes2026"), bandeau: b && b.getClientRects().length ? b.innerText : "" }; });

@@ -6184,3 +6184,13 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
    d'abord (par la fin), puis le logo, toujours ENTIER (même rangée qui passe à la 2e ligne cachée) */
 .nm-jx-x > .pq-past { flex: none; width: 20px; height: 20px; line-height: 0; cursor: help; }
 .nm-jx [data-bdg] { cursor: help; }
+
+/* ❓ moins de pavés (16/12/2026) : la ligne courte et son « ? » (js/3-podium.js, infoQ) */
+.info.info-q { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.info-q .info-q-b { flex: 0 0 26px; height: 26px; font-size: 13px; position: relative; }
+.info-q .info-q-b::after { content: ""; position: absolute; inset: -8px; }   /* zone de toucher ≈ 42 px, le rond reste petit */
+.info.info-plus { margin-top: -4px; }
+
+/* ✨ du sous-onglet du Butin : une petite pastille dans le coin (jamais sur une 2e ligne) */
+.jx-butin-tabs [data-jx-sous] { position: relative; }
+.jx-butin-tabs .jx-snv { position: absolute; top: 2px; right: 4px; font-size: 11px; line-height: 1; font-style: normal; }

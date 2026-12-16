@@ -214,18 +214,20 @@ function htmlCarteNv(c, i, n) {
     '<h3 class="nvs-t">' + esc(c.t) + "</h3>" + (c.tete ? '<p class="nvs-tete">' + esc(c.tete) + "</p>" : "") + (c.ph ? '<p class="nvs-ph">' + esc(c.ph) + "</p>" : "") + (c.cal ? htmlCalNv(c) : "") + (c.liste ? htmlListeNv(c.liste) : "") + (c.q ?'<p class="nvs-q">' + esc(c.q) + "</p>" : "") +
     (c.boutons ? '<div class="nvs-fin-b">' + c.boutons + "</div>" : "") + "</article>";
 }
+/** → true si une fenêtre s'est ouverte (l'annonce de janvier, le 20/12) ; false sinon (les règles sont seulement notées vues) */
 function ouvrirNouveautes(l) {
-  if (!l || !l.length) return;
+  if (!l || !l.length) return false;
   l.forEach(e => stock.set("versus.nouveaute." + e.id, "1"));
-  const { c, lotPremier } = cartesNouveautes(l), y = SAISON.premiere;
-  if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");   // v20.62 : le 1/1, les 12 circuits valent l'affichette de janvier (pas de doublon)
+  const { lotPremier } = cartesNouveautes(l), y = SAISON.premiere;
   // 📣 (10/12/2026) l'annonce du 20/12 (règles de janvier) : notée « vue » au serveur pour la liste de l'admin (js/35-annonces.js)
   try { if (typeof annSignalerVue === "function" && !saisonJouee() && l.some(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) annSignalerVue(y * 100 + 1); } catch (e) { }
   // 📣 15/12/2026 (Théo : « diapo par diapo c'est très long et tu retiens rien ; compact comme ça c'est parfait ») : les règles annoncées le 20/12
   // s'ouvrent comme l'annonce des autres mois, les 2 cartes « 🏁 La Bourse de janvier » + « 🎮 Les jeux de janvier » (js/35-annonces.js) ; le détail reste dans 📖 Règles
   try { if (typeof annCartes === "function" && l.every(e => annonceEtape(e) === (y - 1) * 10000 + 1220)) { if (lotPremier) stock.set("versus.piegeMois." + (y * 100 + 1), "1");
-    stock.set("versus.annonce." + (y * 100 + 1), "1"); return ouvrirPaquetNv(annCartes(y * 100 + 1), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); } } catch (e) { }
-  return ouvrirPaquetNv(c, { titre: l.length > 1 ? "Nouvelles règles" : "Nouvelle règle" });
+    stock.set("versus.annonce." + (y * 100 + 1), "1"); ouvrirPaquetNv(annCartes(y * 100 + 1), { titre: "📣 Annonce de janvier", classe: "ann-ov" }); return true; } } catch (e) { }
+  // 🗑️ (Théo, 16/12/2026 : « ça normalement on l'avait supprimé… supprime-le partout ») : plus de diaporama « Nouvelles règles » (ni le 1/1, ni le 20/11/2027) ;
+  // les règles sont seulement notées vues, l'affichette « Ce mois-ci » du mois reprend sa place, le détail reste dans 📖 Règles
+  return false;
 }
 /** 🃏 le paquet de cartes à glisser (moteur commun, 10/12/2026) : les nouvelles règles, et l'annonce du 20 (js/35-annonces.js).
     o2 : { titre (en haut, et nom de la fenêtre), classe (en plus sur la fenêtre), apres (à la fermeture ; par défaut, verifierRevelation) } */
@@ -296,7 +298,7 @@ function ouvrirPiegeDuMois(c, apres) {
   stock.set("versus.piegeMois." + c.k, "1");
   const o = document.createElement("div"); o.className = "tuto"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ce mois-ci");
   o.innerHTML = '<div class="tuto-c pg-aff"><span class="tuto-k">🗺️ Ce mois-ci · ' + esc(moisLong(c.k)) + '</span><p class="pg-lieu">sur <b>' + (c.r.ico === c.g.drap ? "" : c.g.drap + " ") + esc(c.g.ville) + "</b></p>" +
-    '<div class="tuto-i">' + c.r.ico + "</div><h3>" + esc(c.r.nom) + '</h3><p class="pg-bref">' + esc(c.r.bref) + '.</p><p class="pg-txt">' + esc(c.r.txt) + "</p>" +
+    '<div class="tuto-i">' + c.r.ico + "</div><h3>" + esc(c.r.nom) + '</h3><p class="pg-bref">' + esc(c.r.bref) + '.</p>' + (c.r.id === "silverstone" ? "" : '<p class="pg-txt">' + esc(c.r.txt) + "</p>") +
     '<span class="pg-tag' + (c.spe ? " spe" : "") + '">' + (c.spe ? "📅 Règle spéciale du mois" : "🪤 Piège du mois") + "</span>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-pg="regles">Les règles</button><button class="btn acc" type="button" data-pg="ok">Compris 🏁</button></div></div>';
   document.body.appendChild(o);

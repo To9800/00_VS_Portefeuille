@@ -69,7 +69,7 @@ const ADM_ONGLETS = [["echeancier", "🗓️", "Échéancier", "les chantiers, t
 const ADM_GROUPES = [["dec26", "🎄 Décembre 2026", 20261201, 20261231], ["jeux27", "🎮 Jeux 2027", 20270101, 20271130], ["saison27", "🏁 Saison 2027 · course et cérémonies", 20270101, 20271130],
   ["dec27", "🌀 Décembre 2027", 20271201, 20271231], ["futur", "🗺️ 2028 et après", 20280101, 99991231]];
 /** où va chaque tuile (par son attribut) : [groupe, rang dans le groupe]. Une tuile inconnue suit la précédente (une tuile ajoutée sous les Failles reste avec elles). */
-const ADM_RANGE = { "data-baavent": ["dec26", 0], "data-bavn": ["dec26", 1],
+const ADM_RANGE = { "data-baavent": ["dec26", 0], "data-bavn": ["dec26", 1], "data-baroinoel": ["dec26", 2],
   "data-bamj": ["jeux27", 0], "data-baticket": ["jeux27", 1], "data-basem": ["jeux27", 2], "data-batres": ["jeux27", 3], "data-baenq": ["jeux27", 4],
   "data-bacirc": ["saison27", 0], "data-barideau": ["saison27", 1], "data-bacoupe": ["saison27", 2], "data-baacc": ["saison27", 3], "data-baleg": ["saison27", 4], "data-bafusee": ["saison27", 4], "data-baunique": ["saison27", 5], "data-batonan": ["saison27", 6], "data-etape": ["saison27", 9],
   "data-bafailles": ["dec27", 0], "data-bafaessai": ["dec27", 0], "data-baroifa": ["dec27", 1], "data-bacoffre": ["dec27", 2], "data-baaw": ["dec27", 3], "data-bava": ["dec27", 4],
@@ -111,6 +111,7 @@ function htmlApercus() {
   if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎲 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎲", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 19 duels entre les 20 jeux de Noël, puis 🔁 le repêchage ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
+  if (maintenantReel() < new Date(2027, 0, 1).getTime()) h += admTuile('data-baroinoel="1"', "👑", "Cérémonie du Roi de Noël 2026", "ce que voit chaque joueur à sa 1re ouverture à partir du 25/12 : le roi, le podium, et la version « C'est toi ! » ; exemple inventé, rien n'est noté", '<em class="fin">le 25/12<small>›</small></em>');   // 👑 js/43-roi-noel.js
   if (apercuVisible("failles")) h += '<div class="adm-etiq">🌀 Avent 2027</div>' + admTuile('data-bafailles="1"', "🌀", "La guerre des Failles", "le calendrier de décembre 2027 et les jeux déjà construits, jouables : rien n'est envoyé", '<em class="fin">→ ' + sortieApercu("failles") + "<small>fin " + finLisible("failles") + "</small></em>") +
     admTuile('data-bafaessai="1"', "💀", "Essai de la finale du Fléau", "le vrai combat face à 3 robots (débutant, moyen, fort) sur la même partie ; ton avis « trop facile / trop dur » est gardé ; rien d'autre n'est envoyé ni compté", '<em class="fin">essai<small>›</small></em>') +   // 🧪 js/41-fleau-essai.js (chargé à la demande)
     admTuile('data-baroifa="1"', "👑", "Annonce du Roi des Failles 2027", "ce que voit chaque joueur le 25/12/2027 (et la version « C'est toi ! ») ; exemple, rien n'est noté", '<em class="fin">le 25/12/2027<small>›</small></em>');   // js/29-failles.js ; 👑 js/3-podium.js
@@ -358,6 +359,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.baleg) admLancer("", () => { if (typeof apercuAnnonceLegende === "function") apercuAnnonceLegende(false); });   // ✨ js/3-podium.js   // 🏆 js/22-awards.js
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎲 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
+    else if (ds.baroinoel) admLancer("", () => { if (typeof apercuCeremonieRoiNoel === "function") apercuCeremonieRoiNoel(false); });   // 👑 js/43-roi-noel.js
     else if (ds.baroifa) admLancer("", () => { if (typeof apercuAnnonceRoiFailles === "function") apercuAnnonceRoiFailles(false); });   // 👑 js/3-podium.js
     else if (ds.bafailles) admLancer("failles", () => chargerFailles(() => apercuFailles()));
     else if (ds.bafaessai) admLancer("failles", () => chargerFailles(() => chargerFleauEssai()));   // 🧪 l'essai de la finale (js/41-fleau-essai.js, chargé à la demande)   // 🌀 js/29-failles.js (chargé à la demande)
@@ -408,6 +410,7 @@ function majBlocAdmin() {
   // plus tard (10/12 : « ça saute ») : si l'admin a déjà touché l'écran ou est parti ailleurs, on ne le ramène pas de force aux Réglages
   let r = null; try { r = sessionStorage.getItem("versus.admRouvrir"); if (r) sessionStorage.removeItem("versus.admRouvrir"); } catch (e) { /* indisponible */ }
   if (r && Date.now() - (+r || 0) < 15000 && !ADM_TOUCHE) { try { ouvrirReglages("regl-adm"); } catch (e) { /* plus tard : rien */ } }
+  if (typeof incOuvrirApres === "function") incOuvrirApres();   // 🌀 « Voir le décor » depuis la vue joueur simulée (js/42-incursions.js)
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
 /* 🌀 chargerFailles (les Failles chargées à la demande) : dans js/34-failles-entree.js depuis le 09/12/2026, pour servir aussi aux joueurs */

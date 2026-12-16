@@ -5,7 +5,7 @@
    et l'appli se cale sur sa réponse (son heure, ses cases ouvertes). Sans réseau : la date de l'appareil, corrigée à la reconnexion.
    🏅 Les 24 cases ouvertes, chacune le jour même (compté par le serveur) : la plaque « Hiver 2026 » dorée, le 24 (liste dores du serveur, js/3-podium.js). Dix-sept petits jeux de Noël (v20.62 : + « Les biscuits du Père Noël » en case 16) (rejouables, score pour soi seul ; 02/12 : les 7 qui étaient chronométrés se jouent en 3 vies, sans chrono, de plus en plus vite)
    et sept surprises. AUCUN point. Les cases ouvertes et les records vivent sur l'appareil (versus.avent*) ; chaque nouveau record part aussi au serveur (ci-dessous).
-   Le 24 : un souvenir pour chaque pilote (plaque « Hiver 2026 » + traînée « Flocons »), à porter dès le 24/12/2026 (js/3-podium.js, souvenirOuvert).
+   Le 24 : un souvenir pour chaque pilote (plaque « Hiver 2026 » + traînée « Flocons »), gagné en ouvrant la 24e case (Théo, 16/12/2026 ; js/3-podium.js, souvenirOuvert).
    Règle du secret : aucune case ne parle de ce qui arrive (règles, circuits, nouveautés) ; le 20 dit seulement « l'annonce est arrivée ».
    Entrée : une carte en haut du Classement, en décembre 2026 seulement (pastille tant que la case du jour n'est pas ouverte).
    Aperçu admin (double sécurité apercuAutorise) : toutes les cases ouvrables, rien n'est gardé ni envoyé.
@@ -1362,6 +1362,7 @@ function poserAventEntree() {
     const v = document.querySelector("#v-trophees"); if (!v) return;
     let el = v.querySelector(":scope > .av-bloc");
     chargerDoresAvent();   // 🏅 la plaque dorée, pour toujours : la liste du serveur (dès le 24/12/2026)
+    if (typeof annoncerRoiNoel === "function") annoncerRoiNoel();   // 👑 roi déjà connu (réponse d'avant, autre onglet) : la cérémonie si elle n'a pas été vue
     if (!aventPeriode() || typeof D === "undefined" || !D) { if (el) el.remove(); return; }
     const j = aventJour(), jd = aventJourDec(), vues = aventOuvertes(), fait = !j || vues.includes(j), man = !!j && !fait && !caseOuvrable(j) && caseManquee(j);
     const souv = !j && !vues.includes(24);   // après le 24, case 24 pas ouverte : le souvenir (offert à tous) attend quand même dans l'écurie
@@ -2007,6 +2008,7 @@ function recevoirAvent(rep) {
   try { if (typeof rep.maintenant === "number" && isFinite(rep.maintenant) && !simulation()) { AVENT_DECAL = rep.maintenant - Date.now(); stock.set("versus.aventDecal", String(Math.round(AVENT_DECAL))); } } catch (e) { }   // l'heure du serveur fait foi
   if (Array.isArray(rep.dores)) garderDoresAvent(rep.dores, rep.doresFinal);
   if (rep.gagnants && typeof rep.gagnants === "object") garderRoiAvent(rep.gagnants);   // 🎅 le roi des jeux de Noël et les ⭐, attribués par le serveur le 25/12 à 0 h
+  if (rep.gagnants && typeof annoncerRoiNoel === "function") setTimeout(annoncerRoiNoel, 700);   // 👑 (Théo, 16/12/2026) la cérémonie du Roi de Noël, une fois (js/43-roi-noel.js)
   if (!rep.ouvert) { majVuesAvent(); return; }
   AVENT_SRV = rep; AVENT_SRV_T = Date.now(); garderCopieAvent(rep);
   if (Array.isArray(rep.cases)) {   // les cases ouvertes : celles du serveur (+ celles qui attendent de lui être envoyées), jamais deux vérités

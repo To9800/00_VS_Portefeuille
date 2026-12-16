@@ -4,6 +4,13 @@ Ce fichier garde **par écrit** tout ce que Théo a demandé et validé dans la 
 Règle : chaque demande validée y est ajoutée tout de suite, avec sa date ; une fois construite, testée et publiée, on la coche ✅ avec la version, puis on la retire au ménage suivant.
 Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 
+## 📝 Demandes de Théo du 16/12/2026 (matin), VALIDÉES
+- ✂️ **Chasse aux phrases : tout retirer** (les 12 de la liste du 16/12 : tour de chauffe, ▲▼ places gagnées, « Touche un pilote… », « pas encore 1er », « Sur N jeux… », « % = ton record… », « Barre du haut… », « Les points 5·3·2·1… », « Un classement à part… », « 5·3·2·1 pts par jeu… » (Noël), « ✋ essais = … » (Avent), « à score égal, le plus rapide… » (petit jeu)). Ce qui n'est écrit nulle part dans les règles passe dans les règles.
+- 🎞️ **« Ton année »** : jamais avant le 5 janvier (et toujours après la cérémonie de la course de décembre).
+- ⏱️ **Réglages de durée validés** : 🦉 hibou (nuits qui accélèrent plus tôt, moyen ≈ 75 s), 🦩 croquet (arceaux plus vifs dès le trou 6), 🍬 chaîne à bonbons (vitesse de départ d'origine), ⛵ traversée (accélération un peu plus tard, bon ≥ 90 s).
+- 🔐 **Sécurité : tout corriger** (relecture du 16/12) : date simulée refusée hors connexion sans état admin ; alerte mail quand les Propriétés du script dépassent 70 % ; purge de « Santé appli » activée et vieilles photos allégées (accord de Théo pour ce nettoyage du Sheet) ; message d'erreur brut d'un fichier d'ami (API.js test de liaison) ; format des photos revérifié dans l'appli ; empreintes de la Coupe sorties du dépôt public ; docs/jeu, docs/moi, docs/transferts et agents rangés hors du dépôt public.
+- 🧹 Historique public purgé le 16/12 (main) ; reste : supprimer les 144 vieilles branches et demander à GitHub de vider les anciennes demandes de fusion.
+
 ## 🌙 Soir du 14/12/2026 : TOUT faire (Théo, 14/12 à midi)
 « Ce soir, c'est crédit illimité… Je veux que tu fasses toute la feuille de route qu'on a définie à la base et toutes les idées qu'on avait prévues et le check-up, tout. »
 - Ne pas se limiter aux priorités : faire **tout ce fichier**, phase par phase (ordre de la tâche programmée : Clément et jeux datés → fluidité → relecture → équilibre et jeux sans fin → écrans compacts et retouches → Artema → grand rangement), chaque lot fini, testé, relu, publié, captures envoyées, puis le suivant.

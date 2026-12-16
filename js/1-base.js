@@ -53,7 +53,7 @@ function masquerAdmin() {
   if (D.session.role === "admin") { VJ_ADMIN = true; D.session = Object.assign({}, D.session, { role: "perso", vraiJoueur: true }); if (!D.session.nom) D.session.nom = joueurAdmin(); }
   ouvrirVerrous();
 }
-const CLES_SIM = /^versus\.(accVu|etat|tuto1|revele|nouveaute\.|piegeMois\.|gpVu\.|bilanJeux\.|chauffe1|chauffeFete|annonce\.|annonceVue\.|saison1|ecurieTeaser|recapVu|ecuVus|rappelMasque|mesCartes|mesDuels|avent|moi\.(?!api$|cle$))/;   // v16.83 : tous les choix privés de Moi, sauf l'adresse et la clé du fichier
+const CLES_SIM = /^versus\.(accVu|etat|tuto1|revele|nouveaute\.|piegeMois\.|gpVu\.|bilanJeux\.|tonAnneeVu\.|chauffe1|chauffeFete|annonce\.|annonceVue\.|saison1|ecurieTeaser|recapVu|ecuVus|rappelMasque|mesCartes|mesDuels|avent|moi\.(?!api$|cle$))/;   // v16.83 : tous les choix privés de Moi, sauf l'adresse et la clé du fichier
 const MEM_SIM = {};
 const stock = {
   get(k) { if (SIMULATION && k in MEM_SIM) return MEM_SIM[k]; try { return localStorage.getItem(k); } catch (e) { return null; } },

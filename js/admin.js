@@ -72,7 +72,7 @@ const ADM_GROUPES = [["dec26", "🎄 Décembre 2026", 20261201, 20261231], ["jeu
 const ADM_RANGE = { "data-baavent": ["dec26", 0], "data-bavn": ["dec26", 1],
   "data-bamj": ["jeux27", 0], "data-baticket": ["jeux27", 1], "data-basem": ["jeux27", 2], "data-batres": ["jeux27", 3], "data-baenq": ["jeux27", 4],
   "data-bacirc": ["saison27", 0], "data-barideau": ["saison27", 1], "data-bacoupe": ["saison27", 2], "data-baacc": ["saison27", 3], "data-baleg": ["saison27", 4], "data-bafusee": ["saison27", 4], "data-baunique": ["saison27", 5], "data-batonan": ["saison27", 6], "data-etape": ["saison27", 9],
-  "data-bafailles": ["dec27", 0], "data-baroifa": ["dec27", 1], "data-bacoffre": ["dec27", 2], "data-baaw": ["dec27", 3], "data-bava": ["dec27", 4],
+  "data-bafailles": ["dec27", 0], "data-bafaessai": ["dec27", 0], "data-baroifa": ["dec27", 1], "data-bacoffre": ["dec27", 2], "data-baaw": ["dec27", 3], "data-bava": ["dec27", 4],
   "data-ba2028": ["futur", 0], "data-ba2029": ["futur", 1], "data-ba2030": ["futur", 2] };
 /** le groupe déplié : celui d'aujourd'hui (heure vraie), sinon le prochain */
 function admGroupeEnCours(ids) {
@@ -112,6 +112,7 @@ function htmlApercus() {
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 19 duels entre les 20 jeux de Noël, puis 🔁 le repêchage ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
   if (apercuVisible("failles")) h += '<div class="adm-etiq">🌀 Avent 2027</div>' + admTuile('data-bafailles="1"', "🌀", "La guerre des Failles", "le calendrier de décembre 2027 et les jeux déjà construits, jouables : rien n'est envoyé", '<em class="fin">→ ' + sortieApercu("failles") + "<small>fin " + finLisible("failles") + "</small></em>") +
+    admTuile('data-bafaessai="1"', "💀", "Essai de la finale du Fléau", "le vrai combat face à 3 robots (débutant, moyen, fort) sur la même partie ; ton avis « trop facile / trop dur » est gardé ; rien d'autre n'est envoyé ni compté", '<em class="fin">essai<small>›</small></em>') +   // 🧪 js/41-fleau-essai.js (chargé à la demande)
     admTuile('data-baroifa="1"', "👑", "Annonce du Roi des Failles 2027", "ce que voit chaque joueur le 25/12/2027 (et la version « C'est toi ! ») ; exemple, rien n'est noté", '<em class="fin">le 25/12/2027<small>›</small></em>');   // js/29-failles.js ; 👑 js/3-podium.js
   if (apercuVisible("cartes2028")) h += '<div class="adm-etiq">🗺️ 2028</div>' + admTuile('data-ba2028="1"', "🗺️", "Cartes 2028 · le modèle", "les cartes 2D des 12 nouveaux univers et leur accessoire de tête ; rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("cartes2028") + "</em>");   // 08/12/2026 : js/cartes-2028.js, chargé seulement à l'ouverture
@@ -288,6 +289,12 @@ function reglerModeAdmin(m) {
   rechargerSurAdmin();
 }
 function rechargerSurAdmin() { try { sessionStorage.setItem("versus.admRouvrir", String(Date.now())); } catch (e) { /* indisponible */ } location.reload(); }
+/** 🧪 l'essai de la finale du Fléau (admin seul) : son fichier n'est chargé qu'ici, jamais chez un joueur */
+function chargerFleauEssai() {
+  if (!apercuAutorise()) return; if (typeof fafEssai === "function") { fafEssai(); return; }
+  const s = document.createElement("script"); s.src = "js/41-fleau-essai.js?v=" + encodeURIComponent((self.VERSUS_VERSION || {}).app || "");
+  s.onload = () => { try { fafEssai(); } catch (e) { console.error(e); } }; s.onerror = () => { try { toast("L'essai ne répond pas : vérifie ta connexion."); } catch (e) { } }; document.head.appendChild(s);
+}
 /** un aperçu se lance : double sécurité + sa date, puis les Réglages se ferment (le bouton retour du téléphone ferme ensuite l'aperçu) */
 function admLancer(id, fn) {
   if (!apercuAutorise() || (id && !apercuVisible(id))) return;
@@ -352,7 +359,8 @@ function brancherBlocAdmin(blk) {
     else if (ds.basem) admLancer("sem1", () => { if (typeof apercuSemaine === "function") apercuSemaine(); });   // 🎲 js/17-semaine.js
     else if (ds.baavent) admLancer("avent", () => { if (typeof apercuAvent === "function") apercuAvent(); });
     else if (ds.baroifa) admLancer("", () => { if (typeof apercuAnnonceRoiFailles === "function") apercuAnnonceRoiFailles(false); });   // 👑 js/3-podium.js
-    else if (ds.bafailles) admLancer("failles", () => chargerFailles(() => apercuFailles()));   // 🌀 js/29-failles.js (chargé à la demande)
+    else if (ds.bafailles) admLancer("failles", () => chargerFailles(() => apercuFailles()));
+    else if (ds.bafaessai) admLancer("failles", () => chargerFailles(() => chargerFleauEssai()));   // 🧪 l'essai de la finale (js/41-fleau-essai.js, chargé à la demande)   // 🌀 js/29-failles.js (chargé à la demande)
     else if (ds.batres) admLancer("", ouvrirApercuTresor);
     else if (ds.bajouror) admLancer("", () => { if (typeof jourOrApercu === "function") jourOrApercu(); });   // 🌟 js/8-eredor-demarrage.js
     else if (ds.baunique) admLancer("", () => ceremonieUnique({ nom: (premierMillionVrai() || {}).nom || moiVrai() || "Toi", apercu: true }));   // v21.86 · 👑 js/8-eredor-demarrage.js

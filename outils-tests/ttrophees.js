@@ -80,7 +80,7 @@ const course = async (p, vue) => p.evaluate(async vue => {
       return { n: c.length, defs: SUCCES.every(x => t.toLowerCase().includes(x.nom.toLowerCase())) && /gagner un mois de championnat/i.test(t) && /chacune des 4 cartes de base/i.test(t), secret: /secret|indice\s*:|\?\?\?(?! 2028)/i.test(t.replace(/\?\?\? 2028/g, "")), r2028: /\?\?\? 2028/.test(t),
         paliers: [pal("bronze"), pal("argent"), pal("or"), pal("legende")], fonds: ["bronze", "argent", "or", "legende"].map(fond), dec: (v.querySelector('[data-succes="decollage"]') || {}).className, strat: (v.querySelector('[data-succes="stratege"]') || {}).className,
         chacun: ["Kévin", "Nicolas", "Clément", "Théo"].map(n => [n, debloques(n).has("klaxon.fusees"), debloques(n).has("trainee.halo")]),
-        stratege: premiersExclusifs().stratege, sC: [debloques("Clément").has("plaque.carredas"), debloques("Clément").has("finition.diamant"), debloques("Théo").has("plaque.carredas")] }; });
+        stratege: premiersExclusifs().stratege, sC: [debloques("Clément").has("plaque.stratege"), debloques("Clément").has("finition.diamant"), debloques("Théo").has("plaque.stratege")] }; });
     if (process.env.DBG) console.log(JSON.stringify(s).slice(0, 600));
     // relecture jeu-joueur (25/11) : les mots des succès, les compteurs en toutes lettres, « 1er » sur la ligne dorée d'un succès ouvert
     const mots = await p.evaluate(async () => { const v = document.querySelector("#vit-succes"), t = v.innerText, tab = ((v.querySelector(".ex-tab") || {}).innerText || "").replace(/\s+/g, " ");
@@ -90,7 +90,7 @@ const course = async (p, vue) => p.evaluate(async vue => {
     ok(s.n === 24 && s.defs && !s.secret && !s.r2028, "🏅 24 succès VISIBLES (objectif écrit, plus de secret muet), plus de case « ??? 2028 » (Théo, 11/12/2026)" + tag);
     ok(s.paliers.join(",") === "5,9,7,3" && new Set(s.fonds).size === 4, "paliers de difficulté : 5 bronze, 9 argent, 7 or, 3 platine, chacun avec son cadre " + JSON.stringify(s.paliers) + tag);
     ok(JSON.stringify(s.chacun) === JSON.stringify([["Kévin", true, true], ["Nicolas", true, false], ["Clément", true, false], ["Théo", false, false]]) && /moi/.test(s.dec), "« Décollage » : l'objet commun pour chacun qui réussit (Kévin, Nicolas, Clément), l'exclusif pour le premier seulement (Kévin) " + JSON.stringify(s.chacun) + tag);
-    ok(s.stratege && s.stratege.nom === "Clément" && s.stratege.k === 202705 && s.sC.join() === "true,true,false" && /premier/.test(s.strat), "🧠 Stratège : Clément le premier (4 cartes de base qui marquent, mai 2027), plaque « Carré d'as » + exclusif « Diamant » " + JSON.stringify(s.stratege && [s.stratege.nom, s.stratege.k]) + tag);
+    ok(s.stratege && s.stratege.nom === "Clément" && s.stratege.k === 202705 && s.sC.join() === "true,true,false" && /premier/.test(s.strat), "🧠 Stratège : Clément le premier (4 cartes de base qui marquent, mai 2027), plaque « Stratège » + exclusif « Diamant » " + JSON.stringify(s.stratege && [s.stratege.nom, s.stratege.k]) + tag);
     deb = await p.evaluate(`(${deborde})()`); ok(!deb.length, "Succès : rien ne déborde à 390 px " + JSON.stringify(deb) + tag);
     await p.screenshot({ path: DOSSIER + "/succes-" + (sombre ? "sombre" : "clair") + ".png", fullPage: true });
     if (!sombre) {
@@ -126,7 +126,7 @@ const course = async (p, vue) => p.evaluate(async vue => {
     // 6. Écurie : d'où vient cet objet
     const o = await p.evaluate(() => { const t = (q, s, i) => { const r = texteOrigineItem(q, s, i); return r.t + " | " + r.p; };
       return { commun: t("Nicolas", "klaxon", "fusees"), excl: t("Nicolas", "trainee", "halo"), monde: t("Clément", "plaque", "ratatouille"), gant: t("Clément", "livree", "chrome"), leg: t("Clément", "finition", "lauriers"), tk: t("Clément", "plaque", "ticketor"), r2028: t("Clément", "finition", "or"),   // 11/12/2026 : le casque Glace est devenu l'objet de 🧱 Sans faute ; le Liseré or reste en réserve 2028
-        orphelins: Object.keys(ITEMS).flatMap(sl => Object.keys(ITEMS[sl]).filter(id => BASE_ECURIE[sl] !== id && !Object.keys(origineItem(sl, id)).length).map(id => sl + "." + id)),
+        orphelins: Object.keys(ITEMS).flatMap(sl => Object.keys(ITEMS[sl]).filter(id => BASE_ECURIE[sl] !== id && !objetRetire(sl, id) && !Object.keys(origineItem(sl, id)).length).map(id => sl + "." + id)),
         rar: [rareteItem("klaxon", "fusees").lib, rareteItem("trainee", "halo").lib, rareteItem("livree", "ver").lib, rareteItem("livree", "chrome").lib, rareteItem("finition", "lauriers").lib] }; });
     ok(/🏅 Succès/.test(o.commun) && /Chacun qui réussit/.test(o.commun) && /Exclusif/.test(o.excl) && /Kévin/.test(o.excl) && /🗺️ Monde/.test(o.monde) && /Petit Chef/.test(o.monde) && /Gant/.test(o.gant) && /Légende/.test(o.leg) && /Légende/.test(o.tk) && /seul ticket/.test(o.tk) && /2028/.test(o.r2028) && !o.orphelins.length && o.rar.join() === "Succès,Exclusif,Monde,Gant,Légende",
       "Écurie · « d'où vient cet objet » : Mondes, Succès commun, Succès exclusif, Gant, Légendes, 2028 ; aucun objet orphelin " + JSON.stringify(o.orphelins) + tag);

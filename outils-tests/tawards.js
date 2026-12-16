@@ -71,7 +71,10 @@ async function ouvrir(b, quand, session, o) {
 }
 /** 🎮 Jeux › Jouer (ou un autre sous-onglet) */
 async function versJeux(p) { await p.evaluate(() => { try { allerA("trophees"); } catch (e) { } }); await p.waitForTimeout(1500); await p.evaluate(() => { try { rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(800); await nettoyer(p); }
-const etatBandeau = p => p.evaluate(() => { const z = document.querySelector("#v-trophees > .aw-zone"), bd = z && z.querySelector(".aw-band");
+/* 16/12/2026 : depuis la v23.75 (« ça s'ouvre aujourd'hui », js/38-ouvre-auj.js), la pastille de 🎮 Jeux reste aussi allumée pour un jeu du mois jamais ouvert (photo, fouille…) :
+   on note ceux de décembre comme ouverts pour ne regarder que ce que font les Awards (le 10/12, la pastille reste due au vote à faire) */
+const etatBandeau = p => p.evaluate(() => { try { const m = Math.floor(jxJour() / 100); oaOuvertures(m).forEach(o => o.items.forEach(it => oaNoterOuvert(m, it.id))); jxMajPastille(); } catch (e) { }
+  const z = document.querySelector("#v-trophees > .aw-zone"), bd = z && z.querySelector(".aw-band");
   return { band: !!bd && bd.getClientRects().length > 0, txt: bd ? bd.innerText.replace(/\s+/g, " ") : "", fait: !!bd && bd.classList.contains("fait"), pas: jxAFaire(), pasVue: !!document.querySelector("#v-trophees .jx-switch .jx-pas:not([hidden])") }; });
 const debordeZone = () => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(".aw-zone *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 1; }).length; };
 const deborde = () => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(".aw-ov *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > W + 1; }).slice(0, 4).map(e => e.className || e.tagName); };

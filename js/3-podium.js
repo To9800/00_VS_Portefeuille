@@ -135,6 +135,8 @@ function fauxVerdict(k) {
   return { k, env: 0, du, manquent: [], complet: true, simule: true };
 }
 /** v17.53 : les premiers du tour de chauffe (ex æquo compris) */
+/** 🏆 (Théo, 16/12/2026) début janvier, tant que le classement 2027 est vide : le bouton « Vitrines » ouvre la vitrine du 1er de la Bourse en décembre 2026 (le 2e si c'est soi) */
+function vitrineNoel(moi) { try { const m = championnat(SAISON.premiere - 1).mois.find(x => x.k === CHAUFFE_K); if (!m) return null; return m.l.slice().sort((a, b) => a.rg - b.rg).map(x => x.nom).find(n => n !== moi) || null; } catch (e) { return null; } }
 function premiersChauffe(c) { const m = c.mois.find(x => x.k === CHAUFFE_K), p = m ? m.l.filter(x => x.rg === 1).map(x => x.nom) : []; return p.length ? p : [c.classement[0]]; }
 function championnat(y) {
   if (MEMO_SAISON.d !== D) MEMO_SAISON = { d: D, m: {} };
@@ -405,6 +407,45 @@ function estGainRoi(slot, id) { return GAINS_ROI.some(g => g[0] === slot && g[1]
 ITEMS.plaque.invasion27 = "Invasion 2027"; ITEMS.livree.double27 = "Ton double 2027";
 const GAINS_FA_EVTS = [["plaque", "invasion27"], ["livree", "double27"]];
 function estGainFaEvt(slot, id) { return GAINS_FA_EVTS.some(g => g[0] === slot && g[1] === id); }
+/* 🏁 D (Théo, 16/12/2026, étude des cosmétiques) · la plaque « Vainqueur de Grand Prix 2027 » : une seule plaque émaillée (drapeau à damier, js/plaques-email.js)
+   dont le métal monte avec le nombre de mois de 2027 GAGNÉS à la Bourse (1re place du mois : la même victoire que Premier sang, Hat-trick et Grand chelem ;
+   à égalité en tête, chacun) : 1 mois = acier, 2 = bronze, 4 = argent, 6 = or. Chaque palier atteint reste gagné ; l'Écurie ne propose que le plus haut
+   et la plaque portée monte toute seule (equipDe). Seulement les mois définitifs de la saison 2027 (championnat) : rien avant janvier 2027. */
+const GP_PLAQUE_AN = 2027, GP_PALIERS = [[1, "gp27acier", "acier"], [2, "gp27bronze", "bronze"], [4, "gp27argent", "argent"], [6, "gp27or", "or"]];
+GP_PALIERS.forEach(([, id, m]) => { ITEMS.plaque[id] = "Vainqueur de Grand Prix 2027 (" + m + ")"; });
+function niveauGP(id) { return GP_PALIERS.findIndex(x => x[1] === id); }   // -1 : pas une plaque du Grand Prix
+/** le nombre de mois de 2027 gagnés par nom (0 avant que la saison 2027 se joue) */
+function victoiresGP(nom) {
+  try { if (!nom || !saisonJouee() || !anneesSaison().includes(GP_PLAQUE_AN)) return 0;
+    return championnat(GP_PLAQUE_AN).mois.filter(m => m.l.some(x => x.nom === nom && x.rg === 1)).length; } catch (e) { return 0; }
+}
+/** la plaque du plus haut palier atteint ("" si aucun mois gagné) */
+function plaqueGPDe(nom) { const v = victoiresGP(nom); let id = ""; GP_PALIERS.forEach(([n, k]) => { if (v >= n) id = k; }); return id; }
+/* 🏅 E (Théo, 16/12/2026) · les 3 succès dont la plaque avait été retirée (v21.90) retrouvent une récompense, avec des médaillons DÉJÀ DESSINÉS
+   (js/plaques-email.js, gardés « pour une future récompense ») : ⚔️ Premier sang → plaque « Premier sang » (les chevrons : le premier galon, émail rubis) ;
+   🧠 Stratège → plaque « Stratège » (la carte et sa loupe : le plan de bataille) ; 💠 Le mur des 10 % → pour le premier, plaque d'or « Mur des 10 % » (le sceau de cire d'or).
+   Voir EXCLUSIFS (gain / bonus) ; serveur : dans VS_OBJETS_2027 (rien avant 2027). */
+ITEMS.plaque.galon = "Premier sang"; ITEMS.plaque.stratege = "Stratège"; ITEMS.plaque.mur10 = "Mur des 10 %";
+/* ⭐ B (Théo, 16/12/2026) · le MEILLEUR DU MOIS au grand jeu (gagnantsMJ, js/9-minijeux.js : la liste du serveur, une fois le mois fini et révélé ; ex æquo : chacun)
+   gagne aussi l'objet principal du monde de ce mois en TEINTE OR exclusive, avec le système de teintes (🎨) existant : « veror » = Ver des sables en or,
+   comme « rayuresor ». Seul le gagnant peut choisir l'or (teinteAutorisee) ; le serveur refuse « …or » à tout autre (OrDuMois.js). Aucun nouveau dessin :
+   2D = l'objet passé à l'or (filtre), 3D = carrosserie ou coque du casque dorée (voitureEcurie → orMJ). Décembre 2027 : pas de grand jeu, donc rien. */
+const MJ_OR = { 202701: ["livree", "ver"], 202702: ["casque", "eclair"], 202703: ["livree", "carte"], 202704: ["casque", "anneau"], 202705: ["fond", "pandora"], 202706: ["casque", "rebelle"],
+  202707: ["casque", "toque"], 202708: ["livree", "neon"], 202709: ["casque", "hoplite"], 202710: ["livree", "chocolat"], 202711: ["casque", "eclaireur"] };
+const OR_MJ_HEX = "#E9B949";
+/** le filtre « passé à l'or » (2D) : la luminance de l'objet, remise en or (le blanc → or clair, le noir → bronze sombre) */
+const OR_MATRICE = ".33 .64 .13 0 .1  .26 .5 .1 0 .04  .1 .19 .04 0 0  0 0 0 1 0";
+/** le mois (aaaamm) dont slot.id est l'objet principal, sinon 0 */
+function moisOrMJ(slot, id) { const k = Object.keys(MJ_OR).find(m => MJ_OR[m][0] === slot && MJ_OR[m][1] === id); return k ? +k : 0; }
+/** la teinte t peut-elle être portée par nom sur slot.id ? (l'or d'un objet de monde : seulement chez le meilleur de son mois) */
+function teinteAutorisee(nom, slot, id, t) { return t !== "or" || !moisOrMJ(slot, id) || debloques(nom || "").has(slot + "." + id + "or"); }
+/** e porte-t-il la version or de son objet de monde à cet emplacement ? */
+function estOrMJ(slot, e) { return !!(e && e.teintes && e.teintes[slot] === "or" && moisOrMJ(slot, e[slot])); }
+/** { livree, casque, fond } : les emplacements dorés (pour la 3D et les classes CSS) ; null si aucun */
+function orMJDe(e) { const o = {}; ["livree", "casque", "fond"].forEach(s => { if (estOrMJ(s, e)) o[s] = true; }); return Object.keys(o).length ? o : null; }
+/** les clés « slot.idor » gagnées par nom (meilleur du mois d'un grand jeu fini) */
+function orMJGains(nom) { if (!nom || typeof gagnantsMJ !== "function") return [];
+  try { return Object.keys(MJ_OR).filter(m => gagnantsMJ(+m).includes(nom)).map(m => MJ_OR[m].join(".") + "or"); } catch (e) { return []; } }
 function faEvtGains(nom) { try { if (!nom || nom !== moiVrai()) return []; const o = JSON.parse(stock.get("versus.faGains") || "null");
   return o && o.nom === nom && Array.isArray(o.l) ? o.l.filter(k => GAINS_FA_EVTS.some(g => g.join(".") === k)) : []; } catch (e) { return []; } }
 /** 👥 la couleur du double : la teinte opposée à celle du pilote, en néon (#rrggbb) */
@@ -527,8 +568,11 @@ function titresGardes() {
    Liseré : pas d'or (le Liseré or se gagne, et c'est le maillot jaune du leader) ; « blanc » et « noir » sont les objets Liseré blanc / noir eux-mêmes. */
 const TEINTES = { blanc: ["Blanc", "#FFFFFF"], noir: ["Noir", "#11151B"], or: ["Or", "#E9B949"], pilote: ["Ta couleur", null] };
 const TEINTABLES = { "livree.rayures": ["blanc", "noir", "or"], "casque.raye": ["blanc", "noir", "or"], "casque.bicolore": ["blanc", "noir", "or"], "finition.lisblanc": ["blanc", "noir", "pilote"], "finition.lisnoir": ["blanc", "noir", "pilote"] };
+/* ⭐ B · l'objet principal de chaque monde se teinte en or (seulement chez le meilleur du mois : teinteAutorisee) ; « D'origine » = sa couleur dessinée */
+TEINTES.origine = ["D'origine", null];
+Object.keys(MJ_OR).forEach(m => { TEINTABLES[MJ_OR[m].join(".")] = ["origine", "or"]; });
 function teintesDe(slot, id) { return TEINTABLES[slot + "." + id] || null; }
-function teinteDefaut(slot, id) { return slot === "finition" && id === "lisnoir" ? "noir" : "blanc"; }
+function teinteDefaut(slot, id) { return moisOrMJ(slot, id) ? "origine" : slot === "finition" && id === "lisnoir" ? "noir" : "blanc"; }
 /** « rayuresor » → ["rayures", "or"] ; un identifiant connu → [id, null] */
 function lireTeinte(slot, v) {
   v = String(v || ""); if (!v || (ITEMS[slot] && ITEMS[slot][v])) return [v, null];
@@ -558,7 +602,9 @@ function debloquesCalc(nom) {
     const TM = etatTropheesMondes();
     TROPHEES_MONDES.forEach(t => { if (TM[t.id] && TM[t.id][nom] && TM[t.id][nom].ok) t.gain.forEach(g => o.add(g.join("."))); });
     if (gantDe(nom).n === 6) GANT.gain.forEach(g => o.add(g.join(".")));
+    { const v = victoiresGP(nom); GP_PALIERS.forEach(([n, k]) => { if (v >= n) o.add("plaque." + k); }); }   // 🏁 D · Vainqueur de Grand Prix 2027 : chaque palier atteint
   }
+  orMJGains(nom).forEach(k => { o.add(k.slice(0, -2)); o.add(k); });   // ⭐ B · meilleur du mois au grand jeu : l'objet principal du monde et sa version or (liste du serveur, mois fini)
   if (souvenirOuvert()) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
   { const ch = chercheursNoel(), i = ch.findIndex(x => x.nom === nom); if (i >= 0) { o.add(GAIN_CHERCHEUR.join(".")); if (i === 0 && noelFinal()) o.add(GAIN_CHERCHEUR_OR.join(".")); } }   // 🎁 Chercheur de Noël   // 🎄 souvenir du tour de chauffe, pour tous (dès le 24/12/2026)
   if (roiNoel(nom)) GAINS_ROI.forEach(g => o.add(g.join(".")));   // 🎅 roi des jeux de Noël 2026 (serveur, dès le 25/12/2026)
@@ -604,6 +650,7 @@ function origineItem(slot, id) {
   if (estDepart(slot, id)) return { depart: true };
   if (estGainRecrue(slot, id)) return { souvenir: true, recrue: true };
   if (titreDeGain(slot, id)) return { souvenir: true, titre: titreDeGain(slot, id) };
+  if (slot === "plaque" && niveauGP(id) >= 0) return { gp: niveauGP(id) + 1 };   // 🏁 D · Vainqueur de Grand Prix 2027 (palier 1 à 4)
   if (estGainDore(slot, id)) return { souvenir: true, dore: true };
   if (GAINS_SOUVENIR.some(g => g[0] === slot && g[1] === id)) return { souvenir: true };
   if (estGainChercheur(slot, id)) return { souvenir: true, chercheur: true, exclusif: id === GAIN_CHERCHEUR_OR[1] ? { id: "chercheuror", nom: "1er du classement de la fouille de décembre", ico: "🥇" } : null };
@@ -658,7 +705,8 @@ function plaqueOrAuto(ouverts, fam) {
 /** Équipement affiché : un objet qui n'est pas (ou plus) débloqué retombe sur l'objet de base */
 function equipDe(nom) {
   const brut = ((D.ecurie || {})[nom] || {}).equip || {}, ouverts = debloques(nom), e = {};
-  SLOTS.forEach(([s]) => { const [b, t] = lireTeinte(s, brut[s]); e[s] = b && ouverts.has(s + "." + b) ? b : BASE_ECURIE[s]; if (t && e[s] === b) (e.teintes = e.teintes || {})[s] = t; });   // v20.70 : 🎨 « rayuresor » → rayures + or
+  SLOTS.forEach(([s]) => { let [b, t] = lireTeinte(s, brut[s]); if (s === "plaque" && niveauGP(b) >= 0 && ouverts.has("plaque." + b)) b = plaqueGPDe(nom) || b;   // 🏁 D : la plaque du Grand Prix portée monte toute seule au plus haut palier atteint
+    e[s] = b && ouverts.has(s + "." + b) ? b : BASE_ECURIE[s]; if (t && e[s] === b && (t !== "or" || !moisOrMJ(s, b) || ouverts.has(s + "." + b + "or"))) (e.teintes = e.teintes || {})[s] = t; });   // v20.70 : 🎨 « rayuresor » → rayures + or ; ⭐ B : l'or d'un objet de monde, seulement chez le meilleur du mois
   {   // 🏁🎮 v23.76 · la plaque Jeux (« plaquej ») ; une plaque des jeux encore dans « plaque » (avant la séparation, ou une appli d'avant) = la plaque Jeux
     const bj = typeof brut.plaquej === "string" ? brut.plaquej : "";
     let j = bj && ITEMS.plaque[bj] && ouverts.has("plaque." + bj) && (bj === BASE_ECURIE.plaque || plaqueEstJeux(bj)) ? bj : "";
@@ -694,7 +742,7 @@ function anneeAmelioPour() { return apercuSaison() ? SAISON.premiere - 1 : annee
 function attrLivree(nom, e) {
   if (!saisonVisible()) return "";
   const l = (e || equipDe(nom)).livree;
-  return l === "couleur" ? "" : ' class="lv lv-' + l + (stLv(l) ? " lv-s" + stLv(l) : "") + '" style="--c:' + couleur(nom) + '"';
+  return l === "couleur" ? "" : ' class="lv lv-' + l + (stLv(l) ? " lv-s" + stLv(l) : "") + (estOrMJ("livree", e || equipDe(nom)) ? " or-mj" : "") + '" style="--c:' + couleur(nom) + '"';   // ⭐ B : la livrée du monde en or
 }
 /** v21.11 · la livrée posée sur le NOM SEUL (un <span> qui l'entoure), jamais sur la boîte qui contient aussi la couronne, « (moi) » ou les badges :
  *  le Bicolore se coupe ainsi toujours au même endroit du nom, quelle que soit la largeur de la ligne ou le téléphone */
@@ -728,6 +776,7 @@ function objetPropose(slot, id, moi) {
     if (estGainFaEvt(slot, id)) return debloques(moi || "").has(slot + "." + id);   // ⚡ Failles 2027 : seulement chez qui l'a gagné
     if (estGainRoiFa(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 👑 Roi des Failles 2027 : seulement chez le roi
     if (rangGainMillion(slot, id)) return debloques(moi || "").has(slot + "." + id);   // 💰 souvenir du million : seulement chez qui l'a (rien d'affiché avant)
+    if (slot === "plaque" && niveauGP(id) >= 0) { const h = niveauGP(plaqueGPDe(moi || "")); return niveauGP(id) === h || niveauGP(id) === h + 1; }   // 🏁 D : le palier atteint et le suivant, à gagner
     const m = slot === "plaque" && typeof MJ_OBJETS !== "undefined" ? MJ_OBJETS["plaque." + id] : 0;
     if (m) return debloques(moi || "").has("plaque." + id) || (typeof mjMoisNum === "function" && mjMoisNum() === m);
     return true;
@@ -819,7 +868,7 @@ const NIV_EX = ["", "Facile", "Intermédiaire", "Difficile", "Platine"], MED_EX 
    « Premier champion » (legende: true) passe dans les Légendes. Les 11 autres (saison: 2028) restent dans le code pour 2028 : ni affichés ni comptés
    (le serveur continue de les calculer et de les figer, sans effet). niv = l'ancien niveau, gardé pour les cartes de collection. */
 const EXCLUSIFS = [
-  { id: "premiersang", niv: 1, palier: 1, ico: "⚔️", nom: "Premier sang", def: "gagner un mois de championnat", gain: ["plaque", "premiersang"], bonus: ["klaxon", "damier"] },
+  { id: "premiersang", niv: 1, palier: 1, ico: "⚔️", nom: "Premier sang", def: "gagner un mois de championnat", gain: ["plaque", "galon"], bonus: ["klaxon", "damier"] },
   { id: "cible", niv: 1, ico: "🎯", nom: "Dans le mille", def: "battre l'indice sur un mois (premier bonus 🎯)", gain: ["klaxon", "cibles"], saison: 2028 },
   { id: "decollage", niv: 1, palier: 2, ico: "🚀", nom: "Décollage", def: "faire +5 % sur un seul mois", gain: ["klaxon", "fusees"], bonus: ["trainee", "halo"] },
   { id: "fidele", niv: 1, ico: "🤝", nom: "Fidèle au poste", def: "verser 3 mois d'affilée", gain: ["plaque", "fidele"], saison: 2028 },
@@ -829,9 +878,9 @@ const EXCLUSIFS = [
   { id: "massue", niv: 2, palier: 3, ico: "💥", nom: "Coup de massue", def: "faire au moins 5 % de mieux que l'indice sur un mois", gain: ["trainee", "supernova"], bonus: ["livree", "arcenciel"] },
   // v2 : l'exclusif de « Cinq étoiles » = le klaxon « Dans le mille » (🎯, pris à la réserve 2028) ; la plaque Ratatouille rejoint le monde du Petit Chef
   { id: "cinqetoiles", niv: 2, palier: 2, ico: "🌟", nom: "Cinq étoiles", def: "cumuler 5 bonus 🎯", gain: ["finition", "etoilee"], bonus: ["klaxon", "cibles"] },
-  { id: "mur10", niv: 2, palier: 2, ico: "💠", nom: "Le mur des 10 %", def: "atteindre +10 % cumulés depuis le départ de la saison 1", gain: ["livree", "platine"], bonus: ["plaque", "contre"] },
+  { id: "mur10", niv: 2, palier: 2, ico: "💠", nom: "Le mur des 10 %", def: "atteindre +10 % cumulés depuis le départ de la saison 1", gain: ["livree", "platine"], bonus: ["plaque", "mur10"] },
   // v2 (Théo, 25/11) : 🧠 Stratège, calculé ici ET au serveur (PodiumCommun.js, extrait de ce fichier) ; commun = plaque « Carré d'as » (nouvelle), exclusif = finition « Diamant » (prise à la réserve 2028)
-  { id: "stratege", niv: 2, palier: 2, ico: "🧠", nom: "Stratège", def: "marquer des points avec chacune des 4 cartes de base (Aspiration, Turbo, Pneus pluie, Pari) dans la même saison", gain: ["plaque", "carredas"], bonus: ["finition", "diamant"] },
+  { id: "stratege", niv: 2, palier: 2, ico: "🧠", nom: "Stratège", def: "marquer des points avec chacune des 4 cartes de base (Aspiration, Turbo, Pneus pluie, Pari) dans la même saison", gain: ["plaque", "stratege"], bonus: ["finition", "diamant"] },
   { id: "cinquante", niv: 2, ico: "🏆", nom: "Trentenaire", def: "atteindre 30 points de championnat, toutes saisons confondues", gain: ["klaxon", "trophees"], saison: 2028 },
   { id: "inarretable", niv: 2, ico: "💎", nom: "Inarrêtable", def: "verser 12 mois d'affilée (relevés du Versus)", gain: ["finition", "diamant"], saison: 2028 },
   { id: "fusee", niv: 3, palier: 4, ico: "❤️‍🔥", nom: "Mois de feu", def: "faire +10 % sur un seul mois", gain: ["livree", "rubis"], bonus: ["trainee", "flammes"] },
@@ -1454,9 +1503,13 @@ function texteOrigineItem(qui, slot, id) {
     : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté au combat final du 21 au 23 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble du 21 au 23 décembre 2027, au combat final de la guerre des Failles : chaque pilote gagne alors cet objet." };
   if (org.monde) {
     const t = org.monde, o = (etatTropheesMondes()[t.id] || {})[qui] || { ok: false, p: 0, c: 1 }, mois = MOIS_L[t.mois - 1];
+    if (moisOrMJ(slot, id) && debloques(qui).has(slot + "." + id + "or")) return { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t) + " · 🥇 en or", p: "À toi, avec sa version or (🎨) : tu as été le meilleur du grand jeu " + deMois(mois) + "." };   // ⭐ B
     return ouvert ? { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Gagné avec le trophée du monde : l'objectif commun du grand jeu " + deMois(mois) + " a été réussi." }
       : { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t), p: "Réussissez ensemble l'objectif commun du grand jeu " + deMois(mois) + " : chacun gagne alors le trophée et cet objet.", prog: o.c ? o.p / o.c : 0, pt: o.txt || "" };
   }
+  if (org.gp) { const v = victoiresGP(qui), [n, , m] = GP_PALIERS[org.gp - 1], suiv = GP_PALIERS[org.gp], pl = k => k + " mois gagné" + (k > 1 ? "s" : "");   // 🏁 D · Vainqueur de Grand Prix 2027
+    return { t: "🏁 Vainqueur de Grand Prix " + GP_PLAQUE_AN + " · " + m, p: (ouvert ? "À toi : " + pl(v) + " en " + GP_PLAQUE_AN + "." + (suiv ? " Le métal monte à " + pl(suiv[0]) + " (" + suiv[2] + ")." : " Le plus haut métal.")
+      : "Sois 1er du mois au Classement " + n + " fois en " + GP_PLAQUE_AN + " (aujourd'hui : " + v + "). Le métal monte avec tes victoires : 1 acier, 2 bronze, 4 argent, 6 or."), prog: ouvert ? 1 : Math.min(1, v / n), pt: v + " / " + n + " mois gagnés" }; }
   if (org.gant) { const n = gantDe(qui).n;
     return ouvert ? { t: "🧤 Gant de l'infini", p: "Gagné en allumant les 6 pierres du Gant." } : { t: "🧤 Gant de l'infini", p: "Allume les 6 pierres du Gant (Trophées › 🧤 Gant). Une pierre allumée le reste pour toujours, d'une saison à l'autre.", prog: n / 6, pt: n + " / 6 pierres" }; }
   if (org.ticket) { const g = gagnantsTicket(); return { t: "💎 Légende · 🎫 Ticket d'or", p: g.some(x => x.nom === qui) ? "À toi : tu as trouvé LE ticket d'or dans ta tablette." : "Un seul ticket d'or pour toute la saison, caché dans une tablette de la 🍫 Chocolaterie." + (g.length ? " Trouvé par " + g[0].nom + "." : "") }; }
@@ -1812,8 +1865,9 @@ function casqueForme(u, m, c, fin, lead, tn) {   // tn (v20.70) = { casque, fini
   }[m] || "";
   if (tn && tn.casque && (m === "raye" || m === "bicolore")) { deco = deco.replace(m === "raye" ? /#FFFFFF/g : /#F4F6F8/g, tn.casque); if (m === "bicolore" && tn.casque === TEINTES.noir[1]) deco = deco.replace(/stroke="#11151B"/g, 'stroke="#9AA3AE"'); }   // v20.70 · 🎨
   const brille = ["chrome", "couronne", "empereur", "glace", "holo", "etoile", "foudre", "galaxie", "phenix", "anneau", "rebelle", "hoplite"].includes(m) ? '<path class="cq-brille" d="M-34-30H-28L-40 16H-46Z" fill="#fff" opacity=".55"/>' : "";
-  return defs + '<path d="' + COQUE + '" style="' + remplissage(u, m, c) + '"/>' +
-    '<g clip-path="url(#' + u + 'k)">' + deco + '<path d="' + COQUE + '" fill="url(#' + u + 'h)"/>' + brille + "</g>" +
+  const dor = !!(tn && tn.casque && moisOrMJ("casque", m));   // ⭐ B : la version or du casque du monde (meilleur du mois) : la coque et son décor passés à l'or, la visière intacte
+  return defs + (dor ? '<filter id="' + u + 'dor" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="' + OR_MATRICE + '"/></filter><g filter="url(#' + u + 'dor)">' : "") + '<path d="' + COQUE + '" style="' + remplissage(u, m, c) + '"/>' +
+    '<g clip-path="url(#' + u + 'k)">' + deco + '<path d="' + COQUE + '" fill="url(#' + u + 'h)"/>' + brille + "</g>" + (dor ? "</g>" : "") +
     // aileron arrière (gurney), prises d'air du dessus, mentonnière et ses ouïes
     '<path d="M-15.2-7-18.6-8.4-18-11.2-14.4-10.4Z" style="' + remplissage(u, m, c) + '"/><path d="M-15.2-7-18.6-8.4-18-11.2-14.4-10.4Z" fill="#000" opacity=".35"/><path d="M-18.6-8.4-18-11.2" stroke="#0b0d11" stroke-width=".9" stroke-linecap="round"/>' +
     '<path d="M-7.4-15.6l3.8-1.8M-.8-18.2l4-.6" stroke="#0b0d11" stroke-width="1.7" stroke-linecap="round" opacity=".75"/><path d="M-7-14.9l3.2-1.5M-.6-17.5l3.4-.5" stroke="#fff" stroke-width=".5" stroke-linecap="round" opacity=".35"/>' +
@@ -1913,7 +1967,7 @@ function avatar(nom, e) {
   let eq = e || equipDe(nom); if (!e) { const sk = accessoireMerite(nom); if (sk) eq = Object.assign({}, eq, { skin: sk }); }
   const tete = casqueCache() || (eq.pilote || "tete") === "tete";
   const lead = tete && !eq.vignette && saisonVisible() && leaderSaison() === nom;
-  return '<span class="av av-' + (eq.fond || "couleur") + (tete ? " av-tete" : "") + (lead ? " av-lead" : "") + (tete && eq.finition === "houx" ? " av-roi" : "") + ((ereDorActive() || {}).nom === nom ? " av-or" : "") + '" style="--c:' + couleur(nom) + '">' + (tete ? svgTete(nom, eq, eq.vignette) : svgCasque(nom, eq)) + "</span>";
+  return '<span class="av av-' + (eq.fond || "couleur") + (estOrMJ("fond", eq) ? " av-ormj" : "") + (tete ? " av-tete" : "") + (lead ? " av-lead" : "") + (tete && eq.finition === "houx" ? " av-roi" : "") + ((ereDorActive() || {}).nom === nom ? " av-or" : "") + '" style="--c:' + couleur(nom) + '">' + (tete ? svgTete(nom, eq, eq.vignette) : svgCasque(nom, eq)) + "</span>";
 }
 /** v20.61 (règle de Théo, 25/11) · EN COURSE (portraits et pastilles de la carte 2D/3D, voiture suivie, bulles et classement en plein écran, verdict de la course)
  *  chacun garde TOUJOURS son visage (portrait importé ou tête dessinée, avec l'accessoire du mois s'il en a un), sur le fond par défaut, pour qu'on sache qui est qui ;
@@ -2130,7 +2184,7 @@ function svgVoiture(o) {
     '<path d="M386 126C408 122 436 123 462 126L462 129.5C436 127 408 127 386 131Z" style="' + peinture + '"/><path d="M386 126C408 122 436 123 462 126L462 129.5C436 127 408 127 386 131Z" fill="url(#' + u + 'sh)"/>' +
     '<path d="M458 116L466 116 468 142 456 142Z" fill="url(#' + u + 'cb)"/>' +
     "</g>" + roue(98, 116, 34) + roue(372, 119, 31) + "</g>";
-  return '<svg class="voiture' + (o.roule ? " roule" : "") + (o.idle ? " idle" : "") + '" viewBox="0 0 480 ' + H + '" role="img" aria-label="' + esc(o.label || "Voiture de " + o.nom) + '">' + defs +
+  return '<svg class="voiture' + (o.roule ? " roule" : "") + (o.idle ? " idle" : "") + (estOrMJ("livree", e) ? " or-mj" : "") + '" viewBox="0 0 480 ' + H + '" role="img" aria-label="' + esc(o.label || "Voiture de " + o.nom) + '">' + defs +
     '<g class="vt-sol"><path d="M0 ' + sol + 'H480" stroke="currentColor" stroke-width="1.5" opacity=".22" stroke-dasharray="26 18"/></g>' + drap +
     '<ellipse cx="240" cy="' + (sol - 2) + '" rx="215" ry="7" fill="#000" opacity=".55" filter="url(#' + u + 'fl)"/>' +
     '<g transform="translate(6 ' + haut + ')"><g class="vt-trainee">' + traineeFx + "</g>" + voiture + "</g>" + bras +
@@ -2437,6 +2491,9 @@ function rareteItem(slot, id) {
   if (o.gant) return { cls: "r-legende", lib: "Gant" };
   if (o.succes) return { cls: "r-argent", lib: "Succès" };
   if (o.monde) return { cls: "r-argent", lib: "Monde" };
+  if (o.gp) return { cls: "r-argent", lib: "Succès" };   // 🏁 D (Théo, 16/12/2026) : la plaque « Vainqueur de Grand Prix 2027 »
+  // 🧩 A (Théo, 16/12/2026) : les souvenirs des Jeux (Hiver 2026, Flocons, Hiver 2026 dorée, Invasion 2027, Ton double 2027) n'avaient aucune étiquette
+  if (o.souvenir || o.faEvt) return { cls: "r-argent", lib: "Souvenir" };
   return { cls: "r-serie", lib: "" };
 }
 function vignetteItem(slot, id, nom, e) {
@@ -2474,7 +2531,7 @@ function figerF1(e) { const o = normTenue(e); delete o.plaque; delete o.plaquej;
 function avecF1(nom, e, f) {
   const n = Object.assign({}, e, { teintes: Object.assign({}, e.teintes || {}) }), ouv = debloques(nom);
   SLOTS_F1().filter(s => s !== "plaque").forEach(s => { const [b, t] = lireTeinte(s, f[s]); const ok = b && ITEMS[s] && ITEMS[s][b] && ouv.has(s + "." + b);
-    n[s] = ok ? b : BASE_ECURIE[s]; if (ok && t) n.teintes[s] = t; else delete n.teintes[s]; });
+    n[s] = ok ? b : BASE_ECURIE[s]; if (ok && t && teinteAutorisee(nom, s, b, t)) n.teintes[s] = t; else delete n.teintes[s]; });   // ⭐ B : l'or d'un objet de monde, seulement chez le meilleur du mois
   const num = parseInt(f.numero, 10); if (num >= 1 && num <= 99) n.numero = num;
   if (!Object.keys(n.teintes).length) delete n.teintes;
   return n;
@@ -2595,7 +2652,7 @@ const SLOTS_HASARD = ["casque", "finition", "fond", "livree", "trainee", "klaxon
 function tenueAuHasard(qui, e, alea) {
   const r = alea || Math.random, ouv = debloques(qui), n = Object.assign({}, e, { teintes: {} });
   SLOTS_HASARD.forEach(s => { const l = idsSlot(s).filter(id => ouv.has(s + "." + id)); if (l.length) n[s] = l[Math.floor(r() * l.length) % l.length];
-    const t = teintesDe(s, n[s]); if (t) { const c = t[Math.floor(r() * t.length) % t.length]; if (s === "finition" && (c === "blanc" || c === "noir")) n.finition = "lis" + c; else if (c !== teinteDefaut(s, n[s])) n.teintes[s] = c; } });
+    const t = (teintesDe(s, n[s]) || []).filter(x => teinteAutorisee(qui, s, n[s], x)); if (t.length) { const c = t[Math.floor(r() * t.length) % t.length]; if (s === "finition" && (c === "blanc" || c === "noir")) n.finition = "lis" + c; else if (c !== teinteDefaut(s, n[s])) n.teintes[s] = c; } });
   if (!Object.keys(n.teintes).length) delete n.teintes;
   return n;
 }
@@ -2980,10 +3037,10 @@ function redessinerEcurie(el) {
 }
 /** v20.70 · 🎨 sous l'objet porté (s'il a un motif neutre) : 3 couleurs au choix */
 function htmlTeintes(qui, slot, e) {
-  const l = teintesDe(slot, e[slot]); if (!l) return "";
+  const l = (teintesDe(slot, e[slot]) || []).filter(t => teinteAutorisee(qui, slot, e[slot], t)); if (l.length < 2) return "";   // ⭐ B : sans l'or gagné, un objet de monde n'a pas de choix
   const cur = slot === "finition" && !teinteDe(slot, e) ? teinteDefaut(slot, e[slot]) : teinteDe(slot, e) || teinteDefaut(slot, e[slot]);
   return '<div class="teintes" data-teinte-slot="' + slot + '" role="group" aria-label="Couleur de « ' + esc(ITEMS[slot][e[slot]]) + ' »"><span>🎨 Couleur</span>' + l.map(t => '<button type="button" data-teinte="' + t + '" aria-pressed="' + (t === cur) + '" title="' + esc(TEINTES[t][0]) + '">' +
-    '<i style="background:' + (t === "pilote" ? couleur(qui) : TEINTES[t][1]) + '"></i>' + esc(TEINTES[t][0]) + "</button>").join("") + "</div>";
+    '<i style="background:' + (t === "pilote" ? couleur(qui) : t === "origine" ? "linear-gradient(135deg,#9AA3AE,#F4F6F8)" : TEINTES[t][1]) + '"></i>' + esc(TEINTES[t][0]) + "</button>").join("") + "</div>";
 }
 /** la tenue comparable (pour savoir si l'aperçu diffère de ce qui est enregistré) */
 function normTenue(e) { const o = {}; SLOTS.forEach(([s]) => o[s] = ecrireTeinte(s, e[s], (e.teintes || {})[s])); o.plaquej = e.plaquejMasquee ? PLAQUE_MASQUEE : e.plaquej || BASE_ECURIE.plaque; if (e.plaqueMasquee) o.plaque = PLAQUE_MASQUEE; return o; }   // 🎮 v23.76 : + la plaque Jeux
@@ -3763,7 +3820,7 @@ function htmlCaseMonde(t, apercu, noms, moi) {
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
   return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un par grand jeu · chacun peut tout avoir' + (TM && moi ? " · " + mes + "/12 à toi" : "") + "</small></h3>" +
-    '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b> et un <b>objet exclusif doré</b> 🌟.</p>' +
+    '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b>, un <b>objet exclusif doré</b> 🌟 et l\'<b>objet principal du monde en or</b> (🎨 Or dans l\'Écurie).</p>' +
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
 
@@ -3964,7 +4021,7 @@ function ouvrirMonde(id) {
   ov.innerHTML = '<div class="rv-c cc-c mo-c"><span class="tuto-k">🗺️ Monde ' + esc(deMois(MOIS_L[t.mois - 1])) + (u ? " · " + u.drap + " " + esc(u.nom) : "") + "</span>" +
     '<div class="mo-carte">' + htmlCaseMonde(t, apercu, noms, moi) + "</div>" +
     '<p class="cc-cond">' + (e0.trophee && !aVenir ? "Trophée " + esc(e0.trophee.ico + " « " + e0.trophee.nom + " »") + " : r" : "R") + "éussissez <b>ensemble</b> l'objectif commun du <b>grand jeu</b> " + esc(deMois(MOIS_L[t.mois - 1])) + " : le trophée est alors à chacun.</p>" +
-    htmlGainsMonde(t, moi) + '<ul class="sc-gains"><li>🎁 <b>Objets du monde, pour chacun :</b> ' + esc(libGains(t.gain)) + "</li><li>🌟 <b>Le meilleur du mois</b> : " + (e0.titre && !aVenir ? "le surnom du mois « " + esc(e0.titre) + " »" : "son surnom du mois") + (ex ? " et l'exclusif doré " + esc(libGains([ex])) : " et la feuille d'or sur sa carte") + ".</li></ul>" +
+    htmlGainsMonde(t, moi) + '<ul class="sc-gains"><li>🎁 <b>Objets du monde, pour chacun :</b> ' + esc(libGains(t.gain)) + "</li><li>🌟 <b>Le meilleur du mois</b> : " + (e0.titre && !aVenir ? "le surnom du mois « " + esc(e0.titre) + " »" : "son surnom du mois") + (ex ? ", l'exclusif doré " + esc(libGains([ex])) : ", la feuille d'or sur sa carte") + " et l'objet principal du monde en or (🎨 Or dans l'Écurie).</li></ul>" +
     (!aVenir && e0.etat === "en-cours" ? '<p class="cc-cond mo-encours">🤝 <b>Objectif commun : ' + esc(e0.c > 1 ? e0.p + " / " + e0.c : e0.txt || "en cours") + "</b>, jusqu'au " + new Date(new Date().getFullYear(), t.mois, 0).getDate() + " " + esc(MOIS_L[t.mois - 1]) + ".</p>" : "") +
     (aVenir ? '<p class="cc-cond">🔒 Le grand jeu se dévoile en ' + esc(MOIS_L[t.mois - 1]) + ".</p>"
       : '<p class="cc-cond">' + (qui.length ? "✓ Déjà réussi par " + esc(qui.join(", ")) : "Personne ne l'a encore réussi") + (best ? " · 🌟 meilleur du mois : " + esc(best.nom) + (best.txt ? " (« " + esc(best.txt) + " »)" : "") : "") + ".</p>") +
@@ -4079,7 +4136,7 @@ async function garderEcurie(msg) {   // msg : le message de réussite (la vitrin
     if (equip.plaquejMasquee) equip.plaquej = PLAQUE_MASQUEE;
     delete equip.plaqueAuto; delete equip.plaquejAuto; delete equip.plaqueMasquee; delete equip.plaquejMasquee;
   }
-  if (equip.teintes) { Object.keys(equip.teintes).forEach(s => { if (equip[s]) equip[s] = ecrireTeinte(s, equip[s], equip.teintes[s]); }); delete equip.teintes; }   // v20.70 · 🎨 « rayures » + or → « rayuresor » (serveur V91 : 2 à 16 lettres)
+  if (equip.teintes) { Object.keys(equip.teintes).forEach(s => { if (equip[s] && teinteAutorisee(qui, s, equip[s], equip.teintes[s])) equip[s] = ecrireTeinte(s, equip[s], equip.teintes[s]); }); delete equip.teintes; }   // ⭐ B : l'or d'un objet de monde ne part que chez le meilleur du mois   // v20.70 · 🎨 « rayures » + or → « rayuresor » (serveur V91 : 2 à 16 lettres)
   let envoi = Object.assign({}, equip);
   if (brut.aura && envoi.aura === undefined) envoi.aura = brut.aura;
   // en aperçu admin, les améliorations restent sur l'appareil : on renvoie au serveur ses vraies valeurs, intactes

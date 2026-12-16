@@ -12338,7 +12338,7 @@
   const etoile5 = r => { const P = [[0, 0]]; for (let i = 0; i <= 10; i++) { const a = PI / 2 + i / 10 * TAU, k = i % 2 ? r * .45 : r; P.push([Math.cos(a) * k, Math.sin(a) * k]); } return P.slice(1).map((p, i, A) => i < A.length - 1 ? [[0, 0], p, A[i + 1]] : null).filter(Boolean); };
   /** casque du pilote (v20.48) : coque ovale, mentonnière, visière, bande, aileron arrière ; les casques spéciaux gardent leur signe (toque, couronne, insigne, étoile…) */
   function casque3D(g, v, accent) {
-    const m = v.casqueModele || "", D0 = CQ_DEF[m] || [], base = hex(v.casque || v.couleur || "#ffffff"), c = hex(v.couleur || "#4C9AFF"), TC = v.teintes && v.teintes.casque;   // v20.70 · 🎨
+    const m = v.casqueModele || "", D0 = CQ_DEF[m] || [], base = hex(v.orMJ && v.orMJ.casque ? "#E9B949" : v.casque || v.couleur || "#ffffff"), c = hex(v.couleur || "#4C9AFF"), TC = v.teintes && v.teintes.casque;   // v20.70 · 🎨 ; ⭐ B : la coque du casque du monde en or
     const bande = D0[0] ? hex(D0[0]) : m === "carbone" ? c : m ? accent : null, emB = D0[1] || 0;
     const vis = D0[2] === "iri" ? [hex("#6A4BFF"), .35] : D0[2] === "or" ? [hex("#E9B949"), .2] : [hex("#14171D"), 0];
     const nl = 14, X0 = -.08, Y0 = 1.12, rows = [0, .32, .62, .9, 1.18, 1.45, 1.66];
@@ -12386,9 +12386,10 @@
     const neon = lv === "neon", choco = lv === "chocolat", carte = lv === "carte", prisme = lv === "arcenciel", ver = lv === "ver";
     const bico = lv === "bicolore", ray = lv === "rayures", mat = v.finition === "mat", TL = hex((v.teintes && v.teintes.livree) || "#FFFFFF");   // v20.70 · 🎨 couleur des Rayures   // v20.68 · livrées et finition de départ
     const corps0 = neon ? hex("#0B0D12") : lv === "oranime" && v.orVivant ? hex("#D99A26") : metal ? hex(metal) : choco ? hex("#6B3A1E") : carte ? hex("#F4F0E6") : ver ? hex("#D9A35A") : c, em = neon ? 1 : 0;
-    const corps = mat ? mel(corps0, [.3, .32, .35], .3) : corps0;   // Mat : la peinture adoucie, moins vive
+    const dorMJ = !!(v.orMJ && v.orMJ.livree), corps1 = dorMJ ? mel(corps0, hex("#E8C15A"), neon ? .4 : .82) : corps0;   // ⭐ B : la livrée du monde en or (meilleur du mois) : la caisse tirée vers l'or
+    const corps = mat ? mel(corps1, [.3, .32, .35], .3) : corps1;   // Mat : la peinture adoucie, moins vive
     // accent : la couleur du pilote sur les livrées métal / néon / spéciales, sinon un blanc cassé teinté
-    const perso = !!(neon || metal || choco || carte || prisme || ver), accent = lv === "roinoel" ? hex("#F2C94C") : lv === "gantinfini" ? hex("#4A22A8") : perso ? c : mel(c, [1, 1, 1], .82), emA = neon ? 1 : 0;
+    const perso = !!(neon || metal || choco || carte || prisme || ver), accent = dorMJ ? hex("#F2C440") : lv === "roinoel" ? hex("#F2C94C") : lv === "gantinfini" ? hex("#4A22A8") : perso ? c : mel(c, [1, 1, 1], .82), emA = neon ? 1 : 0;
     const carbone = hex("#16191F"), carbone2 = hex("#23272F"), cockpit = hex("#0C0E12"), titane = hex("#2C3038");
     const fonce = mel(corps, [0, 0, 0], .35), nappeChoco = hex("#2E1407");
     /** peinture à l'abscisse x (Prisme : un dégradé arc-en-ciel du museau à l'aileron) */
@@ -12539,7 +12540,7 @@
     });
     // ---- v20.68 · livrées et finition de DÉPART, peintes sur le flanc des pontons (qui suit la courbe de la carrosserie) :
     //      Rayures (bandes blanches), Damier (deux rangées de cases), Flammes (langues de feu qui partent de l'entrée d'air), Brillant (un reflet de vernis)
-    if (ray || lv === "damier" || lv === "flammes" || v.finition === "brillant" || orv || gi) {
+    if (ray || lv === "damier" || lv === "flammes" || v.finition === "brillant" || orv || gi || dorMJ) {
       const PT = [[1.08, .95, .36, .3, .82, .3], [.62, .98, .42, .27, .86, .35], [-.4, .95, .42, .25, .8, .45], [-1.4, .84, .33, .25, .64, .5]];   // = sections des pontons ci-dessus
       const zFlanc = (x, y) => { x = Math.max(-1.4, Math.min(1.08, x)); let k = 0; while (k < PT.length - 2 && x < PT[k + 1][0]) k++;
         const A = PT[k], B = PT[k + 1], t = (A[0] - x) / (A[0] - B[0]), q = A.map((a, i) => a + (B[i] - a) * t), ym = (q[3] + q[4]) / 2, hh = (q[4] - q[3]) / 2;
@@ -12561,7 +12562,7 @@
           flanc(s, rect(.84, 1.04, .44, .7), jaune);
           [[.43, .51, -.42, .465], [.53, .62, -.78, .575], [.63, .71, -.18, .675]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.86, y0], [.86, y1], [tx, ty]], jaune));
           [[.5, .58, .3, .54], [.6, .66, .5, .63]].forEach(([y0, y1, tx, ty]) => flanc(s, [[.98, y0], [.98, y1], [tx, ty]], blanc, .2)); }
-        if (v.finition === "brillant") { flanc(s, [[-1.05, .7], [.86, .74], [.86, .765], [-1.05, .72]], hex("#FFFFFF"), .6); flanc(s, [[-.6, .62], [.5, .645], [.5, .655], [-.6, .63]], hex("#FFFFFF"), .4); }
+        if (v.finition === "brillant" || dorMJ) { flanc(s, [[-1.05, .7], [.86, .74], [.86, .765], [-1.05, .72]], hex("#FFFFFF"), .6); flanc(s, [[-.6, .62], [.5, .645], [.5, .655], [-.6, .63]], hex("#FFFFFF"), .4); }
         if (gi) {   // 🧤 les 6 pierres SERTIES dans le flanc des pontons (elles en suivent la courbe : flanc) : biseau d'or (sombre en haut, clair en bas = creusé),
                     //    fond d'alvéole sombre, pierre à fleur qui brille la nuit, ombre du rebord ; une veine gravée relie les alvéoles et file vers le museau
           const PC = ["#9B5CFF", "#3D8BFF", "#FF3B4E", "#FFD23D", "#2FD16A", "#FF8A2B"], grave = hex("#3B2405"), fil = hex("#FFF6CC"), y0 = .6;

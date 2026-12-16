@@ -13,7 +13,8 @@
    ============================================================ */
 const MEM_CLE = "versus.memSync";   // sur l'appareil : { b: {clé: valeur au serveur}, t: {clé: son heure}, i: déjà synchronisé une fois }
 const MEM_VU = /^versus\.(?:[A-Za-z0-9]*(?:Vu|Vue|Vus|Vues|Teaser|Bandeau|Masque|Bravo)(?:\.[\w.-]*)?|annonce\.[\w.-]+|annonceVue\.[\w.-]+|awAnnonce\.[\w.-]+|nouveaute\.[\w.-]+|bilanJeux\.[\w.-]+|piegeMois\.[\w.-]+|tresorVainqueur\.[\w.-]+|mjFin\.[\w.-]+|mjRev\.[\w.-]+|guideReleve\.[\w.-]+|releveOk\.[\w.-]+|aideVue\.[\w.-]+|astuce[\w.-]*|revele|chauffe1|chauffeFete|saison1|tuto1|deJanvier|bullePortrait|nvBulle|aideVisite|tresorAide|faRoiAnn|fafCer|annonceReprise30|confettis|moi\.recapVu)$/;
-const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref|joyPortrait|joyPaysage)$/;   // (relecture) animations et vibrations restent propres à chaque appareil (puissance, téléphone)
+const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref|joyPortrait|joyPaysage|essaiFinale)$/;   // (relecture) animations et vibrations restent propres à chaque appareil (puissance, téléphone)
+// 🧪 16/12/2026 · essaiFinale : les 10 derniers essais de la finale du Fléau par l'admin (date, durée, dégâts, ceux des 3 robots, avis « trop facile / trop dur ») ; ni point, ni montant (js/41-fleau-essai.js)
 // 🕹️ 15/12/2026 · joyPortrait / joyPaysage : place du joystick et des flèches de la 3D (piste.js), une par sens de l'écran ; jamais un montant
 const MEM_JAMAIS = /^versus\.(?:api|cle|cache|etat|vue|nom|memSync|mouchard|mesure|diag|adminOn|adm[A-Z]\w*|apercu\w*|\w*Apercu|dateSim|vueJoueur|vraiJoueur|verrous\w*|demNon|q3dAffichette|pleinSens|ordi\.[\w.]*|moi\.(?!pref$|recapVu$)[\w.]*)$/;
 /* les réglages de Moi qui voyagent (affichage seulement) : JAMAIS « proj » (objectif et versements en euros), ni les noms d'actifs épinglés */
@@ -63,6 +64,18 @@ function memFusion(a, b) {
   if (typ === "v") { const m = memVuMax(a[0], b[0]); return [m !== null ? m : ((+b[1] || 0) >= (+a[1] || 0) ? b[0] : a[0]), t, "v"]; }
   return (+b[1] || 0) >= (+a[1] || 0) ? [b[0], +b[1] || 0, "p"] : a;
 }
+/** 🧪 (relecture, 16/12/2026) « Mes essais » de la finale (versus.essaiFinale) : deux listes réunies par identifiant (date et heure + dégâts),
+    au lieu de la plus récente qui écrase l'autre (deux appareils qui notent chacun un essai les gardent tous les deux) ; un avis donné gagne
+    sur « pas d'avis », deux avis différents : celui du côté « b » si bGagne ; les 10 derniers, dans l'ordre des dates. null = pas deux listes */
+function memFusionEssais(a, b, bGagne) {
+  let x, y; try { x = JSON.parse(a); y = JSON.parse(b); } catch (e) { return null; }
+  if (!Array.isArray(x) || !Array.isArray(y)) return null;
+  const id = e => String(e.j || "") + "|" + (+e.dg || 0), m = new Map();
+  const mettre = (e, prio) => { if (!e || typeof e !== "object") return; const k = id(e), v = m.get(k);
+    if (!v) { m.set(k, e); return; } if (!v.avis && e.avis) m.set(k, e); else if (v.avis && e.avis && v.avis !== e.avis && prio) m.set(k, e); };
+  x.forEach(e => mettre(e, !bGagne)); y.forEach(e => mettre(e, bGagne));
+  return JSON.stringify([...m.values()].sort((u, v) => String(u.j || "").localeCompare(String(v.j || ""))).slice(-10));
+}
 /** (relecture) l'état est rattaché au code : si le code de l'appareil change (autre joueur), on repart de zéro SANS envoyer ce que l'appareil
     avait déjà (ses « vu » et réglages restent les siens, ils ne partent pas chez le nouveau joueur) ; seuls les changements faits ensuite partent */
 function memEmpreinte() { const c = String(stock.get(CLES.cle) || ""); let h = 7; for (let i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) % 1000000007; return String(h); }
@@ -92,6 +105,10 @@ function memAppliquer(srv) {
     const ici = l === undefined ? null : [l, l === s.b[k] ? (s.t[k] || 0) : (s.i ? Date.now() : 0), typ];
     // (relecture) première synchronisation de CET appareil : un réglage déjà choisi ici n'est jamais écrasé (le serveur ne remplit que le vide) ;
     // on le note « comme au serveur » pour qu'il ne parte pas imposer son choix aux autres appareils ; ensuite, le dernier changé gagne
+    if (k === "versus.essaiFinale" && l !== undefined) {   // 🧪 les essais des deux côtés restent (fusion par identifiant, jamais un écrasement)
+      const u = memFusionEssais(l, e[0], (+e[1] || 0) >= (l === s.b[k] ? (s.t[k] || 0) : Date.now()));
+      if (u !== null) { if (u !== l) { try { localStorage.setItem(k, u); change.push(k); } catch (er) { /* plein */ } } s.b[k] = e[0]; s.t[k] = +e[1] || 0; return; }
+    }
     if (typ === "p" && !s.i && l !== undefined && l !== e[0]) { s.b[k] = l; s.t[k] = Math.max(Date.now(), +e[1] || 0); return; }
     let f = ici ? memFusion(ici, [e[0], +e[1] || 0, typ]) : [e[0], +e[1] || 0, typ];
     if (typ === "v" && l !== undefined && memVuMax(e[0], l) === e[0]) f = [e[0], +e[1] || 0, "v"];   // (relecture) le serveur a déjà tout : on prend son texte (même ordre), sinon deux appareils se renverraient la même liste sans fin

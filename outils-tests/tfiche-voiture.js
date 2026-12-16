@@ -57,8 +57,10 @@ async function page(b, o) {
     localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.ecurieTeaser", "1"); localStorage.setItem("versus.ecuBandeau", "1");
     localStorage.setItem("versus.ecuVue", "2d");   // l'Écurie est réglée en 2D : la vitrine doit quand même s'ouvrir en 3D
     window.VERSUS_LEGER = leger;   // la machine de test (sans carte graphique) passerait sinon en mode léger tout seul
-    ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); }); }, !!o.leger);
-  await p.addInitScript(() => { new MutationObserver(() => document.querySelectorAll(".nv-bulle").forEach(x => x.remove())).observe(document, { childList: true, subtree: true }); });   /* v22.09 : la bulle « nouveaux objets » (testée dans tvitrine-perso) */ await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
+    ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); });
+    // 16/12/2026 : l'affichette « Ce mois-ci » et l'annonce du 20 notées vues (elles recouvraient les boutons de la fiche)
+    for (let m = 202612; m <= 202812; m = m % 100 === 12 ? m + 89 : m + 1) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.annonce." + m, "1"); } }, !!o.leger);
+  await p.addInitScript(() => { new MutationObserver(() => document.querySelectorAll(".nv-bulle, body > .tuto.nvs").forEach(x => x.remove())).observe(document, { childList: true, subtree: true }); });   /* v22.09 : la bulle « nouveaux objets » (testée dans tvitrine-perso) ; 16/12/2026 : + le paquet « Nouvelles règles » (testé ailleurs), qui recouvrait les boutons */ await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => {
     document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .av-ov, .nvs, .af3d").forEach(x => x.remove());
     // compteur des voitures 3D vivantes (chaque Piste.vitrine montée, moins celles arrêtées)

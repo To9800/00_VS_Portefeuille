@@ -3,7 +3,7 @@
    et l'admin en « Vue joueur » (date simulée, comme 📅 Date par date) ouvrent l'appli sur un faux serveur. On capture (390 px) :
    les fenêtres qui s'ouvrent seules (annonce du 20, diapo du 1er…), l'accueil (Classement), 🎮 Jeux › Jouer, 🏁 Bourse, 📊 Stats, le calendrier
    de l'Avent, le vote de Noël, la course de décembre. Et on vérifie oui / non :
-     · 20/12 : l'annonce des règles 2027 s'ouvre seule, la case 20 est l'annonce ; rien des jeux de 2027 (ni nom, ni image) ;
+     · 20/12 : l'annonce des règles 2027 s'ouvre seule, la case 20 est l'annonce ; rien des jeux de 2027 après janvier, ni nom ni image (janvier : annoncé exprès dès le 20, test mis à jour le 16/12/2026) ;
      · 22/12 : la case 22 = 🔎 l'enquête de Noël ; 24/12 : dernière case (cadeau) ; 25-31/12 : Avent figé, 👑 Roi de Noël, vote de Noël ouvert
        (20 jeux dont 🧭 la course d'orientation, 🔎 l'enquête et 📸 le concours photo, 19 duels + repêchage) ; 24/12 et 1/1 : pas de vote ouvert ;
      · 31/12 avant 19 h : décembre pas encore joué ; après 19 h (relevés arrivés) : tour de chauffe CLOS, Nicolas (un seul relevé, en décembre,
@@ -184,9 +184,12 @@ const lire = (p, A) => p.evaluate(A => {
 /** ce qui est interdit à la date j (mois en cours k) : noms et images des jeux 2027 d'un mois futur ; avant le 1/1, tous ceux de 2027 */
 function interdits(j, CAT) {
   const mois = Math.floor(j / 100), L = [], duMois = m => "de " + m;
-  for (const [mm, id] of Object.entries(CAT.SEM_JEUX)) if (+mm > mois) { const B = CAT.PJ_CAT[id]; if (B) L.push({ quoi: "petit jeu " + mm + " (futur)", txt: B.nom }); L.push({ quoi: "petit jeu " + mm + " (futur)", img: "img/pj/" + id + ".webp" }); }
-  for (const [mm, g] of Object.entries(CAT.AW_GROS)) if (+mm > mois) L.push({ quoi: "grand jeu " + mm + " (futur)", txt: g[1] }, { quoi: "grand jeu " + mm + " (futur)", img: "img/awards/jeu-" + mm + ".webp" });
-  CAT.ADM_MJ.forEach((g, i) => { const mm = 202701 + i; if (mm > mois && g[3]) L.push({ quoi: "grand jeu " + duMois(mm) + " (futur)", txt: g[2] }); });
+  // 16/12/2026 : dès le 20, l'annonce du mois suivant (js/35-annonces.js) montre exprès les noms du grand et du petit jeu de ce mois, image floutée (Théo, 10/12) ;
+  // depuis le 15/12 (Théo : « compact comme ça c'est parfait »), l'annonce du 20/12/2026 a la même forme (« 🎮 Les jeux de janvier ») : ce mois-là n'est plus un secret
+  const annonce = j % 100 >= 20 ? (mois % 100 === 12 ? mois + 89 : mois + 1) : 0, futur = mm => +mm > mois && +mm !== annonce;
+  for (const [mm, id] of Object.entries(CAT.SEM_JEUX)) if (futur(mm)) { const B = CAT.PJ_CAT[id]; if (B) L.push({ quoi: "petit jeu " + mm + " (futur)", txt: B.nom }); L.push({ quoi: "petit jeu " + mm + " (futur)", img: "img/pj/" + id + ".webp" }); }
+  for (const [mm, g] of Object.entries(CAT.AW_GROS)) if (futur(mm)) L.push({ quoi: "grand jeu " + mm + " (futur)", txt: g[1] }, { quoi: "grand jeu " + mm + " (futur)", img: "img/awards/jeu-" + mm + ".webp" });
+  CAT.ADM_MJ.forEach((g, i) => { const mm = 202701 + i; if (futur(mm) && g[3]) L.push({ quoi: "grand jeu " + duMois(mm) + " (futur)", txt: g[2] }); });
   // dès le 1/1, les 12 circuits (univers) sont dévoilés : un nom de grand jeu identique au nom de son univers (« l'Anneau », « Chocolaterie ») n'est plus un secret
   if (j >= 20270101) { const U = /^(l'anneau|chocolaterie|la chocolaterie)$/i; for (let i = L.length - 1; i >= 0; i--) if (L[i].txt && U.test(L[i].txt.trim())) L.splice(i, 1); }
   const secrets = []; for (const [mm, l] of Object.entries(SECRETS)) if (+mm > mois || (+mm === mois && j % 100 < 16)) secrets.push(...l);
@@ -280,10 +283,10 @@ async function etatJeu(p) {
         } else if (j <= 20261231) L(role, E.aventJour === 0 && Array.isArray(E.ouvrables) && E.ouvrables.length === 0 || (Array.isArray(E.ouvrables) && E.ouvrables.every(n => n <= 24)), "🎄 Avent fini le 24 : plus de case du jour", E);
         if (j === 20261220) {
           L(role, E.case20 === "annonce", "📣 la case 20 = « L'annonce est arrivée ! »", E.case20);
-          L(role, /NOUVELLES RÈGLES|nouvelles règles/i.test(fen), "📣 l'annonce des règles 2027 s'ouvre toute seule le 20", r.fenetres);
+          L(role, /NOUVELLES RÈGLES|nouvelles règles|ANNONCE DE JANVIER/i.test(fen), "📣 l'annonce des règles 2027 s'ouvre toute seule le 20", r.fenetres);   // 16/12/2026 : « 📣 Annonce de janvier » depuis le 15/12 (Théo : « compact comme ça c'est parfait »)
           L(role, Array.isArray(E.annees) && E.annees.includes(2027), "📣 dès le 20 : l'onglet Saison 1 (Stand, cartes de janvier) apparaît", E.annees);
         }
-        if (j === 20261219 || j < 20261220) L(role, !/NOUVELLES RÈGLES/i.test(fen), "pas d'annonce avant le 20", r.fenetres);
+        if (j === 20261219 || j < 20261220) L(role, !/NOUVELLES RÈGLES|ANNONCE DE JANVIER/i.test(fen), "pas d'annonce avant le 20", r.fenetres);
         if (j === 20261222) L(role, E.case22 === "jeu:enquete", "🔎 la case 22 = l'enquête de Noël", E.case22);
         // vote de Noël
         const band = /Vote pour ton jeu de Noël préféré/.test(jouer);

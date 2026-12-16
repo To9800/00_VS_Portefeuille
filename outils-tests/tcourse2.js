@@ -55,14 +55,19 @@ async function page(b, o) {
   await p.addInitScript(o => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.bullePortrait", "1");
     localStorage.setItem("versus.saison1", "1"); localStorage.setItem("versus.chauffe1", "1"); localStorage.setItem("versus.ecurieTeaser", "1"); localStorage.setItem("versus.chauffeFete", "202612");
     if (o.ficheVue) localStorage.setItem("versus.ficheVue", "1");
-    ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); }); }, { ficheVue: !!o.ficheVue });
+    ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); });
+    // 16/12/2026 : le paquet « Nouvelles règles » (testé ailleurs) est retiré dès qu'il s'ouvre : il revenait par-dessus les boutons après un rechargement
+    new MutationObserver(() => document.querySelectorAll("body > .tuto.nvs").forEach(x => x.remove())).observe(document, { childList: true, subtree: true });
+    // 16/12/2026 : l'affichette « Ce mois-ci » et l'annonce du 20 notées vues (comme dans tjouer-cadenas) : elles recouvraient la puce « 🔥 Chauffe »
+    for (let m = 202612; m <= 202812; m = m % 100 === 12 ? m + 89 : m + 1) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.annonce." + m, "1"); } }, { ficheVue: !!o.ficheVue });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await nettoie(p);
   return { ctx, p, err };
 }
 const w = (p, t) => p.waitForTimeout(t);
 const nettoie = p => p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, .ba, .av-ov, .af3d, .fc-voile, .bulle-portrait").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); });
-const podium = (p, o, y) => p.evaluate(async ([o, y]) => { if (y) choisirSaison(y); ETAT.podium = o; GP_ETAPE = null; GP_CHAUFFE = false; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 900));
+// 16/12/2026 : les « Nouvelles règles » de janvier (paquet de cartes, testé ailleurs) sont notées vues : sinon la fenêtre revient par-dessus la puce « 🔥 Chauffe » (délai dépassé)
+const podium = (p, o, y) => p.evaluate(async ([o, y]) => { try { etapesJeu().forEach(e => stock.set("versus.nouveaute." + e.id, "1")); } catch (e) { } if (y) choisirSaison(y); ETAT.podium = o; GP_ETAPE = null; GP_CHAUFFE = false; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 900));
   document.querySelectorAll(".revel, .regles, .tuto, .ba, .av-ov, .af3d, .fc-voile, .bulle-portrait").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); await new Promise(r => setTimeout(r, 400)); }, [o, y || 0]);
 /** l'ordre des blocs de la page Course (enfants directs de .s-corps), par famille */
 const ORDRE = ["course", "mois", "classement", "courbe", "annonces", "detail", "calendrier", "regles", "postale"];
@@ -101,7 +106,8 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
         onglet: saisonCourante(), titre: (document.querySelector("#v-trophees .gp-titre") || {}).textContent || "" }));
       const pu2 = await puces(p), l2 = await blocs(p);
       ok(/Tour de chauffe/.test(e.sk) && /déc\. 2026|décembre 2026/.test(e.sk) && e.lignes >= 4 && e.onglet === 2027, cas.tag + " : la puce Chauffe rouvre la course et le classement de la chauffe " + JSON.stringify(e));
-      ok(/ne compte pas au championnat/.test(e.info) && /grille de départ de janvier/.test(e.info) && /pole/.test(e.info), cas.tag + " : « tour de chauffe : ne compte pas au championnat », sauf la grille de départ de janvier (pole) « " + e.info.trim() + " »");
+      // 16/12/2026 : phrase retirée exprès (Théo, 16/12 : « retire tout » ; la grille de janvier est dans 📖 Règles › La course, v23.89)
+      ok(!e.info.trim(), cas.tag + " : plus de phrase « tour de chauffe : ne compte pas au championnat… » sous la chauffe (v23.89) « " + e.info.trim() + " »");
       ok(pu2[0] && pu2[0].on && pu2.some(x => /janv\. 27/.test(x.t)), cas.tag + " : en chauffe, la rangée garde les mois de 2027 " + JSON.stringify(pu2.map(x => x.t + (x.on ? "*" : ""))));
       ok(enOrdre(l2), cas.tag + " : ordre de la page en chauffe " + JSON.stringify(l2));
       if (cas.cap) await capture(p, cas.cap + "-chauffe");
@@ -162,8 +168,11 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     if (tag === "15/1/2027") { await p.evaluate(() => document.querySelector("#v-classement").scrollIntoView()); await capture(p, "vitrines-classement-2027-01-15"); }
     await p.click("#v-classement #vers-fiches"); await w(p, 700); await nettoie(p);
     const f1 = await p.evaluate(() => ({ vue: vueActive(), fiche: ETAT.fiche, puces: [...document.querySelectorAll("#v-fiche .chips [data-fiche]")].map(b => b.dataset.fiche), on: (document.querySelector('#v-fiche .chips [aria-pressed="true"]') || {}).textContent || "", montant: /\d\s?€/.test(document.querySelector("#v-fiche").innerText.replace(/Théo[\s\S]*/, "")) }));
-    const att1 = await p.evaluate(() => { const r = [...document.querySelectorAll("#v-classement .tour .pos[data-nom]")].map(x => x.dataset.nom); return r.find(n => n !== "Théo") || "Théo"; });
-    ok(f1.vue === "fiche" && f1.fiche === att1 && f1.fiche !== "Théo" && f1.on.includes(att1), tag + " : « 🏆 Vitrines » ouvre la vitrine du 1er du classement (le 2e si c'est moi, Théo 16/12) " + JSON.stringify([f1.vue, f1.fiche, att1, f1.on]));
+    const att1 = await p.evaluate(() => { const r = [...document.querySelectorAll("#v-classement .tour .pos[data-nom]")].map(x => x.dataset.nom); return r.find(n => n !== "Théo") || (typeof vitrineNoel === "function" && vitrineNoel("Théo")) || "Théo"; });
+    // 16/12/2026 : le 15/1/2027, la période « 2027+ » n'a encore aucune ligne (aucun mois joué) : l'appli ouvre alors la vitrine du 1er de la Bourse en décembre 2026, le 2e si c'est soi (Théo, 16/12, vitrineNoel) ;
+    // avant, le test exigeait aussi « pas Théo », ce qui était impossible dans ce cas (il n'avait jamais été atteint : le test s'arrêtait plus tôt sur un délai dépassé)
+    ok(f1.vue === "fiche" && f1.fiche === att1 && f1.on.includes(att1), tag + " : « 🏆 Vitrines » ouvre la vitrine du 1er du classement (le 2e si c'est moi, Théo 16/12 ; classement encore vide : le 1er de décembre 2026) " + JSON.stringify([f1.vue, f1.fiche, att1, f1.on]));
+    if (tag === "15/1/2027") ok(att1 !== "Théo", tag + " : classement 2027 vide : la vitrine ouverte est celle du 1er de décembre 2026 (pas la sienne) : " + att1);
     ok(f1.puces.length === 5, tag + " : la fiche a la rangée des pilotes (" + f1.puces.join(", ") + ")");
     await p.click('#v-fiche .chips [data-fiche="Kévin"]'); await w(p, 500);
     const f2 = await p.evaluate(() => ({ fiche: ETAT.fiche, on: (document.querySelector('#v-fiche .chips [aria-pressed="true"]') || {}).textContent || "", d: document.documentElement.scrollWidth > innerWidth + 1 }));
@@ -178,7 +187,8 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     await podium(P2.p, "gp", tag === "15/12/2026" ? 0 : 2027);
     const g0 = await P2.p.evaluate(() => { const h = document.querySelector("#v-trophees .gp-lh"), bt = h && h.querySelector(".vers-fiches"); const r = bt && bt.getBoundingClientRect(), rh = h && h.getBoundingClientRect();
       return { titre: h ? h.querySelector("b").textContent : "", bt: bt ? bt.textContent.trim() : "", droite: !!(r && rh && r.right > rh.right - 4), aide: !!document.querySelector("#v-trophees .aide-vitr"), avantListe: !!(h && h.nextElementSibling && (h.nextElementSibling.matches(".gp-liste") || h.nextElementSibling.matches(".aide-vitr"))) }; });
-    ok(g0.titre === "Classement" && g0.bt === "🏆 Vitrines" && g0.droite && g0.aide && g0.avantListe, tag + " : page Course : « 🏆 Vitrines » en haut à droite du titre du classement " + JSON.stringify(g0));
+    // 16/12/2026 : maquette du classement compact validée par Théo le 15/12 (v23.75) : titre « 🏆 Le classement », plus de phrase d'aide « Touche un pilote… » (moins de texte)
+    ok(g0.titre === "🏆 Le classement" && g0.bt === "🏆 Vitrines" && g0.droite && !g0.aide, tag + " : page Course : « 🏆 Vitrines » en haut à droite du titre du classement " + JSON.stringify(g0));
     await P2.p.evaluate(() => document.querySelector("#v-trophees .gp-lh .vers-fiches").scrollIntoView({ block: "center" })); await w(P2.p, 200);
     await P2.p.click("#v-trophees .gp-lh .vers-fiches"); await w(P2.p, 700); await nettoie(P2.p);
     const g1 = await P2.p.evaluate(() => ({ vue: vueActive(), fiche: ETAT.fiche, retour: !!document.querySelector("#fiche-retour") }));

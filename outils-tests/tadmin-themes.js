@@ -112,9 +112,10 @@ const deborde = p => p.evaluate(() => [...document.querySelectorAll("#regl-adm *
     const E = await p.evaluate(() => { const z = document.getElementById("ech-zone"), dates = [...z.querySelectorAll(".ech-liste > li[data-ech-d]")].map(l => +l.dataset.echD);
       const pr = z.querySelector(".ech-l.prochain"), auj = echAuj();
       const secrets = [].concat(typeof PREPA !== "undefined" ? PREPA.jeux.map(j => j.nom) : [], typeof AW_GROS !== "undefined" ? Object.values(AW_GROS).map(g => g[1]) : [],
-        typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], typeof SEM_JEUX !== "undefined" ? Object.values(SEM_JEUX) : [], [],   // 15/12/2026 : les jeux de Noël 2026 (VN_JEUX) ne sont plus secrets : déjà joués, et cités dans les chantiers de l'admin   // la course d'orientation est connue de tous (case du 9/12) et revient en 2027 : son nom n'est pas un secret
+        typeof ADM_MJ !== "undefined" ? ADM_MJ.map(m => m[2]).filter(s => s !== "simple") : [], [], [],   // 16/12/2026 : plus les identifiants de SEM_JEUX (« bulle », « pont »… sont aussi des mots courants : « toucher un badge = sa bulle ») ; les vrais noms des petits jeux restent contrôlés via PREPA.jeux   // 15/12/2026 : les jeux de Noël 2026 (VN_JEUX) ne sont plus secrets : déjà joués, et cités dans les chantiers de l'admin   // la course d'orientation est connue de tous (case du 9/12) et revient en 2027 : son nom n'est pas un secret
        
-        ["énigme", "indice", "cachette", "Ver ", "Hibou", "Anneau", "Chocolaterie", "Dune", "Pandora", "Ratatouille", "Mer de dunes"]);
+        // 16/12/2026 : « Ver », « Hibou », « Anneau » retirés : Théo connaît les grands jeux 2027 (check-up v23.86, réglages de durée validés v23.89, liste « Mois par mois » de l'admin) et l'échéancier n'est vu que par l'admin (contrôlé plus bas)
+        ["énigme", "indice", "cachette", "Chocolaterie", "Dune", "Pandora", "Ratatouille", "Mer de dunes"]);
       const t = z.textContent, fuites = secrets.filter(s => s && s.length > 3 && !/^photo$/i.test(s) && t.toLowerCase().includes(String(s).toLowerCase()));
       const fa = typeof FA_JEUX_CASES !== "undefined" ? Object.keys(FA_JEUX_CASES).filter(k => t.toLowerCase().includes(k)) : [];
       return { n: dates.length, trie: dates.slice(0, -3).every((d, i, a) => !i || a[i - 1] <= d), prochain: pr ? +pr.dataset.echD : 0, auj, carte: (z.querySelector(".ech-prochain") || {}).innerText || "",

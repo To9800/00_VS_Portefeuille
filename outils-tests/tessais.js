@@ -82,11 +82,13 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     ok(env.length === 1 && env[0].jeu === "cadeaux" && env[0].score === 5 && env[0].essais === 1 && env[0].vies === 1, "une partie sans record part au serveur (score 5, essais: 1) pour compter l'essai" + tag, env);
     ok(/Clément.*30 cadeaux · 2 essais$/.test(t1[1]), "mes essais montent (ancien record = 1, + cette partie = 2), mon record reste 30" + tag, t1);
     // la course au roi : le total des essais
-    await p.evaluate(() => { document.querySelectorAll(".av-case, .av-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); AV_ROI_OUVERT = true; poserAventEntree(); }); await p.waitForTimeout(300);
-    const roi = await p.evaluate(() => { const c = document.querySelector("#v-trophees .av-roicarte"); return c ? { t: c.innerText, l: [...c.querySelectorAll(".avr-l li")].map(x => x.innerText.replace(/\s+/g, " ")) } : null; });
-    ok(roi && roi.l.some(x => /Kévin.*1\/16 jeux 9 essais/.test(x)) && roi.l.some(x => /Clément.*1\/16 jeux 2 essais/.test(x)) && !/✋ essais = parties jouées/.test(roi.t), "course au roi de Noël : le total des essais de chacun, sans ligne d'aide" + tag, roi);
+    // 16/12/2026 : l'onglet 🎮 Jeux étant ouvert à tous (jxActif), la ligne du roi mène au classement unique : le bloc .av-roicarte n'est plus posé.
+    // Le total des essais de chacun (même calcul : classementJeuAvent) est dans 🏆 Classement › « 🔁⏱️ L'acharnement » (js/37-classement-jeux.js, refait le 15/12)
+    await p.evaluate(async () => { document.querySelectorAll(".av-case, .av-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); jxChoisir("jeux"); jxChoisirOnglet("classement"); JXC.pn = "tout"; rendreTrophees(); await new Promise(z => setTimeout(z, 600)); });
+    const roi = await p.evaluate(() => { const c = document.querySelector("#v-trophees .jxc-ach"); return c ? { t: c.innerText, l: [...c.querySelectorAll(".jxc-achl li")].map(x => ((x.querySelector(".jxc-nj") || {}).textContent || "") + " " + ((x.querySelector(".jxc-achv") || {}).textContent || "").replace(/\s+/g, " ")) } : null; });
+    ok(roi && roi.l.some(x => /Kévin.*🔁 9\b/.test(x)) && roi.l.some(x => /Clément.*🔁 2\b/.test(x)) && !/✋ essais = parties jouées/.test(roi.t), "course au roi de Noël (🔁 L'acharnement du classement) : le total des essais de chacun, sans ligne d'aide" + tag, roi);
     ok(!(await p.evaluate(deborde)).length, "390 px : la course au roi ne déborde pas" + tag, await p.evaluate(deborde));
-    if (sombre && roi) { await p.evaluate(() => document.querySelector("#v-trophees .av-roicarte").scrollIntoView({ block: "center" })); await p.waitForTimeout(150); await p.screenshot({ path: OUT + "/avent-roi-essais-sombre.png" }); }
+    if (sombre && roi) { await p.evaluate(() => document.querySelector("#v-trophees .jxc-ach").scrollIntoView({ block: "center" })); await p.waitForTimeout(150); await p.screenshot({ path: OUT + "/avent-roi-essais-sombre.png" }); }
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close();
   }
   // 1 bis · hors connexion : les parties attendent dans la même file que les records, puis partent ensemble
@@ -144,7 +146,8 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
       courant: { mois: 202702, id: "hibou", univers: "djeddah", type: "hibou", contenu: CONTENU, recompense: REC, etat }, finis: [] };
     const { ctx, p, err } = await pageMJ({ quand: "2027-02-05T10:00:00", session: { role: "perso", nom: "Kévin" }, jusqua: 202701, mj, sombre });
     const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .mj-tab"); if (!d) return null; d.open = true; d.scrollIntoView({ block: "center" }); await new Promise(z => setTimeout(z, 200));
-      return { l: [...d.querySelectorAll("li")].map(x => x.innerText.replace(/\s+/g, " ")), t: d.innerText }; });
+      // 16/12/2026 : le nom et le score sont deux blocs côte à côte (flex) : innerText les colle (« Clément70 points »), on lit donc bloc par bloc
+      return { l: [...d.querySelectorAll("li")].map(x => [...x.children].map(c => c.innerText).join(" ").replace(/\s+/g, " ").trim()), t: d.innerText }; });
     ok(t && /Clément 70 points · 12 essais/.test(t.l[0]) && /Kévin 41 points · 23 essais/.test(t.l[1]) && /Devlin 9 points · 1 essai$/.test(t.l[2]) && /Théo pas encore volé$/.test(t.l[3]) && !/✋ essais = parties jouées/.test(t.t),
       "carte du mois (hibou) : « 41 points · 23 essais », « 1 essai », rien pour qui n'a pas joué, sans ligne d'aide" + tag, t);
     ok(!(await p.evaluate(deborde)).length, "390 px : le tableau ne déborde pas" + tag, await p.evaluate(deborde));
@@ -165,7 +168,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
   { const mj = { ok: true, ouvert: true, aujourdhui: 20270105, calendrier: [{ mois: 202701, ouvert: true, id: "ver", univers: "silverstone", ico: "🪱", titre: "EXEMPLE" }],
       courant: { mois: 202701, id: "ver", univers: "silverstone", type: "ver", contenu: Object.assign({}, CONTENU, { ico: "🪱" }), recompense: REC, etat: { fait: true, jour: 5, scene: {}, ligne: ["EXEMPLE."], tableau: [{ nom: "Kévin", val: 64.5, txt: "1:04,5 · ⚔️ 178", essais: 3 }, { nom: "Clément", val: 70, txt: "1:10,0 · ⚔️ 150", essais: 1 }] } }, finis: [] };
     const { ctx, p, err } = await pageMJ({ quand: "2027-01-05T10:00:00", session: { role: "perso", nom: "Kévin" }, jusqua: 202612, mj });
-    const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .mj-tab"); d.open = true; return [...d.querySelectorAll("li")].map(x => x.innerText.replace(/\s+/g, " ")); });
+    const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .mj-tab"); d.open = true; return [...d.querySelectorAll("li")].map(x => [...x.children].map(c => c.innerText).join(" ").replace(/\s+/g, " ").trim()); });   // 16/12/2026 : bloc par bloc (flex)
     ok(/Kévin 1:04,5 · ⚔️ 178 · 3 essais/.test(t[0]) && /Clément 1:10,0 · ⚔️ 150 · 1 essai$/.test(t[1]), "carte du mois (ver) : « 1:04,5 · ⚔️ 178 · 3 essais »", t);
     const v = await p.evaluate(async () => { await new Promise(r => chargerJeuVer(r)); await new Promise(z => setTimeout(z, 1500)); ouvrirCoupsBaron(); await new Promise(z => setTimeout(z, 1200));
       document.querySelectorAll(".vb-ov").forEach(x => x.remove()); ouvrirCoupsBaron(); await new Promise(z => setTimeout(z, 300));

@@ -7,6 +7,7 @@ let PE_UID = 0;
 const PE_OR = [[0, "#FFF8D6"], [.18, "#FFD95C"], [.42, "#B47A14"], [.58, "#FFE79A"], [.8, "#C8901E"], [1, "#5E3A07"]];
 const PE_AR = [[0, "#FFFFFF"], [.2, "#E6ECF2"], [.45, "#8C97A4"], [.6, "#F6F8FB"], [.82, "#A6B0BC"], [1, "#46505B"]];
 const PE_AC = [[0, "#E9EDF1"], [.5, "#A9B1BA"], [1, "#5D6671"]];
+const PE_BR = [[0, "#FFE2C4"], [.2, "#E3A06A"], [.45, "#8A4A1C"], [.6, "#F2BE8C"], [.82, "#A8622C"], [1, "#4A230A"]];   // 🏁 D (16/12/2026) : le bronze
 function peLg(u, k, st, att) { return '<linearGradient id="' + u + k + '" ' + (att || 'x1="0" y1="0" x2=".4" y2="1"') + ">" + st.map(([o, c, a]) => '<stop offset="' + o + '" stop-color="' + c + '"' + (a !== undefined ? ' stop-opacity="' + a + '"' : "") + "/>").join("") + "</linearGradient>"; }
 function peRg(u, k, st, att) { return '<radialGradient id="' + u + k + '" ' + (att || 'cx=".38" cy=".3" r=".8"') + ">" + st.map(([o, c, a]) => '<stop offset="' + o + '" stop-color="' + c + '"' + (a !== undefined ? ' stop-opacity="' + a + '"' : "") + "/>").join("") + "</radialGradient>"; }
 const peF = n => +n.toFixed(2);
@@ -17,8 +18,8 @@ function peEclat(x, y, r, op) { const k = r * .2; return '<path d="M' + x + " " 
 
 /* ---- le médaillon : anneau de métal (argent ou or), gorge, disque d'émail, emblème, vernis ---- */
 function peMedaillon(u, d, emb) {
-  const or = d.metal === "or", m = "url(#" + u + "m)", sombre = or ? "#4A2C05" : "#39424D";
-  let s = '<svg class="pe-med" viewBox="0 0 40 40" aria-hidden="true"><defs>' + peLg(u, "m", or ? PE_OR : d.n === 1 ? PE_AC : PE_AR) + peLg(u, "mi", (or ? PE_OR : PE_AR).slice().reverse().map(([o, c]) => [1 - o, c]), 'x1="0" y1="0" x2=".4" y2="1"') +
+  const or = d.metal === "or", br = d.metal === "br", m = "url(#" + u + "m)", sombre = or ? "#4A2C05" : br ? "#3A1C06" : "#39424D";
+  let s = '<svg class="pe-med" viewBox="0 0 40 40" aria-hidden="true"><defs>' + peLg(u, "m", or ? PE_OR : br ? PE_BR : d.n === 1 ? PE_AC : PE_AR) + peLg(u, "mi", (or ? PE_OR : br ? PE_BR : PE_AR).slice().reverse().map(([o, c]) => [1 - o, c]), 'x1="0" y1="0" x2=".4" y2="1"') +
     peRg(u, "e", d.disque) + '<clipPath id="' + u + 'c"><circle cx="20" cy="20" r="14.6"/></clipPath>' + (emb.defs ? emb.defs(u) : "") + "</defs>";
   if (emb.forme) s += emb.forme(u, m, sombre);   // un médaillon qui n'est pas rond (le sceau de cire)
   else {
@@ -399,13 +400,22 @@ const PE_DEF = {
   million2: { n: 3, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "2e millionnaire" },
   million3: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "3e millionnaire" },
   million4: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "4e millionnaire" },
-  million5: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "5e millionnaire" }
+  million5: { n: 2, metal: "ar", disque: "sapin", emb: "pieces", email: "sapin", nom: "5e millionnaire" },
+  /* 🏁 D (Théo, 16/12/2026) · « Vainqueur de Grand Prix 2027 » : le drapeau à damier, émail azur (pas le rubis du titre Drapeau 2027) ; le métal monte avec les mois gagnés */
+  gp27acier: { n: 1, metal: "ar", disque: "azur", emb: "drapeau", email: "azur", nom: "Vainqueur de Grand Prix 2027", l2: true },
+  gp27bronze: { n: 2, metal: "br", disque: "azur", emb: "drapeau", email: "azur", nom: "Vainqueur de Grand Prix 2027", l2: true },
+  gp27argent: { n: 2, metal: "ar", disque: "azur", emb: "drapeau", email: "azur", nom: "Vainqueur de Grand Prix 2027", l2: true },
+  gp27or: { n: 3, metal: "or", disque: "azur", emb: "drapeau", email: "azur", nom: "Vainqueur de Grand Prix 2027", l2: true },
+  /* 🏅 E (Théo, 16/12/2026) · les médaillons gardés « pour une future récompense » reprennent du service : les chevrons (Premier sang), la carte (Stratège), le sceau d'or (Mur des 10 %) */
+  galon: { n: 2, metal: "ar", disque: "rubis", emb: "chevrons", email: "rubis", nom: "Premier sang" },
+  stratege: { n: 2, metal: "ar", disque: "nuitbleue", emb: "carte", email: "nuitbleue", nom: "Stratège" },
+  mur10: { n: 3, metal: "or", sceau: true, email: "sarcelle", nom: "Mur des 10 %" }
 };
 /** la couleur de chaque émail (la voiture 3D peint la plaque sur les dérives de l'aileron : js/6-voiture3d.js) */
 const PE_EMAIL_HEX = { acier: "#C9D0D7", sapin: "#237A4C", nuit: "#24427F", rubis: "#C8203A", glace: "#3A8FD0", choco: "#5A341A", amethyste: "#6A34C2", sable: "#A8692E", nuitbleue: "#2E3C80", azur: "#2F6CC4",
   braise: "#6A300C", sarcelle: "#17736A", ardoise: "#4A5866", rose: "#8E4FC4", feu: "#7A260A", pandora: "#1E2C6A", espace: "#262C3C", papier: "#54402E", mer: "#22679E", terre: "#5A4C34", cacao: "#6E3A16", multivers: "#2A1660" };
 /** [fond, liseré] de la plaque sur la voiture 3D : l'émail et son métal (version dorée : l'or, liseré de l'émail) */
-function pe3D(id) { const d = PE_DEF[id]; if (!d) return null; const e = PE_EMAIL_HEX[d.email] || "#C9D0D7"; return d.or ? ["#F2C440", e] : [e, d.metal === "or" ? "#F2C440" : "#E6ECF2"]; }
+function pe3D(id) { const d = PE_DEF[id]; if (!d) return null; const e = PE_EMAIL_HEX[d.email] || "#C9D0D7"; return d.or ? ["#F2C440", e] : [e, d.metal === "or" ? "#F2C440" : d.metal === "br" ? "#C9813F" : "#E6ECF2"]; }
 function peEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 /** la plaque complète. o.deux = nom sur deux lignes (case étroite de l'écurie) ; o.nom = autre texte */
 function peHtml(id, o) {

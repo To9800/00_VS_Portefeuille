@@ -183,7 +183,8 @@ async function lirePaquet(p, tag, captures) {
   if (SEUL.includes("B")) {
     const X = await ouvrir(b, { quand: "2027-01-27T19:00:00+01:00" }); tous.push(X);
     if (process.env.DEBUG) console.log(await X.p.evaluate(() => JSON.stringify({ a: annAVoir(), j: annAuj(), v: annVisible(), f: FILE1.q.map(x => x.id), cur: FILE1.cur && FILE1.cur.id, vus: [...FILE1.vus], jour: FILE1.jour, fen: f1Fenetres().map(x => x.className) })));
-    for (let i = 0; i < 3 && await X.p.evaluate(() => { const o = document.querySelector(".titres-an"); if (!o) return false; const b = o.querySelector("button"); if (b) b.click(); else o.remove(); return true; }); i++) await X.p.waitForTimeout(1500);   // ⚔️ v23.72 : les titres passent avant
+    for (let i = 0; i < 4 && await X.p.evaluate(() => { const t = document.querySelector(".ta-ov [data-nv=passer]"); if (t) { t.click(); return true; }   // 🎞️ 16/12/2026 : « Ton année » (v23.84, dès le 5 janvier) passe aussi avant ; on la passe comme un joueur
+      const o = document.querySelector(".titres-an"); if (!o) return false; const b = o.querySelector("button"); if (b) b.click(); else o.remove(); return true; }); i++) await X.p.waitForTimeout(1500);   // ⚔️ v23.72 : les titres passent avant
     await X.p.waitForSelector(".ann-tzo", { timeout: 8000 }).catch(() => null);
     ok(/Février se prépare/.test(await teaser(X.p)), "27/1, première ouverture depuis le 20 : l'annonce l'attend");
     const Y = await ouvrir(b, { quand: "2027-02-01T10:00:00+01:00" }); tous.push(Y);
@@ -244,6 +245,8 @@ async function lirePaquet(p, tag, captures) {
     ok(!!chef, "[" + th + "] F : un pilote en tête (" + chef + ")");
     if (!chef) continue;
     const X = await ouvrir(b, { quand: QF, jusqua: JF, nom: chef, sombre }); tous.push(X);
+    // 16/12/2026 : ⚔️ l'annonce des titres (v23.72) passe avant celle du 20 dans la file : on la ferme comme un joueur (comme en B et dans aller())
+    for (let i = 0; i < 3 && await X.p.evaluate(() => { const o = document.querySelector(".titres-an"); if (!o) return false; const b = o.querySelector("button"); if (b) b.click(); else o.remove(); return true; }); i++) await X.p.waitForTimeout(1500);
     await X.p.waitForSelector(".ann-tzo", { timeout: 8000 }).catch(() => null);
     await X.p.click('.ann-tzo [data-ann="voir"]'); await X.p.waitForTimeout(500);
     const t = await X.p.evaluate(() => (document.querySelector(".ann-ov .nvs-tete") || {}).textContent || "");

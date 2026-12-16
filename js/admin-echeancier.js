@@ -26,7 +26,7 @@ const ECH_ETATS = {
   pj2027:         ["oui",       "oui",       "ok"],
   ticket:         ["oui",       "oui",       "ok"],
   failles:        ["oui",       "à valider", "?",    "pas encore ouvertes aux joueurs"],
-  fleau:          ["en cours",  "à valider", "?",    "la finale est en construction"],
+  fleau:          ["oui",       "à valider", "ok",   "check-up du 16/12 : dates, robots, aperçu, 2028+ ; essai admin contre 3 robots"],
   roifailles:     ["oui",       "à valider", "?"],
   coffre:         ["oui",       "à valider", "?"],
   awards27:       ["oui",       "à valider", "?"],
@@ -80,7 +80,7 @@ const ECH_CHANTIERS = [
   ["à faire",  "à valider", "🗳️", "Bandeau du vote de Noël et écurie lente",  "le bandeau ne doit plus cacher l'écurie (1-7/1)", "ch-vote-ecurie", 1, "noel"],
   ["à faire",  "à valider", "🧹", "Petits restes",                            "une image floutée, « la fouille de août », Pause de l'enquête", "ch-restes", 1, "noel"],
   // pendant 2027
-  ["à faire",  "à valider", "💀", "Finale contre le Fléau (le 24/12/2027)",   "tes essais des Failles, puis ouverture aux joueurs", "ch-finale", 4, "2027"],
+  ["en cours", "à valider", "💀", "Finale contre le Fléau (combat du 21 au 23/12/2027, dénouement le 24)", "construite et vérifiée (16/12) ; joue 2 ou 3 essais contre les robots (Aperçus › 💀 Essai de la finale) d'ici l'été 2027, puis on cale la difficulté sur ton ressenti", "ch-finale", 2, "2027"],
   ["à faire",  "à valider", "🎁", "Butin et flou des récompenses",            "ce qui est à gagner reste flou tant qu'on ne l'a pas", "ch-butin", 1, "2027"],
   ["à faire",  "oui",       "📈", "Artema : décalage d'une séance",           "quand il y aura assez de points", "ch-artema-decalage", 1, "2027"],
   ["à faire",  "à valider", "🤖", "Pilote automatique",                       "un e-mail seulement si quelque chose casse", "ch-pilote", 2, "2027"],

@@ -293,14 +293,14 @@ function fafOuvrirCombat(apres) {
 
 /* ---------- 🎮 le jeu : un canvas, le moteur commun, l'envoi de la trace ---------- */
 function fafJeu(zone, o) {
-  const M = FINALE_MOTEUR, W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1), apercu = !!o.apercu, pc = typeof appareilJeu === "function" && appareilJeu() === "o";
+  const M = FINALE_MOTEUR, W = 320, H = 400, dpr = Math.min(2, window.devicePixelRatio || 1), apercu = !!o.apercu || !!o.essai, pc = typeof appareilJeu === "function" && appareilJeu() === "o";
   zone.innerHTML = '<div class="avj fa-j faf-j"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="Le Réveil du Fléau" tabindex="0"></canvas>' +
     '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">💀</span><p class="fa-regle">' + (pc ? "Bouge la souris (ou ← →) : ton héros suit." : "Glisse le doigt : ton héros suit.") + " Il tire tout seul. Esquive les éclats rouges, vise la fissure dorée, attrape 5 éclats de monde 💠 pour la Frappe des héros.</p>" +
     '<p class="avj-rec"></p><button class="btn acc" type="button" data-fafj="go">▶ Combattre</button></div></div>';
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let S = M.nouveau(1, 3), G = { enJeu: false, fin: false }, raf = 0, last = 0, acc = 0, vivant = true, horloge = 0, doigt = null, clav = 0, trace = [], derX = -1, phaseVue = 1, banniere = null, flash = 0, pops = [];
   const couleurMoi = (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })();
-  const majRec = () => { const z = voile.querySelector(".avj-rec"), E = fafEtat(); if (z) z.textContent = apercu ? "👁️ Aperçu admin : rien n'est gardé ni envoyé." : E && E.mes && E.mes.parties ? "🦸 Ta part : 💥 " + E.mes.degats + " (tes 3 meilleures parties)" : ""; };
+  const majRec = () => { const z = voile.querySelector(".avj-rec"), E = fafEtat(); if (z) z.textContent = apercu ? (o.essai ? "🧪 Essai : aucun point, seulement noté dans « Mes essais »." : "👁️ Aperçu admin : rien n'est gardé ni envoyé.") : E && E.mes && E.mes.parties ? "🦸 Ta part : 💥 " + E.mes.degats + " (tes 3 meilleures parties)" : ""; };
   function lancer(jeton, graine, vies) {
     S = M.nouveau(graine, vies); G = { enJeu: true, fin: false, jeton: jeton || "", graine, vies, t0: performance.now() }; trace = []; derX = -1; acc = 0; last = 0; phaseVue = 1; banniere = { ico: "💀", t: "Le Fléau se réveille !", v: 2 }; pops = []; flash = 0;
     voile.hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { }
@@ -324,8 +324,9 @@ function fafJeu(zone, o) {
     if (G.fin) return; G.fin = true; G.enJeu = false; try { sonAvent("fin"); } catch (e) { }
     const dg = S.dg, sec = S.t / 60, mm = Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0"), x = { jeton: G.jeton, trace: M.coder(trace), degats: dg, pas: S.t };
     let etat = "";
-    if (apercu) etat = "👁️ Aperçu admin : rien n'est gardé ni envoyé.";
+    if (apercu) etat = o.essai ? "🧪 Essai : aucun point, seulement noté dans « Mes essais »." : "👁️ Aperçu admin : rien n'est gardé ni envoyé.";
     else if (!fafCombat()) etat = "🔒 Le combat est fini : cette partie est pour le plaisir.";
+    else if (!G.jeton && (() => { try { return simulation(); } catch (e) { return false; } })()) etat = "👁️ Date simulée (admin) : cette partie n'est ni gardée ni envoyée.";
     else if (!G.jeton) etat = "📴 Pas de réseau au départ : cette partie ne peut pas compter.";
     else { etat = "⏳ Envoi des dégâts…"; const dire = t => { const z = voile.querySelector(".fa-envoi"); if (z && z.isConnected) z.textContent = t; };
       fafPoster(x).then(r => { if (r.ok) dire("✅ Dégâts comptés contre le Fléau."); else if (r.refus) dire("⚠️ " + r.message);
@@ -338,6 +339,7 @@ function fafJeu(zone, o) {
   }
   function brancherGo() { const b = voile.querySelector('[data-fafj="go"]'); if (!b) return; b.addEventListener("click", ev => { ev.stopPropagation(); if (b.dataset.attente) return;
     const E = fafEtat(), viesAp = (E && E.vies) || 3, hasard = () => 1 + Math.floor(Math.random() * 2147483000);
+    if (o.essai) { lancer("", o.graine(), 3); return; }   // 🧪 la page d'essai de l'admin (js/41-fleau-essai.js) : sa graine (les robots jouent la même partie), rien n'est envoyé
     if (apercu || !faEnLigne() || !fafCombat()) { lancer("", hasard(), viesAp); return; }
     b.dataset.attente = "1"; const txt = b.innerHTML; b.textContent = "⏳ Départ…";
     posterAdmin({ action: "faillesFin", op: "debut" }, 15000).catch(() => null).then(r => { try { b.innerHTML = txt; delete b.dataset.attente; } catch (e) { }

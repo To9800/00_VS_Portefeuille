@@ -75,7 +75,7 @@ const ECH_CHANTIERS = [
   // avant le 1er janvier
   ["à faire",  "oui",       "🎬", "Vidéos à mettre à jour avant envoi (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 1, "noel"],
   ["à faire",  "à valider", "🎮", "Ton check-up des grands jeux 2027",        "et les réglages qui en sortent", "ch-checkup-jeux", 2, "noel"],
-  ["à faire",  "oui",       "🎞️", "Diapo du 1er janvier + « Ton année 2026 »", "d'abord ton année au Versus (places, points, trophées, en %), puis 2027", "ch-diapo", 1, "noel"],
+  ["fait",     "à valider", "🎞️", "« Ton année » chaque 1er janvier", "✅ v23.84 · 2026 au 1/1/2027, puis chaque année jusqu'en 2050 : s'ouvre seule dès que décembre est relevé et sa course regardée (au plus tard le 25/1) ; à revoir dans Mois › Bilans", "ch-diapo", 1, "noel"],
   ["à faire",  "à valider", "🗳️", "Bandeau du vote de Noël et écurie lente",  "le bandeau ne doit plus cacher l'écurie (1-7/1)", "ch-vote-ecurie", 1, "noel"],
   ["à faire",  "à valider", "🧹", "Petits restes",                            "une image floutée, « la fouille de août », Pause de l'enquête", "ch-restes", 1, "noel"],
   // pendant 2027

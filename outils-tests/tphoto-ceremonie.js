@@ -163,13 +163,18 @@ const PH_MOTS_OK = ["Si près… et rien du tout !", "0 point, mais quelle vue",
     // la carte « 📸 Le concours photo du mois » de 🎮 Jouer
     await p.evaluate(() => { document.querySelectorAll(".ph-ov").forEach(x => x.remove()); jxMajJouer(); }); await p.waitForTimeout(400);
     const cj = await p.evaluate(() => (document.querySelector(".ph-jxf") || {}).textContent || "");
-    ok(/🥇 Clément \+3 · 🥈 Kévin \+1/.test(cj) && /🥇 \+3 au gagnant, 🥈 \+1 au 2e/.test(cj), "🎮 Jouer" + suf + " : « 🥇 Clément +3 · 🥈 Kévin +1 » et la règle « 🥇 +3 au gagnant, 🥈 +1 au 2e »", cj.slice(0, 260));
-    // le classement 🎮 des jeux de janvier
-    await p.evaluate(() => { JXS.t = 0; JXS.r = null; jxChoisirOnglet("classement"); rendreTrophees(); }); await p.waitForTimeout(2500);
-    const lig = await p.evaluate(() => { const l = document.querySelector(".jxs-photo"); if (l) l.scrollIntoView({ block: "center" }); return l ? l.textContent : ""; });
-    const J = S.jeux(); ok(J.mois[0].photo.pts["Clément"] === 3 && J.mois[0].photo.pts["Kévin"] === 1 && /🥇Clément\+3pts/.test(lig.replace(/\s/g, "")) && /🥈Kévin\+1pt/.test(lig.replace(/\s/g, "")), "classement 🎮 des jeux de janvier" + suf + " : « 🥇 Clément +3 pts · 🥈 Kévin +1 pt » (appli = serveur)", lig);
+    // 16/12/2026 : la règle de la carte est raccourcie (Théo, 15/12 : « moins il y a de texte, mieux c'est ») : « 🥇 +3, 🥈 +1 »
+    ok(/🥇 Clément \+3 · 🥈 Kévin \+1/.test(cj) && /🥇 \+3, 🥈 \+1/.test(cj), "🎮 Jouer" + suf + " : « 🥇 Clément +3 · 🥈 Kévin +1 » et la règle « 🥇 +3, 🥈 +1 »", cj.slice(0, 260));
+    // le classement 🎮 des jeux de janvier. 16/12/2026 : l'onglet 🏆 Classement a été refait le 15/12 (js/37-classement-jeux.js, maquette « variante C » validée par Théo) :
+    // un mois = le tableau par jeu (js/39-par-jeu.js), avec la colonne 📸 (« +3 », « +1 ») et la légende du barème (l'ancien bloc .jxs-photo / #jxs-regles n'est plus affiché)
+    await p.evaluate(() => { JXS.t = 0; JXS.r = null; jxChoisirOnglet("classement"); JXC.p27 = "202701"; rendreTrophees(); }); await p.waitForTimeout(2500);
+    const tab = await p.evaluate(() => { const t = document.querySelector(".pjx-t"); if (!t) return null; t.scrollIntoView({ block: "center" });
+      const ths = [...t.querySelectorAll("thead th")], ip = ths.findIndex(h => /^photo\|/.test((h.querySelector("[data-pjx]") || { dataset: {} }).dataset.pjx || ""));
+      const l = {}; t.querySelectorAll("tbody tr").forEach(tr => { const td = tr.querySelectorAll("td"); l[td[0].textContent.replace(/^\S+\s/, "").trim()] = { photo: ip >= 0 ? td[ip].textContent : "", total: td[td.length - 1].textContent }; });
+      return { l, leg: (document.querySelector(".pjx-leg") || {}).textContent || "" }; });
+    const J = S.jeux(); ok(J.mois[0].photo.pts["Clément"] === 3 && J.mois[0].photo.pts["Kévin"] === 1 && tab && tab.l["Clément"] && tab.l["Clément"].photo === "+3" && tab.l["Kévin"].photo === "+1", "classement 🎮 des jeux de janvier" + suf + " : 📸 « +3 » pour Clément, « +1 » pour Kévin (appli = serveur)", tab && tab.l);
     await cap(p, "c8-classement-jeux" + suf);
-    const regle = await p.evaluate(() => (document.querySelector("#jxs-regles") || {}).textContent || ""); ok(/🥇 \+3 au gagnant, 🥈 \+1 au 2e/.test(regle), "règles du classement des jeux : 🥇 +3, 🥈 +1", regle.slice(-220));
+    ok(tab && /📸 🥇 \+3, 🥈 \+1/.test(tab.leg), "barème du classement des jeux : 📸 🥇 +3, 🥈 +1", tab && tab.leg);
     // la vitrine : « prise par … » sur une ligne, juste sous la photo, cliquable
     await p.evaluate(() => { PHOTO_CP = null; PHOTO_CP_T = 0; ouvrirVitrine("montrer"); }); await p.waitForSelector("#ph-cp .ph-cp-par-b", { timeout: 15000 }).catch(() => { });
     const V = await p.evaluate(() => { const b = document.querySelector("#ph-cp .ph-cp-par-b"); if (!b) return null; b.scrollIntoView({ block: "center" }); const im = b.closest(".ph-cp-it").querySelector(".ph-cadre").getBoundingClientRect(), r = b.getBoundingClientRect();

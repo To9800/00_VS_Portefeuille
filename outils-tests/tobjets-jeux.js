@@ -128,15 +128,13 @@ const ONGLET = async (p, o) => { await p.evaluate(o => document.querySelector("#
     const f3 = await p.evaluate(() => ({ ids: [...document.querySelectorAll(".etageres .it[data-item]")].map(x => x.dataset.item), pip: [...document.querySelectorAll(".etageres .it-fam")].map(x => x.closest(".it").dataset.item) }));
     ok(f3.ids.includes("flocons") && f3.ids.includes("simple") && f3.pip.join() === "flocons", "Tout : tout revient, et seule la traînée des jeux porte la pastille 🎮" + tag, f3);
     await p.evaluate(() => document.querySelector(".ecu-fil").scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: DOSSIER + "/3-ecurie-tout" + suf + ".png" });
-    // 📜 Mois passés, depuis le Classement
+    // 📜 Mois passés : retiré exprès (Théo, 15/12/2026 : « tu peux l'enlever carrément ») ; chaque mois et Noël 2026 se choisissent dans le sélecteur du 🏆 Classement (js/37-classement-jeux.js)
+    // (test mis à jour le 16/12/2026 : avant, il ouvrait le lien [data-jx-archv='1'], qui n'existe plus)
     await p.evaluate(() => { ECU = null; jxChoisir("jeux"); rendreTrophees(); }); await p.waitForTimeout(500); await ONGLET(p, "classement");
-    const l = await p.evaluate(() => { const a = document.querySelector("[data-jx-archv='1']"); a.scrollIntoView({ block: "center" }); return !!a && a.innerText.replace(/\s+/g, " "); }); await p.waitForTimeout(200);
-    await p.screenshot({ path: DOSSIER + "/4-classement-mois-passes" + suf + ".png" });
-    await p.evaluate(() => document.querySelector("[data-jx-archv='1']").click()); await p.waitForTimeout(700);
-    const m = await p.evaluate(() => ({ t: document.querySelector(".jx-stats").innerText, r: !!document.querySelector("[data-jx-archv='0']") }));
-    await p.evaluate(() => document.querySelector("[data-jx-archv='0']").click()); await p.waitForTimeout(400);
-    const m2 = await p.evaluate(() => !!document.querySelector(".jx-roi") && !!document.querySelector("[data-jx-archv='1']"));
-    ok(/Mois passés/.test(l) && m.r && /Les archives des jeux/.test(m.t) && m2, "🏆 Classement : « 📜 Mois passés » en bas ; il ouvre les archives, « ‹ Retour au classement » revient" + tag, { l, m, m2 });
+    const l = await p.evaluate(() => { const s = document.querySelector(".jxc-per") || (document.querySelector("[data-jxc-p]") || {}).parentElement; if (s && s.scrollIntoView) s.scrollIntoView({ block: "center" });
+      return { lien: !!document.querySelector("[data-jx-archv='1']"), mp: /Mois passés/.test((document.querySelector("#v-trophees") || {}).innerText || ""), per: [...document.querySelectorAll("[data-jxc-p]")].map(x => x.textContent.trim()) }; }); await p.waitForTimeout(200);
+    await p.screenshot({ path: DOSSIER + "/4-classement-periodes" + suf + ".png" });
+    ok(!l.lien && !l.mp && l.per.length >= 2, "🏆 Classement : plus de lien « 📜 Mois passés », les périodes se choisissent dans le sélecteur" + tag, l);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   { // v22.09 (Théo, 04/12) : un joueur a le filtre « Tout · 🏁 Bourse · 🎮 Jeux » dans l'écurie, comme l'admin
     const { ctx, p, err } = await page(b, { session: CLEMENT, ouvertes: [1, 2, 3] });

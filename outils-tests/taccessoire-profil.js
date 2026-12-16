@@ -28,7 +28,8 @@ async function ouvrir(b, quand, o) {
   p.on("pageerror", e => err.push(e.message)); await p.clock.setFixedTime(new Date(quand));
   const ecurie = o.ecurie || ECU0(), data = donnees(o.session || { role: "perso", nom: "Nicolas" }, ecurie);
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
-    if (c.action === "ecurie") { envois.push(c); const eq = Object.assign({}, c.equip); if (!eq.accessoire) delete eq.accessoire; ecurie[c.personne] = { equip: eq };
+    if (c.action === "ecurie") { envois.push(c); const eq = Object.assign({}, c.equip); if (!eq.accessoire) delete eq.accessoire; eq.accMois = +quand.slice(0, 4) * 100 + +quand.slice(5, 7);   // 16/12/2026 : comme le vrai serveur (V189, API.js) : le mois du choix, sinon l'appli l'ignore hors décembre
+      ecurie[c.personne] = { equip: eq };
       return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, message: "Écurie enregistrée 🏎️", ecurie }) }); }
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "tickets" ? { ok: true, ouvert: false } : data) }); });
   await p.addInitScript(() => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.saison1", "1");
@@ -78,7 +79,8 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
   // 2. Mon portrait : la rubrique, puis « Du mois », puis le bonnet, chaque fois enregistré au serveur
   await A.p.evaluate(() => ouvrirPortrait()); await A.p.waitForTimeout(400);
   let r = await rubrique(A.p);
-  ok(r && JSON.stringify(r.choix) === '["","aucun","noel"]' && r.presse === "aucun", "9/12 · rubrique 🎭 Accessoire : Du mois · Aucun · Bonnet de Noël (rien d'autre), « Aucun » coché " + JSON.stringify(r && r.choix));
+  // 16/12/2026 : depuis la v23.10 (Théo, 12/12 : « ça prend toute la place »), l'accessoire du mois n'est plus proposé deux fois : en décembre, le bonnet = « Du mois »
+  ok(r && JSON.stringify(r.choix) === '["","aucun"]' && r.presse === "aucun", "9/12 · rubrique 🎭 Accessoire : Du mois (le bonnet) · Aucun (rien d'autre), « Aucun » coché " + JSON.stringify(r && r.choix));
   ok(r && !/Chèche|Écharpe|Chapeau|Cape|Natte|Casque|Toque|Bandeau|Couronne|Éclat/.test(r.texte), "aucun nom d'accessoire à venir dans la rubrique");
   const apercu = await A.p.evaluate(SEL => !document.querySelector(".regles.portrait .tp-duo-av :is(" + SEL + ")"), SEL);
   ok(apercu, "l'aperçu en haut de Mon portrait reste sans accessoire (on voit ses cheveux pendant qu'on règle sa tête)");
@@ -122,19 +124,19 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
   const M = await ouvrir(b, "2027-03-05T10:00:00");
   await M.p.evaluate(() => ouvrirPortrait()); await M.p.waitForTimeout(300);
   r = await rubrique(M.p);
-  ok(r && JSON.stringify(r.choix) === '["","aucun","terrier","chateau","dunes","noel"]', "5/3/2027 : Du mois · Aucun · mars · février · janvier · bonnet (le plus récent d'abord), jamais avril " + JSON.stringify(r && r.choix));
+  ok(r && JSON.stringify(r.choix) === '["","aucun","chateau","dunes","noel"]', "5/3/2027 : Du mois (mars, pas en double depuis la v23.10) · Aucun · février · janvier · bonnet (le plus récent d'abord), jamais avril " + JSON.stringify(r && r.choix));
   ok(r && /déc\. 26/.test(r.texte) && /janv\. 27/.test(r.texte), "chaque accessoire dit son mois de sortie");
   await M.p.click('.regles.portrait [data-acc-choix="noel"]'); await M.p.click("#pt-garder"); await M.p.waitForTimeout(800);
   env = M.envois[M.envois.length - 1];
   const vu = await M.p.evaluate(() => [avatar("Nicolas"), avatarCourse("Nicolas"), avatar("Kévin")]);
-  ok(env && env.equip.accessoire === "noel" && (await accDe(M.p, vu[0])) === "noel" && (await accDe(M.p, vu[1])) === "noel" && (await accDe(M.p, vu[2])) === "terrier", "mars 2027 : Nicolas remet le bonnet de Noël (enregistré, partout, course comprise) ; Kévin garde celui du mois");
+  ok(env && env.equip.accessoire === "noel" && (await accDe(M.p, vu[0])) === "noel" && (await accDe(M.p, vu[1])) === "terrier" && (await accDe(M.p, vu[2])) === "terrier", "mars 2027 : Nicolas remet le bonnet de Noël (enregistré, partout sauf la carte de course, où chacun porte celui du thème : règle de Théo du 16/12/2026) ; Kévin garde celui du mois " + JSON.stringify([env && env.equip.accessoire, await accDe(M.p, vu[0]), await accDe(M.p, vu[1]), await accDe(M.p, vu[2])]));
   const fut = await M.p.evaluate(() => { D.ecurie["Nicolas"].equip.accessoire = "anneau"; return [equipDe("Nicolas").accessoire, avatar("Nicolas")]; });
   ok(fut[0] === "" && (await accDe(M.p, fut[1])) === "terrier", "un accessoire d'avril (à venir) forcé dans les données retombe sur celui du mois");
   errs.push(...M.err); await M.ctx.close();
   // 4 bis. L'aperçu du haut de Mon portrait montre l'accessoire choisi (Théo, 09/12 : « la visualisation en haut ne se fait pas »)
   { const H = await ouvrir(b, "2026-12-09T10:00:00"); await H.p.evaluate(() => ouvrirPortrait()); await H.p.waitForTimeout(300);
     const haut = async () => accDe(H.p, await H.p.evaluate(() => (document.querySelector(".regles.portrait .tp-duo-av") || {}).innerHTML || ""));
-    await H.p.click('.regles.portrait [data-acc-choix="noel"]'); await H.p.waitForTimeout(200); const a1 = await haut();
+    await H.p.click('.regles.portrait [data-acc-choix=""]'); await H.p.waitForTimeout(200); const a1 = await haut();   // 16/12/2026 : en décembre le bonnet = « Du mois » (v23.10, plus de doublon)
     await H.p.click('.regles.portrait [data-acc-choix="aucun"]'); await H.p.waitForTimeout(200); const a2 = await haut();
     ok(a1 === "noel" && a2 === null, "l'aperçu en haut de Mon portrait suit le choix : bonnet puis rien " + JSON.stringify([a1, a2]));
     errs.push(...H.err); await H.ctx.close(); }

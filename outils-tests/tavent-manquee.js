@@ -150,7 +150,7 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     ok(/"fin":false/.test(r.cache || "") && /Clément/.test(r.cache || ""), "la liste dorée du serveur est gardée sur l'appareil " + r.cache);
     // dans l'écurie : la plaque dorée se porte, se dessine (plaque + vignette)
     const ec = await p.evaluate(() => { document.querySelectorAll(".av-case,.av-ov").forEach(x => x.remove()); return { pl: plaqueDeTest(), v: (() => { try { return /svg/.test(svgObjet("plaque", "hiverdore", 64)); } catch (e) { return "err " + e.message; } })() };
-      function plaqueDeTest() { D.ecurie = { Clément: { equip: { plaque: "hiverdore" } } }; MEMO_SAISON = { d: null, m: {} }; return equipDe("Clément").plaque; } });
+      function plaqueDeTest() { D.ecurie = { Clément: { equip: { plaque: "hiverdore" } } }; MEMO_SAISON = { d: null, m: {} }; return equipDe("Clément").plaquej; } });   // 16/12/2026 : plaque 🎮 Jeux depuis la v23.76 (Théo, 15/12) : rangée toute seule dans « plaquej »
     ok(ec.pl === "hiverdore" && ec.v === true, "écurie : Clément porte la plaque « Hiver 2026 doré », sa vignette se dessine " + JSON.stringify(ec));
     await p.evaluate(() => { document.body.insertAdjacentHTML("beforeend", '<div id="t-plaques" style="position:fixed;top:120px;left:16px;right:16px;z-index:999;display:grid;gap:10px;padding:16px;background:var(--panel);border-radius:12px">' +
       '<span class="plaque grande pl-hiver26">' + iconePlaque("hiver26") + "Hiver 2026</span>" + '<span class="plaque grande pl-hiverdore">' + iconePlaque("hiverdore") + "Hiver 2026 doré</span>" + '<div style="display:flex;gap:10px">' + svgObjet("plaque", "hiver26", 64) + svgObjet("plaque", "hiverdore", 64) + "</div></div>"); });

@@ -79,7 +79,9 @@ const carte = p => p.evaluate(() => { const c = document.querySelector("#v-troph
   /* ---------- 2. FA_JOUEURS = true (le fichier tel quel) ---------- */
   for (const pc of [false, true]) { const ap = pc ? "ordinateur" : "téléphone";
     for (const quand of ["2027-11-30T10:00:00", "2028-01-01T10:00:00"]) { const { ctx, p, err } = await page(b, { quand, verrou: true, pc }); await versJouer(p); const c = await carte(p);
-      ok(!c.la && !c.pas, ap + " · " + quand.slice(0, 10) + " (hors décembre 2027) : pas de carte des Failles, même verrou ouvert", c);
+      // 16/12/2026 : la pastille 🎮 peut rester allumée par un autre jeu du mois (le 30/11/2027 : concours photo et fouille de novembre jamais ouverts, v23.75) :
+      // on vérifie que les Failles, elles, n'en demandent pas (fpeAFaire)
+      ok(!c.la && !c.fpe, ap + " · " + quand.slice(0, 10) + " (hors décembre 2027) : pas de carte des Failles ni de pastille des Failles, même verrou ouvert", c);
       ok(!err.length, ap + " · " + quand.slice(0, 10) + " : 0 erreur JS", err); await ctx.close(); }
     for (const sombre of (pc ? [false] : [false, true])) { const th = (pc ? "pc" : "390") + "-" + (sombre ? "sombre" : "clair");
       // le 1/12 : l'affichette, puis la carte

@@ -305,7 +305,7 @@ span.lv { display: inline-block; padding-right: .12em; }   /* v21.11 : la livré
 .tp-acc-t { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; line-height: 1.15; }
 .tp-acc-t small { font-size: 11px; font-weight: 500; opacity: .72; }
 /* 🎭 v23.10 : accessoires plus compacts, les plus anciens repliés (Théo, 12/12) */
-.tp-accs-c .tp-acc { padding: 3px 10px 3px 3px; border-radius: 12px; } .tp-accs-c .tp-acc .av { width: 30px; height: 30px; } .tp-accs-c .tp-acc-t { font-size: 13px; } .tp-accs-c .tp-acc-t small { font-size: 10.5px; }
+.tp-accs-c .tp-acc { padding: 3px 10px 3px 3px; border-radius: 12px; min-height: 40px; } .tp-accs-c .tp-acc .av { width: 30px; height: 30px; } .tp-accs-c .tp-acc-t { font-size: 13px; } .tp-accs-c .tp-acc-t small { font-size: 10.5px; }
 .tp-acc-plus { margin-top: 6px; } .tp-acc-plus > summary { cursor: pointer; list-style: none; font: 600 12.5px/1.2 var(--f-text); color: var(--ink-2); padding: 6px 2px; } .tp-acc-plus > summary::before { content: "▸ "; } .tp-acc-plus[open] > summary::before { content: "▾ "; } .tp-acc-plus > summary::-webkit-details-marker { display: none; }
 .tp-acc-plus > .tp-o { margin-top: 4px; }
 /* ---------- Règles ---------- */
@@ -3279,6 +3279,10 @@ details.regle-plus p { text-align: left; }
 @keyframes vtEpice { from { opacity: .25; } to { opacity: 1; } }
 /* 🌿 Forêt luminescente : nuit bleue, spores et feuilles qui s'allument */
 .av-pandora { background: radial-gradient(circle at 50% 110%, #1C6E8A, #0A2A4E 55%, #050C22 85%); box-shadow: inset 0 0 0 1.5px #2FD1C9, 0 0 7px rgba(92,242,230,.5); }
+/* ⭐ B (16/12/2026) · la version or de l'objet principal du monde, pour le meilleur du mois au grand jeu : même dessin, passé à l'or */
+.av-pandora.av-ormj { background: radial-gradient(circle at 50% 110%, #E9B949, #8A5A0C 55%, #2E1C02 85%); box-shadow: inset 0 0 0 1.5px #FFD95C, 0 0 7px rgba(255,214,92,.6); }
+svg.voiture.or-mj { filter: sepia(.9) saturate(2.3) hue-rotate(-12deg) brightness(1.04) drop-shadow(0 0 3px rgba(242,196,64,.55)); }
+.lv.or-mj { filter: sepia(.8) saturate(2.2) hue-rotate(-12deg); }
 .av-pandora::before { background: radial-gradient(circle at 16% 30%, #9AFFF6 0 1.3px, transparent 2.2px), radial-gradient(circle at 84% 24%, #FF8AE0 0 1.1px, transparent 2px), radial-gradient(circle at 88% 70%, #9AFFF6 0 1.2px, transparent 2px), radial-gradient(circle at 12% 74%, #B7FF6A 0 1px, transparent 1.8px), radial-gradient(circle at 50% 8%, #9AFFF6 0 1px, transparent 1.8px); animation: avBio 2.6s ease-in-out infinite alternate; }
 @keyframes avBio { from { opacity: .35; filter: blur(0); } to { opacity: 1; filter: drop-shadow(0 0 2px #5CF2E6); } }
 .casque .fin-bio { animation: finBio 2.4s ease-in-out infinite alternate; } .casque .fin-bio.b2 { animation-delay: -1.2s; }
@@ -4998,6 +5002,7 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .pe { --pe-or: linear-gradient(180deg, #FFF3C0 0%, #FFD95C 22%, #C8901E 48%, #FFE79A 62%, #B47A14 84%, #6E4708 100%);
   --pe-ar: linear-gradient(180deg, #FFFFFF 0%, #E6ECF2 24%, #98A3AF 50%, #F2F5F8 64%, #A6B0BC 84%, #56606B 100%);
   --pe-ac: linear-gradient(180deg, #F4F6F8 0%, #C9D0D7 50%, #9AA3AD 100%);
+  --pe-br: linear-gradient(180deg, #FFE2C4 0%, #E3A06A 24%, #8A4A1C 50%, #F2BE8C 64%, #A8622C 84%, #4A230A 100%);
   --pe-lettre-or: linear-gradient(180deg, #FFFBE6 0%, #FFE38A 38%, #E0A21A 56%, #FFF0B0 78%, #C8901E 100%);
   display: inline-flex; align-items: center; vertical-align: middle; font-size: var(--pe-t, 10px); line-height: 1; max-width: 100%;
   filter: drop-shadow(0 .12em .1em rgba(0,0,0,.35)); font-style: normal; text-transform: none; letter-spacing: 0; }
@@ -5045,6 +5050,9 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .pe-n1 { filter: drop-shadow(0 .08em .06em rgba(0,0,0,.25)); }
 .pe-n1 .pe-cadre { background: var(--pe-ac); padding: .09em; }
 .pe-n1 .pe-champ { --pe-filet: rgba(255,255,255,.4); }
+/* 🏁 D (16/12/2026) · le bronze (palier 2 de la plaque « Vainqueur de Grand Prix 2027 » : acier → bronze → argent → or) */
+.pe-br .pe-cadre { background: var(--pe-br); }
+.pe-br .pe-champ { --pe-filet: rgba(255,200,150,.55); }
 
 /* palier 2 · rare : argent émaillé (réglages de base ci-dessus) */
 

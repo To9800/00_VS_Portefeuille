@@ -179,11 +179,18 @@ async function dessins(b) {
     await p.evaluate(() => { document.querySelectorAll(".ph-ov").forEach(x => x.remove()); JXS.t = 0; JXS.r = null; jxChoisirOnglet("classement"); rendreTrophees(); }); await p.waitForTimeout(2500);   // le classement des jeux se relit (2 min de cache dans l'appli comme au serveur)
     const J = S.jeux(), M = J.mois[0];
     ok(M.photo && M.photo.pts["Clément"] === 3 && M.photo.pts["Kévin"] === 1 && !M.photo.prov && M.total["Clément"] === 3 && M.total["Kévin"] === 1, "serveur : 🥇 +3 à Clément et 🥈 +1 à Kévin au classement 🎮 des jeux de janvier", M.photo);
-    const lig = await p.evaluate(() => { const l = document.querySelector(".jxs-photo"); return l ? l.textContent : ""; });
-    ok(/Le concours photo/.test(lig) && /🥇\s*Clément\s*\+3 pts/.test(lig) && /🥈\s*Kévin\s*\+1 pt/.test(lig), "appli : « 📸 Le concours photo · 🥇 Clément +3 pts · 🥈 Kévin +1 pt » dans le mois de janvier", lig);
-    const cl = await p.evaluate(() => { const R = typeof JXS !== "undefined" && JXS.R ? JXS.R : null; return document.querySelector(".jxs") ? document.querySelector(".jxs").textContent : ""; });
-    ok(/Clément/.test(cl) && new RegExp("Clément[^0-9]{0,40}" + J.classement.find(x => x.nom === "Clément").pts + "\\s*pt").test(cl), "appli = serveur : Clément a " + J.classement.find(x => x.nom === "Clément").pts + " pts au classement des jeux", cl.slice(0, 260));
-    await p.evaluate(() => { const l = document.querySelector(".jxs-photo"); if (l) l.scrollIntoView({ block: "center" }); }); await cap(p, "10-plus-deux" + suf);
+    // 16/12/2026 : l'onglet 🏆 Classement des jeux a été refait le 15/12 (js/37-classement-jeux.js, « variante C » validée par Théo) : l'ancien bloc .jxs / .jxs-photo n'est plus affiché.
+    // La saison : une ligne par pilote (.jxc-nm, .jxc-v) ; un mois : le tableau par jeu (js/39-par-jeu.js) avec la colonne 📸 (« +3 », « +1 »)
+    const ptsC = J.classement.find(x => x.nom === "Clément").pts;
+    const cl = await p.evaluate(() => { JXC.p27 = "saison"; rendreTrophees(); const li = [...document.querySelectorAll(".jxc li")].find(l => /Clément/.test((l.querySelector(".jxc-nm") || {}).textContent || ""));
+      return li ? (li.querySelector(".jxc-v") || {}).textContent || "" : ""; });
+    ok(new RegExp("^" + ptsC + "\\s*pts?$").test(cl.trim()), "appli = serveur : Clément a " + ptsC + " pts au classement des jeux", cl);
+    await p.evaluate(() => { JXC.p27 = "202701"; rendreTrophees(); }); await p.waitForTimeout(600);
+    const tab = await p.evaluate(() => { const t = document.querySelector(".pjx-t"); if (!t) return null; t.scrollIntoView({ block: "center" });
+      const ip = [...t.querySelectorAll("thead th")].findIndex(h => /^photo\|/.test((h.querySelector("[data-pjx]") || { dataset: {} }).dataset.pjx || ""));
+      const l = {}; t.querySelectorAll("tbody tr").forEach(tr => { const td = tr.querySelectorAll("td"); l[td[0].textContent.replace(/^\S+\s/, "").trim()] = ip >= 0 ? td[ip].textContent : ""; }); return l; });
+    ok(tab && tab["Clément"] === "+3" && tab["Kévin"] === "+1", "appli : 📸 « +3 » pour Clément et « +1 » pour Kévin dans le tableau du mois de janvier", tab);
+    await cap(p, "10-plus-deux" + suf);
     ok(!(await deborde(p)).length, "classement" + suf + " : rien ne déborde", await deborde(p));
     // la carte postale : un petit bandeau TOUT EN BAS de 🏁 Bourse › Course
     S.quand("2027-02-03 10:00"); await p.clock.setFixedTime(new Date("2027-02-03T10:00:00+01:00"));

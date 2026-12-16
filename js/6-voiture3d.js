@@ -21,7 +21,7 @@ function plaque3D(e) { const p = e && e.plaque; if (!p || p === "aucune" || type
 function voitureEcurie(nom, e) {
   if (e && e.livree === "double27" && typeof couleurDouble === "function") return Object.assign(voitureEcurie(nom, Object.assign({}, e, { livree: "neon" })), { couleur: couleurDouble(nom) });   // ⚡ 👥 Ton double 2027 : néon, couleur inversée
   if (e && e.livree === "roifailles") return voitureEcurie(nom, Object.assign({}, e, { livree: "galaxie" }));   // 👑 Roi des Failles 2027 : la nuit violette étoilée en 3D (le dessin 2D a ses failles d'or)
-  return { nom, couleur: couleurReelle(couleur(nom)), casque: couleurReelle(couleurCasque(nom, e)), casqueModele: e.casque, livree: e.livree, finition: e.finition, trainee: e.trainee, numero: e.numero, plaque: plaque3D(e), teintes: teintesHex(nom, e), orVivant: MILLION_GRANDIOSE && e.livree === "oranime" };   // v20.70 · 🎨 couleurs choisies (rayures, casque, liseré)
+  return { nom, couleur: couleurReelle(couleur(nom)), casque: couleurReelle(couleurCasque(nom, e)), casqueModele: e.casque, livree: e.livree, finition: e.finition, trainee: e.trainee, numero: e.numero, plaque: plaque3D(e), teintes: teintesHex(nom, e), orVivant: MILLION_GRANDIOSE && e.livree === "oranime", orMJ: typeof orMJDe === "function" ? orMJDe(e) : null };   // ⭐ B : la livrée ou le casque du monde en or (meilleur du mois)   // v20.70 · 🎨 couleurs choisies (rayures, casque, liseré)
 }
 /** Monte la voiture 3D dans un conteneur (remplace le dessin 2D) ; l'angle de vue est gardé d'un rendu à l'autre */
 /* 26/11 (Théo) · vitrine de MON écurie plus grande : hauteur ×1,35 (ratio .4 → .54) et caméra rapprochée (zoom < 1 = plus près) :

@@ -17,9 +17,9 @@ const SEL = ["noel"].concat(CLES_2027).map(k => ".t-acc-" + k).join(", ");
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [0, val, 0, r, 0].concat(Array(20).fill(0))];
 /** R2 : performances de décembre 2026 et janvier 2027 par pilote (pour le leader de la saison) ; sans R2, relevés jusqu'à novembre seulement */
 function donnees(session, R2) {
-  const personnes = NOMS.map((n, i) => ({ nom: n, rows: n === "Nicolas" ? [] : [ligne(202610, 1000 + i, 0.01), ligne(202611, 1010 + i * 3, 0.01 + i / 200)].concat(R2 ? [ligne(202612, 1020 + i * 3, R2[n][0]), ligne(202701, 1040 + i * 3, R2[n][1])] : []) }));
+  const personnes = NOMS.map((n, i) => ({ nom: n, rows: n === "Nicolas" ? [] : [ligne(202610, 1000 + i, 0.01), ligne(202611, 1010 + i * 3, 0.01 + i / 200)].concat(R2 ? [ligne(202612, 1020 + i * 3, R2[n][0]), ligne(202701, 1040 + i * 3, R2[n][1])].concat(R2[n][2] !== undefined ? [ligne(202702, 1060 + i * 3, R2[n][2])] : []) : []) }));
   return { ok: true, version: 87, genere: "2026-11-25T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie"], personnes,
-    marche: { indices: ["S&P 500"], mois: [[202610, 0.004, 0.005], [202611, 0.004, 0.005]].concat(R2 ? [[202612, 0.004, 0.005], [202701, 0.004, 0.005]] : []), resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
+    marche: { indices: ["S&P 500"], mois: [[202610, 0.004, 0.005], [202611, 0.004, 0.005]].concat(R2 ? [[202612, 0.004, 0.005], [202701, 0.004, 0.005]].concat(R2["Théo"][2] !== undefined ? [[202702, 0.004, 0.005]] : []) : []), resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
     marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
     liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} };
 }
@@ -32,7 +32,7 @@ async function ouvrir(b, quand, o) {
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "tickets" ? { ok: true, ouvert: false } : data) }); });
   await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.saison1", "1");
     localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.deJanvier", "1"); localStorage.setItem("versus.feteChauffe", "202612"); localStorage.setItem("versus.aideVisite", "1");
-    if (f.adminOn) sessionStorage.setItem("versus.adminOn", "1"); if (f.force) sessionStorage.setItem("versus.apercuAcc", f.force); if (f.vj) localStorage.setItem("versus.vueJoueur", f.vj); }, { adminOn: !!o.adminOn, force: o.force || "", vj: o.vj || "" });
+    if (f.adminOn) sessionStorage.setItem("versus.adminOn", "1"); if (f.force) sessionStorage.setItem("versus.apercuAcc", f.force); if (f.vj) localStorage.setItem("versus.vueJoueur", f.vj); if (f.gpVu) localStorage.setItem("versus.gpVu." + f.gpVu.slice(0, 4), f.gpVu); }, { adminOn: !!o.adminOn, force: o.force || "", vj: o.vj || "", gpVu: o.gpVu || "" });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".revel, .regles, .tuto, .bulle-portrait, .ba, .ere-voile").forEach(x => x.remove()));
   return { p, ctx, err };
@@ -77,7 +77,8 @@ const vus = p => p.evaluate(async SEL => {
   ok(vA.dom.includes("titans") && vA.fn === "titans", "admin, mode admin allumé : l'aperçu « porter » met l'accessoire choisi " + JSON.stringify(vA));
   await Ad.p.evaluate(() => { try { sessionStorage.removeItem("versus.apercuAcc"); } catch (e) { } apercuAccessoires(); }); await Ad.p.waitForTimeout(600);
   const pl = await Ad.p.evaluate(SEL => ({ l: document.querySelectorAll(".acc-gal .acc-l").length, t: document.querySelectorAll(".acc-gal :is(" + SEL + ")").length }), SEL);
-  ok(pl.l === 13 && pl.t >= 13 * 5, "la planche admin montre les 13 accessoires sur toutes les têtes " + JSON.stringify(pl));
+  // 16/12/2026 : 14 lignes (bonnet de Noël + 12 mois + 👑 couronne fracturée du Roi des Failles 2027, ajoutée exprès le 9/12)
+  ok(pl.l === 14 && pl.t >= 14 * 5, "la planche admin montre les 14 accessoires sur toutes les têtes " + JSON.stringify(pl));
   await Ad.p.screenshot({ path: DOSSIER + "/planche-clair.png" });
   await Ad.p.evaluate(() => { const s = document.querySelector(".acc-pl"); if (s) s.scrollTop = 99999; }); await Ad.p.waitForTimeout(200); await Ad.p.screenshot({ path: DOSSIER + "/planche-clair-bas.png" });
   // planche en grand pour bien regarder (les 13 × les 5 têtes, en 96 px et en 24 px), sur fond clair et sombre
@@ -148,18 +149,21 @@ const vus = p => p.evaluate(async SEL => {
     ok(c.carte.every(k => k === c.liste[0]), nom + (sombre ? " sombre" : " clair") + " · un seul dessin par univers : la carte (" + c.carte.length + " portraits) et la liste portent le même accessoire " + JSON.stringify(c));
     errs.push(...P.err); await P.ctx.close();
   }
+  // 7. v20.59 · le LEADER porte l'accessoire en or. 16/12/2026 : la course du mois est notée « regardée » (gpVu), sinon le rideau (« le résultat se découvre en course ») cache tout le classement, donc les têtes
   // 7. v20.59 · le LEADER porte l'accessoire en or (co-leaders à égalité aussi), jamais pendant le tour de chauffe
   const etatOr = p => p.evaluate(async () => { try { montrerVue("classement"); } catch (e) { } await new Promise(r => setTimeout(r, 500));
     const or = new Set(), autres = new Set();
     document.querySelectorAll(".av-tete").forEach(a => { const g = a.querySelector(".t-tete"), n = (a.closest("[data-nom]") || {}).dataset; if (!g || !n || !n.nom) return; (g.classList.contains("t-acc-or") ? or : autres).add(n.nom); });
     return { leaders: leadersSaison(), or: [...or].sort(), autres: [...autres].sort(), eclat: !!document.querySelector(".acc-or-eclat") }; });
-  const R1 = { "Théo": [0.01, 0.03], "Kévin": [0.02, 0.01], "Clément": [0.015, -0.01], "Devlin": [0.005, 0.005] };
-  const L1 = await ouvrir(b, "2027-02-10T10:00:00", { R2: R1 }), o1 = await etatOr(L1.p); errs.push(...L1.err);
-  ok(o1.leaders.length === 1 && JSON.stringify(o1.or) === JSON.stringify(o1.leaders) && !o1.autres.includes(o1.leaders[0]) && o1.eclat, "février 2027 · le leader (" + o1.leaders + ") porte l'accessoire doré, les autres non " + JSON.stringify(o1));
+  // 16/12/2026 : deux mois joués (janvier, février) et la date en mars : le vainqueur de la dernière course porte son costume mérité (il passe devant l'accessoire, règle de Théo),
+  // donc le leader doit être un autre que le vainqueur de février pour qu'on voie l'or (avec un seul mois, le leader était forcément le dernier vainqueur)
+  const R1 = { "Théo": [0.01, 0.03, 0.02], "Kévin": [0.02, 0.01, 0.03], "Clément": [0.015, -0.01, -0.01], "Devlin": [0.005, 0.005, 0.005] };
+  const L1 = await ouvrir(b, "2027-03-10T10:00:00", { R2: R1, gpVu: "202712" }), o1 = await etatOr(L1.p); errs.push(...L1.err);
+  ok(o1.leaders.length === 1 && JSON.stringify(o1.or) === JSON.stringify(o1.leaders) && !o1.autres.includes(o1.leaders[0]) && o1.eclat, "mars 2027 · le leader (" + o1.leaders + ") porte l'accessoire doré, les autres non " + JSON.stringify(o1));
   await L1.p.evaluate(() => { const l = document.querySelector(".pos [data-nom], .pos"); if (l) l.scrollIntoView({ block: "center" }); }); await L1.p.screenshot({ path: DOSSIER + "/leader-dore-clair.png" });
   await L1.ctx.close();
-  const R3 = { "Théo": [0.02, 0.02], "Kévin": [0.02, 0.02], "Clément": [0.01, -0.01], "Devlin": [0.005, 0.005] };
-  const L2 = await ouvrir(b, "2027-02-10T10:00:00", { R2: R3, sombre: true }), o2 = await etatOr(L2.p); errs.push(...L2.err);
+  const R3 = { "Théo": [0.02, 0.02, 0.02], "Kévin": [0.02, 0.02, 0.02], "Clément": [0.01, -0.01, -0.01], "Devlin": [0.005, 0.005, 0.05] };
+  const L2 = await ouvrir(b, "2027-03-10T10:00:00", { R2: R3, sombre: true, gpVu: "202712" }), o2 = await etatOr(L2.p); errs.push(...L2.err);
   ok(o2.leaders.length === 2 && JSON.stringify(o2.or) === JSON.stringify(o2.leaders.slice().sort()), "égalité de points : les 2 co-leaders sont dorés " + JSON.stringify(o2));
   await L2.p.screenshot({ path: DOSSIER + "/leader-dore-coleaders-sombre.png" });
   // gros plan : les 12 accessoires dorés

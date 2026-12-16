@@ -509,6 +509,7 @@ function vsChoMoteur_() {
       '<small>' + (rec ? "🏆 Ta meilleure partie du mois : " + mille(rec) + " bonbons" : "Première partie du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="cho-go">🍬 Lancer la chaîne</button></div>';
     el.classList.add("on"); J.etat = "intro";
+    if (window.incAccueil) incAccueil(el.querySelector(".cho-carte") || el, 202710);   // 🌀 la 4e semaine : une faille s'est ouverte (js/42-incursions.js)
     el.querySelector(".cho-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -675,6 +676,7 @@ function vsChoMoteur_() {
     g.drawImage(img(J, "fond"), 0, 0, J.W, J.H);
     const sh = J.secousse > 0 && !J.reduit ? J.secousse * 4 : 0;
     g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (J.ox + (sh ? (Math.random() - .5) * sh : 0)), dpr * (J.oy + (sh ? (Math.random() - .5) * sh : 0)));
+    { const I = window.incursionDe && incursionDe(202710); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : le décor de l'incursion (js/incursions/, décor seulement)
     // la rivière de chocolat (elle coule doucement vers la droite)
     if (anime) J.riv = (J.riv + dt * 26) % 120;
     const R = img(J, "riv"); g.drawImage(R, -120 + J.riv - 120, 612, 480, 34); g.drawImage(R, 360 - 120 + J.riv - 120, 612, 480, 34);

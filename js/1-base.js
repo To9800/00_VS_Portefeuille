@@ -240,6 +240,7 @@ async function chargerVraiment(frais) {
     setTimeout(() => { try { if (typeof annoncerLegendes === "function") annoncerLegendes(); } catch (e) { /* rien */ } }, 2600);   // ✨ 08/12 : une Légende décrochée (js/3-podium.js)
     setTimeout(() => { try { bullePortrait(); } catch (e) { /* rien */ } }, 2500);   // V16.26
     setTimeout(() => { try { if (typeof oaAnnoncer === "function") oaAnnoncer(); } catch (e) { /* rien */ } }, 3000);   // 🆕 15/12/2026 : « Ça s'ouvre aujourd'hui » (js/38-ouvre-auj.js)
+    setTimeout(() => { try { if (typeof incAnnoncer === "function") incAnnoncer(); } catch (e) { /* rien */ } }, 4500);   // 🌀 16/12/2026 : le message du 22 (incursions, js/42-incursions.js), après les autres annonces
     setTimeout(() => { try { teaserEcurie(); } catch (e) { /* rien */ } }, 1800);
     setTimeout(() => { try { affichette3D(); } catch (e) { /* rien */ } }, 6000);   // v20.80 : l'affichette des décors 3D, une fois, après les autres annonces
     setTimeout(() => { try { if (typeof chargerTresors === "function" && typeof TRESORS !== "undefined" && !TRESORS && tresorsOuverts()) chargerTresors().then(() => { if (chercheursNoel().length && ["classement", "fiche"].includes(vueActive())) rendreVue(vueActive()); }).catch(() => {}); } catch (e) { /* rien */ } }, 3200);   // v20.62 : 🎁 plaques Chercheur de Noël (liste publique des chercheurs)   // v20.61 : « Ton écurie ouvre ses portes » (une fois, à partir du 1/12/2026)

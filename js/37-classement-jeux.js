@@ -63,7 +63,7 @@ function jxcModeleNoel() {
   const R = per.tout ? courseRoiAvent() : jxcRoiSemaine(per), moi = X.moi;
   const cl = R.map((x, k) => ({ nom: x.nom, pts: x.pts, rang: k + 1, joue: !!x.jeux, photo: x.photo || 0, aur: x.aur || 0 }));
   const G = jeux.map(j => { const l = X.C[j] || classementJeuAvent(j), J = JEUX_AVENT[j], pts = {}, sc = {}; l.forEach((x, k) => { pts[x.nom] = AV_POINTS_ROI[k] || 0; sc[x.nom] = x.score; });
-    const r = {}; jxsRangs(l, x => x.score).forEach(x => { r[x.nom] = x.rang; });
+    const r = {}; l.forEach((x, k) => { r[x.nom] = k + 1; });   // (Théo, 16/12/2026) à égalité, le premier arrivé passe devant, comme pour les points : le duel compte aussi ce jeu pour lui
     return { id: j, ico: J.ico, nom: J.nom, pts, r, sc, bas: !!J.bas, manches: !!J.manches, J }; });
   const TJ = jxTempsNoel(X.S), ess = {}, tps = {}, bonus = jxBonusVus().filter(j => { const c = jxcCaseDe(j); return c >= per.a && c <= per.z; });
   jeux.concat(bonus).forEach(j => { (X.C[j] || classementJeuAvent(j)).forEach(x => { if (x.essais > 0) ess[x.nom] = (ess[x.nom] || 0) + x.essais; }); jxAjoute(tps, TJ.jeux[j]); });

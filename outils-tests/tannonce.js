@@ -49,8 +49,8 @@ const motsDe = t => String(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).
 async function etat(p) { return p.evaluate(() => { const o = document.querySelector(".nvs"); return o ? o.dataset.carte + "|" + o.querySelector(".nvs-n").textContent : "fermé"; }); }
 async function cartes(p, c) {
   const ko = [], ids = await p.evaluate(() => [...document.querySelectorAll(".nvs-carte")].map(x => x.dataset.nvsCarte)), n = ids.length, tag = c.d.slice(0, 10);
-  // textes courts
-  const txt = await p.evaluate(() => [...document.querySelectorAll(".nvs-carte")].map(x => ({ id: x.dataset.nvsCarte, t: (x.querySelector(".nvs-t") || {}).textContent || "", ph: (x.querySelector(".nvs-ph") || {}).textContent || "", g: (x.querySelector(".nvs-gain") || {}).textContent || "" })));
+  // textes courts (🎞️ 16/12/2026 : les cartes « Ton année » de tête, une liste de chiffres sans phrase, sont vérifiées par tton-annee.js)
+  const txt = await p.evaluate(() => [...document.querySelectorAll(".nvs-carte")].filter(x => !x.classList.contains("ta-carte")).map(x => ({ id: x.dataset.nvsCarte, t: (x.querySelector(".nvs-t") || {}).textContent || "", ph: (x.querySelector(".nvs-ph") || {}).textContent || "", g: (x.querySelector(".nvs-gain") || {}).textContent || "" })));
   txt.forEach(x => { if (motsDe(x.ph) > 10 || !x.ph) ko.push("carte " + x.id + " : phrase de " + motsDe(x.ph) + " mots (10 au plus) « " + x.ph + " »");
     if (x.id !== "fin" && (motsDe(x.t) < 2 || motsDe(x.t) > 4)) ko.push("carte " + x.id + " : titre de " + motsDe(x.t) + " mots « " + x.t + " »"); });
   if (process.env.VOIR) txt.forEach(x => console.log("   · " + x.id + " | " + x.t + " | " + x.ph + " | " + x.g));

@@ -189,7 +189,7 @@ function jxHtmlGrandSim(mois) {
   if (mois < 202701 || mois > 202712 || typeof ADM_MJ === "undefined" || (typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[mois])) return "";   // 🌀 décembre 2027 : pas de grand jeu
   const G = ADM_MJ[mois % 100 - 1]; if (!G) return "";
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
-    '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
+    '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + (typeof incPuce === "function" ? incPuce(mois) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
     '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : sa vraie carte vient du serveur (pas appelé ici)</small></span></div></section>';
 }
 /** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */

@@ -35,6 +35,7 @@
   }
   INCURSIONS[M] = {
     phrase: "des montagnes flottantes de Pandora dérivent au-dessus du lac.",
+    notif: "Le hibou refuse de décoller : il jure que des rochers volent au-dessus du lac. 🦉",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
     /** g : la toile du jeu (repère 360 × 640) ; cam : la caméra ; tt : le temps qui passe (secondes) */
     dessiner(g, J, cam, tt) {
       const off = -((cam * .06) % BANDE + BANDE) % BANDE;

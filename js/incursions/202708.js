@@ -18,6 +18,7 @@
   }
   INCURSIONS[M] = {
     phrase: "des bougies du Château aux sortilèges flottent au-dessus des toits.",
+    notif: "Panne de courant en ville… mais des petites flammes flottent toutes seules. 🕯️",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
     /** g : la toile du jeu ; ts : le temps qui passe (secondes) ; env : 1 dans le monde à l'envers. Le repère du terrain (la rue commence à y = 0) est posé ici */
     dessiner(g, J, ts, env) {
       const s = J.s, haut = Math.max(-150, (58 - J.oy) / s), bas = -60;   // le ciel visible sous les compteurs, au-dessus des plus hauts toits

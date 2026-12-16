@@ -226,7 +226,7 @@ function vsTrMoteur_() {
     if (k !== n) return null;
     return bilan(S);
   }
-  function bilan(S) { return { pts: S.iles, iles: S.iles, vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, chocs: S.chocs, tempetes: S.tempetes, planches: S.planches, esquives: S.esquives, sansGraine: S.sansGraine }; }
+  function bilan(S) { return { pts: S.iles, iles: S.iles, y: S.y, vies: S.vies, fin: S.fin, pas: S.t, duree: S.t * PAS, chocs: S.chocs, tempetes: S.tempetes, planches: S.planches, esquives: S.esquives, sansGraine: S.sansGraine }; }
   return { PAS, VIES, U, LARG, SEG, ILE0, ILE, FIXE, ITHAQUE, LAT, AMORTI, GAP, G_LEVE, G_FIN, PROUE, POUPE, R_TOURB, C_TOURB, P_TOURB,
     K_ORAGE, K_TOURB, K_SIRENE, K_VENT, K_CYCLO, K_DETROIT, K_EOLE2, K_CYCLO2, K_CHARYBDE2, K_ORAGE2, CAP, CY_MIN, P_TOURB2, POUSSE_MAX,
     nouvelle, pas, geste, rejouer, bilan, coder, lire, coderGestes, lireGestes, semer, chenal, ileY, ilesA, vHaut, vBas, vOrage, demi, sirA, derive, touche, racine };

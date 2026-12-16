@@ -1,10 +1,10 @@
 # Versus : fiche commune pour Claude
 
-Fiche courte, lue automatiquement. Ce dépôt contient **deux applis**, suivies dans **une seule conversation « Perso · Versus »** (choix de Théo, 24/11), un chantier à la fois, avec `/clear` entre un chantier du jeu et un chantier de Moi :
-- **le jeu** (championnat entre amis) → pour un chantier du jeu, lire **`docs/jeu/FICHE_JEU.md`** ; idées dans `docs/jeu/IDEES_JEU.md` ; agents `jeu-*`.
-- **Moi** (le suivi privé du portefeuille) → pour un chantier de Moi, lire **`docs/moi/FICHE_MOI.md`** ; idées dans `docs/moi/IDEES_MOI.md` ; agents `moi-*`.
+Fiche courte, lue automatiquement. **Ce dépôt est public : les fiches, idées, règles détaillées, la liste des choses à faire et les agents sont dans le dépôt privé `To9800/app_scripts` (dossier `versus/docs/`, agents dans `.claude/agents/`), rangés là le 16/12/2026 (grand rangement, Théo).** Une session Versus a toujours les deux dépôts côte à côte. Ce dépôt contient **deux applis**, suivies dans **une seule conversation « Perso · Versus »** (choix de Théo, 24/11), un chantier à la fois, avec `/clear` entre un chantier du jeu et un chantier de Moi :
+- **le jeu** (championnat entre amis) → pour un chantier du jeu, lire **`../app_scripts/versus/docs/jeu/FICHE_JEU.md`** ; idées dans `../app_scripts/versus/docs/jeu/IDEES_JEU.md` ; agents `jeu-*`.
+- **Moi** (le suivi privé du portefeuille) → pour un chantier de Moi, lire **`../app_scripts/versus/docs/moi/FICHE_MOI.md`** ; idées dans `../app_scripts/versus/docs/moi/IDEES_MOI.md` ; agents `moi-*`.
 
-Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journal des versions (jusqu'au 24/11/2026) : `archives/`, à ne lire que si Théo le demande.
+Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche (jusqu'au 24/11/2026) : `../app_scripts/versus/docs/archives/`, à ne lire que si Théo le demande.
 
 ## Règles de travail (communes)
 - Théo est **non technique** : Claude fait tout, en français simple, sans jargon.
@@ -12,7 +12,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 - **Mise en ligne : pour tout le monde, par défaut (Théo, 12/12/2026, remplace la règle « admin seul d'abord » du 03/12)** : tout ce qui est fini et testé se publie pour tout le monde, sans drapeau « admin seul ». Mais **rien ne s'affiche avant sa date** : chaque nouveauté liée au calendrier s'ouvre au bon jour pour les joueurs, et seul le mode admin (« Tout afficher », date simulée) permet de la voir en avance. Captures toujours envoyées à Théo (écran, texte, bouton, cosmétique, animation), sans attendre son OK pour publier ; il réagit après. Exceptions qui attendent Théo : une idée vraiment nouvelle de Claude (se propose avant d'être construite) et toute opération destructive sur un Google Sheet.
 - Une chose à la fois, étape par étape. Une version publiée par lot terminé (pas de rafale).
 - **Idées** : toute idée non finalisée va dans le fichier d'idées de sa partie (jamais dans les fiches). Ne le lire que si Théo le demande.
-- **Demandes validées par Théo** (Théo, 12/12/2026 : « ne le mets pas uniquement dans la conversation ») : chaque demande validée mais pas encore construite s'écrit tout de suite dans `docs/jeu/A_FAIRE.md` (jeu) avec sa date ; à lire au début de chaque chantier du jeu ; cocher ✅ avec la version une fois publiée.
+- **Demandes validées par Théo** (Théo, 12/12/2026 : « ne le mets pas uniquement dans la conversation ») : chaque demande validée mais pas encore construite s'écrit tout de suite dans `../app_scripts/versus/docs/jeu/A_FAIRE.md` (jeu) avec sa date ; à lire au début de chaque chantier du jeu ; cocher ✅ avec la version une fois publiée.
 - Pas de tâche programmée sans demande explicite de Théo, une seule à la fois.
 - GitHub (Théo, 24/11) : Claude fusionne lui-même ses demandes de fusion (PR) une fois les tests passés, sans demander à Théo à chaque fois.
 - Toujours finir par : ce qui est en ligne, **pour qui** (« pour tout le monde » ou qui exactement : Théo seul, Kévin…, sans que Théo ait à le demander ; Théo, 27/11), tests passés, explication courte, et quels agents ont relu et pourquoi.
@@ -37,10 +37,10 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 | `js/memoire.js` (+ serveur `versus/Memoire.js`) : 🧠 la même mémoire sur tous les appareils d'un joueur (« vu une fois = vu partout », le dernier réglage changé gagne ; thème, couleur, aides, affichage de Moi ; jamais un montant, ni animations/vibrations) ; test `outils-tests/tmemoire.js` | commun |
 | `js/ordi.js` + bloc « VERSION ORDINATEUR » en fin de `css/versus.css` : affichage ordinateur (≥ 1100 px + souris : menu latéral, colonnes, raccourcis 1-4/N/Échap), téléphone inchangé ; test `outils-tests/tordi.js` | commun |
 | `moi.js`, `moteur.js` (calculs) | Moi |
-| `outils-tests/` | tests (harness, scènes 3D, captures) |
-| `docs/jeu/` | fiche, idées et règles du championnat (`REGLES_PODIUM.md`) |
-| `docs/moi/` | fiche et idées de Moi |
-| `docs/transferts/` | transfert des fichiers de Clément et Devlin (`FICHE_TRANSFERT.md/.pdf`) |
+| `outils-tests/` | tests (harness, scènes 3D, captures) ; `outils-tests/prototypes/` = prototypes jouables des grands jeux validés par Théo |
+| `../app_scripts/versus/docs/jeu/` (privé) | fiche, idées, à faire, règles du championnat (`REGLES_PODIUM.md`), équilibre, plan des grands jeux 2027 |
+| `../app_scripts/versus/docs/moi/` (privé) | fiche et idées de Moi |
+| `../app_scripts/versus/docs/transferts/` (privé) | transfert des fichiers de Clément et Devlin |
 | Serveur : dépôt privé `To9800/app_scripts` (compte renommé de theoperion le 11/12/2026 ; appli : https://to9800.github.io/00_VS_Portefeuille/) (`versus/` = serveur du jeu ; `portefeuille-epargne/<nom>` = scripts perso) | — |
 
 ## Tester et publier
@@ -51,7 +51,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche et journa
 - Validation (Théo, 21/11) : contrôles oui/non prouvés par test ou capture, pas de notes sur 10. Un seul NON → corriger et revérifier.
 
 ## Agents
-Dans `.claude/agents/`, préfixés `moi-` ou `jeu-`. Plus de limite de 4 (Théo, 05/12/2026) : on en crée d'autres si c'est judicieux, et on ne les lance que pour un vrai chantier. Les constructeurs travaillent en parallèle ; Théo valide sur captures sans attendre la fin de chaque étape. Méthode (comme le Budget) : besoin réel → rôle en une phrase → points de contrôle validés par Théo → essai avec une erreur cachée.
+Dans le dépôt privé : `../app_scripts/.claude/agents/`, préfixés `moi-` ou `jeu-` (chargés automatiquement quand `app_scripts` est dans la session). Plus de limite de 4 (Théo, 05/12/2026) : on en crée d'autres si c'est judicieux, et on ne les lance que pour un vrai chantier. Les constructeurs travaillent en parallèle ; Théo valide sur captures sans attendre la fin de chaque étape. Méthode (comme le Budget) : besoin réel → rôle en une phrase → points de contrôle validés par Théo → essai avec une erreur cachée.
 
 | Agent | Rôle | État |
 |---|---|---|
@@ -72,6 +72,6 @@ Dans `.claude/agents/`, préfixés `moi-` ou `jeu-`. Plus de limite de 4 (Théo,
 - ~~Teasers vidéo~~ : abandonnés (Théo, 05/12/2026).
 - Copilote (Moi) : équipe allocation d'actifs, tendance/levier, test sur l'historique, fiscalité, avocat du diable.
 
-## À revoir à la fin du tri (décision de Théo, 24/11)
-- Dépôt public : fiche de transfert PDF (`docs/transferts/`) et identifiants des fichiers Google dans `archives/` ; décider où les ranger.
-- `archives/MODE_EMPLOI_2026-11-24.md` : retiré du dépôt et de tout son historique le 16/12/2026 (purge décidée par Théo : chiffres personnels d'un ami, adresse e-mail, identifiants Google, mots secrets de la Coupe).
+## Rangé (16/12/2026, grand rangement validé par Théo)
+- Fiches, idées, à faire, règles, fiche de transfert, ancienne fiche et agents : sortis du dépôt public vers `app_scripts` (privé).
+- Historique public purgé le 16/12/2026 : ancien mode d'emploi, chiffres d'un ami, adresse e-mail, identifiants Google, mots et empreintes de la Coupe.

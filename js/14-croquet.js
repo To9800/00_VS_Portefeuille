@@ -17,8 +17,8 @@
   function alea(s) { s = Math.abs(Math.floor(s)) % 2147483646 + 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
   /* ---------- le parcours : le même pour tous (les scores et les fantômes se comparent) ---------- */
-  /** les trous où le sourire du Chat apparaît : de plus en plus rares (le serveur a la même liste) */
-  const CHATS = [3, 6, 9, 12, 16, 21, 27, 34];
+  /** les trous où le sourire du Chat apparaît : de plus en plus rares (le serveur a la même liste) ; 16/12/2026 : plus aux trous 6, 12 et 16, un au 15 (des vies rendues plus rares, écarts toujours croissants) */
+  const CHATS = [3, 9, 15, 21, 27, 34];
   /** nombre d'arceaux d'un trou (le serveur a la même règle) */
   const nbArceaux = n => n <= 8 ? [0, 1, 2, 2, 2, 2, 3, 3, 3][n] : 3;
   const ar = (x, y, l, ang, o) => Object.assign({ x0: x, y0: y, l, ang: ang || 0, bouge: 0, axe: "x", vit: 1.3, ph: 0, saute: 0 }, o || {});
@@ -30,18 +30,20 @@
     { nom: "Deux d'un coup", dep: { x: 180, y: 530 }, A: [ar(180, 400, 74), ar(180, 230, 74)], roses: [ro(70, 310, 18), ro(290, 310, 18), ro(180, 90, 16)] },
     { nom: "L'arceau qui danse", dep: { x: 180, y: 530 }, A: [ar(180, 380, 78, 0, { bouge: 36 }), ar(110, 190, 70, -.3)], roses: [ro(270, 250, 19), ro(60, 430, 15), ro(250, 100, 15)], chat: { x: 296, y: 170 } },
     { nom: "Derrière la haie", dep: { x: 295, y: 535 }, A: [ar(295, 415, 66), ar(120, 165, 72, .3)], roses: [ro(305, 95, 14), ro(60, 480, 14)], haies: [ha(20, 300, 230, 22)] },
-    { nom: "La patrouille", dep: { x: 180, y: 530 }, A: [ar(115, 345, 70), ar(250, 185, 70)], roses: [ro(300, 410, 17), ro(60, 180, 17)], soldats: [so(262, 110, .9)] },
+    { nom: "La patrouille", dep: { x: 180, y: 530 }, A: [ar(115, 345, 70, 0, { bouge: 24, vit: 1.5 }), ar(250, 185, 70)], roses: [ro(300, 410, 17), ro(60, 180, 17)], soldats: [so(262, 110, .9)] },
     { nom: "L'arceau sauteur", dep: { x: 180, y: 535 }, A: [ar(180, 420, 66), ar(180, 285, 66), ar(180, 145, 66, 0, { saute: 100 })], roses: [ro(78, 350, 16), ro(282, 350, 16), ro(75, 190, 15)], soldats: [so(70, 100, .8)], chat: { x: 300, y: 250 } },
-    { nom: "Le couloir de roses", dep: { x: 180, y: 545 }, A: [ar(180, 430, 58), ar(180, 300, 58), ar(180, 170, 58)],
+    { nom: "Le couloir de roses", dep: { x: 180, y: 545 }, A: [ar(180, 430, 58), ar(180, 300, 58, 0, { bouge: 14, vit: 1.6 }), ar(180, 170, 58)],
       roses: [470, 400, 330, 260, 190, 120].flatMap(y => [ro(126, y, 13), ro(234, y, 13)]), soldats: [so(62, 90, 1.1)] },
-    { nom: "Le grand huit", dep: { x: 70, y: 540 }, A: [ar(90, 410, 70, 0, { bouge: 18, axe: "y" }), ar(262, 300, 70, .5), ar(110, 160, 70, -.4)],
+    { nom: "Le grand huit", dep: { x: 70, y: 540 }, A: [ar(90, 410, 70, 0, { bouge: 18, axe: "y" }), ar(262, 300, 70, .5, { bouge: 22, vit: 1.6 }), ar(110, 160, 70, -.4, { saute: 90 })],
       roses: [ro(300, 490, 15), ro(230, 100, 15), ro(40, 280, 13)], soldats: [so(225, 80, .8, 1, 190)] }];
   const MODELES = ["ligne", "haie", "eparpille", "couloir", "zigzag"];
   const TROUS = {};
   function trouDe(n) {
     if (TROUS[n]) return TROUS[n];
     const d = n <= 8 ? DESSINES[n] : genere(n);
-    const T = { n, nom: d.nom, dep: d.dep, A: d.A, roses: d.roses || [], haies: d.haies || [], soldats: d.soldats || [], chat: CHATS.indexOf(n) >= 0 ? d.chat || null : null,
+    // 16/12/2026 (Théo, réglage des durées : un joueur moyen jouait 1 min 40) : dès le trou 6, les arceaux dessinés rétrécissent (4 de moins par trou)
+    // et ceux qui dansent vont plus vite (+0,3 par trou) ; la patrouille (5), le couloir (7) et le grand huit (8) ont un arceau qui danse de plus, le grand huit un arceau qui saute
+    const T = { n, nom: d.nom, dep: d.dep, A: n >= 6 && n <= 8 ? d.A.map(a => Object.assign({}, a, { l: a.l - 4 * (n - 5), vit: a.bouge ? a.vit + .3 * (n - 5) : a.vit })) : d.A, roses: d.roses || [], haies: d.haies || [], soldats: d.soldats || [], chat: CHATS.indexOf(n) >= 0 ? d.chat || null : null,
       deroule: n >= 9, brume: n >= 12 ? Math.round(clamp(180 - (n - 12) * 3, 95, 180) - 12 * durete(n)) : 0 };
     if (T.chat === null && CHATS.indexOf(n) >= 0) T.chat = placerChat(T, alea(n * 131 + 7));
     return (TROUS[n] = T);
@@ -54,8 +56,8 @@
   function genere(n) {
     const r = alea(270300 + n * 7919), rnd = (a, b) => a + r() * (b - a), k = n - 9, modele = MODELES[k % MODELES.length], u = durete(n);
     // 15/12/2026 (Théo : « corrige 2027 ») : dès le trou 12, les arceaux rétrécissent plus vite (4 de moins par trou jusqu'à 50 de large, atteint au
-    // trou 15 au lieu du trou 36), puis comme avant (40 au trou 52)
-    const l0 = clamp(66 - k * .6, 40, 66), l = Math.round(Math.max(Math.min(l0, 50), l0 - (n >= 12 ? 4 * (n - 11) : 0))), A = [], roses = [], haies = [], sol = [];
+    // trou 15 au lieu du trou 36), puis comme avant (40 au trou 52) ; 16/12/2026 : dès le trou 9, 6 de moins par trou (50 de large au trou 11)
+    const l0 = clamp(66 - k * .6, 40, 66), l = Math.round(Math.max(Math.min(l0, 50), l0 - (n >= 9 ? 6 * (n - 8) : 0))), A = [], roses = [], haies = [], sol = [];
     let dep = { x: 180, y: 542 }, nom = "";
     if (modele === "ligne") { nom = "Trois en ligne"; const th = (r() - .5) * .5, ux = Math.sin(th), uy = -Math.cos(th); dep = { x: Math.round(180 - ux * 190), y: 542 };
       for (let i = 0; i < 3; i++) { const dd = 125 + i * 118; A.push(ar(dep.x + ux * dd, dep.y + uy * dd, l, th)); } }
@@ -72,9 +74,10 @@
       haies.push(ha(158 + rnd(-8, 8), 345, 44, 34)); }
     // arceaux mobiles, de plus en plus nombreux, amples et vifs ; 15/12/2026 (Théo : « corrige 2027 », un bon joueur jouait trop longtemps) : dès le
     // trou 12, ils accélèrent bien plus vite (+0,1 par trou en plus : 1,4 au trou 13, 2,1 au trou 18, au plus 3,2 vers le trou 25 au lieu du 60)
-    // et ils sont plus nombreux (2 arceaux qui dansent dès le trou 12, 3 dès le trou 15, au lieu des trous 18 et 27)
-    const nm = n >= 12 ? Math.min(3, 2 + Math.floor((n - 12) / 3)) : Math.min(3, 1 + Math.floor(k / 9)), amp = Math.min(70, 26 + k * 1.3) + 20 * u, vit = Math.min(3.2, 1.15 + k * .04 + (n >= 12 ? .1 * (n - 11) : 0)) + .9 * u;
-    const ordre = [1, 0, 2].slice(0, modele === "ligne" && k < 5 ? 0 : nm);
+    // et ils sont plus nombreux (2 arceaux qui dansent dès le trou 12, 3 dès le trou 15, au lieu des trous 18 et 27) ; 16/12/2026 : tout cela dès le trou 9
+    // (au lieu du 12 : 2 arceaux qui dansent dès le 9, 3 dès le 12), et les « trois en ligne » du trou 9 dansent aussi
+    const nm = n >= 9 ? Math.min(3, 2 + Math.floor((n - 9) / 3)) : Math.min(3, 1 + Math.floor(k / 9)), amp = Math.min(70, 26 + k * 1.3) + 20 * u, vit = Math.min(3.2, 1.15 + k * .04 + (n >= 9 ? .1 * (n - 8) : 0)) + .9 * u;
+    const ordre = [1, 0, 2].slice(0, nm);
     ordre.forEach((i, j) => { const a = A[i]; a.bouge = modele === "couloir" ? Math.min(16, amp * (j ? .7 : 1)) : amp * (j ? .7 : 1);   // dans le couloir, un arceau ne danse jamais jusque dans les roses
     a.vit = vit; a.ph = rnd(0, 6.28); a.axe = modele === "couloir" || modele === "ligne" ? "x" : r() < .5 ? "x" : "y"; });
     // l'arceau qui saute pendant qu'on vise

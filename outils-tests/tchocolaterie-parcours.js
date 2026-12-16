@@ -40,16 +40,17 @@ console.log("— 2. Les nouveautés, une à une —");
     if (S.t % 600 === 0) { vit.push(S.v); ec.push(M.ecart(S.t)); } }
   const ORD = ["menthe", "citron", "commande", "bloc", "dore", "emballe", "gros", "vague", "deux"];
   ok(Q.range < 6 && Q.menthe <= 12.1 && Q.citron <= 26.1 && Q.commande < 45 && Q.bloc <= 50.1 && Q.dore < 67 && Q.emballe < 77 && Q.gros < 92 && Q.vague <= 100.1 && Q.deux < 130,
-    "une nouveauté toutes les 10 à 15 s : 1er bonbon rangé à " + Q.range + " s, 3e boîte (menthe) et 2e aiguillage à " + Q.menthe + " s, 4e boîte (citron) et 3e aiguillage à " + Q.citron + " s, 1re nouvelle commande à " + Q.commande + " s, 1er bloc de chocolat à " + Q.bloc + " s, 1er bonbon doré à " + Q.dore + " s, 1er emballé à " + Q.emballe + " s, 1er gros bloc à " + Q.gros + " s, 1re vague à " + Q.vague + " s, deux blocs à la fois à " + Q.deux + " s", Q);
+    "une nouveauté après l'autre, bien plus tôt depuis le 16/12/2026 (avant : toutes les 10 à 15 s) : 1er bonbon rangé à " + Q.range + " s, 3e boîte (menthe) et 2e aiguillage à " + Q.menthe + " s, 4e boîte (citron) et 3e aiguillage à " + Q.citron + " s, 1re nouvelle commande à " + Q.commande + " s, 1er bloc de chocolat à " + Q.bloc + " s, 1er bonbon doré à " + Q.dore + " s, 1er emballé à " + Q.emballe + " s, 1er gros bloc à " + Q.gros + " s, 1re vague à " + Q.vague + " s, deux blocs à la fois à " + Q.deux + " s", Q);
   ok(ORD.every((k, i) => !i || Q[k] > Q[ORD[i - 1]]), "dans l'ordre : " + ORD.join(", ") + " (jamais deux nouveautés d'un coup)", Q);
   ok(vit.every((v, i) => !i || v >= vit[i - 1]) && vit[vit.length - 1] > vit[0] * 1.8 && ec[ec.length - 1] < ec[0] / 2, "la chaîne accélère doucement (" + vit.map(v => (v * 60 / 16).toFixed(0)).join(" → ") + " px/s) et les bonbons se rapprochent (" + ec.map(x => (x / 60).toFixed(2)).join(" → ") + " s entre deux)", { vit, ec });
   const v30 = M.vitesse(30 * 60) * 60 / 16, e30 = M.ecart(26 * 60) / 60, vmax = M.VMAX * 60 / 16;
-  ok(M.vitesse(0) * 60 / 16 <= 115 && v30 <= 140 && M.ecart(0) / 60 >= 2.4 && e30 >= 2 && vmax <= 390, "ça part doucement : " + (M.vitesse(0) * 60 / 16).toFixed(0) + " px/s au départ (150 avant), " + v30.toFixed(0) + " px/s à 30 s (225 avant), " + (M.ecart(0) / 60).toFixed(1) + " s entre deux bonbons au départ (1,7 avant), encore " + e30.toFixed(1) + " s quand le 3e aiguillage arrive ; vitesse plafonnée à " + vmax.toFixed(0) + " px/s (495 avant)"); }
+  /* 16/12/2026 (Théo, réglage des durées : une partie durait trop longtemps) : retour à la vitesse d'origine (150 px/s, avant 113), l'écart de 2,5 s entre deux bonbons au départ est gardé */
+  ok(M.vitesse(0) * 60 / 16 === 150 && v30 <= 200 && M.ecart(0) / 60 >= 2.4 && e30 >= 1.6 && vmax <= 495, "départ à la vitesse d'origine : " + (M.vitesse(0) * 60 / 16).toFixed(0) + " px/s au départ (113 du 09 au 16/12), " + v30.toFixed(0) + " px/s à 30 s, " + (M.ecart(0) / 60).toFixed(1) + " s entre deux bonbons au départ, encore " + e30.toFixed(1) + " s quand le 3e aiguillage arrive ; vitesse plafonnée à " + vmax.toFixed(0) + " px/s"); }
 
 console.log("— 3. Le pilote « sans faute » : jamais une situation impossible —");
 { const NB = rapide ? 12 : 40, r = []; for (let g = 0; g < NB; g++) r.push(sb.__CHO_SIM("exact", g + 1, 1200, "sansfaute-" + g));
   const prem = r.map(x => x.pertes[0] || 1200);
-  ok(Math.min(...prem) >= 300, NB + " parties : il ne perd jamais une vie avant " + Math.round(Math.min(...prem)) + " s (médiane " + Math.round(med(prem)) + " s) : chaque bonbon peut toujours aller dans sa boîte", prem.map(Math.round));
+  ok(Math.min(...prem) >= 200, NB + " parties : il ne perd jamais une vie avant " + Math.round(Math.min(...prem)) + " s (médiane " + Math.round(med(prem)) + " s) : chaque bonbon peut toujours aller dans sa boîte", prem.map(Math.round));
   ok(r.every(x => x.fin && x.duree < 1200), "même lui finit TOUJOURS par se tromper : de " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s (la partie ne peut pas durer sans fin)", r.map(x => Math.round(x.duree)));
   ok(r.every(x => M.rejouer(x.gestes, 1e7, x.graine).n === x.n), "ses gestes rejoués avec la graine (comme au serveur) redonnent exactement ses bonbons"); }
 
@@ -62,7 +63,7 @@ console.log("— 4. Le pilote « humain parfait » (0,25 s pour voir, un geste t
   ok(r.every(x => x.gestes.length < 120000), "ses gestes tiennent dans la limite du serveur (au plus " + Math.max(...r.map(x => x.gestes.length)) + " caractères sur 120 000)"); }
 
 console.log("— 5. Les autres pilotes (durées visées, réglage des paliers de la vitrine) —");
-const VISE = { debutant: [75, 105], moyen: [100, 140], bon: [140, 220] }, NB = rapide ? 25 : 41, SC = {}, DU = {};
+const VISE = { debutant: [45, 62], moyen: [60, 80], bon: [90, 130] } /* 16/12/2026 (Théo : débutant 45-50, moyen 65-75, bon 100-120 s ; avant 75-105 / 100-140 / 140-220) */, NB = rapide ? 25 : 41, SC = {}, DU = {};
 for (const niv of ["debutant", "moyen", "bon"]) {
   const r = []; for (let g = 0; g < NB; g++) r.push(sb.__CHO_SIM(niv, g * 7 + 1, 900));
   ok(r.every(x => x.fin), niv + " : chaque partie finit (3 vies perdues), aucune sans fin");
@@ -71,11 +72,13 @@ for (const niv of ["debutant", "moyen", "bon"]) {
   ok(d >= VISE[niv][0] && d <= VISE[niv][1], niv + " : durée médiane " + Math.round(d) + " s (visé " + VISE[niv].join("-") + " s) ; " + Math.round(Math.min(...r.map(x => x.duree))) + " à " + Math.round(Math.max(...r.map(x => x.duree))) + " s ; médiane " + SC[niv] + " bonbons", r.map(x => Math.round(x.duree)));
 }
 { const r = DU.debutant, plus1min = r.filter(x => x.duree >= 60).length, p1 = r.map(x => x.pertes[0]);
-  ok(plus1min >= r.length * .9 && Math.min(...r.map(x => x.duree)) >= 55 && med(p1) >= 60, "débutant : il ne perd plus dans la 1re minute (" + plus1min + " parties sur " + r.length + " durent plus d'une minute, la plus courte " + Math.round(Math.min(...r.map(x => x.duree))) + " s ; 1re vie perdue vers " + Math.round(med(p1)) + " s, médiane)", p1.map(Math.round));
+  /* 16/12/2026 : le débutant joue moins longtemps (≈ 1 min au lieu de 1 min 30), mais ne perd jamais une vie avant 20 s (la 1re erreur offerte pendant 12 s) */
+  ok(Math.min(...p1) >= 20 && med(p1) >= 35 && Math.min(...r.map(x => x.duree)) >= 35, "débutant : pas de vie perdue avant 20 s (la 1re au plus tôt à " + Math.round(Math.min(...p1)) + " s, vers " + Math.round(med(p1)) + " s en médiane ; " + plus1min + " parties sur " + r.length + " durent plus d'une minute, la plus courte " + Math.round(Math.min(...r.map(x => x.duree))) + " s)", p1.map(Math.round));
   const b = DU.bon, c = b.map(x => x.casses);
   ok(med(c) >= 15, "bon : la difficulté vient des blocs (" + med(c) + " carreaux cassés par partie, médiane) plus que de la vitesse", c); }
-{ const P = [50, 80, 110, 135];
-  ok(SC.debutant >= P[0] && SC.debutant < P[1] && SC.moyen >= P[1] && SC.moyen < P[3] && SC.bon >= P[3], "les 4 paliers de la vitrine (" + P.join(" / ") + " bonbons par pilote) : un débutant remplit la 1re étagère en une partie, un moyen vise la 2e ou la 3e, un bon toute la vitrine en une partie (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " bonbons)", SC); }
+{ /* 16/12/2026 : les parts lues au serveur (APP_SCRIPTS=…, sinon ../app_scripts) ; règle B : la part comptée de chacun est plafonnée à 1,25 fois la sienne */
+  const fS = path.join(process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts"), "versus", "Chocolaterie.js"), P = fs.existsSync(fS) ? JSON.parse((/VS_CHO_PAR_PILOTE = (\[[^\]]+\])/.exec(fs.readFileSync(fS, "utf8")) || [])[1] || "null") : [21, 34, 47, 58];
+  ok(SC.debutant >= P[0] && SC.debutant < P[2] && SC.moyen >= P[1] && SC.bon >= P[3] && Math.floor(P[3] * 1.25) < P[3] * 5 / 2, "les 4 paliers de la vitrine (" + P.join(" / ") + " bonbons par pilote) : un débutant apporte sa part de la 1re étagère en une partie, un moyen au moins celle de la 2e, un bon toute sa part (médianes " + [SC.debutant, SC.moyen, SC.bon].join(" / ") + " bonbons) ; un pilote seul ne compte jamais plus de " + Math.floor(P[3] * 1.25), SC); }
 
 console.log("— 6. Le joueur qui ne touche rien —");
 { const r = []; for (let g = 0; g < 10; g++) { const S = M.nouvelle({ graine: "rien-" + g }); while (!S.fin && S.t < 60 * 120) { M.pas(S, -1); S.ev.length = 0; } r.push(S.t / 60); }

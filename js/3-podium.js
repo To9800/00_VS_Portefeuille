@@ -426,7 +426,7 @@ function plaqueGPDe(nom) { const v = victoiresGP(nom); let id = ""; GP_PALIERS.f
    🧠 Stratège → plaque « Stratège » (la carte et sa loupe : le plan de bataille) ; 💠 Le mur des 10 % → pour le premier, plaque d'or « Mur des 10 % » (le sceau de cire d'or).
    Voir EXCLUSIFS (gain / bonus) ; serveur : dans VS_OBJETS_2027 (rien avant 2027). */
 ITEMS.plaque.galon = "Premier sang"; ITEMS.plaque.stratege = "Stratège"; ITEMS.plaque.mur10 = "Mur des 10 %";
-/* ⭐ B (Théo, 16/12/2026) · le MEILLEUR DU MOIS au grand jeu (gagnantsMJ, js/9-minijeux.js : la liste du serveur, une fois le mois fini et révélé ; ex æquo : chacun)
+/* ⭐ B (Théo, 16/12/2026) · le MEILLEUR DU MOIS au grand jeu (gagnantsMJ, js/9-minijeux.js : la liste du serveur, une fois le mois fini et révélé ; à même score, le premier arrivé seul (Théo, 16/12/2026) ; sans heure connue ou jeu de rechange, ex æquo : chacun)
    gagne aussi l'objet principal du monde de ce mois en TEINTE OR exclusive, avec le système de teintes (🎨) existant : « veror » = Ver des sables en or,
    comme « rayuresor ». Seul le gagnant peut choisir l'or (teinteAutorisee) ; le serveur refuse « …or » à tout autre (OrDuMois.js). Aucun nouveau dessin :
    2D = l'objet passé à l'or (filtre), 3D = carrosserie ou coque du casque dorée (voitureEcurie → orMJ). Décembre 2027 : pas de grand jeu, donc rien. */

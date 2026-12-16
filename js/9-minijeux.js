@@ -249,13 +249,14 @@ function prochainPalierMJ(type, score, ancien) {
       }
     }
     if (r) return r;
-    // sinon, la place juste devant (à égalité, le premier arrivé reste devant : il faut faire mieux pour passer devant)
-    const autres = L.filter(x => x && x.nom !== moi && x.val !== null && x.val !== undefined && Number(x.val) > 0).map(x => ({ nom: x.nom, v: Number(x.val) }));
-    const d = autres.filter(x => bas ? x.v <= rec : x.v >= rec).sort((x, y) => bas ? y.v - x.v : x.v - y.v)[0];
+    // sinon, la place juste devant, dans l'ordre du tableau du serveur (🥇 16/12/2026 : à même score, le premier arrivé reste devant ; il faut faire mieux pour le passer)
+    const pos = n => L.findIndex(x => x && x.nom === n), ici = srv > 0 && rec === srv && lig ? pos(moi) : -1;   // mon record est déjà au tableau : sa place fait foi
+    const autres = L.filter(x => x && x.nom !== moi && x.val !== null && x.val !== undefined && Number(x.val) > 0).map(x => ({ nom: x.nom, v: Number(x.val), i: pos(x.nom) }));
+    const mieuxQue = x => bas ? x.v < rec : x.v > rec, devant = x => mieuxQue(x) || (x.v === rec && (ici < 0 || x.i < ici));   // nouveau record pas encore au tableau : à égalité, l'autre y était avant
+    const dv = autres.filter(devant), d = dv.sort((x, y) => (bas ? y.v - x.v : x.v - y.v) || y.i - x.i)[0];
     if (!d) { const s = autres.sort((x, y) => bas ? x.v - y.v : y.v - x.v)[0], ec = s ? (bas ? s.v - rec : rec - s.v) : 0;
       return "🏆 Tu mènes le mois" + (s && ec > 0 ? " · " + (bas ? secMJ(ec) + " s" : nbPartMJ(ec) + " " + (ec > 1 ? U[1] : U[0])) + " d'avance" : ""); }
-    const tete = autres.every(x => bas ? x.v >= d.v : x.v <= d.v), egal = Math.abs(d.v - rec) < 1e-9;
-    return dire(bas ? Math.round((rec - d.v + .1) * 10) / 10 : d.v - rec + 1, tete ? (egal ? "seul en tête" : "la 1re place") : "devant " + d.nom);
+    return dire(bas ? Math.round((rec - d.v + .1) * 10) / 10 : d.v - rec + 1, "devant " + d.nom);
   } catch (e) { return ""; }
 }
 /** la ligne HTML de l'écran de fin (mise à jour toute seule quand la carte du serveur revient : majProchainMJ) */

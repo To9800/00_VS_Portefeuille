@@ -41,8 +41,10 @@ const nettoyer = () => document.querySelectorAll(".ecu-rev, .revel, .regles, .tu
   const v = await p.evaluate(() => ({ avec: voitureEcurie("Kévin", equipDe("Kévin")).plaque, sans: voitureEcurie("Théo", equipDe("Théo")).plaque, gp: voituresGP().find(x => x.nom === "Kévin").plaque }));
   ok(v.avec && v.avec[0] && !v.sans && v.gp && v.gp[0] === v.avec[0],   /* 03/12 : plaques émaillées, nouvelles couleurs */ "la plaque « Chercheur de Noël » part sur la F1 de Kévin (vitrine et course) ; Théo sans plaque : rien", v);
   await p.evaluate(() => { ETAT.podium = "gp"; garder(); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500); await p.evaluate(nettoyer);
-  const l = await p.evaluate(() => [...document.querySelectorAll(".gp-liste .gp-l")].map(x => ({ n: (x.querySelector(".gp-nom") || {}).innerText, pla: !!x.querySelector(".plaque.gp-pla, .pq-pe") })));
-  ok(l.some(x => /kévin/i.test(x.n) && x.pla) && l.filter(x => x.pla).length === 1, "liste de la course : la plaque à côté du nom de Kévin seulement", l);
+  const l = await p.evaluate(() => [...document.querySelectorAll(".gp-liste .gp-l")].map(x => ({ n: (x.querySelector(".gp-nom") || {}).innerText, pla: !!x.querySelector(".pq-past"), entiere: !!x.querySelector(".plaque.gp-pla, .pq-pe, .pe-cadre") })));
+  ok(l.some(x => /kévin/i.test(x.n) && x.pla) && l.filter(x => x.pla).length === 1 && !l.some(x => x.entiere), "liste de la course : 🏷️ le logo rond de la plaque à côté du nom de Kévin seulement (plus la plaque entière, Théo 15/12)", l);
+  const fv = await p.evaluate(() => voitureEcurie("Kévin", equipDe("Kévin")).plaque);
+  ok(fv && fv[0] && JSON.stringify(fv) === JSON.stringify(v.avec), "🏷️ la F1 garde la plaque ENTIÈRE sur l'aileron (inchangée)", fv);
   await p.evaluate(() => { const g = document.querySelector(".gp-liste"); if (g) g.scrollIntoView({ block: "center" }); }); await p.screenshot({ path: DOSSIER + "/liste.png" });
   const ph = await p.evaluate(() => { try { return Piste.photo(voitureEcurie("Kévin", equipDe("Kévin")), { zoom: 1.12, yaw: 2.6 }); } catch (e) { return "ERR " + e.message; } });
   if (ph && ph.startsWith("data:")) require("fs").writeFileSync(DOSSIER + "/f1-plaque.png", Buffer.from(ph.split(",")[1], "base64"));

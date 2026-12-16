@@ -81,7 +81,8 @@ const COURSE = "jxChoisir('bourse'); ETAT.podium = 'gp'; garder(); allerA('troph
 const UNE = [
   ["2026-12-15T10:00:00", COURSE_CH, "#v-trophees .gp-h .s-k", /^En direct · déc\. 2026$/i, "Course : « En direct · déc. 2026 » (avant : « Tour de chauffe · en direct · décembre 2026 »)"],
   ["2026-12-15T10:00:00", COURSE_CH, "#v-trophees .gp-st-info", /^Jour 15\/31 · avance avec les jours$/, "Course : « Jour 15/31 · avance avec les jours »"],
-  ["2026-12-15T10:00:00", COURSE_CH, "#v-trophees .gp-depart", /Grille de départ : novembre/, "Course : « 🏁 Grille de départ : novembre · la course se joue fin décembre. »"],
+  ["2026-12-15T10:00:00", COURSE_CH, "#v-trophees .gp-depart", /Grille de départ/, "Course : plus de phrase « 🏁 Grille de départ : novembre · la course se joue fin décembre. » (Théo, 15/12 : « pas utile »)", false, true],
+  ["2027-01-10T10:00:00", COURSE, "#v-trophees .gp-depart", /Grille de départ|Grille tirée au sort/, "Course janvier 2027 : plus de phrase « 🏁 Grille de départ / tirée au sort » (même fonction, Théo 15/12)", false, true],
   ["2027-03-10T10:00:00", COURSE, "#v-trophees .gp-h .s-k", /^Manche 3 · en direct · mars 2027$/i, "Course 2027 : « Manche 3 · en direct · mars 2027 »"],
   ["2027-03-10T10:00:00", COURSE, "#v-trophees #gp-calend > summary", /12 circuits, un par mois/, "Course 2027 : « 📅 Calendrier de la saison · 12 circuits, un par mois »"],
   ["2027-03-10T10:00:00", COURSE, "#v-trophees #pts-det > summary", /Mois par mois le tableau de tous/i, "Course 2027 : « 📊 Mois par mois · le tableau de tous »"],
@@ -176,7 +177,8 @@ const UNE = [
     const parDate = {}; UNE.forEach(u => (parDate[u[0]] = parDate[u[0]] || []).push(u));
     for (const [quand, l] of Object.entries(parDate)) {
       const { ctx, p, err } = await page(b, { quand, session: KEVIN, sombre });
-      for (const [, js, sel, re, quoi, plusieurs] of l) { await aller(p, js); const L = await lignes(p, sel);
+      for (const [, js, sel, re, quoi, plusieurs, absent] of l) { await aller(p, js); const L = await lignes(p, sel);
+        if (absent) { const t = await p.evaluate(() => (document.querySelector("#v-trophees") || document.body).innerText); ok(!L.some(x => re.test(x.t)) && !re.test(t), quand.slice(0, 10) + " · " + quoi + tag, L); continue; }
         const bons = L.filter(x => re.test(x.t));
         ok(L.length && (plusieurs ? bons.length >= 1 && bons.every(x => x.n === 1) : bons.length === 1 && L.length === 1 && L[0].n === 1), quand.slice(0, 10) + " · " + quoi + " : une ligne" + tag, L); }
       ok(!(await deborde(p)).length, quand.slice(0, 10) + " · rien ne déborde à 390 px" + tag);

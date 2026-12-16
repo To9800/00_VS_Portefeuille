@@ -50,7 +50,7 @@ function coffreFinal(C) { return !!(C && (C.final || C.etat === "fini")); }
 function coffreTrouveursHTML(C) {
   const l = coffreTrouveurs(C), moi = moiVrai() || "", fin = coffreFinal(C);
   if (!l.length) return '<small class="cof-per">Personne n\'a encore ouvert le coffre' + (C.etat === "fini" ? "." : " : ⏱️ le plus rapide à l'ouvrir gagne la Légende 🏆 La Coupe reforgée.") + "</small>";
-  return '<ol class="cof-tr" aria-label="Ceux qui ont ouvert le coffre, du plus rapide au plus lent">' + l.map((x, i) => '<li' + (x.nom === moi ? ' class="moi"' : "") + '><span>' + (i ? (i + 1) + "e" : fin ? "🏆" : "⏱️") + '</span><b>' + esc(x.nom) + (x.nom === moi ? " (toi)" : "") + "</b><small>" +
+  return '<ol class="cof-tr" aria-label="Ceux qui ont ouvert le coffre, du plus rapide au plus lent">' + l.map((x, i) => '<li' + (x.nom === moi ? ' class="moi"' : "") + '><span>' + (i ? (i + 1) + "e" : fin ? "🏆" : "⏱️") + '</span><b>' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + "</b><small>" +
     (typeof x.s === "number" ? "⏱️ " + dureeChrono(x.s) : "") + (i ? "" : fin ? " · 🏆 gagnant" : " · en tête (provisoire)") + "</small></li>").join("") + "</ol>";
 }
 /** le plus rapide (le 1er de la liste) : { nom, s } ou null */

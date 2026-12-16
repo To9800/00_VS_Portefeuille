@@ -268,7 +268,7 @@ function tropheeQuiMJ(mois) { return Number(mois) >= 202701 ? "pour ceux qui ont
 function coqueMJ(C, E, o, milieu, actions) {
   const K = C.contenu || {}, d = MJ_DECORS[C.univers], k = E.commun;
   return '<div class="mj-carte mj-t-' + esc(C.type) + " mj-u-" + esc(C.univers) + (E.fait ? " fait" : "") + (o.ap ? " mj-ap" : "") + '" data-mois="' + C.mois + '">' +
-    '<div class="mj-h"><b>' + esc(K.ico || "🎮") + " " + esc(K.titre || "Grand jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎮 Grand jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
+    '<div class="mj-h"><b>' + esc(K.ico || "🎮") + " " + esc(K.titre || "Grand jeu du mois") + (o.ap ? " · aperçu" : "") + (typeof incPuce === "function" ? incPuce(C.mois) : "") + "</b><small>🎮 Grand jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
     (K.but ? '<p class="mj-but">🎯 ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +   // « ton but » en une ligne, envoyé par le serveur
     (typeof incLigneRegle === "function" ? incLigneRegle(C.mois) : "") +   // 🌀 16/12/2026 · la 4e semaine (du 22 à la fin du mois) : « un autre monde fait irruption » (js/42-incursions.js ; rien avant le 22)
     (imgMJ(C) ? '<div class="mj-scene mj-photo" aria-hidden="true"><img src="' + esc(imgMJ(C)) + '" alt="" decoding="async"></div>' : d ? '<div class="mj-scene" aria-hidden="true">' + d(E.scene || {}, o, "mj" + (++MJ_N)) + "</div>" : "") +   // v22.18 (Théo, 05/12) : la vraie image du grand jeu (celle des Awards) au lieu de l'ancien décor dessiné
@@ -942,7 +942,7 @@ function apercuMJ(mois) {
   const demander = extra => extra ? posterAdmin(Object.assign({ action: "mj", op: "apercu", mois: A.mois, jour: A.jour, sel: MJ_AP.sel, gestes: A.gestes }, extra)) : demanderApercuMJ(A);
   const tete = (titre, x, attente) => '<div class="rg-h"><b>' + titre + (attente ? ' <small class="mj-ap-attente" aria-live="polite">⏳ chargement…</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="' + x + '">✕</button></div>';
   const page = (h, corps) => '<div class="rg-c">' + h + '<div class="rg-corps gj-corps">' + corps + "</div></div>";
-  const badge = '<p class="gj-badge">' + GJ_BADGE + "</p>" + (typeof incBoutonApercu === "function" ? incBoutonApercu() : "");   // 🌀 l'interrupteur des incursions (js/42-incursions.js)
+  const badge = '<p class="gj-badge">' + GJ_BADGE + "</p>" + (typeof incBoutonApercu === "function" ? incBoutonApercu() + incBoutonMessage() : "");   // 🌀 l'interrupteur des incursions et l'exemple du message du 22 (js/42-incursions.js)
   /* la liste des 12 mois */
   const liste = () => {
     tour++; A.mois = 0; delete o.dataset.gjMois;

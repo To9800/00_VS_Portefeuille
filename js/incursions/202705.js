@@ -30,6 +30,7 @@
   }
   INCURSIONS[M] = {
     phrase: "les courants de l'Odyssée coulent dans le ciel ; une galère passe au loin.",
+    notif: "Il pleut de l'eau salée entre les rochers volants. Et on entend des rames. 🌊",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
     /** g : la toile du jeu, en pixels d'écran ; ts : le temps qui passe (secondes) */
     dessiner(g, J, ts) {
       const W = J.W, H = J.H, s = J.s, dr = J.reduit ? 0 : ts;

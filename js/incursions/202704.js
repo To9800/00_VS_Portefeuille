@@ -30,6 +30,7 @@
   }
   INCURSIONS[M] = {
     phrase: "un Titan du Mur se dresse derrière les collines… et se retourne.",
+    notif: "Les collines de cendres ont bougé. Enfin… quelque chose derrière elles a bougé. 😬",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
     /** g : la toile du jeu (repère posé ici) ; GY : la ligne du sol ; tt : le temps qui passe (secondes) */
     dessiner(g, J, GY, tt) {
       g.setTransform(J.dpr * J.s, 0, 0, J.dpr * J.s, 0, J.dpr * J.oy);

@@ -557,14 +557,14 @@ function htmlClassementCourse(y, etapes, i, ordre) {
   const vict = n => moisOk.filter(m => m.l.some(x => x.nom === n && x.rg === 1)).length;
   const lignes = ordre.map((n, r) => {
     const ouv = CS_OUVERT === n, d = prec ? prec.indexOf(n) - r : null, e = pL - (et.pts[n] || 0), moi = n === qui;
-    const fo = d === null ? "" : d > 0 ? '<span class="cs-fo up" aria-label="gagne ' + d + " place" + (d > 1 ? "s" : "") + '">▲ ' + d + "</span>" : d < 0 ? '<span class="cs-fo dn" aria-label="perd ' + -d + " place" + (d < -1 ? "s" : "") + '">▼ ' + -d + "</span>" : '<span class="cs-fo eq" aria-label="même place">=</span>';
+    const fo = d === null ? '<span class="cs-fo eq" aria-label="pas encore de place gagnée ni perdue">=</span>' : d > 0 ? '<span class="cs-fo up" aria-label="gagne ' + d + " place" + (d > 1 ? "s" : "") + '">▲ ' + d + "</span>" : d < 0 ? '<span class="cs-fo dn" aria-label="perd ' + -d + " place" + (d < -1 ? "s" : "") + '">▼ ' + -d + "</span>" : '<span class="cs-fo eq" aria-label="même place">=</span>';
     const sous = !ref ? "" : r === 0 ? (ordre.length > 1 && e === 0 && et.pts[ordre[1]] === pL ? "en tête, à égalité" : "en tête") + (vict(n) ? " · " + vict(n) + " victoire" + (vict(n) > 1 ? "s" : "") : "") : e ? "à " + ptsTxt(e) + " de " + esc(L) : "à égalité avec " + esc(L);
     const ouvrable = moisOk.length > 0;
     return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + '">' +
       (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
         : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
       '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
-      '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span>" + '<span class="cs-chev" aria-hidden="true">' + (ouvrable ? "▾" : "›") + "</span></button>" +
+      '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span>" + '<span class="cs-chev" aria-hidden="true">' + (ouvrable ? "▾" : "") + "</span></button>" +
       (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
   }).join("");
   const une = !ref || !pL ? "" : (() => { const D2 = ordre[1], e2 = D2 ? pL - (et.pts[D2] || 0) : 0;

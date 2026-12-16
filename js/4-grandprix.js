@@ -841,7 +841,7 @@ function verifierRevelation() {
   if (typeof f1Actif === "function" && f1Actif()) { f1Calculer(); return; }   // 📬 2027 : la file du 1er (js/26-file-du-1er.js) ; les cartes révélées restent dans le Podium
   if (document.querySelector(".tuto, .revel, .regles")) return;
   const r = revelationAVoir(); if (r) { ouvrirRevelation(r); return; }
-  const n = nouveautesAVoir(); if (n.length && stock.get("versus.tuto1")) { ouvrirNouveautes(n); return; }
+  const n = nouveautesAVoir(); if (n.length && stock.get("versus.tuto1") && ouvrirNouveautes(n)) return;
   const c = typeof piegeDuMoisAVoir === "function" ? piegeDuMoisAVoir() : null; if (c) ouvrirPiegeDuMois(c);   // v20.62 : l'affichette du mois, puis le mini-jeu
 }
 /* ---------- Stand : tout ce qu'on joue (cartes, duel, atelier) ---------- */

@@ -99,7 +99,7 @@ function f1Calculer() {
   if (FILE1.collecte) { f1Pousser(300); return; }
   const k = f1KAuj(), kp = f1Prec(k);
   try {   // 1/1 (et les 20 du mois) : les nouvelles règles, à leur place dans la file
-    if (typeof nouveautesAVoir === "function" && stock.get("versus.tuto1") && nouveautesAVoir().length) f1Inscrire("nouveautes-" + aujNum(), 35, () => { const n = nouveautesAVoir(); if (!n.length) return false; ouvrirNouveautes(n); });
+    if (typeof nouveautesAVoir === "function" && stock.get("versus.tuto1") && nouveautesAVoir().length) f1Inscrire("nouveautes-" + aujNum(), 35, () => { const n = nouveautesAVoir(); if (!n.length) return false; return ouvrirNouveautes(n) || false; });
   } catch (e) { }
   try {   // 🎞️ (16/12/2026) « Ton année » (js/40-ton-annee.js) : seule, juste avant les nouvelles règles, dès que décembre est prêt (relevés et course)
     const ta = typeof tonAnneeAVoir === "function" ? tonAnneeAVoir() : null;

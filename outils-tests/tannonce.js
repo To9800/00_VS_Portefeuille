@@ -122,7 +122,7 @@ async function retourEtRegles(p, c) {
     // tout le texte du paquet : chaque carte, et le détail de chaque mois des 12 circuits (bulle de la tuile)
     const pop = await p.evaluate(() => { const t = document.querySelector(".tuto"); if (!t) return ""; t.querySelectorAll(".nvs-carte").forEach(x => { x.hidden = false; });
       const s = t.innerText + "\n@@MOIS@@\n" + [...t.querySelectorAll(".nvs-m")].map(m => m.title).join("\n"); t.querySelectorAll(".nvs-carte").forEach((x, j) => { x.hidden = j !== 0; }); return s; });
-    if (pop) kc.push(...await retourEtRegles(p, c));
+    if (pop && await p.$(".nvs")) kc.push(...await retourEtRegles(p, c));   // (16/12/2026) le 1/1, la fenêtre peut être une autre (affichette du mois…)
     await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); });
     const textes = await p.evaluate(async () => {
       const out = [document.body.innerText];
@@ -140,9 +140,8 @@ async function retourEtRegles(p, c) {
     else JOUER.slice(0, 3).forEach(r => { if (r.test(tout)) ko.push("visible trop tôt : " + r); });
     if (c.d.startsWith("2026-12-20") && !/annonce de janvier/i.test(pop)) ko.push("pas d'annonce de janvier (2 cartes compactes) le 20/12");
     if (c.d.startsWith("2026-12-20") && !/pronostic/i.test(pop)) ko.push("le 20/12, la fenêtre ne présente pas le pronostic");
-    if (c.d.startsWith("2027-01-01") && !/nouvelle/i.test(pop)) ko.push("pas de fenêtre « Nouvelles règles » le 1/1");
-    if (c.tout && (!/pronostic/i.test(pop) || !/rattrapage/i.test(pop) || !/12 circuits dévoilés/i.test(pop))) ko.push("le 1/1 sans avoir vu le 20/12 : le paquet devrait tout contenir");
-    if (c.d.startsWith("2027-01-01") && !c.tout && (/pronostic|défi du mois|rival/i.test(pop.split(/12 circuits dévoilés/i)[0]) || !/rattrapage/i.test(pop))) ko.push("le 1/1, la fenêtre devrait montrer seulement les règles restantes");
+    // 🗑️ (Théo, 16/12/2026) plus de diaporama « Nouvelles règles » : le 1/1, aucune fenêtre de règles (qu'on ait vu le 20/12 ou non) ; les règles sont notées vues
+    if (c.d.startsWith("2027-01-01") && /nouvelles? règles?/i.test(pop)) ko.push("le 1/1 : la fenêtre « Nouvelles règles » ne doit plus s'ouvrir");
     const tuto = (tout.match(/@@TUTO@@([\s\S]*?)@@FIN@@/) || [, "(pas de guide)"])[1];
     if (/ERREUR|pas de guide/.test(tuto)) ko.push("guide « Le Podium en bref » : " + tuto);
     const bar = c.cinq ? "5 · 3 · 2 · 1 · 0" : "5 · 3 · 2 · 0";   // le guide montre le barème de la saison 2027 (Théo, 08/12/2026)
@@ -158,8 +157,8 @@ async function retourEtRegles(p, c) {
     if (c.d.startsWith("2026-12-20") && !c.etapes && !/Et ce n'est que le début… Rendez-vous le 1er\sjanvier/i.test(pop)) ko.push("le 20/12, la ligne « Et ce n'est que le début… » manque");
     if (c.d.startsWith("2026-12-20") && !c.etapes) PROMESSE_20.forEach(r => { if (!r.test(pop)) ko.push("le 20/12, la promesse manque : " + r); });
     if (!c.jouer || c.d.startsWith("2027")) PROMESSE.forEach(r => { if (r.test(tout)) ko.push("promesse du 20/12 visible hors de son annonce : " + r); });
-    if (c.d.startsWith("2027-01-01")) PREMIER.forEach(r => { if (!r.test(pop)) ko.push("le 1/1, la révélation ne cite pas : " + r); });
-    if (c.d.startsWith("2027-01-01") && ((pop.split("@@MOIS@@")[1] || "").match(/🌿/g) || []).length !== 1) ko.push("le 1/1, 🌿 doit apparaître une seule fois dans le détail des mois (mai)");
+    // 🗑️ (Théo, 16/12/2026) plus de paquet « 12 circuits » le 1/1 : les 12 circuits restent dans 🏁 Course › 📅 Calendrier ; le 1/1 s'ouvre l'affichette de janvier
+    if (c.d.startsWith("2027-01-01") && !/ce mois-ci[\s\S]*janvier/i.test(pop)) ko.push("le 1/1 : l'affichette « Ce mois-ci · janvier » devrait s'ouvrir");
     if (c.d.startsWith("2027-01-01") && /Finale|éclipse/i.test(pop)) ko.push("le 1/1, la révélation parle de la Finale (annoncée en novembre) ou garde l'ancien nom « éclipse »");
     PERIMES.forEach(r => { const m = tout.match(r); if (m) ko.push("texte périmé : « " + m[0] + " » …" + tout.slice(Math.max(0, m.index - 60), m.index + 40).replace(/\s+/g, " ")); });
     if (c.d.startsWith("2027-01-02") && pop) ko.push("le 2/1, la fenêtre revient alors que tout a été vu");

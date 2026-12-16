@@ -5,7 +5,7 @@
    et l'appli se cale sur sa réponse (son heure, ses cases ouvertes). Sans réseau : la date de l'appareil, corrigée à la reconnexion.
    🏅 Les 24 cases ouvertes, chacune le jour même (compté par le serveur) : la plaque « Hiver 2026 » dorée, le 24 (liste dores du serveur, js/3-podium.js). Dix-sept petits jeux de Noël (v20.62 : + « Les biscuits du Père Noël » en case 16) (rejouables, score pour soi seul ; 02/12 : les 7 qui étaient chronométrés se jouent en 3 vies, sans chrono, de plus en plus vite)
    et sept surprises. AUCUN point. Les cases ouvertes et les records vivent sur l'appareil (versus.avent*) ; chaque nouveau record part aussi au serveur (ci-dessous).
-   Le 24 : un souvenir pour chaque pilote (plaque « Hiver 2026 » + traînée « Flocons »), à porter dès le 24/12/2026 (js/3-podium.js, souvenirOuvert).
+   Le 24 : un souvenir pour chaque pilote (plaque « Hiver 2026 » + traînée « Flocons »), gagné en ouvrant la 24e case (Théo, 16/12/2026 ; js/3-podium.js, souvenirOuvert).
    Règle du secret : aucune case ne parle de ce qui arrive (règles, circuits, nouveautés) ; le 20 dit seulement « l'annonce est arrivée ».
    Entrée : une carte en haut du Classement, en décembre 2026 seulement (pastille tant que la case du jour n'est pas ouverte).
    Aperçu admin (double sécurité apercuAutorise) : toutes les cases ouvrables, rien n'est gardé ni envoyé.

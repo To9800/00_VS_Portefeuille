@@ -585,7 +585,15 @@ function ecrireTeinte(slot, id, t) { const l = teintesDe(slot, id); return t && 
 function teinteDe(slot, e) { const t = e && e.teintes && e.teintes[slot], l = e && teintesDe(slot, e[slot]); return t && l && l.includes(t) && t !== teinteDefaut(slot, e[slot]) ? t : null; }
 function hexTeinte(nom, slot, e) { const t = teinteDe(slot, e); if (!t) return null; try { return t === "pilote" ? couleurReelle(couleur(nom)) : TEINTES[t][1]; } catch (er) { return null; } }
 function teintesHex(nom, e) { const o = {}; ["livree", "casque", "finition"].forEach(s => { const h = hexTeinte(nom, s, e); if (h) o[s] = h; }); return o; }
-function souvenirOuvert() { return Date.now() >= SOUVENIR_DES.getTime() || saisonJouee(); }
+/** 🎄 (Théo, 16/12/2026 : « c'est uniquement quand on affiche la 24e case qu'on a les deux cosmétiques ») : le souvenir (plaque Hiver 2026 + traînée Flocons)
+    le 24, se gagne en ouvrant la 24e case ; dès le 25/12 : tout le monde l'a (même qui a manqué la case 24, qui ne se rouvre plus) */
+const SOUVENIR_AUTRES = new Date(2026, 11, 25);
+function souvenirOuvert(nom) {
+  if (saisonJouee() || Date.now() >= SOUVENIR_AUTRES.getTime()) return true; if (Date.now() < SOUVENIR_DES.getTime()) return false;   // dès le 25 : tout le monde (la case 24 manquée ne se rouvre plus)
+  let moi = ""; try { moi = typeof moiVrai === "function" ? moiVrai() : ""; } catch (e) { moi = ""; }
+  if (nom && moi && nom !== moi) return false;
+  try { return typeof aventOuvertes === "function" && aventOuvertes().includes(24); } catch (e) { return false; }
+}
 function ticketVisible() { return Date.now() >= TICKET_MOIS.debut.getTime() || gagnantsTicket().some(g => g.nom === moiPilote()); }
 /* ⚡ 16/12/2026 (Écurie lente sur téléphone lent : 962 appels par dessin, 1,2 s à l'ouverture le 3/1) : pendant le dessin de l'Écurie
    SEULEMENT (htmlEcurie), debloques() est calculé une fois par pilote ; hors de ce dessin, toujours recalculé (aperçus admin, cartes, trésors…) */
@@ -605,7 +613,7 @@ function debloquesCalc(nom) {
     { const v = victoiresGP(nom); GP_PALIERS.forEach(([n, k]) => { if (v >= n) o.add("plaque." + k); }); }   // 🏁 D · Vainqueur de Grand Prix 2027 : chaque palier atteint
   }
   orMJGains(nom).forEach(k => { o.add(k.slice(0, -2)); o.add(k); });   // ⭐ B · meilleur du mois au grand jeu : l'objet principal du monde et sa version or (liste du serveur, mois fini)
-  if (souvenirOuvert()) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
+  if (souvenirOuvert(nom)) GAINS_SOUVENIR.forEach(g => o.add(g.join(".")));
   { const ch = chercheursNoel(), i = ch.findIndex(x => x.nom === nom); if (i >= 0) { o.add(GAIN_CHERCHEUR.join(".")); if (i === 0 && noelFinal()) o.add(GAIN_CHERCHEUR_OR.join(".")); } }   // 🎁 Chercheur de Noël   // 🎄 souvenir du tour de chauffe, pour tous (dès le 24/12/2026)
   if (roiNoel(nom)) GAINS_ROI.forEach(g => o.add(g.join(".")));   // 🎅 roi des jeux de Noël 2026 (serveur, dès le 25/12/2026)
   if (roiFailles(nom)) GAINS_ROI_FA.forEach(g => o.add(g.join(".")));   // 👑 Roi des Failles 2027 (serveur, dès le 25/12/2027 à 0 h 02 ; verrou FA_ROI_JOUEURS)

@@ -5948,6 +5948,10 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
    courbe avec le prénom au bout, 📊 Mois par mois et 📅 Calendrier repliés. Pas de barre de couleur sous les lignes (Théo).
    ============================================================ */
 .cs-bloc { background: var(--panel); border: 1px solid var(--rule); border-radius: 18px; padding: 10px 10px 8px; }
+/* Théo, 16/12/2026 · 🕹️ habillage « néon arcade » du classement de la Bourse, à la couleur de l'interface (rien d'animé : aucun coût) */
+.cs-bloc.cs-bloc-cl { border: 2px solid var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), 0 0 16px color-mix(in srgb, var(--accent) 32%, transparent); }
+:root[data-theme="dark"] .cs-bloc-cl .cs-bh > b { text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cs-bloc-cl .cs-bh > b { text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); } }
 .cs-bloc .cs-bh { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 36px; }
 .cs-bloc .cs-bh > b, .cs-bloc .cs-bh h3 { flex: 1; margin: 0 0 0 2px; font: 800 13px/1.1 var(--f-display); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); }
 .cs-bloc .cs-bh .vers-fiches { position: relative; min-height: 34px; }

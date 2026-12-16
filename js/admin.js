@@ -408,6 +408,7 @@ function majBlocAdmin() {
   // plus tard (10/12 : « ça saute ») : si l'admin a déjà touché l'écran ou est parti ailleurs, on ne le ramène pas de force aux Réglages
   let r = null; try { r = sessionStorage.getItem("versus.admRouvrir"); if (r) sessionStorage.removeItem("versus.admRouvrir"); } catch (e) { /* indisponible */ }
   if (r && Date.now() - (+r || 0) < 15000 && !ADM_TOUCHE) { try { ouvrirReglages("regl-adm"); } catch (e) { /* plus tard : rien */ } }
+  if (typeof incOuvrirApres === "function") incOuvrirApres();   // 🌀 « Voir le décor » depuis la vue joueur simulée (js/42-incursions.js)
 }
 if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est affichée avant le chargement de ce fichier
 /* 🌀 chargerFailles (les Failles chargées à la demande) : dans js/34-failles-entree.js depuis le 09/12/2026, pour servir aussi aux joueurs */

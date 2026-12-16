@@ -191,9 +191,11 @@ function jxHtmlFouille(F, j) {
 function jxHtmlGrandSim(mois) {
   if (mois < 202701 || mois > 202712 || typeof ADM_MJ === "undefined" || (typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[mois])) return "";   // 🌀 décembre 2027 : pas de grand jeu
   const G = ADM_MJ[mois % 100 - 1]; if (!G) return "";
+  const inc = typeof incursionVisible === "function" && typeof incVoirApercu === "function" && incursionVisible(mois);   // 🌀 la 4e semaine : le jeu ne se lance pas en simulation, le décor se voit dans l'aperçu
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
     '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + (typeof incPuce === "function" ? incPuce(mois) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
-    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : sa vraie carte vient du serveur (pas appelé ici)</small></span></div></section>';
+    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : sa vraie carte vient du serveur (pas appelé ici)' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
+    (inc ? '<button type="button" class="btn acc jxf-b" data-jx-incap="' + mois + '">🌀 Voir le décor</button>' : "") + "</div></section>";
 }
 /** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */
 function jxHtmlPetitSim() {
@@ -254,6 +256,7 @@ function jxClicJouer(e) {
   if (d.jxapOuvre) { if (typeof oaApercu === "function") oaApercu(+d.jxapOuvre); return; }   // 🆕 l'exemple de la bannière « Ça s'ouvre aujourd'hui »
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }
+  if (d.jxIncap) { if (typeof incVoirApercu === "function") incVoirApercu(+d.jxIncap); return; }   // 🌀 vue joueur simulée : voir le décor de l'incursion dans l'aperçu
   if (d.jxapMois) { JX_AP.mois = +d.jxapMois; jxMajJouer('[data-jxap-mois="' + d.jxapMois + '"]'); return; }
   if (d.jxapMj) { const m = +d.jxapMj; if (m === 202710 && !(typeof AW_GROS !== "undefined" && AW_GROS[m])) { if (typeof apercuTicket === "function") apercuTicket(); } else if (typeof apercuMJ === "function") apercuMJ(m); return; }   // 🍬 octobre a son grand jeu depuis le 08/12/2026 (sinon, le ticket d'or)
   if (d.jxapSem) { ouvrirSemaine(d.jxapSem, { apercu: true }); return; }

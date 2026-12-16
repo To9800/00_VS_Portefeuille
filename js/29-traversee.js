@@ -32,7 +32,8 @@ function vsTrMoteur_() {
   const PROUE = [12 * U, 8 * U], POUPE = [-10 * U, 9 * U];
   /* les nouveautés, île après île (k = îles déjà passées) : la tempête après la 2e, Charybde (tourbillons) après la 3e, les sirènes après la 5e,
      les coups de vent d'Éole après la 7e, le cyclope après la 9e, le détroit (tout se mélange : Sirènes deux îles sur trois, Éole la troisième) après la 12e ;
-     la mer accélère de la 15e à Ithaque (+9 px/s par île) et le chenal commence à se serrer ; plus d'épave après la 11e ;
+     la mer accélère de la 15e à Ithaque (+9 px/s par île) et le chenal commence à se serrer ; plus d'épave après la 11e (16/12/2026 : la vitesse reste
+     celle de la 15e jusqu'à Ithaque, puis accélère de +11 px/s par île jusqu'à la 26e : un bon joueur va plus loin, ≈ 1 min 30) ;
      après Ithaque (la 20e), la mer s'emballe : +7,5 px/s à chaque île, le chenal libre rétrécit d'1 px de chaque côté par île (84 px à Ithaque, 68 au plus étroit),
      le Cyclope tire de plus en plus souvent ; puis un danger se renforce toutes les 5 îles (K_EOLE2…K_ORAGE2).
      Réglage (12/12/2026, retour de Théo « pas de montée en puissance ») avec les pilotes automatiques : un joueur moyen coule vers la 16e-18e île, un très bon vers la 26e-28e. */
@@ -52,9 +53,11 @@ function vsTrMoteur_() {
     if (S.g === null) { S.g = semer('local'); S.sansGraine = 1; }
     let a = S.g = (S.g + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return (t ^ (t >>> 14)) >>> 0; }
   const alea = (S, n) => n <= 1 ? 0 : tirer(S) % n;
-  /** la vitesse voile haute après k îles (1/16 px par pas) : 150 px/s au départ, +7 px/s par île jusqu'à la 15e, +9 px/s jusqu'à Ithaque (20e, 300 px/s),
-   *  puis la mer s'emballe : +7,5 px/s par île (AP = 4), sans fin */
-  const vHaut = k => 40 + tr(Math.min(k, 15) * 28 / 15) + tr(Math.max(0, Math.min(k, ITHAQUE) - 15) * 18 / 5) + tr(Math.max(0, k - ITHAQUE) * AP / 2);
+  /** la vitesse voile haute après k îles (1/16 px par pas) : 150 px/s au départ, +7 px/s par île jusqu'à la 15e (255 px/s), la même jusqu'à Ithaque (20e),
+   *  +11 px/s par île jusqu'à la 26e (322 px/s), puis la mer s'emballe : +7,5 px/s par île (AP = 4), sans fin. 16/12/2026 (Théo, réglage des durées :
+   *  un bon joueur ne tenait que ≈ 80 s) : l'accélération de la 15e île est décalée à Ithaque (avant : +9 px/s par île de la 15e à la 20e, puis +7,5) */
+  const K_ACC = ITHAQUE, K_ACC2 = 26;
+  const vHaut = k => 40 + tr(Math.min(k, 15) * 28 / 15) + tr(Math.max(0, Math.min(k, K_ACC2) - K_ACC) * 18 / (K_ACC2 - K_ACC)) + tr(Math.max(0, k - K_ACC2) * AP / 2);
   const vBas = k => tr(vHaut(k) * 40 / 100);
   const vOrage = k => tr(vHaut(k) * (k >= K_ORAGE2 ? ORAGE + 8 : ORAGE) / 100);
   const vOrageBas = k => tr(vHaut(k) * (k >= K_ORAGE2 ? ORAGE_BAS + 7 : ORAGE_BAS) / 100);

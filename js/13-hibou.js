@@ -9,7 +9,7 @@
   const IMG_MAX = .25, PAS_IMG = 16, LENT_MSG = "📵 Appareil trop lent : ferme d'autres applis puis reprends.";   // rattrapage : 0,25 s de vol au plus par image (au-delà : pause)
   const COMBO_MAX = 5, LW = 360, LH = 640, NUIT = 45, SAC = 3, PAS = 1 / 60, HX = 100, TRACE_DT = .25, TOUR_V = 95, TOUR_VX = 110, TRACE_MAX = 4000, LIV_Q = 20;
   const MOIS_K = (() => { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; })();
-  const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K + ".r2";   // .r2 : le rythme du 05/12/2026 (un record local fait avec l'ancien rythme, dans l'aperçu, est oublié)
+  const CLE_RECORD = "versus.hibouMeilleur." + MOIS_K + ".r3";   // .r3 : la montée du 16/12/2026 ; .r2 : le rythme du 05/12/2026 (un record local fait avec l'ancien rythme, dans l'aperçu, est oublié)
   const lire = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* privé */ } };
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t;
   function alea(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -36,15 +36,16 @@
   const nuitDe = t => t < NUIT1 ? 0 : 1 + Math.floor((t - NUIT1) / NUIT), tNuit = t => t - debutNuit(nuitDe(t));
   /** la difficulté (le « niveau ») au temps T de la tournée : rien ne bouge les 12 premières secondes (le temps de prendre le geste), puis elle monte
    *  sans à-coup d'un niveau toutes les 15 s (05/12 ; avant : 15 s de calme puis un niveau toutes les 50 s). Chaque séquence prend le niveau de son début.
-   *  15/12/2026 : 25 % plus tôt (9 s de calme, puis un niveau toutes les 11,25 s). */
-  const MONTEE_T0 = 9, MONTEE_T = 11.25, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
+   *  15/12/2026 : 25 % plus tôt (9 s de calme, puis un niveau toutes les 11,25 s). 16/12/2026 (Théo, réglage des durées : le moyen volait 170 s) :
+   *  9 s de calme puis un niveau toutes les 2,5 s, et la vitesse monte 2 fois plus vite au-delà du 4e niveau (débutant ≈ 40 s, moyen ≈ 75 s, bon ≈ 2 min). */
+  const MONTEE_T0 = 9, MONTEE_T = 2.5, montee = T => T > MONTEE_T0 ? (T - MONTEE_T0) / MONTEE_T : 0;
   const cielA = i => i < 2 ? 0 : i < 4 ? 1 : i < 6 ? 2 : 3;   // (par séquence) calme, vent (les courants, la tour), orage (la forêt, le lac), pleine lune
   const PLAFOND = 150, TABLES = 566;
 
   /** la difficulté au niveau x (0 = le début, celui du prototype ; x peut être fractionnaire) : TOUT monte, sans jamais s'arrêter, en s'approchant des
    *  limites d'un humain (réaction 0,25 s, un geste toutes les 0,18 s au mieux) sans jamais les franchir :
    *  - la vitesse monte vite jusqu'à ×1,5 (225 unités/s : un obstacle reste 1,15 s à l'écran avant d'arriver sur le hibou), puis (05/12) continue
-   *    lentement (+4 % par niveau au-delà du 4e, ×3 au plus) : même le meilleur finit par perdre ses plumes ;
+   *    lentement (+4 % par niveau au-delà du 4e ; +8 % depuis le 16/12/2026 ; ×3 au plus) : même le meilleur finit par perdre ses plumes ;
    *  - la densité monte aussi (plus de chauves-souris, de flèches, d'éclairs, des alternances haut/bas) et les fenêtres s'espacent. */
   /** 08/12/2026 (Théo : « oui pour les chouettes ») : les 4 premières minutes ne changent pas ; ensuite, au lieu de seulement accélérer, une NOUVEAUTÉ
    *  toutes les 2 nuits (nuits 5, 7, 9 et 11 : à 4, 6, 8 et 10 minutes ; 15/12/2026, nuits de 45 s : à 3, 4 min 30, 6 et 7 min 30), annoncée par une bulle, qui s'ajoute aux précédentes. La brume suffit à faire
@@ -64,7 +65,7 @@
   function niveau(x) {
     if (NIVS[x]) return NIVS[x];
     const av = 1 - Math.pow(.7, x), ad = 1 - Math.pow(.8, x);
-    return (NIVS[x] = { k: x, fv: Math.min(3, 1 + .5 * av + .04 * Math.max(0, x - 4)),   // vitesse du défilement (et de la tour) ; ×3 au plus
+    return (NIVS[x] = { k: x, fv: Math.min(3, 1 + .5 * av + .08 * Math.max(0, x - 4)),   // vitesse du défilement (et de la tour) ; ×3 au plus (16/12/2026 : +8 % par niveau au-delà du 4e, avant +4 %)
       fd: 1 - .42 * ad,                       // écart entre deux cases du parcours (densité)
       pT: .8 * ad,                            // part des fenêtres « en trop » remplacées par un danger (fenêtres plus espacées)
       pZ: .9 * ad,                            // part des dangers doublés en alternance (une flèche ou un danger haut, puis une chauve-souris en bas)
@@ -109,9 +110,9 @@
   }
   function nouveauP() { return { k: -1, O: [], E: [], A: [], T: {} }; }
   /** ajoute la nuit k au parcours P (les objets sont triés par abscisse ; une nuit est toute entière après la précédente) ;
-   *  graine 2745 depuis les nuits de 45 s (15/12/2026 : parcours choisi parmi 12 essayés, le plus proche de la moyenne, sans piège dans la 1re nuit) */
+   *  graine 1034 depuis le 16/12/2026 (montée plus rapide : parcours choisi parmi 46 essayés, proche de la médiane de tous ; avant : 2745, nuits de 45 s) */
   function ajouterNuit(P, k) {
-    const LS = segsNuit(k), r = alea(k ? 2745 + 7919 * k : 2745), rnd = (a, b) => a + r() * (b - a), O = [], E = [], A = [], T = [], t0n = debutNuit(k);
+    const LS = segsNuit(k), r = alea(k ? 1034 + 7919 * k : 1034), rnd = (a, b) => a + r() * (b - a), O = [], E = [], A = [], T = [], t0n = debutNuit(k);
     let N = LS[0].N; const VUS = [];   // le niveau de la séquence en cours de construction ; les fenêtres et lettres déjà placées (les 6 dernières)
     const fen = (xf, yf) => { VUS.push(xf, yf); if (VUS.length > 12) VUS.splice(0, 2); };
     const lettres = (x, y, n) => { for (let i = 0; i < n; i++) O.push({ k: "lettre", x: x + i * 34, y: y + Math.sin(i * 1.3) * 18, ph: r() * 6, pris: false }); };

@@ -3840,10 +3840,20 @@ function htmlCaseMonde(t, apercu, noms, moi) {
     '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du grand jeu " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? etoileCC() : "") + "</button>";
 }
+/** ❓ (Théo, 16/12/2026 : « moins de pavés… soit réduire beaucoup, soit mettre un point d'interrogation ») : sous un titre d'onglet, une ligne courte ;
+    l'explication complète derrière un petit « ? » (ouverte ou fermée le temps de l'appli). Test : outils-tests/tpaves.js */
+const INFO_Q = {};
+function infoQ(id, court, long) {
+  const o = !!INFO_Q[id];
+  return '<p class="info info-q"><span>' + court + '</span> <button type="button" class="jx-q info-q-b" data-infoq="' + id + '" aria-expanded="' + o + '" aria-label="En savoir plus">?</button></p>' +
+    '<p class="info info-plus" data-infoq-t="' + id + '"' + (o ? "" : " hidden") + ">" + long + "</p>";
+}
+document.addEventListener("click", e => { const b = e.target && e.target.closest && e.target.closest("[data-infoq]"); if (!b) return; const id = b.dataset.infoq; INFO_Q[id] = !INFO_Q[id];
+  document.querySelectorAll('[data-infoq="' + id + '"]').forEach(x => x.setAttribute("aria-expanded", String(INFO_Q[id]))); document.querySelectorAll('[data-infoq-t="' + id + '"]').forEach(x => { x.hidden = !INFO_Q[id]; }); });
 function htmlMondes(apercu, noms, moi) {
   const TM = apercu ? null : etatTropheesMondes(), mes = TM && moi ? TROPHEES_MONDES.filter(t => TM[t.id][moi] && TM[t.id][moi].ok).length : 0;
   return '<section class="vit" id="vit-mondes"><h3 class="vit-h">🗺️ Les 12 mondes <small>un par grand jeu · chacun peut tout avoir' + (TM && moi ? " · " + mes + "/12 à toi" : "") + "</small></h3>" +
-    '<p class="info">Chaque mois, réussissez <b>ensemble</b> l\'objectif commun du grand jeu de l\'univers : chacun gagne son trophée et ses objets d\'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b>, un <b>objet exclusif doré</b> 🌟 et l\'<b>objet principal du monde en or</b> (🎨 Or dans l\'Écurie).</p>' +
+    infoQ("mondes", "Réussissez <b>ensemble</b> l'objectif du mois : chacun gagne son trophée.", "Chaque mois, réussissez <b>ensemble</b> l'objectif commun du grand jeu de l'univers : chacun gagne son trophée et ses objets d'écurie. Le <b>meilleur du mois</b> gagne en plus son <b>surnom du mois</b>, un <b>objet exclusif doré</b> 🌟 et l'<b>objet principal du monde en or</b> (🎨 Or dans l'Écurie).") +
     '<div class="cc-grille">' + TROPHEES_MONDES.map(t => htmlCaseMonde(t, apercu, noms, moi)).join("") + "</div></section>";
 }
 
@@ -3883,7 +3893,7 @@ function htmlSucces(apercu, noms, moi) {
   if (SC_NOM && !h) h = '<p class="vide sc-vide">' + esc(SC_NOM) + (pal ? " n'a aucun succès " + esc(PALIERS[pal].nom.toLowerCase()) + " pour l'instant." : " n'a encore aucun succès.") + "</p>";
   // 🏅 Théo, 11/12/2026 : 24 succès Bourse en 2027 (12 de plus) ; plus de case « ??? 2028 » (la réserve 2028 reste dans le code, invisible)
   return '<section class="vit" id="vit-succes"><h3 class="vit-h">🏅 Les succès <small>' + SUCCES.length + " objectifs de bourse · " + (apercu ? "à réussir dès janvier" : (moi ? nb(moi).tous + " / " + SUCCES.length + " à toi" : "")) + "</small></h3>" +
-    '<p class="info">Chacun qui réussit gagne le <b>badge</b> et l\'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s\'il y en a un (la petite icône cerclée d\'or en haut à droite), un <b>objet exclusif</b> que personne d\'autre n\'aura.</p>' + tab + sous + h + "</section>";
+    infoQ("succes", "Badge + objet. Le <b>premier</b> l'a en doré.", "Chacun qui réussit gagne le <b>badge</b> et l'<b>objet</b> du succès. Le <b>premier</b> gagne en plus la version <b>dorée</b>, son nom gravé et, s'il y en a un (la petite icône cerclée d'or en haut à droite), un <b>objet exclusif</b> que personne d'autre n'aura.") + tab + sous + h + "</section>";
 }
 
 /* ---------- 🧤 Le Gant de l'infini (direction C : cristal cosmique) ---------- */
@@ -3960,10 +3970,10 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
       cRoiFa = carte("roifailles", typeof svgCouronneFracturee === "function" ? svgCouronneFracturee(30) : "👑", "Roi des Failles 2027", "le plus de points aux jeux de la guerre des Failles (Avent 2027), au 24 décembre 2027 à 23 h 59", GAINS_ROI_FA, rf, rf ? "pour toujours" : "", "",
         '<div class="lg-gr">' + htmlGainsRoiFa(rf || moi, !!rf) + "</div>", apercu ? "" : "Décembre 2027").replace('<span class="lg-o">🎁 ', '<span class="lg-o">🎁 Couronne fracturée + '); }
           return '<section class="vit" id="vit-legendes-jeux"><h3 class="vit-h">💎 Les Légendes des jeux <small>un seul gagnant au monde, pour toujours</small></h3>' +
-      (nouv ? '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura. Récompense <b>floue</b> jusqu\'au premier gagnant.</p>' : "") +
+      (nouv ? infoQ("legj", "💎 Un seul gagnant pour chacune.", "Objets uniques : une fois gagnés, plus personne ne les aura. Récompense <b>floue</b> jusqu'au premier gagnant.") : "") +
 '<div class="lg-l">' + cRoi + cRoiFa + (tkOk ? ticket : "") + (nouv ? cJeux() : "") + "</div></section>"; }
   return '<section class="vit" id="vit-legendes"><h3 class="vit-h">💎 Les Légendes <small>un seul gagnant au monde, pour toujours</small></h3>' +
-    '<p class="info">Objets uniques : une fois gagnés, plus personne ne les aura.' + (nouv ? " Récompense <b>floue</b> jusqu'au premier gagnant." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "") + '</p><div class="lg-l">' +
+    infoQ("legb", "💎 Un seul gagnant pour chacune.", "Objets uniques : une fois gagnés, plus personne ne les aura." + (nouv ? " Récompense <b>floue</b> jusqu'au premier gagnant." : "") + (sepa ? " Celles des jeux (🎅 Roi de Noël" + (nouv ? ", 🎩 Grand Chelem, 🕵️ Détective, 🗺️ Explorateur, ⭐ Perfection, 🏆 Coupe reforgée" : "") + (tkOk ? ", 🎫 Ticket d'or" : "") + ") sont dans 🎮 Jeux › 🎖️ Butin." : "")) + '<div class="lg-l">' +
     carte("million", "👑", "Premier millionnaire", "le premier du groupe à atteindre 1 000 000 € de patrimoine financier", GAINS_MILLION, pm ? pm.nom : null, pm ? "pour toujours" : "", "", htmlGainLegende(GAINS_MILLION, !!pm, moi).replace(" lg-flou", " lg-flou lg-tres-flou")) +   /* 09/12 (Théo) : ce qui est à gagner se voit, mais TRÈS flou */
     carte("champion", "🌿", "Premier champion", "remporter la première saison complète", gainsSecret(CHAMPION_EX), ch ? ch.nom : null, ch ? moisLong(ch.k) : "",
       champions.length ? '<span class="lg-x">🏆 ' + champions.map(c => "Saison " + numeroSaison(c.y) + " : " + esc(c.nom)).join(" · ") + "</span>" : "", htmlGainLegende(gainsSecret(CHAMPION_EX), !!ch, moi)) +   /* 09/12 (Théo) : sa récompense aussi, floue */
@@ -3974,7 +3984,7 @@ function htmlLegendes(apercu, noms, moi, part) {   // part : "jeux" = les Légen
 function htmlTitres(apercu, y) {
   const C = apercu ? {} : etatTitres(y), moi = moiPilote();
   return '<section class="vit" id="vit-titres"><h3 class="vit-h">⚔️ Les titres <small>' + (vitTitresOnglet() ? "" : "à part · ") + 'ils se volent · gardés en fin de saison</small></h3>' +
-    '<p class="info">Recalculés à chaque mois joué. Aucun point : l\'honneur de les tenir, jusqu\'à ce qu\'un autre te les prenne. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau ' + TITRES_AN + ' », « Flamme ' + TITRES_AN + ' » ou « Fusée ' + TITRES_AN + ' »).</p>' +
+    infoQ("titres", "Aucun point : l'honneur de les tenir, jusqu'à ce qu'on te les prenne.", "Recalculés à chaque mois joué. À la fin de la saison, chaque détenteur garde son titre pour toujours (plaque souvenir « Drapeau " + TITRES_AN + " », « Flamme " + TITRES_AN + " » ou « Fusée " + TITRES_AN + " »).") +
     (G0 => Object.keys(G0).length ? '<p class="info titres-gardes">🏛️ Gardés pour toujours, saison ' + TITRES_AN + " : " + TITRES.filter(c => G0[c.id]).map(c => c.ico + " <b>" + esc(G0[c.id]) + "</b>").join(" · ") + "</p>" : "")(titresGardes()) + '<div class="cour-l">' +
     TITRES.map(c => {
       const o = C[c.id], vide = apercu ? "À prendre dès janvier" : "Personne pour l'instant";

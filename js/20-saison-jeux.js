@@ -223,7 +223,7 @@ function htmlSaisonJeux() {
   const st = jxsStats(R, ex), ET = jxsEssTps(st), FEU = jxFeux(ET.ess);   // 🔁⏱️ essais et temps de la saison, 🔥 le plus d'essais
   const L = R.classement.map(x => { const ouv = ouvTous ? JXS.ferme.indexOf(x.nom) < 0 : JXS.nom === x.nom;   // v22.11 (Théo) : l'aperçu admin de décembre montre tous les détails d'emblée (toucher un nom le replie)
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.pts ? "" : " zero") + '"><button type="button" class="jxs-l" data-jxs-nom="' + esc(x.nom) + '" aria-expanded="' + ouv + '">' +
-      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + nomJeuxLigne(x.nom, (x.nom === moi ? " <small>(toi)</small>" : "") + (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "")) + htmlEssTps(ET.ess[x.nom], ET.tps[x.nom]) +
+      '<span class="jx-p">' + (x.pts ? MED[x.rang - 1] || x.rang + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + '</span><span class="jx-n">' + nomJeuxLigne(x.nom, (FEU.indexOf(x.nom) >= 0 ? JX_FEU : "")) + htmlEssTps(ET.ess[x.nom], ET.tps[x.nom]) +
       '</span><b class="jx-v">' + jxPts(x.pts) + '</b><small class="jx-e">' + (x.victoires ? "🏅 " + x.victoires : "") + "</small></button>" + (ouv ? htmlJxsDetail(R, x.nom) : "") + "</li>"; }).join("");
   // 🎯 « Ton rang », comme pour le roi de Noël
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];
@@ -235,7 +235,7 @@ function htmlSaisonJeux() {
     '<div class="jx-bloc jxs-cl" data-jxb="jxs"><div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
     '<button type="button" class="jx-q" data-jxs-regles aria-expanded="' + JXS.regles + '" aria-controls="jxs-regles" aria-label="Le barème des jeux">?</button></div>' +
     (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🎲 le petit jeu arrive le 8, 🗝️ la chasse le 16.</p>' : "") +
-    '<ol class="jx-l jxs-ol">' + L + "</ol>" + rang + regles + "</div>" + htmlJxsMois(R, moi, st));
+    '<ol class="jx-l jxs-ol">' + L + "</ol>" + regles + "</div>" + htmlJxsMois(R, moi, st));
 }
 /** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
 function jxsClic(b) {

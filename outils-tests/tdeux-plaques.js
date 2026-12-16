@@ -133,8 +133,9 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
       D.ecurie = av; debloques = d0; MEMO_SAISON = { d: null, m: {} }; return r; });
     ok(rt.pj === "ratatouille" && rt.prop && !rt.autre, "plaque retirée (Ratatouille) portée en plaque Jeux : toujours proposée à qui la porte, cachée aux autres" + s, rt);
     // 🎮 la plaque Jeux entière dans les classements des jeux (Théo, 20 h 45)
-    const lj = await p.evaluate(() => ({ k: plaqueJeuxLigne("Kévin"), d: plaqueJeuxLigne("Devlin"), b: /pl-jx/.test(plaqueDe("Kévin")) }));
-    ok(/class="pl-jx"/.test(lj.k) && /Chercheur de Noël/.test(lj.k) && lj.d === "" && !lj.b, "plaqueJeuxLigne : la plaque Jeux entière en petit (Kévin), rien sans plaque (Devlin)" + s, lj);
+    // 🏷️ (Théo, 15/12 : « logo seul ») : dans les classements des jeux, le seul logo rond de la plaque Jeux (le médaillon remis : il a été caché plus haut)
+    const lj = await p.evaluate(() => { const e0 = equipDe; equipDe = (n, ...a) => Object.assign({}, e0(n, ...a), { medaillon: true }); try { return { k: plaqueJeuxLigne("Kévin"), d: plaqueJeuxLigne("Devlin"), b: /pl-jx|pq-past/.test(plaqueDe("Kévin")) }; } finally { equipDe = e0; } });
+    ok(/class="pq-past/.test(lj.k) && /data-pe="chercheur"/.test(lj.k) && /Chercheur de Noël/.test(lj.k) && !/pe-cadre|pe-nom/.test(lj.k) && lj.d === "" && !lj.b, "plaqueJeuxLigne : le logo rond seul de la plaque Jeux (Kévin), sans le cartouche ; rien sans plaque (Devlin)" + s, lj);
     const br = await p.evaluate(() => ["js/37-classement-jeux.js", "js/20-saison-jeux.js", "js/39-par-jeu.js"].map(f => [...document.scripts].some(x => x.src.includes(f.split("/")[1]))));
     ok(br.every(Boolean), "les trois classements des jeux sont chargés (la plaque y est branchée)" + s, br);
     ok(!err.length, "0 erreur JS" + s, err);

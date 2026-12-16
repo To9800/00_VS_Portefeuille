@@ -99,7 +99,7 @@ const duel = p => p.evaluate(() => Object.fromEntries([...document.querySelector
       const anim = await p.evaluate(() => { const t = document.querySelector(".jx-tir"); return t ? getComputedStyle(t).animationName : null; });
       await p.waitForTimeout(400);
       const T = await p.evaluate(() => { const t = document.querySelector("#jx-tir-n-cadeaux"), b = document.querySelector('[data-jx-tir="n-cadeaux"]'); return t ? { l: [...t.querySelectorAll("li")].map(x => x.innerText.replace(/[\s ]+/g, " ")), exp: b.getAttribute("aria-expanded"), n: document.querySelectorAll(".jx-tir").length, foc: document.activeElement === b } : null; });
-      ok(T && T.exp === "true" && T.n === 1 && T.l.length === 5 && /^Kévin 🔁 23 · ⏱️ 45 min$/.test(T.l[0]) && T.l.some(x => /^Théo \(toi\) 🔁 14 · ⏱️ 30 min$/.test(x)), "déplier « Jeu par jeu » puis toucher « Les cadeaux » : le tiroir (5 joueurs, le plus d'essais d'abord : Kévin 23 · 45 min ; Théo (toi) 14 · 30 min)" + tag, T);
+      ok(T && T.exp === "true" && T.n === 1 && T.l.length === 5 && /^Kévin 🔁 23 · ⏱️ 45 min$/.test(T.l[0]) && T.l.some(x => /^Théo 🔁 14 · ⏱️ 30 min$/.test(x)), "déplier « Jeu par jeu » puis toucher « Les cadeaux » : le tiroir (5 joueurs, le plus d'essais d'abord : Kévin 23 · 45 min ; Théo 14 · 30 min, sans « (toi) »)" + tag, T);
       ok(T && T.foc, "le doigt (le focus) reste sur le jeu touché" + tag, T);
       ok(anim === "jxTirOuvre", "le tiroir s'ouvre en douceur (animation jxTirOuvre)" + tag, anim);
       ok(!(await debord(p)).length, "tiroir ouvert : rien ne déborde à 390 px" + tag, await debord(p));
@@ -144,7 +144,7 @@ const duel = p => p.evaluate(() => Object.fromEntries([...document.querySelector
       ok(btn.join() === "g-202701,p-202701", "janvier : un tiroir au grand jeu et au petit jeu, pas à la fouille (pas d'essais)" + tag, btn);
       await clic(p, '[data-jx-tir="g-202701"]'); await p.waitForTimeout(250);
       const T = await p.evaluate(() => [...document.querySelectorAll("#jx-tir-g-202701 li")].map(x => x.innerText.replace(/[\s ]+/g, " ")));
-      ok(T.length === 4 && /^Kévin 🔁 52 · ⏱️ 1 h 08$/.test(T[0]) && /^Théo \(toi\) 🔁 40 · ⏱️ 50 min$/.test(T[1]), "toucher le grand jeu de janvier : essais et temps de chacun sur ce jeu" + tag, T);
+      ok(T.length === 4 && /^Kévin 🔁 52 · ⏱️ 1 h 08$/.test(T[0]) && /^Théo 🔁 40 · ⏱️ 50 min$/.test(T[1]), "toucher le grand jeu de janvier : essais et temps de chacun sur ce jeu" + tag, T);
       ok(!(await debord(p)).length, "2027 : rien ne déborde à 390 px" + tag, await debord(p));
       ok(!/€|euros?\b/i.test(await p.evaluate(() => document.querySelector(".jx-stats").innerText)), "2027 : aucun montant" + tag);
       await p.evaluate(() => document.querySelector('[data-jx-tir="g-202701"]').closest("li").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);

@@ -90,7 +90,7 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
     const surBourse = await p.evaluate(() => !!document.querySelector(".gp-piste .gp-enigme, .gp-piste .gp-tresor-appel"));
     await p.evaluate(() => ouvrirClassementTresor("abudhabi")); await p.waitForTimeout(300);
     const l3 = await p.evaluate(() => [...document.querySelectorAll(".tc-b .tc-l li")].map(li => [...li.children].map(c => c.textContent.trim()).join(" "))), et3 = await p.evaluate(() => (document.querySelector(".tc-b .tc-etat") || {}).textContent || "");
-    ok(!surBourse && l3.length === 5 && l3.some(x => /Kévin \(toi\)/.test(x)) && /Définitif : les 5 ont trouvé/.test(et3), "après sa trouvaille : plus rien sur la Bourse ; la fenêtre du classement : les 5, Kévin (toi), « Définitif : les 5 ont trouvé » " + JSON.stringify(l3));
+    ok(!surBourse && l3.length === 5 && l3.some(x => /Kévin/.test(x)) && !l3.some(x => /\(toi\)/.test(x)) && /Définitif : les 5 ont trouvé/.test(et3), "après sa trouvaille : plus rien sur la Bourse ; la fenêtre du classement : les 5, Kévin (sans « (toi) »), « Définitif : les 5 ont trouvé » " + JSON.stringify(l3));
     await p.evaluate(() => document.querySelectorAll(".tc-b").forEach(x => x.remove()));
     await p.evaluate(() => document.querySelectorAll(".revel, .regles, .tuto, .toast, .bulle-portrait").forEach(x => x.remove()));
     await p.evaluate(() => { document.querySelectorAll("#toast, .toast").forEach(x => x.style.display = "none"); document.getElementById("gp-piste").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); await p.screenshot({ path: CAP + "/direct-4-trouve-" + tag + ".png" });
@@ -144,7 +144,7 @@ const sansPos = req => req.every(c => !("p" in c) && !JSON.stringify(c).includes
     ok(/4e · éclat de fer/.test(co.t) && co.m === "m-fer" && /Classement du trésor/.test(co.t), "Coupe (" + tag + ") : 4e = éclat de FER (liseré fer), bouton « ⏱️ Classement du trésor »");
     await p.evaluate(() => document.querySelector(".coupe-b [data-tcv]").click()); await p.waitForTimeout(300);
     const f = await p.evaluate(() => { const o = document.querySelector(".tc-b"); return { l: [...o.querySelectorAll(".tc-l li")].map(li => [...li.children].map(c => c.textContent.trim()).join(" ")), fer: !!o.querySelector(".tc-md.m-fer"), pierre: !!o.querySelector(".tc-md.m-pierre"), et: o.querySelector(".tc-etat").textContent }; });
-    ok(f.l.length === 5 && f.fer && f.pierre && /Kévin \(toi\)/.test(f.l[3]) && /Clément 5 min 00 s · sans indice/.test(f.l[0]) && /Nicolas 15 s · jauge/.test(f.l[4]) && /Définitif : les 5 ont trouvé/.test(f.et), "fenêtre du classement : 🥇🥈🥉 puis pastilles fer (4e) et pierre (5e), palier affiché (Nicolas 15 s · jauge, 5e), « Définitif : les 5 ont trouvé » " + JSON.stringify(f.l));
+    ok(f.l.length === 5 && f.fer && f.pierre && /Kévin/.test(f.l[3]) && /Clément 5 min 00 s · sans indice/.test(f.l[0]) && /Nicolas 15 s · jauge/.test(f.l[4]) && /Définitif : les 5 ont trouvé/.test(f.et), "fenêtre du classement : 🥇🥈🥉 puis pastilles fer (4e) et pierre (5e), palier affiché (Nicolas 15 s · jauge, 5e), « Définitif : les 5 ont trouvé » " + JSON.stringify(f.l));
     await p.screenshot({ path: CAP + "/direct-6-classement-janvier-" + tag + ".png" });
     ok(!err.length, "janvier (" + tag + ") : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }

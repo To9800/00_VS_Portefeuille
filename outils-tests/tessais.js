@@ -70,7 +70,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     const { ctx, p, err } = await pageAvent(b, o);
     await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(2); }); await p.waitForTimeout(700);
     const c0 = await p.evaluate(() => { const z = document.querySelector(".av-case .av-clas"); return { t: z.innerText, l: [...z.querySelectorAll(".av-clas-l li")].map(x => x.innerText.replace(/\s+/g, " ")) }; });
-    ok(/Kévin.*42 cadeaux · 9 essais/.test(c0.l[0]) && /Clément \(toi\).*30 cadeaux · 1 essai$/.test(c0.l[1]) && /Théo.*12 cadeaux · 1 essai$/.test(c0.l[2]),
+    ok(/Kévin.*42 cadeaux · 9 essais/.test(c0.l[0]) && /Clément.*30 cadeaux · 1 essai$/.test(c0.l[1]) && /Théo.*12 cadeaux · 1 essai$/.test(c0.l[2]),
       "classement d'un jeu : « 42 cadeaux · 9 essais », « 1 essai » au singulier pour un ancien record" + tag, c0.l);
     ok(/✋ essais = parties jouées ce mois-ci, comptées depuis le 2 décembre/.test(c0.t), "la ligne d'aide sous le classement" + tag);
     ok(!(await p.evaluate(deborde)).length, "390 px : le classement avec les essais ne déborde pas" + tag, await p.evaluate(deborde));
@@ -78,7 +78,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     // une partie qui ne bat pas le record (5 < 30) : elle part quand même, pour compter l'essai
     const n0 = o.srv.envois.filter(c => c.op === "score").length, t1 = await jouer(p, 5), env = o.srv.envois.filter(c => c.op === "score").slice(n0);
     ok(env.length === 1 && env[0].jeu === "cadeaux" && env[0].score === 5 && env[0].essais === 1 && env[0].vies === 1, "une partie sans record part au serveur (score 5, essais: 1) pour compter l'essai" + tag, env);
-    ok(/Clément \(toi\).*30 cadeaux · 2 essais$/.test(t1[1]), "mes essais montent (ancien record = 1, + cette partie = 2), mon record reste 30" + tag, t1);
+    ok(/Clément.*30 cadeaux · 2 essais$/.test(t1[1]), "mes essais montent (ancien record = 1, + cette partie = 2), mon record reste 30" + tag, t1);
     // la course au roi : le total des essais
     await p.evaluate(() => { document.querySelectorAll(".av-case, .av-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); AV_ROI_OUVERT = true; poserAventEntree(); }); await p.waitForTimeout(300);
     const roi = await p.evaluate(() => { const c = document.querySelector("#v-trophees .av-roicarte"); return c ? { t: c.innerText, l: [...c.querySelectorAll(".avr-l li")].map(x => x.innerText.replace(/\s+/g, " ")) } : null; });

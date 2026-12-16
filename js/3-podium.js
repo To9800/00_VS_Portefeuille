@@ -703,23 +703,33 @@ function objetPropose(slot, id, moi) {
 }
 function plaqueEmail(id, o) { const k = idPlaqueEmail(id); return k ? peHtml(k, o) : ""; }
 /* v21.90 · pastille de plaque au Classement (Théo, 03/12) : à côté du nom, le seul médaillon, pour une plaque Épique (N3) ou Légende (N4) portée ;
-   rien pour N1/N2 ; toucher = la bulle avec la plaque entière (expliquerBadges, js/1-base.js). Objet secret du millionnaire : rien.
+   rien pour N1/N2 (🏷️ 15/12 : toutes les plaques, voir plus bas) ; toucher = la bulle avec la plaque entière. Objet secret du millionnaire : rien.
    🔒 UN SEUL DRAPEAU : PASTILLE_ADMIN_SEUL. Tant qu'il vaut true, seul l'admin (hors « vue joueur ») la voit (essai visuel, Théo valide sur capture). */
 const PASTILLE_ADMIN_SEUL = false;   // ouverte à tous (Théo, 03/12)
 function pastillePlaque(nom, jeux) {   // 🏁 la plaque Bourse ; jeux = true : 🎮 la plaque Jeux (pastillePlaqueJeux)
+  /* 🏷️ (Théo, 15/12/2026 : « logo seul, F1 entière ») · dans TOUS les classements, le seul logo rond de la plaque (toutes les plaques, plus seulement N3/N4),
+     anneau doré si la plaque est dorée (pq-or) ; toucher = la bulle avec la plaque entière et ce qu'elle veut dire (écouteur unique plus bas) */
   try {
     if (equipDe(nom).medaillon === false) return "";   // v22.07 · 🗄️ caché par son pilote (Ma vitrine)
     if (PASTILLE_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return "";
-    if (!saisonVisible()) return "";
-    const p = equipDe(nom)[jeux ? "plaquej" : "plaque"]; if (!p || p === "aucune" || objetMystere("plaque", p)) return "";
-    const k = idPlaqueEmail(p), d = k && PE_DEF[k]; if (!d || d.n < 3) return "";
-    const med = (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0], bdg = ((jeux ? plaqueJeuxDe(nom) : plaqueDe(nom)).match(/data-bdg="([^"]*)"/) || [0, esc("Plaque « " + d.nom + " » de " + nom + ".")])[1];
-    return med ? '<span class="pq-past" data-pe="' + esc(p) + '" data-bdg="' + bdg + '" aria-label="' + esc("Plaque " + d.nom) + '">' + med + "</span>" : "";
+    if (!jeux && !saisonVisible()) return "";
+    const p = equipDe(nom)[jeux ? "plaquej" : "plaque"]; if (!p || p === "aucune" || !ITEMS.plaque[p] || objetMystere("plaque", p)) return "";
+    const h = jeux ? plaqueJeuxDe(nom) : plaqueDe(nom); if (!h) return "";
+    const k = idPlaqueEmail(p), med = k && PE_DEF[k] ? (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0] : "";
+    const bdg = (h.match(/data-bdg="([^"]*)"/) || [0, esc("Plaque « " + ITEMS.plaque[p] + " » de " + nom + ".")])[1];
+    return '<span class="pq-past' + (plaqueEstOr(p) ? " pq-or" : "") + '" data-pe="' + esc(p) + '" data-pn="' + esc(nom) + '" data-bdg="' + bdg + '" aria-label="' + esc("Plaque " + ITEMS.plaque[p]) + '">' +
+      (med || '<span class="pq-ico">' + (iconePlaque(p) || "🏷️") + "</span>") + "</span>";
   } catch (e) { return ""; }
 }
-/** 🎮 v23.76 (Théo, 15/12, 20 h 45) · la plaque Jeux ENTIÈRE, en petit, à côté du nom dans les classements des jeux (37-classement-jeux, 20-saison-jeux, 39-par-jeu) :
- *  une seule ligne, elle se réduit (jamais de retour à la ligne) ; rien si le pilote n'en a pas ou l'a masquée */
-function plaqueJeuxLigne(nom) { try { const h = plaqueJeuxDe(nom); return h ? '<span class="pl-jx">' + h.trim() + "</span>" : ""; } catch (e) { return ""; } }
+/** 🏷️ la plaque ENTIÈRE d'un objet (bulle du logo) : émaillée, sinon l'ancien dessin */
+function plaqueEntiere(id) { try { return plaqueEmail(id) || '<span class="plaque' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>"; } catch (e) { return ""; } }
+/** 🏷️ toucher un logo de plaque (.pq-past) : la bulle dit ce qu'elle veut dire, avec la plaque entière au-dessus */
+function bullePlaque(b) {
+  let t = b.dataset.bdg; try { if (b.dataset.pn && b.dataset.pe) t = textePlaqueVitrine(b.dataset.pn, b.dataset.pe, htmlPlaquePilote(b.dataset.pn, b.dataset.pe)) || t; } catch (e) { /* le texte simple */ }
+  toast(t); const z = b.dataset.pe && document.querySelector("#toast .tst-t"); if (z) z.insertAdjacentHTML("afterbegin", '<span class="tst-pe">' + plaqueEntiere(b.dataset.pe) + "</span>");
+}
+/** 🎮 la plaque Jeux à côté du nom dans les classements des jeux (37-classement-jeux, 20-saison-jeux, 39-par-jeu) : 🏷️ son logo seul (avant : la plaque entière, v23.76) */
+function plaqueJeuxLigne(nom) { return pastillePlaque(nom, true); }
 /** 🎮 v23.76 · le médaillon de la plaque Jeux, pour une ligne d'un classement des jeux (même règle que pastillePlaque) */
 function pastillePlaqueJeux(nom) { return pastillePlaque(nom, true); }
 /** v20.46 · plaques émaillées à part : Ratatouille (plaque de rue parisienne, bleue), Ticket d'or (feuille d'or), Carré d'as, et les plaques des mini-jeux ; les autres restent en métal */
@@ -1339,12 +1349,12 @@ function badgesJeuxLigne(nom, e) { try { const vus = badgesAffiches(nom, e, "jeu
 /** 🏅🎮 v23.78 · le nom d'une ligne des classements des jeux : le nom (+ avant : « (toi) », 🎅, 🔥), puis les badges Jeux, puis la plaque Jeux, sur une seule ligne.
  *  Quand la place manque (css .nm-jx-x) : la plaque se réduit d'abord (jusqu'à 48 px) puis disparaît, ensuite les badges disparaissent un à un, entiers
  *  (jamais coupés en « … », jamais un bout de plaque) ; le nom passe toujours en premier */
-function nomJeuxLigne(nom, avant) { const b = badgesJeuxLigne(nom), p = typeof plaqueJeuxLigne === "function" ? plaqueJeuxLigne(nom) : "";
-  return '<span class="nm-jx"><span class="nm-jx-n">' + esc(nom) + (avant || "") + "</span>" + (b ? '<span class="nm-jx-x">' + b + "</span>" : "") + (p ? '<span class="nm-jx-p">' + p + "</span>" : "") + "</span>"; }
+function nomJeuxLigne(nom, avant) { const b = badgesJeuxLigne(nom), p = typeof plaqueJeuxLigne === "function" ? plaqueJeuxLigne(nom) : "";   // 🏷️ (Théo, 15/12) : le nom, puis le logo de la plaque, puis les badges
+  return '<span class="nm-jx"><span class="nm-jx-n">' + esc(nom) + (avant || "") + "</span>" + (p || b ? '<span class="nm-jx-x">' + p + b + "</span>" : "") + "</span>"; }   // le logo en tête de la rangée des badges : quand la place manque, les badges partent d'abord (par la fin), puis le logo, entier
 /* 🏅🎮 v23.78 · la bulle d'un badge ou d'une plaque dans une ligne des jeux : un seul écouteur pour toute la page (les classements des jeux se redessinent
    par morceaux, jxPatch, sans repasser par expliquerBadges) ; en capture, comme pour le Lutin (son texte change juste avant) : le toucher n'ouvre pas la ligne */
-document.addEventListener("click", ev => { const b = ev.target && ev.target.closest && ev.target.closest(".nm-jx [data-bdg]"); if (!b) return;
-  ev.stopPropagation(); ev.preventDefault(); try { toast(b.dataset.bdg); } catch (er) { /* jamais bloquant */ } }, true);
+document.addEventListener("click", ev => { const b = ev.target && ev.target.closest && ev.target.closest(".nm-jx [data-bdg], .pq-past[data-bdg]"); if (!b) return;   // 🏷️ + le logo d'une plaque, dans tous les classements
+  ev.stopPropagation(); ev.preventDefault(); try { if (b.classList.contains("pq-past")) bullePlaque(b); else toast(b.dataset.bdg); } catch (er) { /* jamais bloquant */ } }, true);
 /** lot47 · la vitrine de la fiche commence par un palmarès en 3 chiffres (saison seulement, comme toute la vitrine)
  *  v20.83 (Théo, 26/11) : chaque chiffre s'explique au toucher (ce qu'il compte) ; l'ancienne « étagère » d'icônes faisait doublon
  *  avec les médailles et les puces : ses badges sont rangés avec les médailles, sous un titre « 🎖️ Ses badges » (voir vitrineFiche) */

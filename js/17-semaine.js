@@ -204,10 +204,10 @@ function htmlClassementSemaine(cle, id, apercu) {
   // ⏱️ le temps (« 12 · 1 min 40 ») : seulement quand il départage (un autre a le même score) ; au dixième si la seconde ne suffit pas
   const egal = x => l.some(y => y !== x && y.score === x.score), fin = x => l.some(y => y !== x && y.score === x.score && typeof y.t === "number" && Math.round(y.t / 1000) === Math.round(x.t / 1000));
   const tps = x => typeof x.t === "number" && !x.attente && egal(x) ? ' <small class="sem-tps" style="font-weight:500;color:#FFD9A0" title="temps mis pour atteindre ce score">· ⏱️ ' + esc(semTempsTxt(x.t, fin(x))) + "</small>" : "";
-  const L = l.length ? '<ol class="sem-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="pl">' + (MED[k] || k + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + (x.nom === moi ? " <small>(toi)</small>" : "") + '</span><b class="sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(avFmt(J, x.score)) + tps(x) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" +
+  const L = l.length ? '<ol class="sem-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + '"><span class="pl">' + (MED[k] || k + 1 + "e") + '</span><span class="nm">' + esc(x.nom) + '</span><b class="sc">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + esc(avFmt(J, x.score)) + tps(x) + (x.attente ? ' <small title="en route vers le serveur">⏳</small>' : "") + "</b>" +
     (x.essais ? '<small class="ess">· ' + esc(texteEssaisAv(x.essais)) + "</small>" : "") + "</li>").join("") + "</ol>" + (l.some(x => x.essais) ? '<p class="sem-ess-aide">✋ essais = parties jouées pendant les jours du jeu</p>' : "")
     : '<p class="sem-vide">Personne n\'a encore de score : sois le premier !</p>';
-  return tete + rang + L;
+  return tete + L;   // ✂️ (Théo, 15/12/2026, 23 h 50 : « si c'est trop évident, il faut l'enlever ») plus de ligne « Toi : … » / « Ton rang : … » sous le classement (sa ligne surlignée suffit)
 }
 /** un petit jeu à venir, sur la carte, quand SEM_SURPRISE est à true : une surprise jusqu'à son 1er jour (ni son nom ni son icône) */
 const SEM_SURPRISE_CARTE = { nom: "Petit jeu surprise", ico: "🎁", unite: "points" };

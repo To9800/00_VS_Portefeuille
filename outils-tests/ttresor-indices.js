@@ -114,7 +114,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     await p.clock.runFor(2000); await p.waitForTimeout(400);
     await p.evaluate(() => document.querySelectorAll(".revel, .cn-rev, .cb-rev").forEach(x => x.remove()));
     const cl = await p.evaluate(() => { const t = TRESORS.l[0]; return classementTresorHTML(t).replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); });
-    ok(/Clément 15 min 00 s · 2e indice/.test(cl) && /Kévin \(toi\) \d+ min \d\d s · jauge/.test(cl), "(" + tag + ") classement : « Clément 15 min · 2e indice » puis « Kévin (toi) · jauge » " + JSON.stringify(cl.slice(0, 120)));
+    ok(/Clément 15 min 00 s · 2e indice/.test(cl) && /Kévin \d+ min \d\d s · jauge/.test(cl) && !/\(toi\)/.test(cl), "(" + tag + ") classement : « Clément 15 min · 2e indice » puis « Kévin · jauge » (sans « (toi) ») " + JSON.stringify(cl.slice(0, 120)));
     ok(!err.length, "(" + tag + ") joueur : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
 

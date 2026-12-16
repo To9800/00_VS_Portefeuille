@@ -196,7 +196,7 @@ const ANCIEN_STATS = false;
       const P = courseRoiAvent(true).map(x => x.nom + ":" + x.pts + ":" + x.or + "/" + x.argent + "/" + x.bronze + "/" + x.quatre), E = courseRoiAvent().map(x => x.nom); AVENT_SRV = S0; return { P, E }; });
     ok(eg.P.indexOf("Clément:6:0/0/3/0") >= 0 && eg.P.indexOf("Kévin:6:0/0/1/4") === eg.P.indexOf("Clément:6:0/0/3/0") + 1 && eg.E.join() === eg.P.map(x => x.split(":")[0]).join(),   // 03/12 : plus de classement aux ⭐, tout le monde aux points
       "👑 à égalité de points, de ⭐ et de 2es : le plus de 3es places passe devant (Clément 3 × 3e avant Kévin 1 × 3e + 4 × 4e), puis les 4es ; le même ordre pour tous (plus de classement aux ⭐)", eg);
-    ok(r.rec === 300 && r.manquee && !r.cadeaux.includes("Théo") && r.pts === 3 && r.jeuxP === 1 && r.jeuxE === 1 && r.li.some(x => /Théo \(toi\) 3 pts/.test(x)) && !A.err.length,
+    ok(r.rec === 300 && r.manquee && !r.cadeaux.includes("Théo") && r.pts === 3 && r.jeuxP === 1 && r.jeuxE === 1 && r.li.some(x => /Théo 3 pts/.test(x)) && !A.err.length,
       "👑 même règle que la course au roi : 300 cadeaux sur l'appareil mais case 2 manquée → 0 point des cadeaux ; Théo n'a que la renne (2e = 3 pts)", r);
     await A.ctx.close(); }
   { const A = await page(b, { session: ADMIN, ouvertes: [1, 2, 3] }), a = await empreinte(A.p); await A.ctx.close();
@@ -289,8 +289,8 @@ const ANCIEN_STATS = false;
     // 🏆 Classement (fusionné le 15/12/2026, js/37-classement-jeux.js ; le détail est vérifié par tclassement-jeux.js) : le roi aux points en tête, puis « Jeu par jeu » (replié, dans 🔁⏱️ L'acharnement)
     const t = await p.evaluate(() => { const c = document.querySelector(".jx-stats").cloneNode(true); c.querySelectorAll(".jx27-vues").forEach(x => x.remove()); document.body.appendChild(c); const r = c.innerText; c.remove(); return r; });
     const cl = await p.evaluate(() => [...document.querySelectorAll(".jxc-l li")].map(li => li.querySelector(".jxc-nm > span").textContent.replace(/ \(toi\)| 🎅/g, "").trim() + " " + li.querySelector(".jxc-v").firstChild.textContent.trim()));
-    ok(cl.join("|") === "Kévin 7|Clément 7|Théo 6|Devlin 2|Nicolas 0" && /Kévin et Clément à égalité/.test(t) && /Toi : 3e/.test(t),
-      "👑 roi AUX POINTS (🏆 Classement fusionné) : Kévin 7, Clément 7, Théo 6, Devlin 2, Nicolas 0 ; « Kévin et Clément à égalité », « Toi : 3e »" + tag, { cl, t: t.slice(0, 400) });
+    ok(cl.join("|") === "Kévin 7|Clément 7|Théo 6|Devlin 2|Nicolas 0" && /Kévin et Clément à égalité/.test(t) && !/Toi : /.test(t),
+      "👑 roi AUX POINTS (🏆 Classement fusionné) : Kévin 7, Clément 7, Théo 6, Devlin 2, Nicolas 0 ; « Kévin et Clément à égalité », plus de « Toi : … » (Théo 15/12)" + tag, { cl, t: t.slice(0, 400) });
     await p.evaluate(() => document.querySelector('[data-jxc-ouv="menent"]').click()); await p.waitForTimeout(300);
     const mn = await p.evaluate(() => [...document.querySelectorAll(".jx-menent .jx-mn")].map(x => ({ jeu: x.querySelector(".jx-rn").innerText, cases: [...x.querySelectorAll(".jx-pc")].map(c => c.innerText.replace(/\s+/g, " ").trim()), moi: [...x.querySelectorAll(".jx-pc.moi")].map(c => c.innerText.replace(/\s+/g, " ").trim()),
       toi: (x.querySelector(".jx-ptoi") || {}).innerText || "", chips: x.querySelectorAll(".jx-chip, .jx-qui").length, h: Math.round(x.getBoundingClientRect().height) })));
@@ -424,8 +424,8 @@ const ANCIEN_STATS = false;
         return { titre: g.querySelector("h4").innerText.split("\n")[0], lignes: s ? s.querySelectorAll(".jx-gs path").length : 0, couleurs: s ? new Set([...s.querySelectorAll(".jx-gs path")].map(x => getComputedStyle(x).stroke)).size : 0,
           moi: moi ? +getComputedStyle(moi).strokeWidth.replace("px", "") : 0, autre: s && s.querySelector(".jx-gs:not(.moi) path") ? +getComputedStyle(s.querySelector(".jx-gs:not(.moi) path")).strokeWidth.replace("px", "") : 0,
           dernier: s && !!s.querySelector(".jx-glig") && [...s.querySelectorAll(".jx-glig > .jx-gs")].pop().classList.contains("moi"), leg: lg, chev: chev(g), w: s ? Math.round(boite(s).width) : 0, sel: g.querySelector("select") ? g.querySelector("select").value : "" }; }); });
-    ok(gr.length === 2 && /course au roi/i.test(gr[0].titre) && gr[0].lignes === 5 && gr[0].couleurs === 5 && gr[0].moi > gr[0].autre && gr[0].dernier && gr[0].leg[0] === "Kévin 7 pts" && gr[0].leg.some(x => /^Théo \(toi\) 6 pts$/.test(x)) && gr[0].w >= 300,
-      "📈 la course au roi jour par jour : une ligne par joueur (5 couleurs), « toi » plus épais et devant, légende « Kévin 7 pts » … « Théo (toi) 6 pts »" + tag, gr[0]);
+    ok(gr.length === 2 && /course au roi/i.test(gr[0].titre) && gr[0].lignes === 5 && gr[0].couleurs === 5 && gr[0].moi > gr[0].autre && gr[0].dernier && gr[0].leg[0] === "Kévin 7 pts" && gr[0].leg.some(x => /^Théo 6 pts$/.test(x)) && !gr[0].leg.some(x => /\(toi\)/.test(x)) && gr[0].w >= 300,
+      "📈 la course au roi jour par jour : une ligne par joueur (5 couleurs), « toi » plus épais et devant, légende « Kévin 7 pts » … « Théo 6 pts » (plus de « (toi) », Théo 15/12)" + tag, gr[0]);
     ok(/^🏆 La courbe d'un record/.test(gr[1].titre) && gr[1].sel === "cadeaux" && gr[1].lignes === 5 && gr[1].leg[0] === "Kévin 212 cadeaux", "🏆 la courbe du record : par défaut le jeu le plus récent qui a au moins 2 jours de scores (les cadeaux ; la renne n'en a qu'un), légende du meilleur d'abord" + tag, gr[1]);
     ok(gr.every(g => g.chev === 0), "📈 aucun texte qui se chevauche dans les courbes (axes, légende)" + tag, gr.map(g => g.chev));
     // égalité Kévin 7 · Clément 7 au dernier jour : les 2 points finaux restent visibles tous les deux
@@ -559,7 +559,7 @@ const ANCIEN_STATS = false;
       await p.click(".jx-arch .jx-al"); await p.waitForTimeout(250);
       const a2 = await p.evaluate(() => { const c = document.querySelector(".jx-arch"); return { t: c.innerText, exp: c.querySelector(".jx-al").getAttribute("aria-expanded"), svg: c.querySelectorAll("svg.jx-svg").length, sel: (c.querySelector("select") || {}).value }; });
       { const a = a2;
-      ok(a && a.exp === "true" && /🥇\s*Clément 🎅\s*41 pts[\s\S]*🥈\s*Kévin\s*38 pts[\s\S]*🥉\s*Théo \(toi\)\s*30 pts/.test(a.t) && /Les cadeaux du traîneau\s*🏆 Kévin · 261 cadeaux/.test(a.t) && /Le renne pas comme les autres\s*🏆 Clément · 52 trouvés/.test(a.t) && a.svg === 2 && a.sel === "cadeaux",
+      ok(a && a.exp === "true" && /🥇\s*Clément 🎅\s*41 pts[\s\S]*🥈\s*Kévin\s*38 pts[\s\S]*🥉\s*Théo\s*30 pts/.test(a.t) && /Les cadeaux du traîneau\s*🏆 Kévin · 261 cadeaux/.test(a.t) && /Le renne pas comme les autres\s*🏆 Clément · 52 trouvés/.test(a.t) && a.svg === 2 && a.sel === "cadeaux",
         "📜 un toucher déplie le mois figé : son roi (👑 Clément), son podium, le record de chaque jeu, ses 2 courbes (course au roi, record d'un jeu)" + tag, a); }
       const ch = await p.evaluate(() => [...document.querySelectorAll(".jx-arch .jx-gz")].map(g => { const tx = [...g.querySelectorAll("text")].map(e => e.getBoundingClientRect()); let n = 0; for (let i = 0; i < tx.length; i++) for (let j = i + 1; j < tx.length; j++) { const x = tx[i], y = tx[j]; if (x.left < y.right - 0.5 && y.left < x.right - 0.5 && x.top < y.bottom - 0.5 && y.top < x.bottom - 0.5) n++; } return { n, xl: g.querySelectorAll(".jx-gxl").length }; }));
       ok(ch.every(x => x.n === 0 && x.xl >= 5 && x.xl <= 11), "📜 24 jours sur l'axe : un jour sur quelques-uns, aucun texte qui se chevauche" + tag, ch);

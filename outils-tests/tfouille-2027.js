@@ -86,7 +86,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     await cap(p, "A-jouer-tuile-effectuee-" + tag, "#v-trophees .jxf-cl");
     await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);
     const w = await fenetre(p);
-    ok(/Fouille de janvier/i.test(w) && /Kévin \(toi\)/.test(w) && /Clément/.test(w) && /7 min 00 s/.test(w), "A · un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » : classement, ma ligne (toi), mon temps (" + tag + ")", w.slice(0, 300));
+    ok(/Fouille de janvier/i.test(w) && /Kévin/.test(w) && !/\(toi\)/.test(w) && /Clément/.test(w) && /7 min 00 s/.test(w), "A · un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » : classement, ma ligne (toi), mon temps (" + tag + ")", w.slice(0, 300));
     await cap(p, "A-jeux-fenetre-classement-" + tag); await fermerFen(p);
     // 🏆 Classement : la fouille compte, « ⏱️ Les temps de la fouille »
     await p.evaluate(async () => { jxChoisirOnglet("classement"); rendreTrophees(); await new Promise(r => setTimeout(r, 900)); }); await nettoyer(p);
@@ -143,7 +143,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     ok(f && /La fouille de décembre/.test(f.t) && /✅ Effectuée · ⏱️ voir le classement du trésor/.test(f.t) && !/sur la piste/.test(f.t) && f.cl === "abudhabi" && !f.fouiller, "D · décembre 2026 (" + tag + ") : tuile « ✅ Effectuée · ⏱️ voir le classement du trésor »", f);
     await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);
     const w = await fenetre(p);
-    ok(/Fouille de décembre/i.test(w) && /Kévin \(toi\)/.test(w) && /plaque dorée Chercheur de Noël/.test(w), "D · un toucher ouvre « 🗝️ Fouille de décembre » : classement + plaque dorée Chercheur de Noël (" + tag + ")", w.slice(0, 300));
+    ok(/Fouille de décembre/i.test(w) && /Kévin/.test(w) && !/\(toi\)/.test(w) && /plaque dorée Chercheur de Noël/.test(w), "D · un toucher ouvre « 🗝️ Fouille de décembre » : classement + plaque dorée Chercheur de Noël (" + tag + ")", w.slice(0, 300));
     await cap(p, "D-jeux-fenetre-dec2026-" + tag); await fermerFen(p);
     ok(!S.err.length, "D · 0 erreur JS (" + tag + ")", S.err.slice(0, 4)); await S.ctx.close(); }
 

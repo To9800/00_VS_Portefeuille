@@ -141,7 +141,7 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; document.querySele
       ok(r.cache === true && r.ph === "rep" && r.rec === sc && apres, "dernière vie : la partie est finie et gardée TOUT DE SUITE (record " + r.rec + " au moment de l'erreur), la bonne réponse reste affichée, l'écran de fin vient 1,1 s après", { cache: r.cache, ph: r.ph, rec: r.rec, apres });
       await p.locator(".av-case .av-carte").screenshot({ path: DOSSIER + "/rennes-fin-" + S_ + ".png" });
       const cl = await p.evaluate(() => { const z = document.querySelector(".av-case .av-clas"), nm = z && z.querySelector("li.moi .av-nm"); return { t: z ? z.innerText.replace(/\s+/g, " ") : "", coupe: nm ? nm.scrollWidth > nm.clientWidth + 1 : null }; });
-      ok(/manches réussies · temps de réponse ; à égalité de manches, le plus rapide passe devant/.test(cl.t) && !/premier arrivé/.test(cl.t) && /Clément \(toi\).*11 · \d+,\d s/.test(cl.t) && cl.coupe === false,
+      ok(/manches réussies · temps de réponse ; à égalité de manches, le plus rapide passe devant/.test(cl.t) && !/premier arrivé/.test(cl.t) && /Clément.*11 · \d+,\d s/.test(cl.t) && cl.coupe === false,
         "classement en direct sous le jeu : « à égalité de manches, le plus rapide passe devant » (plus « le premier arrivé »), ma ligne « 11 · 8,6 s », mon prénom entier", cl);
       await p.waitForTimeout(2500);
       const env = envois.filter(c => c.action === "avent" && c.op === "score" && c.jeu === "rennes");

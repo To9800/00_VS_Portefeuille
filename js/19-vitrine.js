@@ -24,8 +24,8 @@ function vitCollection(qui) {
 }
 function vitAGagner(qui) { const own = debloques(qui); let n = 0; SLOTS.forEach(([s]) => idsSlot(s).forEach(id => { if (!own.has(s + "." + id) && !estDepart(s, id) && !objetRetire(s, id)) n++; })); return n; }
 /** le médaillon (le petit rond) d'une plaque : seules les plaques Épique (N3) et Légende (N4) en ont un */
-function medaillonDe(id) {
-  try { if (!id || id === "aucune") return ""; const k = idPlaqueEmail(id), d = k && PE_DEF[k]; if (!d || d.n < 3) return "";
+function medaillonDe(id, tous) {   // 🏷️ tous = true : toute plaque émaillée (depuis le 15/12, chaque plaque a son logo dans les classements)
+  try { if (!id || id === "aucune") return ""; const k = idPlaqueEmail(id), d = k && PE_DEF[k]; if (!d || (d.n < 3 && !tous)) return "";
     return (peHtml(k).match(/<svg[\s\S]*?<\/svg>/) || [""])[0]; } catch (e) { return ""; }
 }
 /** enregistre tout de suite un choix de la vitrine (avec la tenue enregistrée, jamais un essai de l'Écurie pas gardé) */
@@ -103,7 +103,7 @@ function htmlVitMontrer(qui, e, col) {
       : '<p class="vit-aide">' + (j ? "Pas encore de plaque des jeux : elles se gagnent au calendrier, aux trésors et aux grands jeux." : "Pas encore de plaque de la Bourse : elles se gagnent avec les succès et les titres de la saison.") + "</p>") +
       '<p class="vit-aide vit-pl-ou">' + (j ? "🎮 À côté de ton nom dans les classements des jeux." : "🏁 Au Classement, à la course de la Bourse et sur ta F1.") + (m ? " Rien ne s'affiche, même une plaque dorée." : auto ? " 🥇 Dorée, mise toute seule." : "") + "</p>"; };
   // 🔘 le médaillon : expliqué en une phrase, avec son dessin
-  const ong = VIT.plOng === "plaquej" ? "plaquej" : "plaque", md = medaillonDe(e[ong + "Masquee"] ? "" : e[ong]), on = e.medaillon !== false;   // 🏷️ v23.77 : le médaillon de la plaque de l'onglet (le réglage montré / caché vaut pour les deux)
+  const ong = VIT.plOng === "plaquej" ? "plaquej" : "plaque", md = medaillonDe(e[ong + "Masquee"] ? "" : e[ong], true), on = e.medaillon !== false;   // 🏷️ v23.77 : le médaillon de la plaque de l'onglet (le réglage montré / caché vaut pour les deux)
   const med = md ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + md + '</span><span class="vit-mt"><b>Médaillon au Classement</b><small>le petit rond de ta plaque ' + (ong === "plaquej" ? "Jeux" : "Bourse") + '</small></span>' +
       '<span class="vit-swl"><button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le médaillon au Classement"><i></i></button><small>' + (on ? "Montré" : "Caché") + "</small></span></div>" : "";   // 🏷️ v23.77 : une ligne ; rien quand la plaque n'a pas de médaillon
   const plaq = '<h3 class="s-h3 vit-plh">🏷️ Ma plaque <span class="vit-plo" role="group" aria-label="Quelle plaque">' + [["plaque", "🏁 Bourse"], ["plaquej", "🎮 Jeux"]].map(([c, l]) => '<button type="button" data-vit-plong="' + c + '" aria-pressed="' + (ong === c) + '">' + l + "</button>").join("") + "</span></h3>" + blocPl(ong) + med;   // 🏷️ v23.77 (Théo, 15/12) : un seul endroit, deux sous-onglets

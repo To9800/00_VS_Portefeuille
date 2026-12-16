@@ -240,8 +240,8 @@ const deborde = () => [...document.querySelectorAll(".av-ov *, .av-case *, .av-b
     const r = await p.evaluate(() => ({ avant: debloques("Kévin").has("plaque.hiver26") || debloques("Kévin").has("trainee.flocons") })); ok(!r.avant, "23/12 au soir : le souvenir n'est pas encore là"); await ctx.close();
     const q = await page(b, { quand: "2026-12-24T07:00:00", session: JOUEUR });
     // (Théo, 16/12/2026) : le 24, le souvenir se gagne en ouvrant la 24e case ; dès le 25, tout le monde l'a (outils-tests/tsouvenir24.js)
-    const s = await q.p.evaluate(() => { const avant = debloques("Kévin").has("plaque.hiver26"); marquerOuverte(24); return { avant, apres: debloques("Kévin").has("plaque.hiver26") && debloques("Kévin").has("trainee.flocons"), o: texteOrigineItem("Kévin", "plaque", "hiver26").t }; });
-    ok(!s.avant && s.apres && /Souvenir/.test(s.o), "24/12 au matin : la plaque « Hiver 2026 » et la traînée « Flocons » arrivent en ouvrant la 24e case, portables tout de suite (" + s.o + ")");
+    const s = await q.p.evaluate(() => { const m = moiVrai(), avant = debloques(m).has("plaque.hiver26"); marquerOuverte(24); return { m, ouverte: aventOuvertes().includes(24), avant, apres: debloques(m).has("plaque.hiver26") && debloques(m).has("trainee.flocons"), o: texteOrigineItem(m, "plaque", "hiver26").t }; });
+    ok(!s.avant && s.apres && /Souvenir/.test(s.o), "24/12 au matin : la plaque « Hiver 2026 » et la traînée « Flocons » arrivent en ouvrant la 24e case, portables tout de suite (" + JSON.stringify(s) + ")");
     ok(!err.length && !q.err.length, "0 erreur JS " + JSON.stringify(err.concat(q.err))); await q.ctx.close(); }
   // 8 · v20.80 (maquette du directeur artistique) : paquets cadeaux, pastille « ✨ Case du N à ouvrir », ouverture en 4 temps, carte qui grandit ;
   //     fluide sur un téléphone moyen (processeur ralenti ×4) : images pendant l'ouverture et le défilement de la grille

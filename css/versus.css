@@ -3006,8 +3006,6 @@ details.regle-plus p { text-align: left; }
 .mj-tab li .nmp, .mj-tab li small { min-width: 0; }
 /* ✋ (Théo, 02/12/2026) le nombre d'essais dans les tableaux et la cérémonie des mini-jeux */
 .mj-tab li small .ess, .mj-cer-tab small .ess { font-size: inherit; font-weight: 400; opacity: .8; }
-.mj-tab .ess-aide { margin: 6px 0 0; font-size: 11.5px; line-height: 1.3; color: var(--ink-2); text-align: center; }
-.mj-cer .ess-aide { margin: 4px 0 0; font-size: 11.5px; line-height: 1.3; opacity: .75; }
 /* 🎮 mini-jeux : décors (suite) et plaques */
 .mj-d4 .p2 { animation: mjBrille 1.4s ease-in-out infinite alternate; } .mj-d4.e1 .p4 { animation: mjFlotte 3s ease-in-out infinite; } .mj-d4 .p3 { animation: mjVol 3s ease-in-out infinite; }
 .mj-d5 .p1 { transition: opacity .6s; } .mj-d5.e1 .p1 { animation: mjFlotte 2.6s ease-in-out infinite; } .mj-d5 .p2 { animation: mjBrille .8s ease-in-out infinite alternate; }
@@ -3829,9 +3827,7 @@ body.av-case-ouverte .app *, body.av-case-ouverte .av-ov *, body.av-case-ouverte
 .av-clas-l .av-sc { flex: none; color: #fff; font-variant-numeric: tabular-nums; }
 /* ✋ (Théo, 02/12/2026) le nombre d'essais : petit et discret, à côté du score (« 55 · 9 essais ») */
 .av-clas-l .av-ess { flex: none; margin-left: -4px; font: 500 11px/1.2 var(--f-text); color: #AFC0DA; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.av-ess-aide { margin: 5px 0 0; font: 500 11px/1.3 var(--f-text); color: #AFC0DA; }
 .avr-l .avr-j .av-ess { display: block; font-style: normal; opacity: .85; white-space: nowrap; }
-.av-roicarte .av-ess-aide { display: block; margin: 0 0 4px; color: #CFE9D8; }
 .av-vide { margin: 4px 0 0; font: 500 13px/1.35 var(--f-text); color: #C9D6EA; }
 .av-roi .av-roi-g { color: #FFE596; font-weight: 600; margin-top: 4px; }
 /* la course au roi de Noël (haut du Classement) : un paquet vert sapin à ruban d'or, sous l'entrée rouge du calendrier */
@@ -3998,8 +3994,7 @@ body.sem-ouvert > *:not(.sem-ov):not(.toast) { display: none !important; }   /* 
 .sem-clas-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
 .sem-clas-h b { font: italic 800 15px/1.2 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: #FFC96B; }
 .sem-clas-h small { font: 500 11.5px/1.3 var(--f-text); color: #E6C89A; }
-.sem-rang, .sem-vide, .sem-ess-aide { margin: 6px 0; font: 500 13px/1.35 var(--f-text); color: #FFF3DA; }
-.sem-ess-aide { font-size: 11.5px; color: #D9BE94; margin-bottom: 0; }
+.sem-rang, .sem-vide { margin: 6px 0; font: 500 13px/1.35 var(--f-text); color: #FFF3DA; }
 .sem-clas-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .sem-clas-l li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 8px; border-radius: 9px; background: rgba(255,255,255,.06); font: 500 13.5px/1.25 var(--f-text); color: #FFF3DA; }
 .sem-clas-l li.moi { background: linear-gradient(90deg, rgba(240,138,36,.34), rgba(240,138,36,.1)); box-shadow: inset 0 0 0 1.5px #F08A24; color: #fff; font-weight: 700; }
@@ -5934,7 +5929,6 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .pjx-sc .pjx-dep { display: block; font-size: 11.5px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }   /* le départage, en petit sous le score (16/12/2026) */
 .pjx-nm .nm-jx-n { flex-shrink: 0; }   /* le nom passe toujours en premier : la plaque se réduit (ou disparaît) avant lui */
 .pjx-pt { text-align: center; font: 800 13px/1 var(--f-text); padding: 5px 0; border-radius: 8px; background: var(--panel); border: 1px solid var(--rule-2); white-space: nowrap; } .pjx-pt.z { font-weight: 500; color: var(--ink-2); }
-.pjx-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--ink-2); }
 .pjx-att { margin: 6px 0; color: var(--ink-2); }
 .pjx-jouer { display: block; width: 100%; margin-top: 10px; min-height: 44px; }
 /* ③ le tableau du mois (🏆 Classement) */
@@ -5960,7 +5954,6 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .cs-bloc .cs-bh .vers-fiches::after { content: ""; position: absolute; inset: -6px -2px; }   /* zone de toucher de 44 px */
 .cs-une { margin: 4px 2px 6px; font: italic 800 22px/1.1 var(--f-display); }
 .cs-une em { font-style: inherit; color: var(--accent-ink); }
-.cs-note { margin: 6px 4px 2px; font-size: 12px; color: var(--ink-3); }
 /* une ligne fine par pilote (on garde .gp-liste / .gp-l pour le lever du rideau) */
 .gp-liste.cs-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; background: none; border: 0; border-radius: 0; overflow: visible; }
 .gp-liste.cs-liste { gap: 6px; }

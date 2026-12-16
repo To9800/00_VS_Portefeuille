@@ -1,20 +1,21 @@
 /* ============================================================
    🎞️ TON ANNÉE (Théo, 12/12/2026 : ch-ton-annee + ch-diapo ; 15/12 : « et la même chaque année, sans personne »)
-   Le 1er janvier de l'année Y+1, chaque joueur voit défiler « Ton année Y » côté Versus : 2 à 4 cartes compactes
+   En janvier de l'année Y+1 (dès le 5), chaque joueur voit défiler « Ton année Y » côté Versus : 2 à 4 cartes compactes
    (🏁 la Bourse, 🎮 les jeux, 🏆 les trophées) : places, points, trophées, % ; JAMAIS un montant (le récap de Moi s'occupe de l'argent).
-   · Seule, dans la file du 1er (js/26-file-du-1er.js, rang 34, juste avant le paquet des nouvelles règles du 1/1/2027), DÈS QUE DÉCEMBRE EST PRÊT
-     (relevés complets et course regardée ; 2026 : la chauffe) : le 1/1 si tout est là, sinon le jour où décembre arrive (relecture 16/12/2026).
-   · Du 1er au 31 janvier ; à partir du 25, si décembre manque toujours, ce qu'on a. Une seule fois par année et par joueur, notée à l'ouverture
+   · Seule, dans la file du 1er (js/26-file-du-1er.js, rang 34), JAMAIS AVANT LE 5 JANVIER et toujours APRÈS la cérémonie de la course de
+     décembre (Théo, 16/12/2026) : le 5/1 si décembre est prêt (relevés complets et course regardée ; 2026 : la chauffe), sinon le jour où il l'est.
+   · Du 5 au 31 janvier, chaque année jusqu'en 2050 ; à partir du 25, si décembre manque toujours, ce qu'on a. Une seule fois par année et par joueur, notée à l'ouverture
      réelle : versus.tonAnneeVu.<Y> (mémoire commune 🧠, js/memoire.js : « vu une fois = vu partout » ; jamais en date simulée : CLES_SIM).
    · Une donnée absente fait disparaître sa ligne ; une carte vide n'est pas montrée ; aucune carte = rien ne s'ouvre.
    · Un mois encore sous le rideau (course pas regardée) ne compte pas : rien ne se dévoile avant la course.
    · Ensuite : Mois › Bilans › Annuel, un bouton « 🎞️ Ton année Y » par année passée. Aperçu admin : 🛠️ Admin › Aperçus › 🎞️.
-   Rien avant sa date : la fenêtre s'ouvre à partir du 1/1/2027 (f1Actif) ; le bouton des Bilans n'existe que pour une année finie.
-   Test : outils-tests/tton-annee.js (1/1/2027, 1/1/2028, 1/1/2035, 1/1/2050, veille, 390 px clair et sombre).
+   Rien avant sa date : la fenêtre s'ouvre à partir du 5/1/2027 (f1Actif + TA_DEBUT) ; le bouton des Bilans n'existe que pour une année finie.
+   Test : outils-tests/tton-annee.js (1/1 et 4/1 : rien ; 5/1/2027, 5/1/2028, 5/1/2035, 5/1/2050, veille, 390 px clair et sombre).
    ============================================================ */
 "use strict";
 const TA_PREMIERE = 2026;     // la première année racontée (l'année de la chauffe : novembre-décembre 2026)
-const TA_JOURS = 31;          // du 1er au 31 janvier
+const TA_JOURS = 31;          // jusqu'au 31 janvier
+const TA_DEBUT = 5;           // Théo, 16/12/2026 : jamais avant le 5 janvier (après la cérémonie de la course de décembre)
 const TA_SANS_DEC = 25;       // à partir du 25 janvier, si décembre n'est toujours pas prêt : ce qu'on a
 function taCle(y) { return "versus.tonAnneeVu." + y; }
 function taAuj() { try { return aujNum(); } catch (e) { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } }
@@ -113,7 +114,7 @@ function cartesTonAnnee(y, nom) {
   l.forEach(c => { c.entete = "🎞️ Ton année " + y; c.ta = true; });
   return l;
 }
-/** l'année à raconter aujourd'hui (du 1er au 31 janvier), ou 0 */
+/** l'année à raconter ce mois de janvier (du 1er au 31 ; l'ouverture automatique attend le 5 : tonAnneeAVoir), ou 0 */
 function anneeTonAnnee() {
   const a = taAuj(), y = Math.floor(a / 10000) - 1;
   return a % 10000 >= 101 && a % 10000 <= 100 + TA_JOURS && y >= TA_PREMIERE ? y : 0;
@@ -124,6 +125,7 @@ function tonAnneeAVoir() {
     if (typeof f1Actif === "function" && !f1Actif()) return null;   // rien avant le 1/1/2027
     if (typeof apercuSaison === "function" && apercuSaison()) return null;
     const y = anneeTonAnnee(); if (!y || stock.get(taCle(y))) return null;
+    if (taAuj() % 100 < TA_DEBUT) return null;   // jamais avant le 5 janvier
     if (!taDecembrePret(y) && taAuj() % 100 < TA_SANS_DEC) return null;   // on attend décembre (relevés complets et course regardée), au plus jusqu'au 25
     const c = cartesTonAnnee(y, moiVrai()); return c.length ? { y, cartes: c } : null;
   } catch (e) { return null; }

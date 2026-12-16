@@ -5,7 +5,7 @@
    0. les votes (Noël 2026, Versus Awards, Avent 2027) pendant leurs dates (les mêmes blocs qu'avant en haut des Stats) ;
    1. le sélecteur compact sur une ligne : Noël 2026 = les semaines (« 1–7 déc. · 8–14 déc. · cette sem. · Tout », Tout par défaut),
       2027 = les mois (« janv. · févr. · … · 🗓️ Saison », la saison par défaut) ;
-   2. 🏆 le classement en points (visuel B : barre de couleur de chaque joueur, « 1er de 4 jeux » / « pas encore 1er », ma ligne encadrée,
+   2. 🏆 le classement en points (visuel B : barre de couleur de chaque joueur, « 1er de 4 jeux » (rien sinon : Théo, 16/12/2026), ma ligne encadrée,
       « Kévin mène de 10 pts », « Toi : 2e, à 10 pts de Kévin · à 3 pts d'avance sur Devlin », ▲▼ places gagnées ou perdues en 7 jours,
       replié : les médailles de chacun) ;
    3. 📈 la course jour par jour (toucher un nom le fait ressortir ; en 2027, cachée sous 3 jours de parties) ;
@@ -68,7 +68,7 @@ function jxcModeleNoel() {
   const TJ = jxTempsNoel(X.S), ess = {}, tps = {}, bonus = jxBonusVus().filter(j => { const c = jxcCaseDe(j); return c >= per.a && c <= per.z; });
   jeux.concat(bonus).forEach(j => { (X.C[j] || classementJeuAvent(j)).forEach(x => { if (x.essais > 0) ess[x.nom] = (ess[x.nom] || 0) + x.essais; }); jxAjoute(tps, TJ.jeux[j]); });
   const roiF = fige ? aventRoiNoel() || (cl[0] && cl[0].pts ? cl[0].nom : null) : null;
-  const M = Object.assign(base, { moi, cl, G, ess, tps, roiF, regle: "chaque jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1 · à égalité : le plus de 1res places, puis de 2es, 3es, 4es · seules les cases ouvertes le jour même comptent" });
+  const M = Object.assign(base, { moi, cl, G, ess, tps, roiF });
   M.course = jxcCourseNoel(M); M.global = per.tout ? M.course : jxcCourseNoel(Object.assign({}, M, { per: pers[pers.length - 1], cl: courseRoiAvent().map(x => ({ nom: x.nom, pts: x.pts })) }));
   M.menent = '<ul class="jx-ml">' + (jeux.filter(j => (X.C[j] || []).length).map(j => htmlPodiumJeu(j, X.C[j], moi, TJ.jeux[j] || {})).join("") || '<li class="jx-vide">Personne n\'a encore joué à ces jeux.</li>') + "</ul>";
   M.abattre = jxcABattreNoel(G, moi);
@@ -128,7 +128,7 @@ function jxcModele27() {
   const st = jxsStats(R, ex), stL = {}; L.forEach(M => { if (st[M.mois]) stL[M.mois] = st[M.mois]; });
   const ET = jxsEssTps(stL);
   let moi = ""; try { moi = jxNom(); } catch (e) { }
-  const M = Object.assign(base, { R, moi, cl, G, ess: ET.ess, tps: ET.tps, regle: "chaque jeu du mois : 1er 5 pts · 2e 3 · 3e 2 · 4e 1 (🎮 grand jeu, 🎲 petit jeu, 🗝️ fouille, 🔎 enquête, 🧭 orientation) · 📸 concours photo : 🥇 +3, 🥈 +1 · à égalité : le plus de 1res places, puis le grand jeu" });
+  const M = Object.assign(base, { R, moi, cl, G, ess: ET.ess, tps: ET.tps });
   M.global = jxcCourse27(R, "saison", ex); M.course = per === "saison" ? M.global : jxcCourse27(R, per, ex);
   M.menent = typeof htmlJxsMois === "function" ? htmlJxsMois(Object.assign({}, R, { mois: L }), moi, st) : "";
   // 🎯 à battre (2027) : les records du petit jeu de chaque mois (stats rec : seuls des scores de jeu)
@@ -184,10 +184,10 @@ function htmlJxcClassement(M) {
   const une = !a || !a.pts ? "Personne n'a encore de point" + (M.per.tout ? "" : " sur cette période")
     : b && b.pts === a.pts ? "<em>" + esc(a.nom) + "</em> et <em>" + esc(b.nom) + "</em> à égalité" : "<em>" + esc(a.nom) + "</em> mène de " + jxcPts(a.pts - (b ? b.pts : 0));
   const L = cl.map((x, i) => { const r = rang(x), n1 = M.G.filter(g => g.pts[x.nom] === 5).length, d = F ? F[x.nom] || 0 : null;
-    const sous = (n1 ? "🥇 1er de " + (n1 > 1 ? n1 + " jeux" : "1 jeu") : x.joue ? "pas encore 1er" : "pas encore joué") + (x.photo ? " · 📸 +" + x.photo : "") + (x.aur ? " · 🌌 +" + x.aur : "");
+    const sous = [n1 ? "🥇 1er de " + (n1 > 1 ? n1 + " jeux" : "1 jeu") : x.joue ? "" : "pas encore joué", x.photo ? "📸 +" + x.photo : "", x.aur ? "🌌 +" + x.aur : ""].filter(Boolean).join(" · ");
     return '<li class="' + (x.nom === moi ? "moi" : "") + (x.joue ? "" : " zero") + '" style="--c:' + jxcCoul(x.nom) + '"><i class="jxc-bar" style="--s:' + (x.pts / max).toFixed(3) + '" aria-hidden="true"></i>' +
       '<span class="jxc-rg">' + (x.joue ? JXC_MED[r - 1] || r + "e" : "–") + (x.exaequo && x.pts ? '<small class="jxs-eq">ex æquo</small>' : "") + "</span>" + jxcAv(x.nom) +
-      '<span class="jxc-nm"><span>' + nomJeuxLigne(x.nom, (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (M.roiF && x.nom === M.roiF ? " 🎅" : "")) + "</span><small>" + esc(sous) + "</small></span>" +
+      '<span class="jxc-nm"><span>' + nomJeuxLigne(x.nom, (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + (M.roiF && x.nom === M.roiF ? " 🎅" : "")) + "</span>" + (sous ? "<small>" + esc(sous) + "</small>" : "") + "</span>" +
       '<b class="jxc-v">' + x.pts + "\u00a0<small>" + (x.pts > 1 ? "pts" : "pt") + "</small></b>" +
       (F ? '<span class="jxc-fl ' + (d > 0 ? "up" : d < 0 ? "dn" : "eq") + '" title="places depuis il y a 7 jours"><span aria-hidden="true">' + (d > 0 ? "▲ " + d : d < 0 ? "▼ " + -d : "=") + '</span><span class="sr">' + (d > 0 ? "a gagné " + d + " place" + (d > 1 ? "s" : "") : d < 0 ? "a perdu " + -d + " place" + (d < -1 ? "s" : "") : "même place") + " en 7 jours</span></span>" : "") + "</li>"; }).join("");
   const mi = cl.findIndex(x => x.nom === moi), me = cl[mi];
@@ -195,8 +195,7 @@ function htmlJxcClassement(M) {
   if (me && me.joue && a && a.pts) { const r = rang(me), avant = cl.slice(0, mi).filter(x => x.pts > me.pts), apres = cl.slice(mi + 1).find(x => x.pts < me.pts), eg = cl.filter(x => x !== me && x.pts === me.pts);
     toi = "Toi : <b>" + plc(r) + "</b>" + (avant.length ? ", à <b>" + jxcPts(a.pts - me.pts) + "</b> de " + esc(a.nom) : "") + (eg.length ? " · à égalité avec " + eg.map(x => esc(x.nom)).join(" et ") : "") + (apres ? (avant.length || eg.length ? " · " : ", ") + jxcPts(me.pts - apres.pts) + " d'avance sur " + esc(apres.nom) : "");
   } else if (me) toi = M.per.tout ? "Toi : pas encore de point · " + (M.mode === "noel" ? "joue aux jeux du calendrier le jour de leur case" : "joue au grand jeu du mois") : "Toi : pas encore de point sur cette période";
-  const det = JXC.ouv.med ? '<div class="jxc-det" id="jxc-med">' + cl.map(x => { const m = jxcMedailles(M, x.nom); return "<p><b>" + esc(x.nom) + "</b> : 🥇 " + m[0] + " · 🥈 " + m[1] + " · 🥉 " + m[2] + " · 4e " + m[3] + "</p>"; }).join("") +
-    '<p class="jxc-note">Sur ' + (M.G.length > 1 ? M.G.length + " jeux" : M.G.length + " jeu") + (F ? " · ▲▼ : places gagnées ou perdues en 7 jours" : "") + " · " + esc(M.regle) + "</p></div>" : "";
+  const det = JXC.ouv.med ? '<div class="jxc-det" id="jxc-med">' + cl.map(x => { const m = jxcMedailles(M, x.nom); return "<p><b>" + esc(x.nom) + "</b> : 🥇 " + m[0] + " · 🥈 " + m[1] + " · 🥉 " + m[2] + " · 4e " + m[3] + "</p>"; }).join("") + "</div>" : "";   // ✂️ Théo, 16/12/2026 : plus de note « Sur N jeux · ▲▼ … · 5·3·2·1 » (barème et ▲▼ : 📖 Règles)
   return '<div class="jx-bloc jx-roi jxc-cl" data-jxb="roi"><h4 tabindex="-1">🏆 Le classement en points' + (M.roiF ? " <small>🎅 " + esc(M.roiF) + ", roi de Noël 2026</small>" : "") + "</h4>" +
     '<p class="jxc-une">' + une + '</p><ol class="jxc-l">' + L + "</ol>" + det + jxcPlie("med", "Médailles de chacun") + "</div>";
 }
@@ -246,8 +245,7 @@ function htmlJxcDuo(M) {
     '<button type="button" class="jx-bloc jxc-carte" data-jxb="jxc-ab" data-jxc-ouv="rec" aria-expanded="' + !!JXC.ouv.rec + '"><h4>🎯 À battre</h4><span class="jxc-gros">' + rec + "</span><small>" + recS + " " + (JXC.ouv.rec ? "▴" : "▾") + "</small></button>";
   if (JXC.ouv.forme) h += '<div class="jx-bloc jxc-plein" data-jxb="jxc-fod"><h4>🔥 Points pris ces 7 derniers jours</h4>' + (F ? '<ul class="jxc-liste">' + F.map(f => '<li style="--c:' + jxcCoul(f.nom) + '">' + jxcAv(f.nom) + '<span class="jxc-nj">' + esc(f.nom) + '</span><span class="jxc-b2"><i style="--s:' + (Math.max(0, f.g) / mx).toFixed(3) + '"></i></span><b>' + (f.g > 0 ? "+" : "") + f.g + "</b></li>").join("") + "</ul>" : '<p class="jx-vide">⏳ La forme arrive avec la course jour par jour.</p>') + "</div>";
   if (JXC.ouv.rec) h += '<div class="jx-bloc jxc-plein" data-jxb="jxc-abd"><h4>🎯 Les records à battre, du plus proche</h4>' + (A.L.length ? '<ul class="jxc-liste">' + A.L.slice(0, 6).map(r => '<li style="--c:' + jxcCoul(r.top) + '"><span class="jxc-i" aria-hidden="true">' + r.g.ico + '</span><span class="jxc-nj"><b>' + esc(r.top) + "</b> · " + esc(r.g.nom) + " <small>" + esc(r.txt || "") + '</small></span><b>' + (r.p ? r.p + " %" : "–") + "</b></li>").join("") +
-    (A.L.length > 6 ? '<li class="jxc-reste"><span></span><span class="jxc-nj">… et ' + (A.L.length - 6) + " autre" + (A.L.length > 7 ? "s" : "") + ", plus loin</span><span></span></li>" : "") + "</ul>" : '<p class="jx-vide">' + (A.miens ? "👑 Tous les records de la période sont à toi." : "Pas encore de record à battre.") + "</p>") +
-    '<p class="jxc-note">% = ton record comparé au sien (100 % = égalité) · « – » = pas encore tenté. Tu détiens ' + (A.miens > 1 ? A.miens + " records" : A.miens + " record") + ".</p></div>";
+    (A.L.length > 6 ? '<li class="jxc-reste"><span></span><span class="jxc-nj">… et ' + (A.L.length - 6) + " autre" + (A.L.length > 7 ? "s" : "") + ", plus loin</span><span></span></li>" : "") + "</ul>" : '<p class="jx-vide">' + (A.miens ? "👑 Tous les records de la période sont à toi." : "Pas encore de record à battre.") + "</p>") + "</div>";   // ✂️ Théo, 16/12/2026 : plus de légende « % = ton record comparé au sien… » (📖 Règles)
   return h + "</div>";
 }
 /** 🔁⏱️ la phrase de l'acharnement (Théo, 15/12/2026 : « un truc qualitatif ») : le plus gros joueur comparé à la moyenne de ceux qui ont joué */
@@ -272,7 +270,7 @@ function htmlJxcMenent(M) {
     '<span class="jxc-achv">🔁 ' + jxFr(ess(n)) + "<br>⏱️ " + (tps(n) ? jxDuree(tps(n)) : "–") + "</span></li>").join("");
   return '<div class="jx-bloc jx-menent jxc-menent jxc-ach" data-jxb="menent"><h4>🔁⏱️ L\'acharnement <small>essais et temps de jeu' + (M.per.tout ? "" : " · " + esc(M.per.lab)) + "</small></h4>" +
     '<p class="jxc-achp">' + jxcAchPhrase(M, N) + '</p><ul class="jxc-liste jxc-achl">' + lis + "</ul>" +
-    '<p class="jxc-note">Barre du haut : 🔁 essais · du bas : ⏱️ temps de jeu · 🔥 le plus d\'essais.</p>' +
+    // ✂️ Théo, 16/12/2026 : plus de légende « Barre du haut : 🔁 essais · du bas : ⏱️ temps de jeu… » (les chiffres 🔁 / ⏱️ sont au bout de chaque ligne ; 📖 Règles)
     '<button type="button" class="jxc-plus" data-jxc-ouv="menent" aria-expanded="' + o + '">' + (o ? "▴ Replier le détail par jeu" : "▾ Jeu par jeu : qui mène, essais et temps") + "</button>" +
     (o ? '<div class="jx-adet">' + (M.menent || '<p class="jx-vide">Pas encore de jeu classé.</p>') + "</div>" : "") + "</div>";
 }

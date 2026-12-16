@@ -62,7 +62,7 @@ async function page(b, o) {
     if (c.action === "semaine") return rep({ ok: true, ouvert: j >= 20270101, maintenant: t.getTime(), semaines: [] });
     if (c.action === "tresors") { const jf = jourFouille(mois), ferme = mois >= 202701 && j % 100 < jf;
       return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + jf } : null }); }
-    if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 && mois !== 202712 ? mj(j) : { ok: true, ouvert: false });   // décembre 2027 : pas de grand jeu (les Failles à la place)
+    if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois !== 202712 ? mj(j) : { ok: true, ouvert: false });   // décembre 2027 : pas de grand jeu (les Failles à la place)
     if (/^failles/.test(c.action || "")) return rep({ ok: true, ouvert: false, maintenant: t.getTime() });
     rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });   // audit 15/12 : datées à l'heure du test
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
@@ -99,7 +99,7 @@ const lire = (p, A) => p.evaluate(A => {
   document.querySelectorAll("*").forEach(e => { if (horsAdmin(e) && e.nodeName !== "SCRIPT") for (const a of e.attributes) if (a.name !== "style") morceaux.push(a.value); });
   const tout = morceaux.join(" \n ");
   const norm = s => s.toLowerCase().replace(/[’']/g, "'");
-  const toutN = norm(tout), fuites = [];
+  const toutN = norm(tout).replace(/terre de l'anneau/g, "terre de l'------"), fuites = [];   // le circuit d'avril « Terre de l'Anneau » (dévoilé avec les 12 circuits) n'est pas le grand jeu « l'Anneau » (même longueur : les positions restent justes)
   for (const f of A.interdits) {
     if (f.txt) { const re = new RegExp("(^|[^\\p{L}])" + norm(f.txt).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^\\p{L}]|$)", "u"); if (re.test(toutN)) { const i = toutN.search(re); fuites.push(f.quoi + " : « " + f.txt + " » (… " + tout.slice(Math.max(0, i - 50), i + 60).replace(/\s+/g, " ") + " …)"); } }
     if (f.img && tout.includes(f.img)) fuites.push(f.quoi + " : image " + f.img); }
@@ -142,7 +142,7 @@ function controler(d, A, e, err, reel) {
     if (A.mois === 202712) {   // 🌀 décembre 2027 : pas de grand jeu, la carte des Failles à sa place (ouverte à tous le 12/12/2026, visible du 1er au 31/12/2027)
       ok(!e.grand && e.failles && /L'AVENT DES FAILLES/i.test(e.failles.t) && /La guerre des Failles/.test(e.failles.t) && e.failles.b.length === 1 && !e.failles.cad, "🌀 décembre 2027 : pas de grand jeu, la carte « La guerre des Failles » à sa place, un seul bouton", { grand: e.grand, failles: e.failles });
       ok((A.jour >= 10) === !!e.awards && (!e.awards || /Versus Awards 2027/.test(e.awards.t)), "🏆 le bandeau des Versus Awards : " + (A.jour >= 10 ? "là depuis le 10" : "pas avant le 10"), e.awards);
-    } else if (reel) { if (A.m !== 10) ok(e.grand && !e.grand.cad && e.grand.imgs.every(i => i.src === "img/awards/jeu-" + A.mois + ".webp" || !/awards\/jeu-/.test(i.src)), "🎮 la carte du grand jeu du mois est là, avec SON image (ou aucune)", e.grand); }
+    } else if (reel) { ok(e.grand && !e.grand.cad && e.grand.imgs.every(i => i.src === "img/awards/jeu-" + A.mois + ".webp" || !/awards\/jeu-/.test(i.src)), "🎮 la carte du grand jeu du mois est là, avec SON image (ou aucune)", e.grand); }
     else ok(e.grand && e.grand.t.includes(nomG) && e.grand.t.includes(A.G[0]) && !e.grand.cad, "🎮 " + nomG + " (" + A.G[0] + (A.G[3] ? " " + A.G[2] : "") + ") ouvert dès le 1er, sans cadenas", e.grand);
     if (A.mois !== 202712) ok(!e.failles && !e.awards, "ni carte des Failles ni bandeau des Awards avant décembre 2027", { f: e.failles, a: e.awards });
     const lc = e.lignesPetit.find(l => A.pjNom && l.t.includes(A.pjNom));

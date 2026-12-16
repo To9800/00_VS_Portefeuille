@@ -14,6 +14,7 @@ Ce n'est pas le fichier d'idées (`IDEES_JEU.md` = idées non validées).
 ## 💀 Programme décembre 2027, VALIDÉ par Théo (16/12/2026, matin), dans l'ordre
 1. 💀 Finale contre le Fléau.
 2. 🌀 Les Failles : Théo a fait presque tous ses essais ; caler l'équilibrage sur celui de Noël 2026 (jeux semblables) et ajouter les variantes des jeux réutilisés (propositions faites le 16/12, à valider).
+   ✅ **Variantes VALIDÉES (Théo, 16/12, 8 h)** : « il faut que ça soit bien implémenté » ; une variante par jeu repris de Noël, liée aux Failles (🪞 miroir au surf, 🌫️ brouillard à la soucoupe, 💨 aspiration à la lessive, ⏳ temps qui hoquette à compte les héros, etc.), après 20 s, annoncée sur la case, durées calées par les robots sur l'équilibrage de Noël ; Théo les teste lui-même dans les Failles (aperçu admin).
 3. 🧩 Propositions dès maintenant : puzzle caché et incursions de la 4e semaine (faites le 16/12, à valider).
 4. En parallèle ou à la suite : 🤖 pilote automatique (un mail seulement si quelque chose casse) ; 🎁 butin et flou des récompenses de décembre 2027 ; 📅 décalage d'Artema (Moi : vérifier la séance de la part avec l'outil 🔍 quand il y a 10 points).
 5. 🎬 Vidéo du Fléau : dire à Théo ce qu'elle contiendra AVANT de la construire.

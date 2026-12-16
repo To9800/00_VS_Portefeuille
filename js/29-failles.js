@@ -167,6 +167,8 @@ function faCristal(c, x, y, r, k, a) {
   c.strokeStyle = "#fff"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, -r * 1.15); c.lineTo(r * .75, 0); c.lineTo(0, r * 1.15); c.lineTo(-r * .75, 0); c.closePath(); c.stroke();
   c.restore();
 }
+/** 👻 un fragment effacé (variante) : juste un reflet qui tremble, là où il est */
+function faCristalFantome(c, f) { c.globalAlpha = .18; c.strokeStyle = "#E2CCFF"; c.lineWidth = 1.5; c.beginPath(); c.arc(f.x, f.y, f.r + 2, 0, 7); c.stroke(); c.globalAlpha = 1; }
 /** ⭐ une étoile d'or (vaut 3) */
 function faEtoile(c, x, y, r, a) {
   c.save(); c.translate(x, y); c.rotate(a || 0);
@@ -259,12 +261,12 @@ function faPoingToucher(G, x, y, t) { if (t !== "down") return; const S = G.s, m
 /** les écussons : le memory de Noël, à 8 paires (4 × 4) */
 function faEcuInit(G) { G.s.k = avMelange([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]).map(id => ({ id, vu: false, ok: false })); G.s.sel = []; G.s.att = 0; }
 function faEcuMaj(G, dt) { const S = G.s; G.score = avChrono(G); if (S.att > 0) { S.att -= dt; if (S.att <= 0) { S.sel.forEach(i => S.k[i].vu = false); S.sel = []; } } }
-const FA_ECU = { x0: 10, y0: 58, w: 70, h: 78, gx: 6, gy: 8 };
+const FA_ECU = { x0: 10, y0: 58, w: 70, h: 78, gx: 6, gy: 8, att: .45 };   // ⚖️ 16/12/2026 : deux cartes ratées se referment en 0,45 s (0,7 à Noël) : 8 paires au lieu de 6, durée calée sur le memory de Noël (outils-tests/tfailles-equilibre.js)
 function faEcuCase(x, y) { const E = FA_ECU, i = Math.floor((x - E.x0 + E.gx / 2) / (E.w + E.gx)), j = Math.floor((y - E.y0 + E.gy / 2) / (E.h + E.gy)); return i < 0 || i > 3 || j < 0 || j > 3 ? -1 : j * 4 + i; }
 function faEcuToucher(G, x, y, t) { if (t !== "down") return; const S = G.s; if (S.att > 0 || S.sel.length >= 2) return;
   const n = faEcuCase(x, y), k = S.k[n]; if (!k || k.vu || k.ok) return; k.vu = true; S.sel.push(n); G.son("pop");
   if (S.sel.length === 2) { const [a, b] = S.sel.map(z => S.k[z]);
-    if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = avChrono(G); G.finir(); } } else S.att = .7; } }
+    if (a.id === b.id) { a.ok = b.ok = true; S.sel = []; G.son("ok"); if (S.k.every(z => z.ok)) { G.score = avChrono(G); G.finir(); } } else S.att = FA_ECU.att; } }
 
 const FA_FMT_S = s => s.toFixed(1).replace(".", ",") + " s";
 /* ---------- 🌪️ la tempête (15/12/2026, Théo : « corrige 2027 » : aucun jeu sans fin, même pour un joueur sans faute) ----------
@@ -327,7 +329,7 @@ const FA_DEFS = {
     dessin(G, c, dt) { faFond(G, c, "fragments");
       const y = G.H - 26; c.strokeStyle = "rgba(255,61,203,.45)"; c.lineWidth = 9; c.beginPath(); c.moveTo(0, y + 6); for (let x = 0; x <= 320; x += 20) c.lineTo(x, y + 6 + ((x / 20) % 2 ? -5 : 5)); c.stroke();
       c.strokeStyle = "#FFE0F7"; c.lineWidth = 2; c.stroke();
-      G.s.f.forEach(f => f.or ? faEtoile(c, f.x, f.y, f.r + 2, reduit ? 0 : G.t * .8 + f.w) : faCristal(c, f.x, f.y, f.r, Math.floor(f.w * 10), reduit ? 0 : Math.sin(G.t * 2 + f.w) * .3));
+      G.s.f.forEach(f => faVarCache(G, f) ? (reduit ? 0 : faCristalFantome(c, f)) : f.or ? faEtoile(c, f.x, f.y, f.r + 2, reduit ? 0 : G.t * .8 + f.w) : faCristal(c, f.x, f.y, f.r, Math.floor(f.w * 10), reduit ? 0 : Math.sin(G.t * 2 + f.w) * .3));
       avMajEclats(G, c, dt); } },
   poing: { nom: "Le poing géant", ico: "👊", unite: "s", bas: true, chrono: true, fmt: FA_FMT_S, unDoigt: true, monde: 14,
     regle: "Tapote le plus vite possible : ton poing doit briser le mur avant ceux des 3 autres héros.",
@@ -363,6 +365,7 @@ const FA_DEFS = {
       avGobEtat(S).forEach(({ i, x, y }) => { let lev = 0;
         if (S.ph === "montre" || (S.ph === "rep" && (i === S.cad || i === S.choix))) lev = 46;
         if (i === S.cad && lev) faGemme(c, x, 252, 15);
+        if (faVarCasques(G)) { if (!reduit) { c.globalAlpha = .35; c.strokeStyle = "#B57BFF"; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y - 12, 26 * P.s / .9, 30 * P.s / .9, 0, 0, 7); c.stroke(); c.globalAlpha = 1; } return; }   // 👻 casques effacés
         faCasque(c, x, y - lev, P.s); });
       const neuf = S.r === 5 || S.r === 12 ? "Un casque de plus ! Regarde bien…" : "Regarde bien…", double = S.r === AV_GOB_DOUBLE && S.ph === "melange" && S.sw.some(p => p.length > 1);
       avTexte(c, S.ph === "choix" ? "Où est la gemme ?" : S.ph === "rep" ? (S.bon ? "Trouvée !" : "Raté…") : S.ph === "montre" ? neuf : double ? "👀 Deux échanges à la fois !" : "", 160, 120, S.ph === "montre" && neuf.length > 15 ? 17 : 20);
@@ -385,7 +388,8 @@ const FA_DEFS = {
         else if (i === 2) { c.moveTo(x, y - 29); c.lineTo(x + 25, y); c.lineTo(x, y + 29); c.lineTo(x - 25, y); c.closePath(); }
         else { c.rect(x - 22, y - 22, 44, 44); }
         c.fill(); c.stroke(); });
-      avTexte(c, S.ph === "joue" ? "À toi ! (" + S.i + " / " + S.seq.length + ")" : "Regarde bien…", 160, 330, 18, "#fff");
+      const rev = G.var && G.var.rev && S.ph === "joue";   // ⏪ à rebours
+      avTexte(c, S.ph === "joue" ? (rev ? "⏪ À rebours ! (" : "À toi ! (") + S.i + " / " + S.seq.length + ")" : "Regarde bien…", 160, 330, 18, rev ? "#FFE14A" : "#fff");
       if (S.ph === "joue" && G.enJeu) avBarreLimite(c, S.reste, AV_GUIR_LIM); } },
   toile: { base: "cadeaux", nom: "La toile entre les mondes", ico: "🕸️", unite: "fragments", vies: true, parcours: true, monde: 21, miroir: true,
     regle: "Glisse pour déplacer la toile : attrape les fragments, évite les bombes. En miroir !",
@@ -402,7 +406,7 @@ const FA_DEFS = {
       for (let i = -3; i <= 3; i++) { c.moveTo(x + i * 12, y0 + 6 - Math.abs(i)); c.lineTo(x + i * 9, y1 + 2); } c.stroke();
       c.fillStyle = G.couleur; c.beginPath(); c.arc(x - 40, y0, 4.5, 0, 7); c.arc(x + 40, y0, 4.5, 0, 7); c.fill();
       if (S.doigt !== null && S.doigt !== undefined && G.enJeu) { c.strokeStyle = "rgba(255,255,255,.4)"; c.setLineDash([4, 5]); c.lineWidth = 1.5; c.beginPath(); c.arc(S.doigt, 392, 9, 0, 7); c.stroke(); c.setLineDash([]); }
-      avTexte(c, "🪞 miroir", 270, 392, 12, "rgba(255,255,255,.75)");
+      avTexte(c, G.var && G.var.endroit ? "↔️ à l'endroit !" : "🪞 miroir", 264, 392, 12, G.var && G.var.endroit ? "#FFE14A" : "rgba(255,255,255,.75)");   // 🔁 le miroir brisé
       avMajEclats(G, c, dt); } }
 };
 /* ---------- 🎮 étape 3 (09/12/2026) : 8 jeux de plus, du plus simple au plus dur (1 décollage, 3 sbire, 5 mondes, 6 lessive, 9 compte, 10 réacteurs,
@@ -614,7 +618,8 @@ function faReacMaj(G, dt) { const S = G.s, v = faReacV(G.t); S.d += v * dt; S.m.
     S.m.forEach(m => { const cx = m.x + m.cx, top = G.H - 40 - m.h - 26; if (!o.fin && !m.servie && o.y >= top && o.y - o.vy * dt < top && Math.abs(o.x - cx) < 13) { o.fin = 1; m.servie = true; G.score++; G.son("ok"); avEclats(G, cx, top); } });
     if (!o.fin) { const m = S.m.find(z => o.x > z.x - 2 && o.x < z.x + 72); const sol = m ? G.H - 40 - m.h - 6 : G.H - 40; if (o.y >= sol) { o.fin = 2; G.son("pop"); } } });
   S.c = S.c.filter(o => !o.fin);
-  S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14) { m.ratee = true; G.perdre(true); } }); }
+  const marge = faVarOn(G) && G.var.id === "reacteurs" ? 28 : 0;   // 🌬️ le vent de faille : une pile poussée en arrière peut encore servir le réacteur
+  S.m.forEach(m => { if (!m.servie && !m.ratee && m.x + m.cx < 80 - 14 - marge) { m.ratee = true; G.perdre(true); } }); }
 
 /* ---------- 🛸 la soucoupe, 2027 seulement (Théo, 09/12/2026 : « trop dure pour un débutant ») ----------
    Les 20 premières secondes, c'est plus doux, puis ça redevient peu à peu le traîneau de Noël 2026 (exactement lui dès 35 s) :
@@ -657,8 +662,12 @@ var FAILLE_MOTEUR = (function () {
   function zig(u) { var f = u - Math.floor(u); return f < 0.5 ? 4 * f - 1 : 3 - 4 * f; }
   /** la hauteur de la faille à l'abscisse x, au temps t : un zigzag qui glisse, plus deux ondulations */
   function faille(x, t) { var u = x / W; return 205 + 46 * zig(u * 1.7 + 0.12 * t) + 16 * Math.sin(6.2832 * (u * 2.8 - 0.2 * t) + 1.3) + 12 * Math.sin(1.05 * t); }
+  /** 🔀 la variante « Le demi-tour » (16/12/2026) : de VIRE[0] à VIRE[1] s, l'étincelle repart en arrière sur son chemin, puis reprend sa route ;
+   *  allure(t) = où elle en est sur son chemin (la faille, elle, continue d'onduler avec le vrai temps) */
+  var VIRE = [12, 14];
+  function allure(t) { return t < VIRE[0] ? t : t < VIRE[1] ? 2 * VIRE[0] - t : t - 2 * (VIRE[1] - VIRE[0]); }
   /** l'étincelle à suivre : [x, y] au temps t (plus rapide que la lueur de l'aurore, et elle change d'allure) */
-  function tete(t) { var x = 160 + 116 * Math.sin(0.78 * t - 1.2 + 0.3 * Math.sin(0.41 * t)) + 26 * Math.sin(1.9 * t + 0.4); return [x, faille(x, t)]; }
+  function tete(t) { var u = allure(t), x = 160 + 116 * Math.sin(0.78 * u - 1.2 + 0.3 * Math.sin(0.41 * u)) + 26 * Math.sin(1.9 * u + 0.4); return [x, faille(x, t)]; }
   function cachee(t) { for (var i = 0; i < CACHE.length; i++) if (t >= CACHE[i][0] && t < CACHE[i][1]) return true; return false; }
   /** la note d'un échantillon (0 à 1) : p = [x, y] ou null (doigt levé) */
   function note(p, k) { if (!p) return 0; var c = tete(k / HZ), dx = p[0] - c[0], dy = p[1] - c[1]; return Math.exp(-(dx * dx + dy * dy) / (SIG * SIG)); }
@@ -683,7 +692,7 @@ var FAILLE_MOTEUR = (function () {
     }
     return l;
   }
-  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, faille: faille, tete: tete, cachee: cachee, note: note, noter: noter, coder: coder, decoder: decoder, garder: garder };
+  return { HZ: HZ, PREP: PREP, DUREE: DUREE, N: N, W: W, H: H, SIG: SIG, VIRE: VIRE, allure: allure, faille: faille, tete: tete, cachee: cachee, note: note, noter: noter, coder: coder, decoder: decoder, garder: garder };
 })();
 /* FAILLE-MOTEUR-FIN */
 /** le halo de l'étincelle, dessiné UNE fois hors écran (aucun dégradé recréé à chaque image : Firefox Android) */
@@ -708,7 +717,7 @@ Object.assign(FA_DEFS, {
     aide: "Les 5 runes s'allument une à une. Dès qu'elles s'éteignent toutes : touche ! 3 essais, ton meilleur temps compte. Toucher trop tôt = essai perdu ; deux fois, la partie s'arrête.",
     dessin(G, c) { const S = G.s; faFond(G, c, "decollage");
       c.fillStyle = "rgba(8,16,36,.82)"; avRond(c, 14, 112, 292, 82, 16); c.fill(); c.strokeStyle = "#6FD3FF"; c.lineWidth = 2; avRond(c, 14, 112, 292, 82, 16); c.stroke();
-      for (let i = 0; i < 5; i++) faRune(c, 48 + i * 56, 153, S.ph === "feux" && i < S.n, i);
+      const fant = faVarEteint(G); for (let i = 0; i < 5; i++) faRune(c, 48 + i * 56, 153, S.ph === "feux" && i < S.n && !fant, i);   // 👻 la rune fantôme : toutes éteintes 0,2 s… pour de faux
       const vole = S.ph === "pause" && S.txt && /ms/.test(S.txt), h = vole ? Math.min(150, S.tm * S.tm * 190) : 0;
       faFusee(c, 160, 296 - h, 1, vole || S.ph === "go", G.horloge);
       avTexte(c, S.ph === "go" ? "TOUCHE !" : S.txt || "", 160, 218, S.ph === "go" ? 24 : 19, S.ph === "go" ? "#FFE14A" : "#fff");
@@ -725,14 +734,15 @@ Object.assign(FA_DEFS, {
   mondes: { base: "biscuits", nom: "Chacun son monde", ico: "🌗", unite: "morceaux", vies: true, parcours: true, monde: 5, exemple: [118, 76, 41],
     regle: "Un morceau de monde tombe : touche à gauche pour la glace, à droite pour la lave.",
     aide: "La faille crache des morceaux de deux mondes. Glace (cristal bleu) : touche à GAUCHE. Lave (roche en feu) : touche à DROITE. 3 vies : un mauvais tri ou un morceau qui tombe au fond en coûte une.",
-    dessin(G, c, dt) { const S = G.s; faFond(G, c, "mondes");
+    dessin(G, c, dt) { const S = G.s, inv = !!(G.var && G.var.inv); if (inv) { c.save(); c.translate(320, 0); c.scale(-1, 1); }   // 🔄 les mondes échangés : tout le jeu en miroir (le doigt aussi), les mots à l'endroit
+      faFond(G, c, "mondes");
       c.fillStyle = "#12062A"; c.beginPath(); c.ellipse(160, 74, 52, 20, 0, 0, 7); c.fill(); c.strokeStyle = "#FF3DCB"; c.lineWidth = 3; c.stroke(); c.strokeStyle = "#34E6FF"; c.lineWidth = 1.5; c.beginPath(); c.ellipse(160, 74, 44, 15, 0, 0, 7); c.stroke();
       c.setLineDash([5, 7]); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 2; c.beginPath(); c.moveTo(160, 100); c.lineTo(160, 322); c.stroke(); c.setLineDash([]);
-      avTexte(c, "❄️ GLACE", 70, 376, 15, "#DDF4FF"); avTexte(c, "LAVE 🔥", 250, 376, 15, "#FFE0C8");
       [[70, 0], [250, 1]].forEach(([x, k]) => { for (let i = 0; i < Math.min(5, S.ok[k]); i++) faMorceau(c, x - 24 + i * 12, 334 - i * 2, .32, k, 0); });
       if (S.brule) { c.globalAlpha = Math.min(1, S.brule.v * 2.5); faMorceau(c, S.brule.x, S.brule.y, 1, S.brule.k, S.brule.a); c.fillStyle = "rgba(20,0,30,.7)"; c.beginPath(); c.arc(S.brule.x, S.brule.y, 24, 0, 7); c.fill(); c.globalAlpha = 1; }
       if (S.b) faMorceau(c, S.b.x, S.b.y, 1, S.b.k, S.b.a);
-      avMajEclats(G, c, dt); } },
+      avMajEclats(G, c, dt); if (inv) c.restore();
+      avTexte(c, "❄️ GLACE", inv ? 250 : 70, 376, 15, "#DDF4FF"); avTexte(c, "LAVE 🔥", inv ? 70 : 250, 376, 15, "#FFE0C8"); } },
   lessive: { base: "chaussettes", nom: "La lessive des héros", ico: "🧺", unite: "paires", vies: true, monde: 6, exemple: [96, 61, 30],
     regle: "Touche deux capes identiques pour faire une paire, et vide le fil avant la fin de la barre.",
     aide: "Les capes des héros sèchent sur le fil. Touche deux capes identiques (même couleur, même motif) pour les ranger. Vide le fil avant la fin de la barre. 3 vies.",
@@ -747,7 +757,8 @@ Object.assign(FA_DEFS, {
     regle: "Compte les héros à cape (ni intrus, ni doubles sans cape), puis touche le bon nombre. 3 vies, sans fin.",   // une phrase de 110 signes au plus (le détail est dans l’aide)
     aide: "Une troupe traverse le marais à toute vitesse. Compte seulement les héros à cape : pas les intrus violets, ni les doubles sans cape. Puis touche le bon nombre. Chaque manche est plus dure, sans fin. 3 vies : une erreur en coûte une. À égalité de manches, le plus rapide à répondre passe devant.",
     dessin(G, c) { const S = G.s; faFond(G, c, "compte");
-      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (S.tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], S.tm * 14 + k, o.sosie); } });
+      const tm = faVarTm(G);   // ⏳ le temps qui hoquette : la troupe se fige puis saute (dessin seulement, la réponse ne change pas)
+      if (S.ph === "defile") S.l.forEach((o, k) => { const x = -40 + (tm - o.d) * o.v; if (x > -40 && x < G.W + 40) { if (o.lutin) faIntrus(c, x, o.y, .62, k); else faCoureur(c, x, o.y, 1.05, FA_COUL_HEROS[k % 6], tm * 14 + k, o.sosie); } });
       else avRenChoix(G, c, "héros", "héros", "#A6D83C");
       avRenManche(G, c); } },
   reacteurs: { base: "livraison", nom: "Les réacteurs", ico: "🔋", unite: "piles", vies: true, parcours: true, monde: 10, exemple: [88, 52, 27],
@@ -918,6 +929,191 @@ Object.assign(FA_DEFS, {
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
 const FA_BORNES = { portails: [0, 1e12], marteau: [0, 1e12], fragments: [0, 1e12], poing: [0.1, 1e12], ecussons: [0.1, 1e12], gemme: [0, 1e12], sequence: [0, 1e12], toile: [0, 1e12],
   decollage: [1, 1e12], sbire: [0, 1e12], mondes: [0, 1e12], lessive: [0, 1e12], compte: [0, 1e12], reacteurs: [0, 1e12], surf: [0, 1e12], soucoupe: [0, 1e12], suisfaille: [0, 100], pluie: [0, 1e12] };   // 🔓 15/12/2026 (Théo) : plus aucun score ni temps maximum (1e12), comme le serveur ; seul le % de « Suis la faille » reste sur 100
+/* ---------- 🌀 LES VARIANTES (Théo, 16/12/2026 : « il faut que ça soit bien implémenté ») ----------
+   Chaque jeu repris de Noël 2026 reçoit, en cours de partie, une variante liée aux Failles (la faille « déraille » le jeu) : 🪞 miroir au surf,
+   🌫️ brouillard à la soucoupe, 💨 aspiration à la lessive, ⏳ temps qui hoquette à « Compte les héros », etc. (FA_VARIANTE.L : le jeu → sa variante).
+   · Elle arrive après 20 s de partie (FA_VARIANTE.QUAND) ; les jeux plus courts que ça l'ont à mi-partie : décollage dès le 2e essai, poing à
+     mi-course, écussons à la 4e paire, « Suis la faille » à mi-parcours (12 s notées). Elle est annoncée sur la case du jour (faOuvrirCase), puis
+     un bandeau l'annonce à l'instant où elle arrive, et une pastille la rappelle à côté du score.
+   · Déterministe : aucun Math.random ; ce qui est tiré au hasard vient de FA_VARIANTE.graine(jeu) (le même tirage pour tout le monde, à chaque partie),
+     de l'état du jeu et du temps de jeu. « Suis la faille » : le demi-tour de l'étincelle est DANS le moteur commun (FAILLE_MOTEUR.allure), donc le
+     serveur, qui rejoue la trace du doigt, trouve exactement le même %. Les autres jeux ne sont pas rejoués au serveur (il n'a que le score, le jeton
+     et la durée) : une variante ne fait que compliquer le jeu, jamais marquer plus vite, donc les plafonds de vitesse du serveur restent justes.
+   · Bloc FA-VARIANTE-MOTEUR : texte identique au caractère près dans app_scripts/versus/Failles.js (outils/tester-failles.js le vérifie).
+   · Les durées sont recalées avec les robots sur celles de Noël 2026 : outils-tests/tfailles-equilibre.js ; test des variantes : outils-tests/tfailles-variantes.js.
+   · 👁️ Aperçu admin : chaque case annonce sa variante ; « ⏩ Variante dès le départ » (aperçu seulement) la fait arriver après 2 s pour l'essayer vite. */
+/* FA-VARIANTE-MOTEUR-DEBUT */
+/** 🌀 les variantes des Failles : LE BLOC COMMUN, texte identique dans l'appli (js/29-failles.js) et le serveur (versus/Failles.js).
+ *  L[jeu] = [icône, nom, ce qui change (une phrase), quand elle arrive : "t" après QUAND s, "essai" dès le 2e essai, "mi" à mi-course, "paires" à la 4e paire, "faille" à mi-parcours]. */
+var FA_VARIANTE = (function () {
+  var QUAND = 20, TOT = 2;
+  var L = {
+    decollage: ["👻", "La rune fantôme", "Les runes s'éteignent un instant, puis se rallument : attends la vraie extinction.", "essai"],
+    portails: ["👻", "Les mirages", "Un intrus sur trois a son mirage dans un autre portail : le toucher ne sert à rien.", "t"],
+    sbire: ["🔀", "Le sbire qui saute", "Le sbire différent saute dans une autre case (la barre se recharge).", "t"],
+    mondes: ["🔄", "Les mondes s'échangent", "Glace et lave changent de côté toutes les 8 secondes.", "t"],
+    lessive: ["💨", "L'aspiration", "La faille aspire le fil : deux capes échangent leur place, souvent.", "t"],
+    marteau: ["🌊", "La plaque qui ondule", "La plaque accélère et ralentit sans arrêt.", "t"],
+    compte: ["⏳", "Le temps qui hoquette", "La troupe se fige un instant, puis saute en avant.", "t"],
+    reacteurs: ["🌬️", "Le vent de faille", "Un vent de face pousse les piles en arrière pendant leur chute, plus ou moins fort.", "t"],
+    surf: ["🪞", "Le miroir", "Gauche et droite s'inversent : ta planche part à l'opposé de ton doigt.", "t"],
+    fragments: ["👻", "Les fragments fantômes", "En tombant, chaque fragment s'efface un instant : touche-le quand même.", "t"],
+    poing: ["🌀", "Le contre-courant", "La faille repousse tous les poings : tape encore plus vite.", "mi"],
+    ecussons: ["🔀", "Les écussons qui s'échangent", "Toutes les deux erreurs, deux écussons cachés échangent leur place.", "paires"],
+    soucoupe: ["🌫️", "Le brouillard", "La brume cache les colonnes au loin : tu les vois au dernier moment.", "t"],
+    gemme: ["👻", "Les casques qui s'effacent", "Pendant le mélange, les casques disparaissent un instant.", "t"],
+    sequence: ["⏪", "À rebours", "Une manche sur trois, refais les lumières à l'envers.", "t"],
+    toile: ["🔁", "Le miroir brisé", "La toile repasse à l'endroit, puis en miroir, toutes les 8 secondes.", "t"],
+    suisfaille: ["🔀", "Le demi-tour", "L'étincelle fait demi-tour, puis repart : suis-la.", "faille"]
+  };
+  /** le tirage d'une variante : le même pour tout le monde et à chaque partie (FNV-1a puis mulberry32, comme avParcours) */
+  function graine(id) {
+    var h = 2166136261, t = "failles·" + id + "·variante·2027";
+    for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0 || 1;
+    return function () { a = (a + 0x6D2B79F5) | 0; var x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  }
+  /** quand elle arrive, en mots (la case du jour) */
+  function quand(id) { var q = L[id] ? L[id][3] : ""; return q === "essai" ? "Dès le 2e essai" : q === "mi" ? "À mi-course" : q === "paires" ? "À la 4e paire" : q === "faille" ? "À mi-parcours" : "Après " + QUAND + " s"; }
+  return { QUAND: QUAND, TOT: TOT, L: L, graine: graine, quand: quand };
+})();
+/* FA-VARIANTE-MOTEUR-FIN */
+/** 👁️ aperçu admin : la variante arrive après 2 s (le bouton « ⏩ Variante dès le départ » de la case) ; jamais pour un joueur */
+let FA_VAR_TOT = false;
+/** la variante est-elle là ? (lu par les dessins et par les robots des tests) */
+const faVarOn = G => !!(G && G.var && G.var.on);
+/** la variante doit-elle arriver maintenant ? */
+function faVarArrivee(id, G) {
+  const q = FA_VARIANTE.L[id][3], S = G.s, tot = !!G.varTot;
+  if (q === "essai") return tot || (S.es && S.es.length + S.fx >= 1 && S.ph === "feux");
+  if (q === "mi") return tot || S.d >= 125;
+  if (q === "paires") return tot || (S.k && S.k.filter(k => k.ok).length >= 8);
+  if (q === "faille") return G.t >= FAILLE_MOTEUR.PREP + FAILLE_MOTEUR.VIRE[0] - .6;
+  return G.t >= (tot ? FA_VARIANTE.TOT : FA_VARIANTE.QUAND);
+}
+/** 🌫️ le brouillard de la soucoupe, dessiné UNE fois hors écran (aucun dégradé recréé à chaque image) */
+let FA_BRUME = null;
+function faBrumeCache() {
+  if (FA_BRUME) return FA_BRUME; const dpr = Math.min(2, window.devicePixelRatio || 1), cv = document.createElement("canvas"); cv.width = 160 * dpr; cv.height = 400 * dpr;
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); const g = c.createLinearGradient(0, 0, 70, 0);
+  g.addColorStop(0, "rgba(176,206,170,0)"); g.addColorStop(.55, "rgba(176,206,170,.82)"); g.addColorStop(1, "rgba(160,192,156,.97)"); c.fillStyle = g; c.fillRect(0, 0, 160, 400);
+  c.fillStyle = "rgba(220,240,214,.35)"; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(40 + (i % 3) * 40, 30 + i * 44, 46, 14, 0, 0, 7); c.fill(); }
+  return (FA_BRUME = cv);
+}
+/** chaque variante : init (au départ de la partie), debut (à son arrivée), avant / apres (autour du pas du moteur), toucher (avant le moteur ; false = rien),
+ *  apresToucher, dessin (par-dessus le jeu). V = G.var ; V.miroirX : le doigt est inversé gauche ↔ droite ; V.evt : l'instant du dernier « coup » de la faille. */
+const FA_VARS = {
+  // 👻 décollage : dès le 2e essai, une fausse extinction (0,2 s) pendant l'attente ; toucher à ce moment = faux départ, comme d'habitude
+  decollage: { avant(G, dt, V) { const S = G.s; if (S.ph !== "feux" || V.lum === S.lum) return; V.lum = S.lum;
+      const tf = S.att > .75 ? S.lum[4] + .2 + V.rp() * (S.att - .65) : S.lum[3] + .12 + V.rp() * Math.max(0, S.lum[4] - S.lum[3] - .42); V.fk = [tf, tf + .2]; } },
+  // 👻 portails : un mirage (translucide) dans un portail vide pour chaque intrus qui sort ; le toucher ne fait rien (le moteur n'y trouve personne)
+  portails: { init(G, V) { V.mir = []; V.vus = new Set(); },
+    apres(G, dt, V) { const S = G.s;
+      S.tr.forEach((t, i) => { const k = i + ":" + t.t0; if (t.type !== "lutin" || V.vus.has(k)) return; V.vus.add(k); if (V.vus.size % 3) return;   // un intrus sur trois
+        const libres = S.tr.map((z, j) => j).filter(j => !S.tr[j].type && !V.mir.some(m => m.j === j)); if (!libres.length) return;
+        V.mir.push({ j: libres[Math.floor(V.rp() * libres.length)], t0: G.t, fin: G.t + Math.max(.3, t.vie) }); });
+      V.mir = V.mir.filter(m => m.fin > G.t && !S.tr[m.j].type); },
+    dessin(G, c, dt, V) { const S = G.s; V.mir.forEach(m => { const t = S.tr[m.j], h = Math.min(1, (G.t - m.t0) * 6, (m.fin - G.t) * 6);
+      c.save(); c.beginPath(); c.rect(t.x - 50, t.y - 96, 100, 100); c.clip(); c.globalAlpha = .42 + (reduit ? 0 : .12 * Math.sin(G.horloge * 18 + m.j));
+      faIntrus(c, t.x + (reduit ? 0 : Math.sin(G.horloge * 25 + m.j) * 2), t.y + 30 - h * 58, 1.25, m.j); c.restore(); faPortailSol(c, t.x, t.y + 4, 46, 15, m.j, true, G.horloge); }); } },
+  // 🔀 sbire : 0,3 à 0,6 s après chaque nouvelle grille, le différent saute ailleurs et la barre se recharge (toujours faisable : tout le temps de chercher)
+  sbire: { avant(G, dt, V) { const S = G.s; if (V.grille !== S.v) { V.grille = S.v; V.saut = .3 + V.rp() * .3; V.saute = false; V.ecoule = 0; } },   // une nouvelle grille = un nouvel objet S.v (avNouvelleGrille)
+    apres(G, dt, V) { const S = G.s; if (V.grille !== S.v) return; V.ecoule += dt;
+      if (!V.saute && V.ecoule >= V.saut) { const n = S.n * S.n; V.de = S.d; S.d = (S.d + 1 + Math.floor(V.rp() * (n - 1))) % n; V.saute = true; S.reste = S.lim; V.evt = G.t; } },
+    dessin(G, c, dt, V) { const S = G.s; if (G.t - V.evt > .35 || V.de === undefined || reduit) return; const n = S.n, z = 300 / n, a = (G.t - V.evt) / .35;
+      c.globalAlpha = 1 - a; c.strokeStyle = "#FF3DCB"; c.lineWidth = 3; c.beginPath(); c.arc(10 + (V.de % n + .5) * z, 58 + (Math.floor(V.de / n) + .5) * z, z * (.3 + a * .4), 0, 7); c.stroke(); c.globalAlpha = 1; } },
+  // 🔄 mondes : glace et lave changent de côté toutes les 8 s (jamais pendant qu'un morceau attend son tri) ; tout le jeu est dessiné en miroir
+  mondes: { debut(G, V) { V.prochain = G.t; },
+    avant(G, dt, V) { const b = G.s.b; if (G.t >= V.prochain && (!b || b.c !== null)) { V.inv = !V.inv; V.miroirX = V.inv; V.prochain = G.t + 8; V.evt = G.t; } } },
+  // 💨 lessive : toutes les 2,6 s, deux capes du fil échangent leur place (la cape choisie suit) ; jamais pendant le changement de fil
+  lessive: { debut(G, V) { V.prochain = G.t + .6; },
+    apres(G, dt, V) { const S = G.s; if (G.t < V.prochain || S.nv) return; V.prochain = G.t + 2.6;
+      const l = S.l.map((z, i) => i).filter(i => !S.l[i].ok); if (l.length < 2) return;
+      const a = l[Math.floor(V.rp() * l.length)], r = l.filter(i => i !== a), b = r[Math.floor(V.rp() * r.length)];
+      const z = S.l[a]; S.l[a] = S.l[b]; S.l[b] = z; if (S.sel === a) S.sel = b; else if (S.sel === b) S.sel = a; S.err = null; V.sw = [a, b]; V.evt = G.t; },
+    dessin(G, c, dt, V) { if (!V.sw || G.t - V.evt > .5 || reduit) return; const p = i => [35 + (i % 6) * 50, i < 6 ? 140 : 280], [x1, y1] = p(V.sw[0]), [x2, y2] = p(V.sw[1]), a = (G.t - V.evt) / .5;
+      c.globalAlpha = 1 - a; c.strokeStyle = "#9AF0FF"; c.lineWidth = 3; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo((x1 + x2) / 2, Math.min(y1, y2) - 60, x2, y2); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; } },
+  // 🌊 marteau : la plaque accélère et ralentit (vitesse × 0,45 à × 1,55, un tour toutes les 1,7 s)
+  marteau: { avant(G, dt, V) { const c0 = G.s.c; if (!c0) return; if (V.c !== c0) { V.c = c0; V.v0 = c0.v; V.ph = V.rp() * 6.28; } c0.v = V.v0 * (1 + .55 * Math.sin((G.t - V.t) * 3.7 + V.ph)); } },
+  // ⏳ compte : le défilé se fige un instant (30 % d'un battement de 0,65 à 0,95 s) puis saute en avant ; même durée totale, même réponse
+  compte: { avant(G, dt, V) { const S = G.s; if (V.l !== S.l) { V.l = S.l; V.per = .65 + V.rp() * .3; } } },
+  // 🌬️ réacteurs : un vent de face pousse les piles en arrière (0 à 28 px/s, un cycle toutes les 14 s : deux réacteurs qui se suivent ont presque le même vent).
+  // Toujours vers l'arrière : on lâche un peu PLUS TARD qu'à Noël, donc chaque réacteur reste visible au moins aussi longtemps (0,27 s, FA_REAC.voir) ;
+  // un vent vers l'avant forçait à lâcher plus tôt et rendait certains réacteurs impossibles (mesuré avec l'humain parfait). Un réacteur n'est raté
+  // que 28 px plus loin (faReacMaj) : une pile poussée en arrière peut encore l'atteindre.
+  reacteurs: { debut(G, V) { V.ph = V.rp() * 6.28; V.w = 0; },
+    avant(G, dt, V) { V.w = (-10 - 10 * Math.sin((G.t - V.t) * .45 + V.ph)) * Math.min(1, (G.t - V.t) / 4); /* il se lève en 4 s : une pile déjà lâchée n'est pas déviée d'un coup */ G.s.c.forEach(o => { o.x += V.w * dt; }); },
+    dessin(G, c, dt, V) { if (reduit) return; c.strokeStyle = "rgba(200,240,255,.35)"; c.lineWidth = 1.5; c.beginPath();
+      for (let i = 0; i < 9; i++) { const y = 90 + i * 30, x = ((i * 71 + G.horloge * V.w * 3) % 360 + 360) % 360 - 20; c.moveTo(x, y); c.lineTo(x + V.w * .5, y); } c.stroke(); } },
+  // 🪞 surf : gauche et droite inversées
+  surf: { debut(G, V) { V.miroirX = true; } },
+  // 👻 fragments : chaque fragment né après l'arrivée s'efface de 0,55 à 0,9 s après sa naissance (il reste touchable)
+  fragments: {},
+  // 🌀 poing : à mi-course, la faille repousse tous les poings (14 px/s)
+  poing: { avant(G, dt, V) { const S = G.s; if (S.d < 250) S.d = Math.max(0, S.d - 14 * dt); S.b.forEach(b => { if (b.d < 250) b.d = Math.max(0, b.d - 14 * dt); }); },
+    dessin(G, c, dt, V) { if (reduit) return; c.strokeStyle = "rgba(255,61,203,.45)"; c.lineWidth = 2; c.beginPath();
+      for (let i = 0; i < 6; i++) { const x = 300 - ((G.horloge * 60 + i * 50) % 260), y = 120 + i * 40; c.moveTo(x, y); c.lineTo(x - 14, y - 6); c.moveTo(x, y); c.lineTo(x - 14, y + 6); } c.stroke(); } },
+  // 🔀 écussons : toutes les deux erreurs (quand les deux cartes se referment), deux écussons cachés échangent leur place
+  ecussons: { init(G, V) { V.att = 0; V.n = 0; V.err = 0; },
+    apres(G, dt, V) { const S = G.s; if (V.att > 0 && S.att <= 0 && ++V.err % 2 === 0) { const l = S.k.map((k, i) => i).filter(i => !S.k[i].ok && !S.k[i].vu);
+        if (l.length >= 2) { const a = l[Math.floor(V.rp() * l.length)], r = l.filter(i => i !== a), b = r[Math.floor(V.rp() * r.length)], z = S.k[a].id; S.k[a].id = S.k[b].id; S.k[b].id = z; V.sw = [a, b]; V.n++; V.evt = G.t; } }
+      V.att = S.att; },
+    dessin(G, c, dt, V) { if (!V.sw || G.t - V.evt > .6) return; const E = FA_ECU, p = n => [E.x0 + (n % 4) * (E.w + E.gx) + E.w / 2, E.y0 + Math.floor(n / 4) * (E.h + E.gy) + E.h / 2], a = (G.t - V.evt) / .6;
+      c.globalAlpha = 1 - a; c.strokeStyle = "#FFC94A"; c.lineWidth = 4; V.sw.forEach(n => { const [x, y] = p(n); avRond(c, x - E.w / 2 - 2, y - E.h / 2 - 2, E.w + 4, E.h + 4, 12); c.stroke(); });
+      const [x1, y1] = p(V.sw[0]), [x2, y2] = p(V.sw[1]); c.setLineDash([6, 5]); c.lineWidth = 2.5; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; } },
+  // 🌫️ soucoupe : la brume cache tout ce qui est à plus de ~195 px devant la soucoupe (le bord respire de ± 10 px)
+  soucoupe: { avant(G, dt, V) { V.brume = 292 + (reduit ? 0 : 10 * Math.sin(G.t * .8)); },
+    dessin(G, c, dt, V) { const b = V.brume || 292; c.drawImage(faBrumeCache(), b - 30, 0, 160, 370); } },
+  // 👻 gemme : à chaque manche, un échange du mélange (tiré au sort) se fait casques effacés
+  gemme: { avant(G, dt, V) { const S = G.s; if (V.r !== S.r || V.sw !== S.sw) { V.r = S.r; V.sw = S.sw; V.kc = S.sw ? Math.floor(V.rp() * S.sw.length) : -1; } } },
+  // ⏪ séquence : une manche sur trois (à partir de l'arrivée), la séquence se refait à l'envers ; remise à l'endroit à la fin de la manche
+  sequence: { init(G, V) { V.n = 0; V.rev = false; V.ph = ""; },
+    apres(G, dt, V) { const S = G.s; if (S.ph === "joue" && V.ph !== "joue") { V.n++; if (V.n % 3 === 1 && S.seq.length > 1) { S.seq.reverse(); V.rev = true; V.evt = G.t; } } V.ph = S.ph; },
+    apresToucher(G, V) { const S = G.s; if (V.rev && S.ph === "pause") { const l = S.seq.pop(); S.seq.reverse(); S.seq.push(l); V.rev = false; V.ph = S.ph; } } },
+  // 🔁 toile : à l'endroit 8 s, en miroir 8 s… (le jeu est déjà en miroir : la variante le remet à l'endroit par moments)
+  toile: { debut(G, V) { V.prochain = G.t; },
+    avant(G, dt, V) { if (G.t >= V.prochain) { V.endroit = !V.endroit; V.miroirX = V.endroit; V.prochain = G.t + 8; V.evt = G.t; } } },
+  // 🔀 « Suis la faille » : le demi-tour est dans le moteur commun (FAILLE_MOTEUR.allure, rejoué au serveur) ; ici, seulement l'annonce
+  suisfaille: {}
+};
+/** ⏳ compte : le temps du défilé vu par le joueur (figé 30 % de chaque battement, puis il rattrape) */
+function faVarTm(G) { const S = G.s, V = G.var; if (!faVarOn(G) || V.l !== S.l || !V.per) return S.tm; const P = V.per, k = Math.floor(S.tm / P), f = S.tm / P - k; return (k + (f < .3 ? 0 : (f - .3) / .7)) * P; }
+/** 👻 fragments : ce fragment est-il effacé en ce moment ? */
+function faVarCache(G, f) { return faVarOn(G) && f.t0 >= G.var.t && G.t - f.t0 >= .55 && G.t - f.t0 < .9; }
+/** 👻 décollage : la fausse extinction en cours ? */
+function faVarEteint(G) { const V = G.var, S = G.s; return faVarOn(G) && V.fk && S.ph === "feux" && S.tm >= V.fk[0] && S.tm < V.fk[1]; }
+/** 👻 gemme : les casques sont-ils effacés en ce moment ? */
+function faVarCasques(G) { const V = G.var, S = G.s; return faVarOn(G) && S.ph === "melange" && S.k === V.kc && V.r === S.r; }
+/** branche la variante du jeu sur son moteur (M : init, maj, toucher) ; o.varTot() : l'aperçu admin veut la variante tout de suite */
+function faVarBrancher(id, M, o) {
+  const D = FA_VARS[id]; if (!D || !FA_VARIANTE.L[id] || window.FA_VAR_COUPEE) return;
+  const init = M.init, maj = M.maj, tou = M.toucher;
+  M.init = G => { init(G); G.var = { id, on: false, t: null, rp: FA_VARIANTE.graine(id), evt: -9, miroirX: false, flash: 0 }; G.varTot = !!(o && o.varTot && o.varTot()); if (D.init) D.init(G, G.var); };
+  M.maj = (G, dt) => { const V = G.var;
+    if (V && !V.on && G.enJeu && faVarArrivee(id, G)) { V.on = true; V.t = G.t; V.flash = 2.4; V.evt = G.t; if (D.debut) D.debut(G, V); try { G.son("ok"); } catch (e) { } }
+    if (V && V.on && D.avant) D.avant(G, dt, V);
+    maj(G, dt);
+    if (V && V.on && D.apres) D.apres(G, dt, V);
+    if (V && V.flash > 0) V.flash -= dt; };
+  if (tou) M.toucher = (G, x, y, t, ty) => { const V = G.var; if (V && V.miroirX) x = 320 - x; if (V && V.on && D.toucher && D.toucher(G, x, y, t, V) === false) return;
+    const r = tou(G, x, y, t, ty); if (V && V.on && D.apresToucher) D.apresToucher(G, V); return r; };
+}
+/** par-dessus le jeu : le dessin de la variante, le bandeau à son arrivée (2,4 s) et la pastille à côté du score */
+function faVarDessin(G, c, dt) {
+  const V = G.var; if (!V || !V.on || !G.enJeu) return; const L = FA_VARIANTE.L[V.id], D = FA_VARS[V.id];
+  if (D && D.dessin) D.dessin(G, c, dt, V);
+  c.fillStyle = "rgba(0,0,0,.5)"; avRond(c, 146, 8, 32, 28, 14); c.fill(); avTexte(c, L[0], 162, 22, 15);
+  if (V.flash > 0) { const a = Math.min(1, V.flash * 2, (2.4 - V.flash) * 6); c.globalAlpha = a;
+    const l = faVarLignes(L[2]), h = 34 + 16 * l.length;
+    c.fillStyle = "rgba(18,6,42,.92)"; avRond(c, 12, 62, 296, h, 14); c.fill(); c.strokeStyle = "#FF3DCB"; c.lineWidth = 2.5; avRond(c, 12, 62, 296, h, 14); c.stroke();
+    avTexte(c, L[0] + " " + L[1].toUpperCase() + " !", 160, 81, 17, "#FFE14A"); l.forEach((t, i) => avTexte(c, t, 160, 102 + i * 16, 12.5, "#fff")); c.globalAlpha = 1; }
+}
+/** la phrase du bandeau, en lignes de 44 signes au plus (coupées entre deux mots) */
+function faVarLignes(t) { const l = []; let r = t; while (r.length > 44) { const k = r.lastIndexOf(" ", 44); l.push(r.slice(0, k)); r = r.slice(k + 1); } l.push(r); return l;
+}
+/** la ligne de la case du jour : « 🪞 Après 20 s : Le miroir · Gauche et droite s'inversent… » */
+function faVarHtml(id) { const L = FA_VARIANTE.L[id]; if (!L) return "";
+  return '<p class="fa-var"><span class="fa-var-i" aria-hidden="true">' + L[0] + '</span><span><b>' + esc(FA_VARIANTE.quand(id)) + " : " + esc(L[1].toLowerCase()) + "</b> " + esc(L[2]) + "</span></p>"; }
 function faArrondi(id, v) { const d = FA_DEFS[id].dec !== undefined ? FA_DEFS[id].dec : FA_DEFS[id].bas ? 1 : 0, p = Math.pow(10, d); return Math.round(v * p) / p; }
 function faFmt(id, v) { return avFmt(FA_DEFS[id], v); }
 
@@ -927,6 +1123,7 @@ function jeuFailles(zone, id, o) {
   const M = { init: J.init || B.init, maj: J.maj || B.maj, toucher: J.toucher || B.toucher };
   if (FA_TEMPETE.includes(id)) { const maj = M.maj, tou = M.toucher;   // 🌪️ la tempête après 2 min 30 (faTempete)
     M.maj = (G, dt) => faTempete(G.t, () => maj(G, dt)); if (tou) M.toucher = (G, ...a) => faTempete(G.t, () => tou(G, ...a)); }
+  faVarBrancher(id, M, { varTot: () => !!o.apercu && FA_VAR_TOT });   // 🌀 la variante (après 20 s ; aperçu admin : dès 2 s si demandé)
   const apercu = !!o.apercu, fmt = v => faFmt(id, v);
   zone.innerHTML = '<div class="avj fa-j"><canvas class="avj-c" width="' + W * dpr + '" height="' + H * dpr + '" aria-label="' + esc(J.nom) + '"></canvas>' +
     '<div class="avj-voile"><span class="avj-ico" aria-hidden="true">' + J.ico + '</span><p class="fa-regle">' + esc(J.aide) + '</p><p class="avj-rec"></p>' +
@@ -985,7 +1182,7 @@ function jeuFailles(zone, id, o) {
     try {
       G.horloge += dt;
       if (G.enJeu && !G.fin) { let r = dt; while (r > 1e-9 && G.enJeu && !G.fin) { const p = Math.min(.05, r); avPas(M, G, p); r -= p; } }
-      ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); } finally { AV_MUET = false; }
+      ctx.clearRect(0, 0, W, H); AV_MUET = !G.enJeu; try { J.dessin(G, ctx, dt); faVarDessin(G, ctx, dt); } finally { AV_MUET = false; }
       if (G.enJeu) {
         ctx.fillStyle = "rgba(0,0,0,.5)"; avRond(ctx, 8, 8, 132, 28, 14); ctx.fill();
         avTexte(ctx, J.hud ? J.hud(G) : J.chrono ? fmt(avChrono(G)) : fmt(G.score), 20, 22, 15, "#fff", "left");
@@ -1150,8 +1347,9 @@ function faOuvrirCase(n, apres) {
   document.querySelectorAll(".fa-case").forEach(x => x.remove());
   const o = document.createElement("div"); o.className = "fa-case"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", d.nom);
   o.innerHTML = '<div class="fa-boite" style="--c:' + m[1] + '"><button class="fa-x" type="button" aria-label="Fermer">✕</button>' +
-    '<div class="fa-kick">Faille du ' + n + " décembre" + '</div><h3 class="fa-h">' + d.ico + " " + esc(d.nom) + '</h3><p class="fa-r1">' + esc(d.regle) + "</p>" +
-    '<div class="fa-zone"></div><h4 class="fa-h4">🏆 Classement</h4><div class="fa-clas" data-jeu="' + id + '">' + faHtmlClassement(id) + "</div>" + faHtmlEtoileCase(id) +
+    '<div class="fa-kick">Faille du ' + n + " décembre" + '</div><h3 class="fa-h">' + d.ico + " " + esc(d.nom) + '</h3><p class="fa-r1">' + esc(d.regle) + "</p>" + faVarHtml(id) +
+    '<div class="fa-zone"></div>' + (faApercu() && FA_VARIANTE.L[id] && FA_VARIANTE.L[id][3] !== "faille" ? '<button type="button" class="fa-vartot" data-fa-vartot aria-pressed="' + FA_VAR_TOT + '">' + faVarTotTexte() + "</button>" : "") +
+    '<h4 class="fa-h4">🏆 Classement</h4><div class="fa-clas" data-jeu="' + id + '">' + faHtmlClassement(id) + "</div>" + faHtmlEtoileCase(id) +
     '<button class="btn ghost fa-retour" type="button">← Les failles</button></div>';
   document.body.appendChild(o);
   const cal = document.querySelector(".fa-ov"); if (cal) cal.style.visibility = "hidden";
@@ -1159,9 +1357,12 @@ function faOuvrirCase(n, apres) {
   const jeu = jeuFailles(o.querySelector(".fa-zone"), id, { apercu: faApercu(), apres: () => { const z = o.querySelector(".fa-clas"); if (z) z.innerHTML = faHtmlClassement(id); } });
   const fermer = () => { try { jeu.stop(); } catch (e) { } o.remove(); if (cal) cal.style.visibility = ""; if (apres) apres(); };
   o.querySelector(".fa-x").addEventListener("click", fermer); o.querySelector(".fa-retour").addEventListener("click", fermer);
+  const vt = o.querySelector("[data-fa-vartot]"); if (vt) vt.addEventListener("click", () => { FA_VAR_TOT = !FA_VAR_TOT; vt.setAttribute("aria-pressed", String(FA_VAR_TOT)); vt.textContent = faVarTotTexte(); });   // 👁️ admin seulement (aperçu)
   o.addEventListener("click", e => { if (e.target === o) { const G = jeu.etat(); if (!G || !G.enJeu) fermer(); } });   // un toucher à côté ne ferme jamais une partie en cours
   o.jeu = jeu;
 }
+/** 👁️ le bouton de l'aperçu admin : la variante après 2 s (à la prochaine partie) */
+function faVarTotTexte() { return FA_VAR_TOT ? "⏩ Variante dès le départ : OUI (aperçu admin, partie suivante)" : "⏩ Variante dès le départ : non (aperçu admin)"; }
 /** 👁️ aperçu admin (double sécurité) : toutes les failles construites jouables, rien n'est gardé ni envoyé */
 function apercuFailles() { faOuvrir(true); }
 function ouvrirFailles() { faOuvrir(false); }
@@ -1251,6 +1452,11 @@ button.fa-puce { cursor: pointer; min-height: 40px; }
 .fa-kick { font: 900 12px/1.2 var(--f-text); letter-spacing: .12em; text-transform: uppercase; color: var(--fa-mag); padding-right: 50px; }
 .fa-h { margin: 6px 0 4px; font: italic 800 28px/1.02 var(--f-display); text-transform: uppercase; padding-right: 44px; }
 .fa-r1 { margin: 0 0 10px; font: 700 15px/1.4 var(--f-text); }
+.fa-var { display: flex; gap: 8px; align-items: flex-start; margin: -2px 0 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, #FF3DCB 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, #FF3DCB 45%, transparent); font: 700 13.5px/1.35 var(--f-text); }
+.fa-var-i { font-size: 20px; line-height: 1; }
+.fa-var b { color: var(--fa-mag); }
+.fa-vartot { display: block; width: 100%; max-width: 360px; margin: 8px auto 0; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1.5px dashed var(--fa-rule); background: transparent; color: var(--fa-ink); font: 800 13px/1.2 var(--f-text); cursor: pointer; }
+.fa-vartot[aria-pressed="true"] { border-style: solid; border-color: #FF3DCB; background: color-mix(in srgb, #FF3DCB 14%, transparent); }
 .fa-zone .avj { max-width: 360px; box-shadow: 0 0 0 2px #FF3DCB, 0 0 0 4px #34E6FF; }
 .fa-j .avj-voile { background: rgba(10,4,28,.84); }
 .fa-j .avj-voile b { color: #FFE7A6; font-size: 26px; }

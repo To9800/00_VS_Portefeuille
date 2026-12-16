@@ -563,7 +563,7 @@ function htmlClassementCourse(y, etapes, i, ordre) {
     return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + '">' +
       (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
         : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
-      '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? " <i>(toi)</i>" : "") + (typeof plaqueDe === "function" ? plaqueDe(n).replace('class="plaque', 'class="plaque gp-pla') : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
+      '<span class="rk">' + (r + 1) + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
       '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span>" + '<span class="cs-chev" aria-hidden="true">' + (ouvrable ? "▾" : "›") + "</span></button>" +
       (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
   }).join("");
@@ -652,9 +652,7 @@ function htmlGrandPrix(y) {
   const cal = htmlCalendrierGP(y, kGP);
   const rap = rappelCartes(), versStand = rap ? '<button class="gp-stand" type="button" data-aller-stand>🃏 <span><b>Pose ta carte ' + esc(deMois(moisLong(rap.k)).replace(/ \d{4}$/, "")) + "</b> · jusqu'au " + finFenetreCourt(rap.k) + "</span> ›</button>" : "";
   const infoCh = c.chauffe && saisonOuverte() ? '<p class="info gp-depart gp-ch-info">🔥 <b>Tour de chauffe</b> (décembre 2026) : ne compte pas au championnat. Il a seulement servi de grille de départ de janvier : son classement a donné l\'ordre de départ (le 1<sup>er</sup> en pole).</p>' : "";
-  const att = infoCh + (c.attente ? '<div class="bref">⏳ ' + esc(moisLong(c.attente.k)) + " : le tour 2 se court dès que tout le monde a saisi son relevé, au plus tard 7 jours après la date (il manque " + c.attente.manquent.map(n => "<b>" + esc(n) + "</b>").join(" et ") + ").</div>" : "") +
-    (c.chauffe && !et.m && Date.now() < SAISON.depart.getTime() ? '<p class="info gp-depart">🏁 Grille de départ : novembre · la course se joue fin décembre.</p>' :
-      !et.m && kGP === SAISON.premiere * 100 + 1 ? '<p class="info gp-depart">' + (mc0 && /^chauffe/.test(mc0.grilleDe || "") ? "🏁 Grille de départ : l'ordre du tour de chauffe de décembre" + (mc0.grilleDe === "chauffe-grille" ? " (sa grille, tant que son résultat n'est pas connu)" : "") + ", les absents de la chauffe derrière (par ordre alphabétique). Tout le monde part à 0 point." : '<span class="gp-de' + (stock.get("versus.deJanvier") ? "" : (stock.set("versus.deJanvier", "1"), " roule")) + '" aria-hidden="true">🎲</span> Grille tirée au sort : tout le monde part à 0 point.') + "</p>" : "");   // v17.5 (Théo) : sur la grille de la chauffe, du 21/11 au 31/12
+  const att = infoCh + (c.attente ? '<div class="bref">⏳ ' + esc(moisLong(c.attente.k)) + " : le tour 2 se court dès que tout le monde a saisi son relevé, au plus tard 7 jours après la date (il manque " + c.attente.manquent.map(n => "<b>" + esc(n) + "</b>").join(" et ") + ").</div>" : "");   // 🧹 (Théo, 15/12/2026 : « pas utile ») plus de phrase « 🏁 Grille de départ : … » sous le classement (ni novembre/décembre, ni janvier)
   // Théo, 26/11 · ordre de la page, de haut en bas : la course (et ses boutons), la rangée des mois, le classement, la courbe, puis les annonces (champion, attente, grille, fenêtre des cartes),
   // le détail des points, le calendrier, le petit texte des règles, et la carte postale tout en bas. Plus de schéma « Comment avance la course » ici (les « ? » et la fiche « La course » des règles l'expliquent).
   const annonces = att + versStand;
@@ -1214,7 +1212,7 @@ function classementTresorHTML(t) {
   const jour = x => x.j ? (x.j % 100) + " " + MOIS[Math.floor(x.j / 100) % 100 - 1] : "";
   const li = (x, i) => { const r = i + 1, ok = dansMoisT(t, x), m = eclats ? (ok ? medailleDe(r) : "pierre") : null;
     const ico = ok && r <= 3 ? '<span class="tc-md" aria-label="' + r + 'e">' + MED_ICO[i] + "</span>" : '<span class="tc-md tc-n' + (m ? " m-" + m : "") + '"' + (m ? ' title="' + texteMedaille(m) + '"' : "") + ">" + r + "</span>";
-    return '<li class="' + (x.nom === moi ? "moi" : "") + '">' + ico + '<b class="tc-nom">' + esc(x.nom) + (x.nom === moi ? " (toi)" : "") + "</b>" +
+    return '<li class="' + (x.nom === moi ? "moi" : "") + '">' + ico + '<b class="tc-nom">' + esc(x.nom) + (x.nom === moi ? '<span class="sr"> (toi)</span>' : "") + "</b>" +
       '<span class="tc-tps">' + (typeof htmlAppareil === "function" ? htmlAppareil(x.app) : "") + (typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? '<small class="tc-pal p' + palierDe(t, x) + '"> · ' + PALIERS_TXT[palierDe(t, x)] + "</small>" : "") : esc(jour(x))) + "</span>" + (ok ? "" : '<small class="tc-tard">après le mois</small>') + "</li>"; };
   return '<div class="tc-cl' + (t.final ? " fin" : "") + '"><b class="tc-t">⏱️ Classement du trésor</b><ol class="tc-l">' + l.map(li).join("") + '</ol><small class="tc-etat">' + (t.chrono ? "Moins d'aide d'abord, puis le temps. " : "") + etat + "</small></div>";
 }
@@ -1679,7 +1677,7 @@ function htmlClassementCoupe(c) {
   if (!l.length) return ""; l.sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, "fr"));
   let rang = 0, avant = null; const L = l.map((x, i) => { if (x.n !== avant) { rang = i + 1; avant = x.n; } return Object.assign({ rang }, x); });
   return '<div class="cb-clas"><b class="cb-clas-t">🏆 Classement des éclats</b><small>Combien d\'éclats chacun a trouvés dans la saison (un par trésor de circuit). Ce qu\'ils contiennent reste secret.</small><ol>' +
-    L.map(x => '<li' + (x.moi ? ' class="moi"' : "") + '><span class="cb-rg">' + (x.n ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : x.rang + "e") : "–") + '</span><span class="cb-nm">' + esc(x.nom) + (x.moi && !c.exemple ? " <small>(toi)</small>" : "") + '</span><b>' + x.n + " / 12</b></li>").join("") + "</ol></div>";
+    L.map(x => '<li' + (x.moi ? ' class="moi"' : "") + '><span class="cb-rg">' + (x.n ? (x.rang === 1 ? "🥇" : x.rang === 2 ? "🥈" : x.rang === 3 ? "🥉" : x.rang + "e") : "–") + '</span><span class="cb-nm">' + esc(x.nom) + (x.moi && !c.exemple ? '<span class="sr"> (toi)</span>' : "") + '</span><b>' + x.n + " / 12</b></li>").join("") + "</ol></div>";
 }
 function ouvrirCoupe(c0) {
   const c = c0 || coupeDonnees(); if (!c) return;

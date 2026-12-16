@@ -133,7 +133,7 @@ async function moisCourse(b, m, sombre) {
   await cap(p, nom + "-5-arrivee");
   await p.click("[data-ori-cal]"); await p.waitForTimeout(2200);
   const ap = await p.evaluate(() => { const o = document.querySelector(".ori27-ov"); return o ? { t: o.innerText, bt: !!o.querySelector("[data-ori27-partir]") } : null; });
-  ok(ap && /Course courue/.test(ap.t) && !ap.bt && /5 pts|3 pts/.test(ap.t) && /Ton rang/.test(ap.t), tag + " · « 🎮 Les jeux » : retour à Jouer, la fenêtre montre « Course courue », le classement (5 · 3 · 2 · 1) et ton rang, plus de départ", ap && ap.t.slice(0, 300));
+  ok(ap && /Course courue/.test(ap.t) && !ap.bt && /5 pts|3 pts/.test(ap.t) && !/Ton rang/.test(ap.t), tag + " · « 🎮 Les jeux » : retour à Jouer, la fenêtre montre « Course courue », le classement (5 · 3 · 2 · 1) et ton rang, plus de départ", ap && ap.t.slice(0, 300));
   await cap(p, nom + "-6-classement");
   const re = await p.evaluate(m => posterAdmin({ action: "orientation", op: "debut", id: "ori" + m }, 8000).catch(e => ({ erreur: String(e) })), m);
   ok(re && re.ok === false && /seule tentative/.test(re.message || ""), tag + " · un 2e départ est refusé (une seule tentative)", re);

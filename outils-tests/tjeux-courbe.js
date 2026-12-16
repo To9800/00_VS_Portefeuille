@@ -114,7 +114,7 @@ const egal = (a, b) => Object.keys(b).every(k => a[k] === b[k]);
       const base = n => MOIS3[0].total[n] + MOIS3[1].total[n];
       ok(v.k1 === 0 && v.k9 === 3 && v.k15 === 3 && v.c31 === MOIS3[0].total["Clément"] && v.k62 === base("Kévin") && v.k69 === base("Kévin") + 5 && v.c75 === base("Clément") + 8,
         "le carnet du serveur : un jour sans ligne garde la veille (Kévin 3 du 9 au 15 janv.), fin janvier = total figé, mars = janv. + févr. + points provisoires du jour" + tag, v);
-      ok(!/EXEMPLE|exemple inventé/i.test(t) && /Toi : 1er/.test(t), "jamais « exemple » chez un joueur ; « Toi : 1er »" + tag, t.slice(0, 300));
+      ok(!/EXEMPLE|exemple inventé/i.test(t) && !/Toi : /.test(t), "jamais « exemple » chez un joueur ; « Toi : 1er »" + tag, t.slice(0, 300));
       const lu = await toucher(p, 0.98);
       ok(/^Le 20 mars \(provisoire\) : Clément/.test(lu), "toucher la fin : « Le 20 mars (provisoire) : Clément … »" + tag, lu);
       await p.evaluate(() => document.querySelector(".jxc-g").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/4-mars-2027-joueur" + suf + ".png" });

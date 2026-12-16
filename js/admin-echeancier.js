@@ -42,10 +42,6 @@ const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
   // 🔝 CE QUI RESTE, par priorité (mis à jour le 16/12/2026 au soir) ; tout en bas, ce qui est fait
   // avant le 1er janvier
-  ["en cours", "à valider", "✨", "v23.93 : ✨ « nouvel objet », ✨ du Butin, fin du diaporama « Nouvelles règles »", "construit le 16/12 : le ✨ sur 🏁 Bourse, l'Écurie et 🎁 Objets tant qu'un objet attend ; le 1/1, plus de fenêtre « Nouvelles règles » (📖 Règles reste)", "ch-v2393", 1, "noel"],
-  ["en cours", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "podium des 3, récompenses du 1er, « C'est toi ! » ; l'ancienne ligne des archives de Noël retirée", "ch-roi-noel", 1, "noel"],
-  ["à faire", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "à même score, le premier à avoir fait ce record prend la meilleure place (comme les petits jeux), appli et serveur", "ch-egalites-2027", 1, "noel"],
-  ["à faire", "à valider", "❓", "Moins de pavés de texte", "une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes…)", "ch-paves", 1, "noel"],
   ["à faire", "à valider", "🧹", "Petits restes", "images floutées des petits jeux, Pause de l'enquête, carte « Bientôt » qui saute", "ch-restes", 1, "noel"],
   ["à faire", "à valider", "🎬", "À toi : mettre à jour puis envoyer les vidéos (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 0, "noel"],
   // pendant 2027
@@ -62,6 +58,10 @@ const ECH_CHANTIERS = [
   ["à faire", "à valider", "🛂", "Passeport des 12 mondes (2028)", "l'équivalent du Gant pour les Jeux : 6 tampons → lot arc-en-ciel", "ch-passeport", 2, "plus tard"],
   ["à faire", "à valider", "🧩", "Puzzle caché sur les cartes 2D (2028 à 2030)", "validé le 16/12 : pas en 2027", "ch-puzzle", 2, "plus tard"],
   // ✔️ FAIT (le plus récent en haut)
+  ["fait", "à valider", "✨", "v23.93 : ✨ « nouvel objet », ✨ du Butin, fin du diaporama « Nouvelles règles »", "✅ v23.93 · ✨ sur 🏁 Bourse, l'Écurie et 🎁 Objets tant qu'un objet attend · le 1/1, l'affichette remplace le diaporama (📖 Règles reste) · une ligne courte + « ? » sous chaque titre · 🌀 « Voir le décor » depuis la simulation", "ch-v2393", 1, "noel"],
+  ["fait", "à valider", "❓", "Moins de pavés de texte", "✅ v23.93 · une ligne courte sous chaque titre, l'explication derrière un « ? » (Succès, Titres, Légendes, Coupe brisée, Mondes)", "ch-paves", 1, "noel"],
+  ["fait", "à valider", "👑", "Cérémonie du Roi de Noël (25/12 au matin)", "✅ v23.93 · podium des 3, récompenses du 1er, « C'est toi ! » ; l'ancienne ligne des archives de Noël retirée", "ch-roi-noel", 1, "noel"],
+  ["fait", "à valider", "🥇", "Égalités des grands jeux 2027 : le premier arrivé devant", "✅ v23.93 + serveur V190 · à même score, le premier à avoir fait ce record passe devant ; sans heure connue, mêmes points", "ch-egalites-2027", 1, "noel"],
   ["fait", "à valider", "🧤", "Premier millionnaire grandiose, récompenses à la hauteur", "✅ souvenirs du 2e au 5e, journée dorée, Gant à vie (v23.82)", "ch-recompenses", 2, "noel"],
   ["fait", "à valider", "🎩", "Aucun jeu trop long, difficulté qui monte petit à petit", "✅ durées mesurées aux robots et corrigées : v23.61, v23.65, v23.70, v23.75, v23.89", "ch-sans-fin", 2, "noel"],
   ["fait", "à valider", "🗂️", "Grand rangement + relecture sécurité", "✅ 16/12 · docs et agents sortis du public, historique purgé, carte du code (CARTE.md) · ✅ v23.89 sécurité", "ch-rangement", 3, "noel"],

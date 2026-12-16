@@ -523,7 +523,7 @@ document.addEventListener("click", ev => { const b = ev.target.closest && ev.tar
 function quitterApercuRideau() { APERCU_RIDEAU = null; GP_DEMO = null; RIDEAU_LEVE = 0; if (vueActive() === "trophees") rendreTrophees(); else rendreVue(vueActive()); }
 /* ============================================================
    ★ 🏁 Bourse › Course (maquette validée par Théo le 15/12/2026) : le classement compact, et le détail des points DANS le classement
-   · une ligne par pilote : place, tête, écart avec le 1er, points, ▲▼ places gagnées avec le dernier mois révélé (pas de barre de couleur : Théo) ;
+   · une ligne par pilote : place, tête, écart avec le 1er, points, ▲▼ places gagnées avec le dernier mois révélé (pas de barre de couleur : Théo ; la légende est dans 📖 Règles) ;
    · toucher sa ligne la déplie (une seule à la fois) : les mois révélés en boutons, le pourquoi du mois choisi (pourquoiPoints, le même calcul
      que partout : la somme = le total du mois), 🔥 série / 🛡️ régularité, 😈 le rival secret sur MA ligne seulement, « 🏆 Ta vitrine › » ;
      la courbe du pilote ressort en même temps (dessinerChampionnat). Seulement de l'affichage : rien ne change au calcul des points.
@@ -570,8 +570,7 @@ function htmlClassementCourse(y, etapes, i, ordre) {
   const une = !ref || !pL ? "" : (() => { const D2 = ordre[1], e2 = D2 ? pL - (et.pts[D2] || 0) : 0;
     if (!D2) return ""; const t = L === qui ? "<em>Tu mènes</em>, " + esc(D2) + (e2 ? " à " + ptsTxt(e2) : " à égalité") : D2 === qui ? "<em>" + esc(L) + " mène</em>, " + (e2 ? "tu es à " + ptsTxt(e2) : "tu es à égalité") : "<em>" + esc(L) + " mène</em>, " + esc(D2) + (e2 ? " à " + ptsTxt(e2) : " à égalité");
     return '<p class="cs-une">' + t + "</p>"; })();
-  return une + '<ul class="gp-liste cs-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '" aria-label="Classement">' + lignes + "</ul>" +
-    (prec ? '<p class="cs-note">▲▼ places gagnées avec ' + esc(MOIS_L[ref.k % 100 - 1]) + "</p>" : "");
+  return une + '<ul class="gp-liste cs-liste' + (RIDEAU_LEVE && RIDEAU_LEVE === et.k ? " leve" : "") + '" aria-label="Classement">' + lignes + "</ul>";   // ✂️ Théo, 16/12/2026 : plus de ligne « ▲▼ places gagnées avec … » (dans 📖 Règles › Les points)
 }
 /** la ligne dépliée d'un pilote : les mois en boutons, le pourquoi du mois choisi, ses bonus de saison, sa vitrine */
 function htmlDetailLigne(y, c, n, moisOk, B, kMois) {
@@ -651,8 +650,8 @@ function htmlGrandPrix(y) {
     : etapes.map((x, j) => puceM(x, j, j === i)).join("")) + "</div>";
   const cal = htmlCalendrierGP(y, kGP);
   const rap = rappelCartes(), versStand = rap ? '<button class="gp-stand" type="button" data-aller-stand>🃏 <span><b>Pose ta carte ' + esc(deMois(moisLong(rap.k)).replace(/ \d{4}$/, "")) + "</b> · jusqu'au " + finFenetreCourt(rap.k) + "</span> ›</button>" : "";
-  const infoCh = c.chauffe && saisonOuverte() ? '<p class="info gp-depart gp-ch-info">🔥 <b>Tour de chauffe</b> (décembre 2026) : ne compte pas au championnat. Il a seulement servi de grille de départ de janvier : son classement a donné l\'ordre de départ (le 1<sup>er</sup> en pole).</p>' : "";
-  const att = infoCh + (c.attente ? '<div class="bref">⏳ ' + esc(moisLong(c.attente.k)) + " : le tour 2 se court dès que tout le monde a saisi son relevé, au plus tard 7 jours après la date (il manque " + c.attente.manquent.map(n => "<b>" + esc(n) + "</b>").join(" et ") + ").</div>" : "");   // 🧹 (Théo, 15/12/2026 : « pas utile ») plus de phrase « 🏁 Grille de départ : … » sous le classement (ni novembre/décembre, ni janvier)
+  // ✂️ Théo, 16/12/2026 (« retire tout ») : plus de phrase « 🔥 Tour de chauffe (décembre 2026) : ne compte pas au championnat… » ; la grille de janvier est dans 📖 Règles › La course
+  const att = (c.attente ? '<div class="bref">⏳ ' + esc(moisLong(c.attente.k)) + " : le tour 2 se court dès que tout le monde a saisi son relevé, au plus tard 7 jours après la date (il manque " + c.attente.manquent.map(n => "<b>" + esc(n) + "</b>").join(" et ") + ").</div>" : "");   // 🧹 (Théo, 15/12/2026 : « pas utile ») plus de phrase « 🏁 Grille de départ : … » sous le classement (ni novembre/décembre, ni janvier)
   // Théo, 26/11 · ordre de la page, de haut en bas : la course (et ses boutons), la rangée des mois, le classement, la courbe, puis les annonces (champion, attente, grille, fenêtre des cartes),
   // le détail des points, le calendrier, le petit texte des règles, et la carte postale tout en bas. Plus de schéma « Comment avance la course » ici (les « ? » et la fiche « La course » des règles l'expliquent).
   const annonces = att + versStand;

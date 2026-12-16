@@ -149,7 +149,7 @@ function pjxHtml(k, mois) {
       '<span class="pjx-sc">' + (!x.joue ? "pas encore joué" : x.r ? pjxScTxt(x.r.txt) : d.photo ? (x.pts >= 3 ? "🥇 gagnant" : x.pts ? "🥈 2e" : "") : "") + '</span><span class="pjx-pt' + (x.pts ? "" : " z") + '">' + pt + "</span></li>"; }).join("");
   const bt = !ouvert ? "" : k === "chasse" ? (d.trouve ? "" : "🗝️ Fouiller") : k === "photo" ? "📸 Ouvrir" : k === "enquete" ? (me && me.joue ? "" : "🔎 Enquêter") : k === "orientation" ? (me && me.joue ? "" : "🧭 Courir") : me && me.joue ? "Rejouer" : "▶ Jouer";
   return '<p class="pjx-sous">' + esc(sous) + "</p>" + (S.M || d.l ? '<ol class="pjx-l">' + li + "</ol>" : '<p class="pjx-att">⏳ Le classement arrive…</p>') +
-    '<p class="pjx-note">' + (d.photo ? "" : fige ? "Points 5 · 3 · 2 · 1 gagnés. " : "Les points 5 · 3 · 2 · 1 sont gagnés pour de bon à la fin du mois. ") + "Départage : " + esc(d.note) + "</p>" +
+    // ✂️ Théo, 16/12/2026 : plus de note « Les points 5 · 3 · 2 · 1 sont gagnés pour de bon à la fin du mois. Départage : … » (📖 Règles › Ce mois-ci)
     (bt ? '<button type="button" class="btn acc pjx-jouer" data-pjx-jouer="' + k + '">' + (bt === "Rejouer" || bt === "▶ Jouer" ? d.ico + " " + bt.replace("▶ ", "") : bt) + "</button>" : "");
 }
 function pjxOuvrir(k, mois) {

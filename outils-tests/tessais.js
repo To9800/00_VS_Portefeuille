@@ -74,7 +74,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     const c0 = await p.evaluate(() => { const z = document.querySelector(".av-case .av-clas"); return { t: z.innerText, l: [...z.querySelectorAll(".av-clas-l li")].map(x => x.innerText.replace(/\s+/g, " ")) }; });
     ok(/Kévin.*42 cadeaux · 9 essais/.test(c0.l[0]) && /Clément.*30 cadeaux · 1 essai$/.test(c0.l[1]) && /Théo.*12 cadeaux · 1 essai$/.test(c0.l[2]),
       "classement d'un jeu : « 42 cadeaux · 9 essais », « 1 essai » au singulier pour un ancien record" + tag, c0.l);
-    ok(/✋ essais = parties jouées ce mois-ci, comptées depuis le 2 décembre/.test(c0.t), "la ligne d'aide sous le classement" + tag);
+    ok(!/✋ essais = parties jouées/.test(c0.t), "plus de ligne d'aide « ✋ essais = … » sous le classement (Théo, 16/12/2026 : dans 📖 Règles)" + tag);
     ok(!(await p.evaluate(deborde)).length, "390 px : le classement avec les essais ne déborde pas" + tag, await p.evaluate(deborde));
     if (!sombre) { await p.evaluate(() => document.querySelector(".av-case .av-clas").scrollIntoView({ block: "center" })); await p.waitForTimeout(150); await p.screenshot({ path: OUT + "/avent-classement-essais.png" }); }
     // une partie qui ne bat pas le record (5 < 30) : elle part quand même, pour compter l'essai
@@ -84,9 +84,9 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     // la course au roi : le total des essais
     await p.evaluate(() => { document.querySelectorAll(".av-case, .av-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); }); AV_ROI_OUVERT = true; poserAventEntree(); }); await p.waitForTimeout(300);
     const roi = await p.evaluate(() => { const c = document.querySelector("#v-trophees .av-roicarte"); return c ? { t: c.innerText, l: [...c.querySelectorAll(".avr-l li")].map(x => x.innerText.replace(/\s+/g, " ")) } : null; });
-    ok(roi && roi.l.some(x => /Kévin.*1\/16 jeux 9 essais/.test(x)) && roi.l.some(x => /Clément.*1\/16 jeux 2 essais/.test(x)) && /✋ essais = parties jouées/.test(roi.t), "course au roi de Noël : le total des essais de chacun + l'aide" + tag, roi);
+    ok(roi && roi.l.some(x => /Kévin.*1\/16 jeux 9 essais/.test(x)) && roi.l.some(x => /Clément.*1\/16 jeux 2 essais/.test(x)) && !/✋ essais = parties jouées/.test(roi.t), "course au roi de Noël : le total des essais de chacun, sans ligne d'aide" + tag, roi);
     ok(!(await p.evaluate(deborde)).length, "390 px : la course au roi ne déborde pas" + tag, await p.evaluate(deborde));
-    if (sombre) { await p.evaluate(() => document.querySelector("#v-trophees .av-roicarte").scrollIntoView({ block: "center" })); await p.waitForTimeout(150); await p.screenshot({ path: OUT + "/avent-roi-essais-sombre.png" }); }
+    if (sombre && roi) { await p.evaluate(() => document.querySelector("#v-trophees .av-roicarte").scrollIntoView({ block: "center" })); await p.waitForTimeout(150); await p.screenshot({ path: OUT + "/avent-roi-essais-sombre.png" }); }
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close();
   }
   // 1 bis · hors connexion : les parties attendent dans la même file que les records, puis partent ensemble
@@ -145,14 +145,14 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     const { ctx, p, err } = await pageMJ({ quand: "2027-02-05T10:00:00", session: { role: "perso", nom: "Kévin" }, jusqua: 202701, mj, sombre });
     const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .mj-tab"); if (!d) return null; d.open = true; d.scrollIntoView({ block: "center" }); await new Promise(z => setTimeout(z, 200));
       return { l: [...d.querySelectorAll("li")].map(x => x.innerText.replace(/\s+/g, " ")), t: d.innerText }; });
-    ok(t && /Clément 70 points · 12 essais/.test(t.l[0]) && /Kévin 41 points · 23 essais/.test(t.l[1]) && /Devlin 9 points · 1 essai$/.test(t.l[2]) && /Théo pas encore volé$/.test(t.l[3]) && /✋ essais = parties jouées ce mois-ci, comptées depuis le 2 décembre/.test(t.t),
-      "carte du mois (hibou) : « 41 points · 23 essais », « 1 essai », rien pour qui n'a pas joué, ligne d'aide" + tag, t);
+    ok(t && /Clément 70 points · 12 essais/.test(t.l[0]) && /Kévin 41 points · 23 essais/.test(t.l[1]) && /Devlin 9 points · 1 essai$/.test(t.l[2]) && /Théo pas encore volé$/.test(t.l[3]) && !/✋ essais = parties jouées/.test(t.t),
+      "carte du mois (hibou) : « 41 points · 23 essais », « 1 essai », rien pour qui n'a pas joué, sans ligne d'aide" + tag, t);
     ok(!(await p.evaluate(deborde)).length, "390 px : le tableau ne déborde pas" + tag, await p.evaluate(deborde));
     if (!sombre) await p.screenshot({ path: OUT + "/hibou-tableau-essais.png" });
     // la cérémonie de fin de mois
     const cer = await p.evaluate(async tab => { ceremonieMJ({ mois: 202702, univers: "djeddah", contenu: { ico: "🦉", titre: "EXEMPLE" }, recompense: {}, gagnants: ["Clément"], tableau: tab, texte: "EXEMPLE.", commun: { reussi: false, texte: "EXEMPLE." } }, true);
       await new Promise(z => setTimeout(z, 400)); const c = document.querySelector(".mj-cer"); return c ? { l: [...c.querySelectorAll(".mj-cer-tab li")].map(x => x.innerText.replace(/\s+/g, " ")), t: c.innerText } : null; }, TAB);
-    ok(cer && /Clément 70 points · 12 essais/.test(cer.l[0]) && /Kévin 41 points · 23 essais/.test(cer.l[1]) && /essais = parties jouées pendant le mois/.test(cer.t), "cérémonie : les essais à côté du score + l'aide" + tag, cer);
+    ok(cer && /Clément 70 points · 12 essais/.test(cer.l[0]) && /Kévin 41 points · 23 essais/.test(cer.l[1]) && !/essais = parties jouées/.test(cer.t), "cérémonie : les essais à côté du score, sans ligne d'aide" + tag, cer);
     ok(!(await p.evaluate(deborde)).length, "390 px : la cérémonie ne déborde pas" + tag, await p.evaluate(deborde));
     await p.evaluate(() => document.querySelectorAll(".mj-cer").forEach(x => x.remove()));
     // l'écran de fin d'une tournée : mes essais du mois (réponse du serveur)
@@ -170,7 +170,7 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     const v = await p.evaluate(async () => { await new Promise(r => chargerJeuVer(r)); await new Promise(z => setTimeout(z, 1500)); ouvrirCoupsBaron(); await new Promise(z => setTimeout(z, 1200));
       document.querySelectorAll(".vb-ov").forEach(x => x.remove()); ouvrirCoupsBaron(); await new Promise(z => setTimeout(z, 300));
       const f = document.querySelector(".vb-fiche"); return { l: [...f.querySelectorAll(".vb-coups li")].map(x => x.innerText.replace(/\s+/g, " ")), t: f.innerText, apres: window.VER_APRES(70, true).replace(/<[^>]+>/g, " ") }; });
-    ok(/Kévin 3 essais/.test(v.l[0]) && /Clément 1 essai/.test(v.l[1]) && !/Devlin \d+ essai/.test(v.t) && /✋ essais = parties jouées ce mois-ci/.test(v.t), "les coups du Baron : les essais sous chaque nom + l'aide", v.l);
+    ok(/Kévin 3 essais/.test(v.l[0]) && /Clément 1 essai/.test(v.l[1]) && !/Devlin \d+ essai/.test(v.t) && !/✋ essais = parties jouées/.test(v.t), "les coups du Baron : les essais sous chaque nom, sans ligne d'aide", v.l);
     ok(/✋ 3 essais ce mois-ci/.test(v.apres), "écran de fin du ver : « ✋ 3 essais ce mois-ci »", v.apres.slice(0, 200));
     ok(!(await p.evaluate(deborde)).length, "390 px : les coups du Baron ne débordent pas", await p.evaluate(deborde));
     ok(!err.length, "0 erreur JS (ver)", err); await ctx.close(); }

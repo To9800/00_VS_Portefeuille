@@ -35,6 +35,7 @@ Les fichiers `js/` gardent leur nom (le numéro = l'ordre de chargement dans `in
 | `js/10-avent.js`, `js/25-vote-noel.js` | 🎄 Avent et vote de Noël 2026 |
 | `js/12-ver.js` … `js/31-grappin.js` (ver, hibou, croquet, anneau, montagnes, croiseur, coup de feu, fuite, chocolaterie, traversée, grappin) | les 11 grands jeux 2027 (chargés le mois venu) |
 | `js/17-semaine.js`, `js/23-pj.js`, `js/pj/*.js` | le petit jeu du mois et sa base commune |
+| `js/42-incursions.js`, `js/incursions/*.js` | 🌀 les incursions de la 4e semaine (du 22 à la fin du mois, décor seulement) : dates et accueil ; le décor de chaque mois, chargé à partir du 22 |
 | `js/21-petits-jeux.js` | réserve des anciens petits jeux (désactivée) |
 | `js/24-enquete.js`, `js/28-coffre.js`, `js/orientation.js`, `js/36-orientation-2027.js`, `js/photo.js` | enquête, coffre de la Coupe, course d'orientation, concours photo |
 | `js/29-failles.js`, `js/30-failles-evts.js`, `js/32-vote-avent27.js`, `js/33-failles-finale.js`, `js/34-failles-entree.js`, `js/41-fleau-essai.js` (essai admin de la finale contre 3 robots) | 🌀 l'Avent 2027 « La guerre des Failles » et la finale du Fléau |

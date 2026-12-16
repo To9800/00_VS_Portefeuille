@@ -457,6 +457,7 @@ function vsMtMoteur_() {
       '<small>' + (rec ? "🏆 Ton record du mois : " + rec + " point" + (rec > 1 ? "s" : "") : "Première partie du mois") + (window.__MONTAGNES_SANS_ENVOI ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="mt-go">🪨 Jouer</button></div>';
     el.classList.add("on"); J.etat = "intro"; majChoixFant();
+    if (window.incAccueil) incAccueil(el.querySelector(".mt-carte") || el, 202705);   // 🌀 la 4e semaine : une faille s'est ouverte (js/42-incursions.js)
     el.querySelector(".mt-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -605,6 +606,7 @@ function vsMtMoteur_() {
     // parallaxe : montagnes lointaines, puis plus proches, puis les oiseaux
     const B1 = couche(J, "b1" + pal, () => bande(J, 1, pal)), B2 = couche(J, "b2" + pal, () => bande(J, 0, pal));
     for (const [B, f, dyp, al] of [[B1, .08, .05, .7], [B2, .22, .12, .9]]) { const off = ((J.cx * f * s) % B.w + B.w) % B.w, yy = -J.cy * dyp * s; g.globalAlpha = al; g.drawImage(B.c, -off, yy, B.w, H); g.drawImage(B.c, B.w - off, yy, B.w, H); } g.globalAlpha = 1;
+    { const I = window.incursionDe && incursionDe(202705); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : les courants de l'Odyssée et une galère au loin, derrière les rochers (décor seulement)
     const nb = pal >= 2 ? 4 : 2;
     for (let i = 0; i < nb; i++) { const proche = pal >= 2 && i >= 2, k = proche ? .9 + i * .1 : .45 + i * .15, vit = proche ? 26 : 14, span = W + 200;
       const x = (((i * 173 + ts * vit - J.cx * (proche ? .3 : .1) * s) % span) + span) % span - 100, y = H * (proche ? .26 + i * .05 : .18 + i * .07) + Math.sin(ts * .7 + i) * 8;

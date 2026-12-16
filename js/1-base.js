@@ -938,7 +938,7 @@ function rendreClassement() {
   // « Nouvelle manche » (data-nv-manche) : même chemin que « ▶ Regarder la course », allerVoirCourse (js/4-grandprix.js) : 🏁 Bourse › Course, la piste à l'écran
   v.querySelectorAll(".regles-mois[data-aller-stand]").forEach(b => { const go = () => { ETAT.podium = "stand"; garder(); allerA("trophees"); }; b.addEventListener("click", go); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
   { const ib = $("#info-million"); if (ib) { if (!premierMillionVrai()) ib.hidden = true;   /* v17.30 (Théo) : le 👑 n'apparaît qu'une fois le badge gagné (le rappel est dans Moi) */ ib.addEventListener("click", () => toast(texteMillion())); } }   // v17.5 : pas de 👑 pendant la chauffe
-  $("#vers-fiches").addEventListener("click", () => ouvrirFicheDe(typeof moiPilote === "function" && moiPilote() || ETAT.moi));   // Théo, 26/11 : 🏆 Vitrines = ma fiche, comme toucher mon nom
+  $("#vers-fiches").addEventListener("click", () => { const moi = typeof moiPilote === "function" && moiPilote() || ETAT.moi; ouvrirFicheDe((lignes.find(s => !s.fantome && s.nom !== moi) || {}).nom || moi); });   // Théo, 16/12/2026 : 🏆 Vitrines = la vitrine du 1er du classement (le 2e si c'est moi), puis on glisse vers les autres
   v.querySelectorAll("[data-bilan]").forEach(b => b.addEventListener("click", () => ouvrirBilan(+b.dataset.bilan)));
   v.querySelectorAll("[data-aller-recap]").forEach(b => b.addEventListener("click", () => { ETAT.bilans = "mensuel"; garder(); allerA("mois"); ouvrirRecap(+b.dataset.allerRecap); }));
   feterChampion(dernierVerdict);

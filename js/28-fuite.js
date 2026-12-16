@@ -477,6 +477,7 @@ function vsFuMoteur_() {
       '<small>' + (rec ? "🏆 Ta plus longue course du mois : " + mille(rec) + " m" : "Première course du mois") + (ap ? " · aperçu : rien n'est envoyé" : "") + "</small>" +
       '<button type="button" class="fu-go">🔦 Courir</button></div>';
     el.classList.add("on"); J.etat = "intro";
+    if (window.incAccueil) incAccueil(el.querySelector(".fu-carte") || el, 202708);   // 🌀 la 4e semaine : une faille s'est ouverte (js/42-incursions.js)
     el.querySelector(".fu-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -643,6 +644,7 @@ function vsFuMoteur_() {
     const env = J.flipT >= 0 ? (J.sy < 0 ? 1 : 0) : S.envers;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.drawImage(img(J, "fond" + env), 0, 0, J.W, J.H);
+    { const I = window.incursionDe && incursionDe(202708); if (I) I.dessiner(g, J, ts, env); }   // 🌀 la 4e semaine : les bougies flottantes, dans le ciel au-dessus des toits (décor seulement)
     const fr = clamp(J.acc / PAS, 0, 1), v = S.fin ? 0 : S.v, sh = J.secousse > 0 && !J.reduit ? J.secousse * 5 : 0, sy = J.sy;
     const T = (x, y) => [x, 320 + (y - 320) * sy];   // un point du monde → le terrain (retourné)
     g.setTransform(dpr * s, 0, 0, dpr * s * sy, dpr * (J.ox + (sh ? (Math.random() - .5) * sh : 0)), dpr * (J.oy + 320 * s * (1 - sy) + (sh ? (Math.random() - .5) * sh : 0)));

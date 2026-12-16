@@ -612,6 +612,7 @@ function vsCrMoteur_() {
     el.classList.add("on"); J.etat = "intro";
     const ci = el.querySelector("[data-cr-imm]");
     if (ci) ci.addEventListener("change", () => { J.imm = ci.checked; });
+    if (window.incAccueil) incAccueil(el.querySelector(".cr-carte") || el, 202706);   // 🌀 la 4e semaine : une faille s'est ouverte (js/42-incursions.js)
     el.querySelector(".cr-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -753,6 +754,7 @@ function vsCrMoteur_() {
     // les étoiles défilent (deux vitesses) : on fonce vers le croiseur
     for (const [k, v] of [[0, 18], [1, 70]]) { const E = couche(J, "et" + k, () => etoiles(J, k)), off = ((J.reduit ? 0 : t * v) % H + H) % H;
       for (let i = 0; i < E.length; i++) { const e = E[i]; let y = e.y + off; if (y >= H) y -= H; g.fillStyle = e.c; g.fillRect(e.x, y, e.w, e.h); } }
+    { const I = window.incursionDe && incursionDe(202706); if (I) I.dessiner(g, J, ts); }   // 🌀 la 4e semaine : l'ascenseur de verre de la Chocolaterie, sous tout le reste (décor seulement)
     // le croiseur
     const CR = couche(J, "cr" + pal, () => croiseur(J, pal)); g.drawImage(CR, ox - 40 * s, oy - 170 * s, 440 * s, 300 * s);
     // ses lumières qui clignotent et, aux derniers blindages, ses incendies

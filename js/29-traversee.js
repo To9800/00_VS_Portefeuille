@@ -572,6 +572,7 @@ function vsTrMoteur_() {
       '<button type="button" class="tr-go">⛵ Prendre la mer</button></div>';
     el.classList.add("on"); J.etat = "intro";
     el.querySelectorAll("input[name=tr-dep]").forEach(r => r.addEventListener("change", () => { J.depart = +r.value || 1; }));
+    if (window.incAccueil) incAccueil(el.querySelector(".tr-carte") || el, 202709);   // 🌀 la 4e semaine : une faille s'est ouverte (js/42-incursions.js)
     el.querySelector(".tr-go").addEventListener("click", () => { el.classList.remove("on"); demarrer(); });
   }
   function moisCourant() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
@@ -756,9 +757,11 @@ function vsTrMoteur_() {
       for (let q = 0; q < 4; q++) { g.globalAlpha = (q + 1) / 5; g.fillRect(xMin, ya + q * 4, xMax - xMin, 4); g.fillRect(xMin, yb - (q + 1) * 4, xMax - xMin, 4); } g.globalAlpha = 1;
       g.strokeStyle = "rgba(255,180,220,.5)"; g.lineWidth = 2.4; g.lineCap = "round"; const dec = R ? 0 : (ts * 26) % 50;
       for (let y = ya + 40; y < yb - 20; y += 96) for (let x = 60; x < 320; x += 100) { const cx = x + z.cote * dec; g.beginPath(); g.moveTo(cx - z.cote * 5, y - 7); g.lineTo(cx + z.cote * 3, y); g.lineTo(cx - z.cote * 5, y + 7); g.stroke(); } }
+    const INC = window.incursionDe ? incursionDe(202709) : null;   // 🌀 la 4e semaine (js/42-incursions.js)
     // les îles (le sable = la côte où l'on s'échoue)
     for (const o of S.ob) if (o.k === "ile" && vis(o.y, 160)) { const x = o.x / M.U, y = Y(o.y), v = o.n === M.ITHAQUE ? 9 : o.n % 3;
-      g.imageSmoothingEnabled = false; if (o.x > 0) g.drawImage(imgIle(J, v), x - 160, y - 160, 320, 320); else { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(imgIle(J, v), -160, -160, 320, 320); g.restore(); } g.imageSmoothingEnabled = true; }
+      g.imageSmoothingEnabled = false; if (o.x > 0) g.drawImage(imgIle(J, v), x - 160, y - 160, 320, 320); else { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(imgIle(J, v), -160, -160, 320, 320); g.restore(); } g.imageSmoothingEnabled = true;
+      if (INC && v !== 9) INC.ile(g, J, x, y, o.x > 0 ? 1 : -1, o.n, ts); }   // 🌀 la 4e semaine : le ver de la Mer de dunes sur la plage de l'île (décor seulement)
     // 🌀 les tourbillons (ils tournent ; leur cœur noir fait chavirer)
     for (const o of S.ob) if (o.k === "tourb" && vis(o.y, 100)) { g.save(); g.translate(o.x / M.U, Y(o.y)); if (!R) g.rotate(-ts * 1.6); g.drawImage(img(J, "tourb"), -102, -102, 204, 204); g.restore(); }
     // l'épave (planches liées) et les écueils

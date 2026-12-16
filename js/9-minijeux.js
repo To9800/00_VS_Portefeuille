@@ -270,6 +270,7 @@ function coqueMJ(C, E, o, milieu, actions) {
   return '<div class="mj-carte mj-t-' + esc(C.type) + " mj-u-" + esc(C.univers) + (E.fait ? " fait" : "") + (o.ap ? " mj-ap" : "") + '" data-mois="' + C.mois + '">' +
     '<div class="mj-h"><b>' + esc(K.ico || "🎮") + " " + esc(K.titre || "Grand jeu du mois") + (o.ap ? " · aperçu" : "") + "</b><small>🎮 Grand jeu du mois · jour " + (E.jour || "") + (Number(C.mois) >= 202701 ? " · au classement 🎮 des jeux, le 1er gagne 5 points (2e : 3, 3e : 2, 4e : 1)" : " · aucun point au championnat") + "</small></div>" +
     (K.but ? '<p class="mj-but">🎯 ' + esc(K.but.replace(/^Ton but : /, "")) + "</p>" : "") +   // « ton but » en une ligne, envoyé par le serveur
+    (typeof incLigneRegle === "function" ? incLigneRegle(C.mois) : "") +   // 🌀 16/12/2026 · la 4e semaine (du 22 à la fin du mois) : « un autre monde fait irruption » (js/42-incursions.js ; rien avant le 22)
     (imgMJ(C) ? '<div class="mj-scene mj-photo" aria-hidden="true"><img src="' + esc(imgMJ(C)) + '" alt="" decoding="async"></div>' : d ? '<div class="mj-scene" aria-hidden="true">' + d(E.scene || {}, o, "mj" + (++MJ_N)) + "</div>" : "") +   // v22.18 (Théo, 05/12) : la vraie image du grand jeu (celle des Awards) au lieu de l'ancien décor dessiné
     (E.nuit ? '<p class="mj-nuit">' + esc(E.nuit) + "</p>" : "") +
     (E.ligne && E.ligne.length ? '<ul class="mj-ligne">' + E.ligne.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>" : "") +
@@ -801,7 +802,7 @@ function revelationMJ(C, relire, exemple) {
       (K.ensemble ? '<p class="mj-rv-ens"><b>🤝 Ensemble :</b> ' + esc(ensembleCourtMJ(K.ensemble)) + "</p>" : "") + "</div>" : "") +
     // 08/12/2026 (Théo) : « plus précis sur la récompense, avec un floutage comme pour Noël » : surnom, plaque floue sur ton pilote, trophée flou (htmlGainMJ) ; sinon la phrase courte
     (htmlGainMJ(C) || (K.recompense ? '<p class="mj-rv-gain">🏆 <b>À gagner :</b> ' + esc(gainCourtMJ(K.recompense)) + "</p>" : "")) +
-    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. " : "Un geste par jour, sur la page Course. ") + (Number(C.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat.") + '</p>' + repliRegleMJ(K) +   // 08/12 (Théo) : les grands jeux 2027 comptent au classement des jeux 🎮   // jeux rejouables : pas de « geste par jour »
+    '<p class="cbo-flair">' + (MJ_REJOUABLES.indexOf(C.type) >= 0 ? "Rejoue autant que tu veux : ta meilleure partie compte. " : "Un geste par jour, sur la page Course. ") + (Number(C.mois) >= 202701 ? MJ_PTS_JX : "Aucun point au championnat.") + '</p>' + (typeof incLigneRegle === "function" ? incLigneRegle(C.mois) : "") + repliRegleMJ(K) +   // 08/12 (Théo) : les grands jeux 2027 comptent au classement des jeux 🎮   // jeux rejouables : pas de « geste par jour »
     '<div class="btn-row">' + (relire || exemple ? "" : '<button class="btn acc" type="button" data-mj-go>C\'est parti !</button>') + '<button class="btn ghost" type="button" data-mj-ok>' + (relire || exemple ? "Fermer" : "Plus tard") + "</button></div></div>";
   document.body.appendChild(o);
   const vu = () => { if (!relire && !exemple) stock.set("versus.mjRev." + C.mois, "1"); }, fermer = () => { vu(); o.remove(); };
@@ -941,7 +942,7 @@ function apercuMJ(mois) {
   const demander = extra => extra ? posterAdmin(Object.assign({ action: "mj", op: "apercu", mois: A.mois, jour: A.jour, sel: MJ_AP.sel, gestes: A.gestes }, extra)) : demanderApercuMJ(A);
   const tete = (titre, x, attente) => '<div class="rg-h"><b>' + titre + (attente ? ' <small class="mj-ap-attente" aria-live="polite">⏳ chargement…</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="' + x + '">✕</button></div>';
   const page = (h, corps) => '<div class="rg-c">' + h + '<div class="rg-corps gj-corps">' + corps + "</div></div>";
-  const badge = '<p class="gj-badge">' + GJ_BADGE + "</p>";
+  const badge = '<p class="gj-badge">' + GJ_BADGE + "</p>" + (typeof incBoutonApercu === "function" ? incBoutonApercu() : "");   // 🌀 l'interrupteur des incursions (js/42-incursions.js)
   /* la liste des 12 mois */
   const liste = () => {
     tour++; A.mois = 0; delete o.dataset.gjMois;
@@ -997,6 +998,7 @@ function apercuMJ(mois) {
   o.addEventListener("click", ev => {
     const b = ev.target.closest && ev.target.closest("button"); if (!b || !o.contains(b)) return;
     if (b.classList.contains("rg-x")) { if (A.mois) liste(); else fermer(); return; }
+    if (b.hasAttribute("data-gj-inc") && typeof incBasculer === "function") { incBasculer(); b.outerHTML = incBoutonApercu(); if (A.mois) rendre(); return; }   // 🌀 montrer l'incursion de la 4e semaine (ou suivre la date)
     if (b.dataset.mjM) ouvrirMois(+b.dataset.mjM);
   });
   liste();

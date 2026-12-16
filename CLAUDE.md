@@ -74,4 +74,4 @@ Dans `.claude/agents/`, préfixés `moi-` ou `jeu-`. Plus de limite de 4 (Théo,
 
 ## À revoir à la fin du tri (décision de Théo, 24/11)
 - Dépôt public : fiche de transfert PDF (`docs/transferts/`) et identifiants des fichiers Google dans `archives/` ; décider où les ranger.
-- `archives/MODE_EMPLOI_2026-11-24.md` : supprimer à terme (l'historique Git garde déjà chaque version).
+- `archives/MODE_EMPLOI_2026-11-24.md` : retiré du dépôt et de tout son historique le 16/12/2026 (purge décidée par Théo : chiffres personnels d'un ami, adresse e-mail, identifiants Google, mots secrets de la Coupe).

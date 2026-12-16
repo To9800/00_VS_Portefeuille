@@ -39,7 +39,7 @@ function bandeauMillion() {
 function moisRecap() { const kr = typeof moisSousRideau === "function" ? moisSousRideau() : 0; return moisVerdict(0).filter(k => { const v = verdictMois(0, k); return v && v.complet && !(kr && k >= kr); }).slice().reverse().slice(0, 12); }
 function blocBilans() {
   const onglet = ETAT.bilans === "annuel" ? "annuel" : "mensuel";
-  const ms = moisRecap(), ys = anneesBilan(), vu = Number(stock.get("versus.recapVu") || 0);
+  const mensuel = onglet === "mensuel", ms = mensuel ? moisRecap() : [], ys = mensuel ? [] : anneesBilan(), vu = Number(stock.get("versus.recapVu") || 0);   // 🎞️ (16/12/2026) chaque onglet ne calcule que ce qu'il montre (2050 : rapide)
   let corps;
   const plus = (id, ouvert, n) => '<button class="lien voir-plus" type="button" id="' + id + '">' + (ouvert ? "Voir moins" : "Voir plus (" + n + ")") + "</button>";
   if (onglet === "mensuel") {
@@ -47,8 +47,10 @@ function blocBilans() {
     corps = ms.length ? '<div class="bilans">' + visibles.map((k, j) => '<button class="bilan-b" type="button" data-recap="' + k + '">' + (j === 0 && k > vu ? '<span class="nouveau">nouveau</span>' : "📅 ") + esc(moisLong(k)) + "</button>").join("") + "</div>" +
       (ms.length > 2 ? plus("recaps-tous", ETAT.recapsTous, ms.length - 2) : "") : '<p class="info">Le premier récap arrive quand tous les relevés d\'un mois sont saisis.</p>';
   } else {
-    const annees = ys.slice().sort((a, b) => b - a), vis = ETAT.bilansTous ? annees : annees.slice(0, 2);
-    corps = annees.length ? '<div class="bilans">' + vis.map(y => '<button class="bilan-b" type="button" data-bilan="' + y + '">🎁 Bilan ' + y + "</button>").join("") + "</div>" +
+    // 🎞️ (16/12/2026) « Ton année » (js/40-ton-annee.js) à côté du bilan de la même année : places, points, trophées, jamais un montant
+    const ta = typeof anneesTonAnnee === "function" ? anneesTonAnnee() : [], annees = [...new Set(ys.concat(ta))].sort((a, b) => b - a), vis = ETAT.bilansTous ? annees : annees.slice(0, 2);
+    corps = annees.length ? '<div class="bilans">' + vis.map(y => (ys.includes(y) ? '<button class="bilan-b" type="button" data-bilan="' + y + '">🎁 Bilan ' + y + "</button>" : "") +
+      (ta.includes(y) ? '<button class="bilan-b" type="button" data-ton-annee="' + y + '">🎞️ Ton année ' + y + "</button>" : "")).join("") + "</div>" +
       (annees.length > 2 ? plus("bilans-tous", ETAT.bilansTous, annees.length - 2) : "") : '<p class="info">Le premier bilan de l\'année arrive avec le relevé de décembre.</p>';
   }
   return '<section class="bilans-bloc"><div class="bilans-h"><h2 class="sec">Bilans</h2><div class="seg" role="group" aria-label="Bilans"><button type="button" data-bil="mensuel" aria-pressed="' + (onglet === "mensuel") + '">Mensuel</button><button type="button" data-bil="annuel" aria-pressed="' + (onglet === "annuel") + '">Annuel</button></div></div>' + corps + "</section>";
@@ -60,6 +62,7 @@ function brancherBilans(v0) {
   const rt = v.querySelector("#recaps-tous"); if (rt) rt.addEventListener("click", () => { ETAT.recapsTous = !ETAT.recapsTous; garder(); re(); });
   const bt = v.querySelector("#bilans-tous"); if (bt) bt.addEventListener("click", () => { ETAT.bilansTous = !ETAT.bilansTous; garder(); re(); });
   v.querySelectorAll("[data-bilan]").forEach(b => b.addEventListener("click", () => ouvrirBilan(+b.dataset.bilan)));
+  v.querySelectorAll("[data-ton-annee]").forEach(b => b.addEventListener("click", () => ouvrirTonAnnee(+b.dataset.tonAnnee, { revoir: true })));
 }
 /* Performance du mois d'une ligne partagée : cours de fin de mois contre celui du mois précédent, sinon la variation sur 1 mois envoyée avec */
 function lignesDe(nom, k) {

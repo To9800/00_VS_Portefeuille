@@ -556,7 +556,7 @@ function brancherRelevesMois(racine) {
 function rappelReleveJoueur() {
   try {
     const r = D && D.monRappel; if (!r || SOURCE !== "api" || etatReleve(moiVrai(), r.cle).etat !== "vide") return;
-    const cle = "versus.rappelVu." + r.cle, auj = new Date().toISOString().slice(0, 10); if (localStorage.getItem(cle) === auj) return;
+    const cle = "versus.rappelVu." + r.cle, auj = (d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"))(new Date()); if (localStorage.getItem(cle) === auj) return;
     localStorage.setItem(cle, auj);
     setTimeout(() => toast("🔔 Ton relevé " + (/^[aeiouy]/i.test(moisLong(r.cle)) ? "d'" : "de ") + moisLong(r.cle) + " n'est pas arrivé au Versus : bouton + › Relevé, 1 minute."), 1200);
   } catch (e) { /* stockage indisponible */ }

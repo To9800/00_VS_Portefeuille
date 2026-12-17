@@ -118,6 +118,17 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
     ok(!j.absente && j.figees === 0 && !j.repos, "Aucune · une case de l'Avent ouverte (un jeu) : rien n'y est figé " + JSON.stringify(j));
     await ctx.close(); }
 
+  /* ---------- 3b. v24.08 : après un défilement, le décor endormi reste endormi (la pause du défilement ne doit pas contourner les règles de la feuille de style) ---------- */
+  { const { p, ctx } = await page(b, { mode: "eco" });
+    await p.evaluate(() => { ETAT.podium = "gp"; allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(2500);
+    for (let i = 0; i < 12; i++) { await p.mouse.wheel(0, 250); await p.waitForTimeout(80); }
+    await p.waitForTimeout(800);
+    await p.waitForFunction(() => document.body.classList.contains("repos"), null, { timeout: 40000 }).catch(() => null); await p.waitForTimeout(3000);
+    const r = await p.evaluate(() => { let piste = 0, total = 0, reste = 0; document.getAnimations().forEach(a => { const t = a.effect && a.effect.target; if (!t || !t.closest || a.playState !== "running") return; total++; if (t.closest(".p2-dort")) piste++; });
+      document.querySelectorAll("main [style*='animation-play-state']").forEach(() => reste++); return { piste, total, reste, repos: document.body.classList.contains("repos") }; });
+    ok(r.repos && r.piste === 0 && r.reste === 0, "Économie · après un défilement, le décor endormi ne tourne plus et aucun style « en pause » ne reste " + JSON.stringify(r));
+    await ctx.close(); }
+
   /* ---------- 4. Course 3D : 30 images/s en Économie, 60 en Toutes ; arrêtée hors de l'écran et appli cachée ; mouchard ---------- */
   { const { p, ctx } = await page(b, { q3d: "leger" });
     await p.evaluate(() => { ETAT.podium = "gp"; ETAT.gp2d = "0"; allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(2500);

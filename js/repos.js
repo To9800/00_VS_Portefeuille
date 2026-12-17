@@ -101,6 +101,12 @@
 
   /* ---------- 3. « Aucune » : les animations sans fin (décor) sont arrêtées, une par une ; celles d'apparition finissent normalement ---------- */
   const figees = new Set();
+  // v24.08 : une animation CSS ne se met plus en pause avec pause()/play() (une fois relancée ainsi, elle n'obéit plus aux règles « en pause » de la
+  // feuille de style : le décor endormi se remettait à tourner après un défilement). On pose à la place un style « en pause » sur l'élément, puis on le retire.
+  const posePause = a => { const el = a.effect && a.effect.target;
+    if (el && el.style && !a.effect.pseudoElement && typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation) { if (el._pz === undefined) { el._pz = el.style.animationPlayState; el.style.animationPlayState = "paused"; } return el; }
+    a.pause(); return a; };
+  const finPause = x => { if (x && x.style !== undefined && x._pz !== undefined) { x.style.animationPlayState = x._pz; delete x._pz; if (!x.getAttribute("style")) x.removeAttribute("style"); } else if (x && x.playState === "paused") x.play(); };
   const horsJeu = el => !el || !el.closest || !el.closest(JEUX + ", .ver-3d, [data-mouchard], .tuto");
   function figerTout() {
     try {
@@ -158,8 +164,8 @@
   // v24.05 (Théo, 17/12/2026 : « fluide comme une vraie appli ») : pendant le défilement, les animations CSS décoratives (têtes qui bougent, clignements,
   // étincelles, icônes) se mettent aussi en pause, une par une (sans classe sur la page : aucun recalcul de style global), et reprennent au lâcher.
   let figeesD = [];
-  const figerCss = () => { try { figeesD = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("main") && !a.effect.target.closest("canvas, .mj-plein, .gp-plein, .av-ov")); figeesD.forEach(a => a.pause()); } catch (e) { figeesD = []; } };
-  const relancerCss = () => { const l = figeesD; figeesD = []; l.forEach(a => { try { if (a.playState === "paused") a.play(); } catch (e) { } }); };   // (une classe sur body forçait un recalcul de style de toute la page à chaque défilement : on ne touche qu'aux pistes)
+  const figerCss = () => { try { figeesD = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("main") && !a.effect.target.closest("canvas, .mj-plein, .gp-plein, .av-ov")); figeesD = figeesD.map(posePause); } catch (e) { figeesD = []; } };
+  const relancerCss = () => { const l = figeesD; figeesD = []; l.forEach(a => { try { finPause(a); } catch (e) { } }); };   // (une classe sur body forçait un recalcul de style de toute la page à chaque défilement : on ne touche qu'aux pistes)
   document.addEventListener("scroll", () => {
     try { if (!DEFILE && !enJeu()) figerCss(); DEFILE = true; svgs().forEach(sv => { try { if (!sv.animationsPaused()) sv.pauseAnimations(); } catch (e) { } });
       clearTimeout(finDefile); finDefile = setTimeout(() => { DEFILE = false; dernier = Date.now(); relancerCss(); majPistes(); }, 300); } catch (e) { }

@@ -1,6 +1,6 @@
 /* Versus · 🗺️ LES CARTES 2D DE 2028 (modèle, 08/12/2026 ; plan de Théo : de 2028 à 2030, chaque mois = la bourse + la carte 2D d'un nouvel univers).
    Avant 2028, seul l'aperçu admin (ouvrirCartes2028, js/4-grandprix.js) le charge ; dès le 1/1/2028, js/44-annees.js le charge pour tous (carte du mois).
-   Aucun joueur ne le télécharge, et rien ici ne touche aux circuits, au championnat ni au serveur de 2026-2027.
+   Avant son année, aucun joueur ne le télécharge ; rien ici ne touche aux circuits, au championnat ni au serveur de 2026-2027.
 
    POUR AJOUTER UNE CARTE (n° 3 et suivantes) :
      1. écrire son peintre ici, function peindreXxx(T, Z, def) { const K = kit(T, def, graine, "xx-") … return K.fin(fond, teinte, force) }

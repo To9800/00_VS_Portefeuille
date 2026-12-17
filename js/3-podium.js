@@ -2284,13 +2284,20 @@ function barreAdmin() {
 function brancherBarreAdmin(v) {
   v.querySelectorAll("[data-adm-ouvrir]").forEach(x => x.addEventListener("click", () => ouvrirReglages("regl-adm")));
 }
+/** J3 (relecture joueur du 17/12/2026) · plus de 3 saisons (dès 2030, 24 en 2050) : « ◀ [Saison N ▾] ▶ » au lieu d'une rangée qui défile de côté (tient à 360 px) */
+function htmlSaisonsCompact(ys, y) {
+  const i = ys.indexOf(y), nom = a => estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a), av = ys[i - 1], ap = ys[i + 1];
+  const fl = (a, t, l) => '<button type="button" class="chip-s s-yf"' + (a ? ' data-saison="' + a + '" aria-label="' + esc(l + " : " + nom(a)) + '"' : ' disabled aria-hidden="true"') + ">" + t + "</button>";
+  return '<div class="s-ys s-ys-c">' + fl(av, "◀", "Saison d'avant") + '<span class="s-ysw"><select class="chip-s on s-ysel" aria-label="Choisir la saison">' +
+    ys.slice().reverse().map(a => '<option value="' + a + '"' + (a === y ? " selected" : "") + ">" + nom(a) + (estChauffe(a) ? "" : " · " + a) + "</option>").join("") + "</select></span>" + fl(ap, "▶", "Saison d'après") + "</div>";
+}
 function blocSaison() {
   const ys = anneesPodium(), y = saisonCourante(), ch = estChauffe(y);
   const o = ongletPodium();
   const b = (id, lib) => '<button type="button" data-pod="' + id + '" aria-pressed="' + (o === id) + '">' + lib + "</button>";
   return '<section class="saison"><div class="saison-h"><div><span class="s-k">' + (ch ? "Tour de chauffe · décembre 2026" : "Saison " + numeroSaison(y) + " · " + y + (apercuSaison() ? " (répétition)" : "")) + "</span><h2>" + (ch ? "La chauffe" : "Le championnat") + '</h2></div><div class="s-droite">' +
     '<button class="regles-b" type="button" id="regles-ouvrir" aria-label="Règles du jeu">' + icoOu("regles", "📖") + ' Règles</button></div></div>' +
-    (ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
+    (ys.length > 3 ? htmlSaisonsCompact(ys, y) : ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
     (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison ' + numeroSaison(y) + '</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
@@ -3438,7 +3445,9 @@ function etatTitres(y) {
       // v20.44 (arbitre) : à égalité parfaite, le détenteur garde le Drapeau ; sans détenteur parmi les ex æquo, personne ne la prend
       // v20.84 (Théo, 26/11) : à égalité de points, celui qui le tient le garde ; sinon le 1er du classement officiel (même départage que le championnat)
       const ptsMax = Math.max(...Object.values(m.cumul)), egaux = Object.keys(m.cumul).filter(n => m.cumul[n] === ptsMax);
-      if (co && (leads.includes(co.nom) || (!der && egaux.includes(co.nom)))) { /* il le garde */ } else co = leads.length ? { nom: leads[0], depuis: m.k } : null; if (co) co.val = m.cumul[co.nom];
+      // A2 (arbitre, 17/12/2026) : au dernier mois aussi, le détenteur à égalité PARFAITE avec le 1er (points, victoires, perf cumulée) le garde (l'ordre de la liste ne décide jamais)
+      const tD = der && co && c.tot[co.nom], t1 = der && c.tot[c.classement[0]], parfait = !!(tD && t1 && tD.pts === t1.pts && tD.v === t1.v && tD.cum === t1.cum);
+      if (co && (leads.includes(co.nom) || (!der && egaux.includes(co.nom)) || parfait)) { /* il le garde */ } else co = leads.length ? { nom: leads[0], depuis: m.k } : null; if (co) co.val = m.cumul[co.nom];
       // 🚀 la Fusée (Théo, 12/12/2026) : le meilleur mois de l'année en %, un record qui se vole ; à égalité le détenteur la garde
       // (deux pilotes à égalité le même mois, sans détenteur devant : le mieux classé du mois)
       const rs = m.l.filter(x => typeof x.r === "number" && isFinite(x.r));
@@ -4243,6 +4252,7 @@ async function garderEcurie(msg) {   // msg : le message de réussite (la vitrin
 function brancherSaison(v) {
   v.querySelectorAll("[data-pod]").forEach(b => b.addEventListener("click", () => { ETAT.podium = b.dataset.pod; ECU_NOUV = null; if (b.dataset.pod === "stand") { const r = rappelCartes(); if (r && !kOuvertPour(saisonCourante())) choisirSaison(r.y); } garder(); rendreTrophees(); }));
   v.querySelectorAll("[data-saison]").forEach(b => b.addEventListener("click", () => { GP_CHAUFFE = false; choisirSaison(+b.dataset.saison); rendreTrophees(); }));
+  v.querySelectorAll(".s-ysel").forEach(s => s.addEventListener("change", () => { GP_CHAUFFE = false; choisirSaison(+s.value); rendreTrophees(); }));   // J3 : le sélecteur compact
   const y = saisonCourante();
   const o = ongletPodium();
   if (typeof majPastilleMJ === "function") majPastilleMJ();   // 🎮 pastille du mini-jeu du jour (js/9-minijeux.js)

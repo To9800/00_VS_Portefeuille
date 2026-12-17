@@ -6,6 +6,10 @@ importScripts("version.js");   // LE numéro de version (un seul endroit) : un c
 const VERSION = "versus-" + ((self.VERSUS_VERSION || {}).app || "0");
 const JS = ["sons", "icones", "1-base", "2-jeu", "3-podium", "plaques-email", "4-grandprix", "5-plateau", "6-voiture3d", "7-bilan", "memoire", "8-eredor-demarrage", "9-minijeux", "10-avent", "34-failles-entree", "orientation", "17-semaine", "23-pj", "22-awards", "18-jeux", "28-coffre", "19-vitrine", "20-saison-jeux", "24-enquete", "36-orientation-2027", "25-vote-noel", "32-vote-avent27", "37-classement-jeux", "39-par-jeu", "42-incursions", "43-roi-noel", "26-file-du-1er", "35-annonces", "40-ton-annee", "44-annees", "11-regles", "admin", "reglages", "signaler", "preparation", "journal", "photo", "38-ouvre-auj", "ordi", "mouchard", "repos", "moi-recap", "etat-connu"].map(n => "js/" + n + ".js");   // V14.2 : index.html découpé
 const COQUILLE = ["./", "index.html", "css/versus.css", "version.js", "moteur.js", "moi.js", "img/cartes/cartes.js", "piste.js", ...JS, "manifest.webmanifest", "icon5-180.png", "icon5-192.png", "icon5-512.png", "icon5.svg"];
+/* 🔗 2028 (relecture du 17/12/2026, R1) · les cartes 2D de l'année gardées hors connexion : seulement les années DÉJÀ commencées (2028 … min(année, 2030)),
+   jamais une année à venir (rien de neuf n'arrive d'avance sur l'appareil). L'appli les demande avec « ?v=… » : la copie gardée sert quand même (RX_CARTES_AN). */
+const RX_CARTES_AN = /\/(js\/cartes|img\/cartes\/cartes)-20\d\d\.js$/;
+{ const an = new Date().getFullYear(); for (let a = 2028; a <= Math.min(an, 2030); a++) COQUILLE.push("img/cartes/cartes-" + a + ".js", "js/cartes-" + a + ".js"); }
 /* v20.53 · les cartes peintes cuites (img/cartes/*.webp) sont gardées dans un cache à part, qui survit aux mises à jour : chaque image porte
    l'empreinte de son dessin (?v=…), elle n'est retéléchargée que si le dessin change. Ne sont gardées D'AVANCE que les cartes que la page demande
    (les circuits que le joueur peut voir aujourd'hui : jamais un univers pas encore révélé) ; les autres, à leur premier affichage, comme avant. */
@@ -39,7 +43,8 @@ async function reseauDabord(e, ms) {
   const cache = await caches.open(VERSION);
   // v19.5 : une réponse ratée (404/500 pendant une mise en ligne de GitHub) ou trop lente ne casse plus l'appli :
   // on sert la copie gardée, même d'une version précédente, et à défaut on attend le réseau au lieu d'échouer
-  const garde = async () => (await cache.match(req, { ignoreSearch: req.mode === "navigate" })) || (await caches.match(req, { ignoreSearch: req.mode === "navigate" }))
+  const sansV = req.mode === "navigate" || RX_CARTES_AN.test(new URL(req.url).pathname);   // R1 : une carte 2D gardée sans « ?v= » sert aussi
+  const garde = async () => (await cache.match(req, { ignoreSearch: sansV })) || (await caches.match(req, { ignoreSearch: sansV }))
     || (req.mode === "navigate" ? (await cache.match("index.html")) || (await caches.match("index.html")) : null);
   try {
     const rep = await Promise.race([frais, delai(ms)]);

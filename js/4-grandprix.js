@@ -614,7 +614,7 @@ function htmlClassementCourse(y, etapes, i, ordre) {
     return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + ";--s:" + (maxP > 0 ? Math.max(0, et.pts[n] || 0) / maxP : 0).toFixed(3) + '">' +
       (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
         : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
-      '<span class="rk">' + (r < 3 && (et.pts[n] || 0) > 0 ? ["🥇", "🥈", "🥉"][r] : r === 0 ? "1er" : r + 1 + "e") + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
+      '<span class="rk">' + (maxP === 0 ? '<span aria-label="tous à égalité, au départ">=</span>' : r < 3 && (et.pts[n] || 0) > 0 ? ["🥇", "🥈", "🥉"][r] : r === 0 ? "1er" : r + 1 + "e") + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
       '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span></button>" +
       (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
   }).join("");
@@ -729,12 +729,12 @@ function htmlCalendrierGP(y, kIci) {
   const ch = estChauffe(y), ks = ch ? [CHAUFFE_K] : Array.from({ length: 12 }, (_, i) => y * 100 + i + 1), auj = new Date(), kAuj = auj.getFullYear() * 100 + auj.getMonth() + 1;
   const lignes = ks.map(k => {
     const ci = circuitDe(k), g = GPS[ci], spe = moisSpecial(y, k), pg = regleVisible("pieges") ? piegeMois(y, k) : null;
-    if (!circuitMontrable(k)) return '<div class="gp-cal-l avenir"><span class="mo">' + esc(moisCourt(k).replace(/\.$/, "")) + '</span><span class="p2-vign"></span><span><b>🔒 À découvrir</b><small>le 1<sup>er</sup> ' + esc(MOIS_L[k % 100 - 1]) + "</small></span><span class=\"ap\"></span></div>";   // 🔗 2028 : une carte se dévoile le 1er de son mois
+    if (!circuitMontrable(k)) return '<div class="gp-cal-l avenir"><span class="mo">' + esc(moisCourt(k).replace(/\.$/, "")) + '</span><span class="p2-vign"></span><span><b>🔒 À découvrir</b><small>le 20 ' + esc(MOIS_L[(k % 100 + 10) % 12]) + "</small></span><span class=\"ap\"></span></div>";   // 🔗 2028 : un univers se dévoile le 20 du mois d'avant (circuitMontrable)
     return '<div class="gp-cal-l' + (k === kIci ? " ici" : "") + (k < kAuj && !apercuSaison() ? " passe" : "") + '"><span class="mo">' + esc(moisCourt(k).replace(/\.$/, "")) + "</span>" + (window.Piste ? Piste.vignette(ci) : "") +
       "<span><b>" + g.drap + " " + esc(g.ville) + (spe && spe.ico !== g.drap ? " " + spe.ico : "") + "</b><small>" + esc(g.gp) + (spe ? " · " + esc(spe.nom) : pg ? " · " + pg.ico + " " + esc(pg.nom) : "") + "</small></span>" +
       '<span class="ap"></span></div>';
   }).join("");
-  return '<details class="gp-calend" id="gp-calend"' + (ETAT.calOuvert === "1" ? " open" : "") + '><summary>📅 ' + (ch ? "Le circuit du tour de chauffe" : "Calendrier") + " <small>" + (ch ? "1 Grand Prix" : "12 circuits, un par mois") + "</small></summary>" + lignes + "</details>";
+  return '<details class="gp-calend" id="gp-calend"' + (ETAT.calOuvert === "1" ? " open" : "") + '><summary>📅 ' + (ch ? "Le circuit du tour de chauffe" : "Calendrier") + " <small>" + (ch ? "1 Grand Prix" : y >= 2028 ? "12 univers, un par mois" : "12 circuits, un par mois") + "</small></summary>" + lignes + "</details>";
 }
 /* ---------- Mes cartes ---------- */
 let CARTE_CHOIX = null;
@@ -1102,7 +1102,8 @@ function htmlStand(y) {
       (paris.length ? '<p class="duel-recu">🎲 ' + paris.map(esc).join(" et ") + " t'" + (paris.length > 1 ? "ont" : "a") + " lancé un Pari pour " + esc(moisLong(kc)) + " : finis devant et " + (paris.length > 1 ? "ils perdent" : "il perd") + " 1 point ; sinon, +2 pour " + (paris.length > 1 ? "eux" : "lui") + ".</p>" : "") + "</div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
-  return (typeof htmlAwards === "function" ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + (k && !ap ? htmlDevoile5(y, k) : "") + htmlPronosFinis(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+  // J8 : du 20 au 31/12, le Stand de la saison suivante s'ouvre sur ses cartes (le vote des Awards reste dans la saison qui finit)
+  return (typeof htmlAwards === "function" && (typeof AW === "undefined" || y <= AW.annee || aujNum() >= AW.resultats) ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + (k && !ap ? htmlDevoile5(y, k) : "") + htmlPronosFinis(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
     '<p class="info">Le Stand : tout ce qui se joue · <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {
@@ -2447,8 +2448,8 @@ function brancherGP0(v, y) {
   if (!window.Piste) { scene.innerHTML = '<p class="gp-nopiste">Circuit indisponible : recharge l\'appli.</p>'; return; }
   const c = championnat(y), kGP = et.k || (c.chauffe ? CHAUFFE_K : y * 100 + 1), ci = circuitDe(kGP), deux = pi.classList.contains("en2d"), qui = quiEcurie();
   if (carte2D(ci) && !Piste.TRACES[ci]) {   // 🔗 2028 : le dessin de la carte n'est pas encore là (js/cartes-<an>.js, js/44-annees.js) : on l'attend, puis on redessine
-    scene.innerHTML = '<p class="gp-nopiste">🗺️ La carte arrive…</p>';
-    if (typeof chargerCartesSaison === "function") chargerCartesSaison(true); return; }
+    scene.innerHTML = '<p class="gp-nopiste" data-carte-attend>' + (typeof cartesAttente === "function" ? cartesAttente() : "🗺️ La carte arrive…") + "</p>";
+    if (typeof chargerCartesSaison === "function") chargerCartesSaison(true); return; }   // R1 : après un échec, chargerCartesSaison ne redemande rien (attend le réseau)
   const DM = GP_DEMO && demoPossible(et, courseDirect(etapes, i, kGP)) ? GP_DEMO : null;   // v20.52 : 🎬 course de démonstration
   const amb = (equipDe(qui) || {}).circuit || "classique", vs = voituresGP(), vue = vueGP(ci);
   const cle = [ci, amb, deux ? "2d" : "3d", JSON.stringify(vs), "", couleurAccent()].join("|");
@@ -2727,7 +2728,7 @@ const CARTES_ANS = [2028, 2029, 2030];
 function chargerCartesAn(an) {
   if (window["CARTES_" + an]) return Promise.resolve(true);
   if (CARTES_CHARGE[an]) return CARTES_CHARGE[an];
-  const v = encodeURIComponent(APP_VERSION), charger = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src + "?v=" + v; s.onload = ok; s.onerror = ko; document.head.appendChild(s); });
+  const v = encodeURIComponent(APP_VERSION), charger = src => new Promise((ok, ko) => { const s = document.createElement("script"); s.src = src + "?v=" + v; s.onload = ok; s.onerror = () => { s.remove(); ko(); }; document.head.appendChild(s); });   // R1 : une balise ratée est retirée
   return (CARTES_CHARGE[an] = charger("img/cartes/cartes-" + an + ".js").catch(() => null)   // les fonds cuits (WebP) : sans eux, le dessin se fait sur place
     .then(() => charger("js/cartes-" + an + ".js")).then(() => !!window["CARTES_" + an], () => { CARTES_CHARGE[an] = null; return false; }));
 }

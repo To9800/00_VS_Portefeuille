@@ -848,7 +848,8 @@ function htmlCoupeButin() {
   const c = typeof coupeDonnees === "function" ? coupeDonnees() : null, n = c ? c.n || 0 : null;
   return '<section class="vit jx-coupe" data-jxb="obj-coupe"><h3 class="vit-h">🏆 La Coupe brisée <small>12 éclats, un par trésor de circuit · ' + (n === null ? "toute la saison 2027" : n + " / 12 à toi") + "</small></h3>" +
     (c && typeof svgCoupe === "function" ? '<div class="jx-cb-svg">' + svgCoupe(c) + "</div>" : "") +
-    (typeof infoQ === "function" ? infoQ("coupe", "Chaque mois, trouve le trésor caché dans le décor du circuit.", "Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu'ils contiennent.") : "") +
+    (typeof infoQ === "function" && aujNum() >= 20280101 ? infoQ("coupe", "Saison 2027 terminée : tes éclats restent à toi.", "La chasse aux éclats s'est jouée en 2027, un trésor par circuit. Tes éclats et ta Coupe sont à toi pour toujours.") :   // J4 (relecture joueur du 17/12/2026) : plus de chasse dès 2028
+    typeof infoQ === "function" ? infoQ("coupe", "Chaque mois, trouve le trésor caché dans le décor du circuit.", "Chaque mois, trouve le trésor caché dans le décor du circuit : il te donne un <b>éclat</b> de la Coupe, gravé d'un signe. Réunis, les signes désignent un dernier endroit… Le classement compte les éclats de chacun, jamais ce qu'ils contiennent.") : "") +
     '<button type="button" class="btn acc jx-cb-go" data-jx-coupe>🏆 Ouvrir la Coupe</button></section>';
 }
 function htmlButinOnglets(tete, L, grille, moi, pied) {

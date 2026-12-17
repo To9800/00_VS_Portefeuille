@@ -47,13 +47,14 @@ function repondre(c, o) {
   return donnees(o.session, o);
 }
 async function page(b, o) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", hasTouch: true, timezoneId: "Europe/Paris", colorScheme: o.sombre ? "dark" : "light", reducedMotion: "reduce" });
+  const ctx = await b.newContext({ viewport: { width: o.largeur || 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", hasTouch: true, timezoneId: "Europe/Paris", colorScheme: o.sombre ? "dark" : "light", reducedMotion: "reduce" });
   const p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   const t = new Date(o.quand + "+01:00"); o.t = t.getTime(); o.j = +o.quand.slice(0, 10).replace(/-/g, ""); o.k1 = precedent(Math.floor(o.j / 100));
   o.session = o.admin ? { role: "admin" } : { role: "perso", nom: "Clément" };
   await p.clock.setFixedTime(t);
   await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } r.fulfill({ contentType: "application/json", body: JSON.stringify(repondre(c, o)) }); });
+  if (o.bloquer) { o.demandes = []; p.on("request", r => { if (/\/js\/cartes-20\d\d\.js/.test(r.url())) o.demandes.push(r.url()); }); await p.route(o.bloquer, r => r.abort("internetdisconnected")); }   // R1 : hors connexion
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "chauffeFete2026:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "tresorAide:1", "confettis:x", "nvBulle:{}"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     // un joueur qui a tout vu de 2026 et 2027 (rien de 2028 et après n'est marqué « vu », sauf les courses déjà regardées)
@@ -179,6 +180,75 @@ const VOULU = process.env.JOURS ? process.env.JOURS.split(",") : null;
     }
     ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
     await ctx.close();
+  }
+  /* 9 · 🛡️ relecture du 17/12/2026 : R1 (carte qui ne se charge pas), O1 (passage à l'an neuf appli ouverte), A1, J3, J4, J5, J8, J9, J10 */
+  const vers = async (p, pod) => { await fermerTout(p); await p.evaluate(x => { jxChoisir("bourse"); ETAT.podium = x; allerA("trophees"); rendreTrophees(); }, pod); await p.waitForTimeout(900); };
+  if (!VOULU || VOULU.some(v => "2028-01-15".startsWith(v))) {   // R1
+    const o = { quand: "2028-01-15T10:00:00", bloquer: "**/js/cartes-2028.js*" }, { ctx, p, err } = await page(b, o), tag = " · 2028-01-15 · hors connexion";
+    await attendreAffichette(p, 4000); await vers(p, "gp"); o.demandes.length = 0;
+    const scripts0 = await p.evaluate(() => document.querySelectorAll('script[src*="cartes-20"]').length);
+    await p.waitForTimeout(5000);
+    const R = await p.evaluate(() => ({ msg: (document.querySelector(".gp-nopiste") || {}).textContent || "", scripts: document.querySelectorAll('script[src*="js/cartes-20"]').length }));
+    ok(o.demandes.length <= 2 && R.scripts === 0 && /retour du réseau/.test(R.msg), "R1 : la carte ne se charge pas → au plus 2 demandes en 5 s (" + o.demandes.length + "), aucune balise ratée laissée, message calme" + tag, { R, n: o.demandes.length, scripts0 });
+    await capt(p, "2028-01-15-hors-connexion");
+    await p.unroute(o.bloquer); await p.evaluate(() => window.dispatchEvent(new Event("online")));
+    await p.waitForFunction(() => !!(window.Piste && Piste.TRACES.royaume28) && !document.querySelector(".gp-nopiste"), null, { timeout: 15000 }).catch(() => null);
+    const R2 = await p.evaluate(() => ({ trace: !!(window.Piste && Piste.TRACES.royaume28), attente: !!document.querySelector(".gp-nopiste"), dessin: !!document.querySelector("#gp-piste svg, #gp-piste canvas") }));
+    ok(R2.trace && !R2.attente && R2.dessin, "R1 : au retour du réseau, la carte arrive toute seule" + tag, R2);
+    ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3)); await ctx.close();
+  }
+  if (!VOULU || VOULU.some(v => "2028-12-31".startsWith(v))) {   // O1
+    const o = { quand: "2028-12-31T23:59:00" }, { ctx, p, err } = await page(b, o), tag = " · 31/12/2028 23 h 59 → 1/1/2029, sans recharger";
+    await attendreAffichette(p, 4000); await vers(p, "gp");
+    const A = await p.evaluate(() => ({ t29: !!ITEMS.plaque.titre2029, ci: circuitDe(202812), trace: !!Piste.TRACES.vikings28 }));
+    await p.clock.setFixedTime(new Date("2029-01-01T00:00:30+01:00"));
+    await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await vers(p, "gp");
+    await p.waitForFunction(() => !!(window.Piste && Piste.TRACES.cubes29) && !document.querySelector(".gp-nopiste"), null, { timeout: 15000 }).catch(() => null);
+    const B = await p.evaluate(() => ({ t29: ITEMS.plaque.titre2029, ci: circuitDe(202901), trace: !!Piste.TRACES.cubes29, attente: (document.querySelector(".gp-nopiste") || {}).textContent || "" }));
+    ok(!A.t29 && A.trace && B.t29 === "Titre 2029" && B.ci === "cubes29" && B.trace && !B.attente, "O1 : à minuit, la carte de janvier 2029 arrive et « Titre 2029 » rejoint le catalogue" + tag, { A, B });
+    ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3)); await ctx.close();
+  }
+  if (!VOULU || VOULU.some(v => "2027-12-22".startsWith(v))) {   // A1, J8
+    const o = { quand: "2027-12-22T10:00:00" }, { ctx, p, err } = await page(b, o), tag = " · 22/12/2027 · saison 2028";
+    await attendreAffichette(p, 4000); await vers(p, "stand"); await fermerTout(p); await p.click('#v-trophees [data-saison="2028"]', { timeout: 8000 }); await p.waitForTimeout(800);
+    const S = await p.evaluate(() => ({ cour: saisonCourante(), aw: !!document.querySelector("#v-trophees .aw-carte"), cartes: document.querySelectorAll("#v-trophees [data-carte]").length }));
+    ok(S.cour === 2028 && !S.aw && S.cartes > 0, "J8 : le Stand de la saison 2028 s'ouvre sur les cartes de janvier (pas de bloc Awards 2027 au-dessus)" + tag, S);
+    for (const sombre of [false, true]) { await p.emulateMedia({ colorScheme: sombre ? "dark" : "light" }); await capt(p, "J8-2027-12-22-stand-2028-" + (sombre ? "sombre" : "clair")); }
+    const R = await p.evaluate(() => { ouvrirRegles(); const t = (document.querySelector(".regles") || {}).innerText || ""; const r = { finale: /Finale/.test(t), pieges: /[Pp]ièges?/.test(t) }; return r; });
+    ok(R.finale && R.pieges, "A1 : 📖 Règles, saison 2028 choisie le 22/12/2027 : la Finale et les pièges (décembre 2027 en cours) restent expliqués" + tag, R);
+    ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3)); await ctx.close();
+  }
+  if (!VOULU || VOULU.some(v => "2028-01-01".startsWith(v) || "2031".startsWith(v))) {   // J3, J4, J5, J9, J10
+    for (const sombre of [false, true]) {
+      const o = { quand: "2031-03-03T10:00:00", sombre, largeur: 360 }, { ctx, p, err } = await page(b, o), tag = " · 3/3/2031 · 360 px · " + (sombre ? "sombre" : "clair");
+      await attendreAffichette(p, 4000); await vers(p, "gp");
+      const J = await p.evaluate(() => { const s = document.querySelector("#v-trophees .s-ys"); return { c: !!(s && s.classList.contains("s-ys-c")), deborde: s ? s.scrollWidth > s.clientWidth + 1 : true, page: document.documentElement.scrollWidth, opts: s ? s.querySelectorAll("option").length : 0, prev: !!(s && s.querySelector('[data-saison="2030"]')) }; });
+      ok(J.c && !J.deborde && J.page <= 360 && J.opts === 5 && J.prev, "J3 : 5 saisons → « ◀ Saison 5 ▶ », rien ne défile de côté à 360 px" + tag, J);
+      await p.evaluate(() => { const s = document.querySelector("#v-trophees .s-ysel"); s.value = "2027"; s.dispatchEvent(new Event("change")); }); await p.waitForTimeout(700);
+      const J2 = await p.evaluate(() => ({ cour: saisonCourante(), on: (document.querySelector("#v-trophees .s-ysel") || {}).value }));
+      ok(J2.cour === 2027 && J2.on === "2027", "J3 : choisir « Saison 1 » dans le sélecteur ouvre 2027" + tag, J2);
+      await p.evaluate(() => { document.querySelector(".saison").scrollIntoView(); }); await capt(p, "J3-2031-03-03-saisons-360-" + (sombre ? "sombre" : "clair"));
+      const R = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = rgLignesMois(["cartes", "mois"]).join(""); const t = d.innerText || d.textContent; return { elision: /de (avril|août|octobre)\b/.test(t), carteDe: (t.match(/cartes? d['’]avril/g) || []).length }; });
+      ok(!R.elision && R.carteDe >= 1, "J10 : « d'avril » (jamais « de avril »)" + tag, R);
+      await fermerTout(p);
+      await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("objets"); JX_OBJ.sous = "coupe"; rendreTrophees(); }); await p.waitForTimeout(900);
+      const C = await p.evaluate(() => (document.querySelector("#v-trophees .jx-coupe") || {}).innerText || "");
+      ok(/Saison 2027 terminée : tes éclats restent à toi/.test(C) && !/Chaque mois, trouve/.test(C), "J4 : Coupe brisée, « Saison 2027 terminée : tes éclats restent à toi »" + tag, C.slice(0, 200));
+      await capt(p, "J4-2031-03-03-coupe-" + (sombre ? "sombre" : "clair"));
+      ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3)); await ctx.close();
+    }
+    for (const sombre of [false, true]) {
+      const o = { quand: "2028-01-01T10:00:00", sombre }, { ctx, p, err } = await page(b, o), tag = " · 1/1/2028 · " + (sombre ? "sombre" : "clair");
+      const A = await attendreAffichette(p, 14000);
+      ok(A.aff && /12 nouveaux univers, un par mois/.test(A.aff.txt) && /L'univers du mois/i.test(A.aff.txt) && !/nouvelles cartes|carte du mois/i.test(A.aff.txt), "J5 : l'affichette parle d'« univers » (la « carte » reste celle du Stand)" + tag, A.aff && A.aff.txt);
+      await capt(p, "J5-2028-01-01-affichette-" + (sombre ? "sombre" : "clair")); await fermerTout(p);
+      await vers(p, "gp");
+      const K = await p.evaluate(() => ({ rk: [...document.querySelectorAll("#v-trophees .cs-l .rk")].map(x => x.textContent), cal: ((document.querySelector("#gp-calend summary") || {}).textContent || "") }));
+      ok(K.rk.length === 5 && K.rk.every(x => x === "=") && /12 univers, un par mois/.test(K.cal), "J9 : tous à 0 pt, même rang « = » pour tous ; J6 : « 12 univers, un par mois »" + tag, K);
+      await p.evaluate(() => document.querySelector("#v-trophees .cs-bloc-cl").scrollIntoView()); await capt(p, "J9-2028-01-01-classement-" + (sombre ? "sombre" : "clair"));
+      ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3)); await ctx.close();
+    }
   }
   await b.close();
   console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); process.exit(ko ? 1 : 0);

@@ -16,30 +16,48 @@ function brancherCartesAn(an) {
   Object.keys(A).forEach(k => { if (!ACCESSOIRES_TETE[k] && A[k] && typeof A[k].f === "function") ACCESSOIRES_TETE[k] = A[k].f; if (!ACC_NOMS[k] && A[k]) ACC_NOMS[k] = nomAccCourt(A[k].nom); });
   (window["CARTES_" + an] || []).forEach(c => { const g = c && GPS[c.id]; if (!g) return; if (c.nom) g.gp = g.ville = c.nom; if (c.drap) g.drap = c.drap; if (c.txt) g.txt = c.txt; });
 }
-let CARTES_SAISON_P = null;
-/** charge les cartes utiles (une seule fois ; réessaie au prochain appel si le réseau a manqué) ; rendre : redessine la page si elle attendait une carte */
+let CARTES_SAISON_P = null, CARTES_SAISON_CLE = "", CARTES_HORS_LIGNE = false;
+const CARTES_MSG_RESEAU = "📶 La carte se chargera au retour du réseau";
+/** charge les cartes utiles (une seule fois par liste d'années : un passage à la nouvelle année, appli ouverte, relance le chargement) ;
+ *  rendre : redessine la page si elle attendait une carte. 🛡️ Relecture du 17/12/2026 (R1) : après un échec (hors connexion, fichier absent),
+ *  plus aucune nouvelle demande ni nouveau dessin : un message calme, et un seul nouvel essai au retour du réseau (évènement « online ») ou à la prochaine visite. */
 function chargerCartesSaison(rendre) {
+  majCatalogueAnnees();
   const ans = anneesCartesUtiles(); if (!ans.length || typeof chargerCartesAn !== "function") return Promise.resolve(false);
-  if (CARTES_SAISON_P) return CARTES_SAISON_P;
-  CARTES_SAISON_P = Promise.all(ans.map(a => chargerCartesAn(a).then(ok => { if (ok) brancherCartesAn(a); return !!ok; }, () => false))).then(l => {
-    const tout = l.every(Boolean); MEMO_ACC_SORTIS = null; if (!tout) CARTES_SAISON_P = null;
-    try { if (rendre !== false && document.querySelector(".gp-nopiste") && typeof rendreVue === "function" && typeof vueActive === "function") rendreVue(vueActive()); } catch (e) { /* jamais bloquant */ }
-    return tout;
+  const cle = ans.join(",");
+  if (CARTES_SAISON_CLE === cle && CARTES_SAISON_P) return CARTES_SAISON_P;
+  if (CARTES_SAISON_CLE === cle && CARTES_HORS_LIGNE) return Promise.resolve(false);   // déjà raté : on attend le réseau
+  CARTES_SAISON_CLE = cle; CARTES_HORS_LIGNE = false;
+  const P = CARTES_SAISON_P = Promise.all(ans.map(a => chargerCartesAn(a).then(ok => { if (ok) brancherCartesAn(a); return !!ok; }, () => false))).then(l => {
+    const tout = l.every(Boolean); MEMO_ACC_SORTIS = null;
+    if (CARTES_SAISON_P !== P) return tout;   // une autre liste d'années a pris le relais
+    if (!tout) { CARTES_SAISON_P = null; CARTES_HORS_LIGNE = true; document.querySelectorAll(".gp-nopiste[data-carte-attend]").forEach(x => { x.textContent = CARTES_MSG_RESEAU; }); return false; }
+    try { if (rendre !== false && document.querySelector(".gp-nopiste[data-carte-attend]") && typeof rendreVue === "function" && typeof vueActive === "function") rendreVue(vueActive()); } catch (e) { /* jamais bloquant */ }
+    return true;
   });
-  return CARTES_SAISON_P;
+  return P;
 }
+/** le texte d'attente d'une carte pas encore là (js/4-grandprix.js, brancherGP0) */
+function cartesAttente() { return CARTES_HORS_LIGNE ? CARTES_MSG_RESEAU : "🗺️ La carte arrive…"; }
+try { window.addEventListener("online", () => { if (CARTES_HORS_LIGNE) { CARTES_HORS_LIGNE = false; chargerCartesSaison(true); } }); } catch (e) { /* rien */ }
 if (anneesCartesUtiles().length) setTimeout(() => { chargerCartesSaison(true); }, 0);
 
-/* ---------- ⚔️ la plaque « Titre AAAA » dans le catalogue (de 2028 à l'année en cours ; même émail que le Drapeau 2027) ---------- */
-(function () {
+/* ---------- ⚔️ la plaque « Titre AAAA » dans le catalogue (de 2028 à l'année en cours ; même émail que le Drapeau 2027).
+   O1 (relecture du 17/12/2026) : recalculé quand l'année change, appli restée ouverte (retour sur l'appli, toutes les minutes, à chaque carte demandée). ---------- */
+let CATALOGUE_AN = 0;
+function majCatalogueAnnees() {
   try {
-    const fin = new Date().getFullYear();
+    const fin = new Date().getFullYear(); if (fin === CATALOGUE_AN) return; CATALOGUE_AN = fin;
     for (let y = TITRE_GENERIQUE_DES; y <= fin; y++) {
       const id = "titre" + y; if (!ITEMS.plaque[id]) ITEMS.plaque[id] = "Titre " + y;
       if (typeof PE_DEF !== "undefined" && PE_DEF.drapeau2027 && !PE_DEF[id]) PE_DEF[id] = Object.assign({}, PE_DEF.drapeau2027, { nom: "Titre " + y });
     }
   } catch (e) { /* jamais bloquant */ }
-})();
+}
+majCatalogueAnnees();
+/** l'année a changé, appli ouverte : catalogue, puis les cartes de la nouvelle année (sans redessiner si rien n'attendait) */
+function verifierNouvelAn() { if (new Date().getFullYear() !== CATALOGUE_AN) { majCatalogueAnnees(); if (anneesCartesUtiles().length) chargerCartesSaison(true); } }
+try { document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierNouvelAn(); }); setInterval(verifierNouvelAn, 60000); } catch (e) { /* rien */ }
 
 /* ---------- 🎮 « Souvenirs 2027 » (décision 3) : quand rien n'est ouvert dans 🎮 Jeux › Jouer, dès 2028. Une carte compacte, rien d'inventé :
    le podium final de la Bourse 2027 (championnat), celui des jeux 2027 (la réponse du serveur, gardée sur l'appareil) et le nombre de tes objets des jeux. ---------- */

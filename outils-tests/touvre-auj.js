@@ -79,20 +79,21 @@ const lire = p => p.evaluate(() => {
     ["2027-01-01", null], ["2027-01-07", null],
     ["2027-01-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-09", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
-    ["2027-01-15", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
+    ["2027-01-10", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille et 🔎 l'enquête de janvier/],
     ["2027-01-17", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],
-    ["2027-01-22", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],   // janvier : pas de course d'orientation
+    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],   // janvier : pas de course d'orientation
+    ["2027-01-15", null],   // v24.03 (check-up 17/12/2026) : « Ouvert depuis le … » 3 jours au plus
     ["2027-02-07", null],
-    ["2027-02-21", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de février/],
+    ["2027-02-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de février/],
     ["2027-02-22", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/],
-    ["2027-03-22", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de mars/],
+    ["2027-03-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de mars/],
     ["2027-04-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo d'avril/],
     ["2027-04-22", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation d'avril/],
     ["2027-11-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo de novembre/],
     ["2027-12-04", null],
     ["2027-12-05", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille de décembre/],
-    ["2027-12-08", /^🆕 Ouvert depuis le 5 🗝️ la fouille de décembre/],   // pas de concours photo ni de petit jeu en décembre 2027
+    ["2027-12-07", /^🆕 Ouvert depuis le 5 🗝️ la fouille de décembre/],   // pas de concours photo ni de petit jeu en décembre 2027
     ["2027-12-16", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête de décembre/],
     ["2028-01-16", null]];
   for (const [quand, att] of JOURS) {

@@ -78,9 +78,9 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
         ok(c.sup.length === 2 && c.sup.every(h => h <= 62), theme + " · AV : chaque support sur 2 lignes (" + c.sup.join(", ") + " px ≤ 62)");
         ok(c.rdv.length && c.rdv.every(e => e <= 1.5), theme + " · rendez-vous : le bouton « Voir » au même niveau que son texte (écart " + c.rdv.join(",") + " px)");
         ok(c.pc >= 11, theme + " · jauge Artema : le % lisible (" + c.pc + " px de haut, ≥ 11)"); }
-      { const n = await p.evaluate(() => ({ art: window.__artNote, pret: Moi.__ix.noteCourte("Prochaine échéance le 06/01 : 583,14 € + 7,55 € d'assurance MAIF = 590,69 €"), autre: Moi.__ix.noteCourte("Intérêts 2026 : 509 €") }));
+      { const n = await p.evaluate(() => ({ art: window.__artNote, pret: Moi.__ix.noteCourte("Prochaine échéance le 06/01 : 412,30 € + 6,10 € d'assurance = 418,40 €"), autre: Moi.__ix.noteCourte("Intérêts 2026 : 509 €") }));
         ok(/^versé .* · Indice -2,8\s%$/.test(n.art) && !/sous le niveau/.test(n.art), theme + " · ligne Artema : seulement « Indice −2,8 % » (" + n.art + ")");
-        ok(n.pret === "Prochaine échéance le 06/01 : 590,69 € assurance comprise" && n.autre === "Intérêts 2026 : 509 €", theme + " · prêt : le total assurance comprise, sans le détail de l'assurance (" + n.pret + ")"); }
+        ok(n.pret === "Prochaine échéance le 06/01 : 418,40 € assurance comprise" && n.autre === "Intérêts 2026 : 509 €", theme + " · prêt : le total assurance comprise, sans le détail de l'assurance (" + n.pret + ")"); }
       ok(x.mt.length === 2 && /^Déc\. 2026 −280\s?€ −2,8\s?%$/.test(x.mt[1]) && !x.ouvert, theme + " · 📅 Mois par mois, replié : " + JSON.stringify(x.mt)); }
     { const x2 = await p.evaluate(() => ({ dep: !!document.querySelector(".art-depuis"), m: (document.querySelector(".art-marges") || {}).innerText || "", v: (document.querySelector(".art-verdict") || {}).innerText || "" }));
       ok(!x2.dep && /^Départ 1\s?305\s?pts : −2,8\s?% · barrière 783\s?pts : marge 37,2\s?%$/.test(x2.m.trim()) && !/Indice à/.test(x2.v), theme + " · plus de redite : pas de ligne « Décembre », départ et barrière sur une ligne en % du départ (" + x2.m.trim() + " | " + x2.v.trim() + ")"); }

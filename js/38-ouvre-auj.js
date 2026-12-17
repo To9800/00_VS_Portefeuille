@@ -83,7 +83,7 @@ function oaAVoir() {
   if (!oaActif()) return null;
   const j = jxJour(), m = Math.floor(j / 100), d = j % 100;
   const L = oaOuvertures(m).filter(o => o.jour <= d); if (!L.length) return null;
-  const o = L[L.length - 1]; if (o.jour <= oaVuJour(m)) return null;
+  const o = L[L.length - 1]; if (o.jour <= oaVuJour(m) || d - o.jour > 2) return null;   // v24.03 (check-up 17/12/2026) : « Ouvert depuis le … » 3 jours au plus
   const items = oaItemsDe(o, m); if (items === null) return "attendre";
   if (!items.some(x => x.id !== "petit")) return null;   // rien de neuf à part le petit jeu (il a sa carte et sa pastille)
   const ouv = oaOuverts(m); if (items.every(x => x.id === "petit" || ouv.includes(x.id) || oaDejaFait(m, x.id))) return null;   // déjà tout ouvert ailleurs

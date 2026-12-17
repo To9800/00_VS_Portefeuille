@@ -10,10 +10,18 @@ function rangTxt(n) { return n === 1 ? "1er" : n + "e"; }
 /** v22.93 (Théo, 10/12/2026 : Nicolas a investi le 10/12) · un nouveau pilote entre au jeu DÈS SON PREMIER INVESTISSEMENT :
     son fichier calcule le % du mois à partir du premier soir où le compte a une valeur (versus/RelevesPct.js) ; un mois sans % ne compte pas.
     (Avant, v20.25 : il attendait son premier mois complet.) */
-function rJeu(p, env, k) {
-  const x = serie(p, env).find(z => z.k === k && typeof z.r === "number");
-  return x ? x.r : null;
+function rJeu(p, env, k) { const r = serieJeuIdx(p, env).r[k]; return typeof r === "number" ? r : null; }
+/** ⚡ (17/12/2026, horizon 2050 : le Classement passait de 0,1 s en 2027 à 3,3 s en 2050) : pendant UN dessin (jusqu'à la prochaine tâche),
+ *  la série de chaque pilote est lue une seule fois (index mois → rendement) ; rien n'est gardé au-delà (les relevés peuvent changer entre deux dessins) */
+let JEU_MEMO = null;
+function serieJeuIdx(p, env) {
+  if (!JEU_MEMO) { JEU_MEMO = new Map(); setTimeout(() => { JEU_MEMO = null; }, 0); }
+  let m = JEU_MEMO.get(p); if (!m) JEU_MEMO.set(p, m = {});
+  if (!m[env]) { const s = serie(p, env), r = {}; s.forEach(z => { if (typeof z.r === "number" && !(z.k in r)) r[z.k] = z.r; }); m[env] = { s, r }; }
+  return m[env];
 }
+/** le % cumulé (TWR) de ]deb, k], identique à stats(…).twr, sans le reste de stats (MWR, volatilité…) ; undefined sans mois */
+function twrJeu(p, env, deb, k) { let v = 1, n = 0; serieJeuIdx(p, env).s.forEach(x => { if (x.k > deb && x.k <= k && typeof x.r === "number") { v *= 1 + x.r; n++; } }); return n ? v - 1 : undefined; }
 /** La série d'un pilote telle que le jeu la voit : le mois d'ouverture n'a pas de rendement (victoires, duels, palmarès) */
 function serieJeu(p, env) { return serie(p, env).map(z => typeof z.r === "number" && rJeu(p, env, z.k) === null ? Object.assign({}, z, { r: null }) : z); }
 function aRendement(p, env, k) { return rJeu(p, env, k) !== null; }
@@ -22,7 +30,7 @@ function rendementsDuMois(env, k) {
 }
 /** Places au classement cumulé ]deb, k] (seulement les personnes qui ont un relevé ce mois-là) */
 function rangs(env, deb, k) {
-  const l = D.personnes.filter(p => aRendement(p, env, k)).map(p => ({ nom: p.nom, t: stats(D, p, env, deb, k, null, null).twr })).filter(x => ok(x.t)).sort((a, b) => b.t - a.t);
+  const l = D.personnes.filter(p => aRendement(p, env, k)).map(p => ({ nom: p.nom, t: twrJeu(p, env, deb, k) })).filter(x => ok(x.t)).sort((a, b) => b.t - a.t);
   const o = {}; l.forEach((x, i) => o[x.nom] = i + 1); return o;
 }
 function debAnnee(k) { return (Math.floor(k / 100) - 1) * 100 + 12; }

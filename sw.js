@@ -15,7 +15,7 @@ const RX_CARTES_AN = /\/(js\/cartes|img\/cartes\/cartes)-20\d\d\.js$/;
    (les circuits que le joueur peut voir aujourd'hui : jamais un univers pas encore révélé) ; les autres, à leur premier affichage, comme avant. */
 const CARTES = "versus-cartes", RX_CARTE = /\/img\/cartes\/[\w-]+\.webp$/;
 try { importScripts("img/cartes/cartes.js"); } catch (e) { /* liste absente : aucun ménage des anciennes versions */ }
-try { importScripts("img/cartes/cartes-2028.js", "img/cartes/cartes-2029.js", "img/cartes/cartes-2030.js"); } catch (e) { /* 🔗 2028 : les cartes 2D (chargées pour tous dès 2028) ne sont pas effacées par le ménage */ }
+{ const an = new Date().getFullYear(); for (let a = 2028; a <= Math.min(an, 2030); a++) try { importScripts("img/cartes/cartes-" + a + ".js"); } catch (e) { /* 🔗 2028 : les cartes 2D d'une année commencée ne sont pas effacées par le ménage ; jamais une année à venir (contre-vérification du 17/12/2026) */ } }
 async function garderCartes(urls) {
   const c = await caches.open(CARTES), deja = new Set((await c.keys()).map(r => r.url));
   const voulues = (urls || []).map(u => { try { return new URL(u, self.location); } catch (e) { return null; } }).filter(u => u && u.origin === self.location.origin && RX_CARTE.test(u.pathname) && u.search).map(u => u.href);

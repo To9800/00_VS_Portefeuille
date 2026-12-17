@@ -21,7 +21,7 @@
   }
   INCURSIONS[M] = {
     phrase: "l'ascenseur de verre de la Chocolaterie dérive entre les étoiles.",
-    notif: "Radar : un objet en verre non identifié dérive entre les étoiles. Il sent le sucre. 🍬",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : un ascenseur de verre flotte là-haut !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu, en pixels d'écran ; ts : le temps qui passe (secondes) */
     dessiner(g, J, ts) {
       const s = J.s, u = J.reduit ? .35 : (ts % TOUR) / TOUR;

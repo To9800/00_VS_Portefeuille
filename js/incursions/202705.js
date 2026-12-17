@@ -30,7 +30,7 @@
   }
   INCURSIONS[M] = {
     phrase: "les courants de l'Odyssée coulent dans le ciel ; une galère passe au loin.",
-    notif: "Il pleut de l'eau salée entre les rochers volants. Et on entend des rames. 🌊",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : la mer coule dans le ciel des montagnes !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu, en pixels d'écran ; ts : le temps qui passe (secondes) */
     dessiner(g, J, ts) {
       const W = J.W, H = J.H, s = J.s, dr = J.reduit ? 0 : ts;

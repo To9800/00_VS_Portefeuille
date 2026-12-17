@@ -1,7 +1,7 @@
 /* Test (16/12/2026, Théo : « organiser pareil que les succès côté Bourse… tout mettre… en haut, si on clique, afficher chaque objet qui a quoi ») ·
    🎮 Jeux › 🎖️ Butin › 🎁 Objets organisé comme les succès de la Bourse, et l'image floue de la récompense de chaque Légende des jeux.
    Répond OUI / NON à :
-     1. titre « 🎁 Les objets des jeux · x / N à toi » juste (N = les objets visibles pour ce joueur à cette date, x = les siens) ;
+     1. titre « 🎁 Les objets des jeux », « x/N à toi » juste dessous (dans la légende, 17/12/2026) (N = les objets visibles pour ce joueur à cette date, x = les siens) ;
      2. tableau des pilotes : chacun avec son nombre d'objets, du plus grand au plus petit ; toucher un nom = ses objets (sa tête, « ✕ Tous ») ;
         toucher à nouveau ou « ✕ Tous » = tout le monde ;
      3. 3 cases fixes (Tous · ✅ À toi · 🔒 À gagner), jamais de rangée qui défile ; les familles = des titres dans la grille, dans l'ordre, avec « a / b » ;
@@ -88,7 +88,7 @@ const lire = p => p.evaluate(() => { const z = document.querySelector(".jx-objet
   const cases = [...z.querySelectorAll("li.jx-oc")].map(li => { const ov = li.querySelector(".jx-ov"), f = ov && ov.firstElementChild ? getComputedStyle(ov.firstElementChild).filter : "none";
     return { k: li.querySelector("[data-jx-obj]").dataset.jxObj, fam: li.dataset.fam, bloque: li.classList.contains("bloque"), pris: li.classList.contains("pris"), cache: ov.classList.contains("cache"), flou: /blur/.test(f), nom: li.querySelector(".jx-on").textContent, lock: !!li.querySelector(".jx-olock"), ok: !!li.querySelector(".jx-obok"),
       equip: !!li.querySelector("[data-jx-equip]"), porte: !!li.querySelector(".jx-oporte"), nouv: !!li.querySelector(".jx-onew"), ouvert: li.classList.contains("ouvert"), txt: li.innerText }; });
-  return { titre: z.querySelector(".vit-h").textContent, tab: [...z.querySelectorAll(".jx-otab [data-jx-onom]")].map(b => [b.dataset.jxOnom, +b.querySelector("b").textContent, b.getAttribute("aria-pressed")]),
+  return { titre: z.querySelector(".vit-h").textContent + " · " + ((z.querySelector(".jx-otab .ex-leg") || {}).textContent || ""), /* 📏 17/12/2026 : « x/N à toi » dans la légende */ tab: [...z.querySelectorAll(".jx-otab [data-jx-onom]")].map(b => [b.dataset.jxOnom, +b.querySelector("b").textContent, b.getAttribute("aria-pressed")]),
     fil: (z.querySelector(".jx-ofil") || {}).innerText || "", filAv: !!z.querySelector(".jx-ofil .av, .jx-ofil svg"), tris: [...z.querySelectorAll("[data-jx-otri]")].map(b => [b.dataset.jxOtri, b.textContent.trim(), b.getAttribute("aria-pressed")]),
     fams: [...z.querySelectorAll("h4.jx-ofam")].map(h => { const ul = h.nextElementSibling; return { f: h.dataset.fam, t: h.textContent, ks: ul ? [...ul.querySelectorAll("li.jx-oc")].map(li => li.dataset.fam) : [] }; }),
     cases, vide: (z.querySelector(".jx-ovide") || {}).textContent || "", texte: z.innerText }; });
@@ -104,7 +104,7 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
     const L = await p.evaluate(() => jxObjets().L.map(x => ({ k: x.slot + "." + x.id, a: x.a })));
     let s = await lire(p);
     const N = L.length, mes = L.filter(x => x.a).length;
-    ok(s && N > 0 && s.titre.includes("Les objets des jeux") && s.titre.includes(mes + " / " + N + " à toi") && mes === G.Clément.length, "1. titre « 🎁 Les objets des jeux · " + mes + " / " + N + " à toi » (N = objets visibles pour Clément ce jour-là)" + tag, s && s.titre);
+    ok(s && N > 0 && s.titre.includes("Les objets des jeux") && s.titre.includes(mes + "/" + N + " à toi") && mes === G.Clément.length, "1. titre « 🎁 Les objets des jeux » et « " + mes + "/" + N + " à toi » juste dessous (N = objets visibles pour Clément ce jour-là)" + tag, s && s.titre);
     const attendu = NOMS.map(n => [n, (G[n] || []).length]).sort((x, y) => y[1] - x[1]);
     ok(s.tab.length === NOMS.length && s.tab.every((x, i) => x[1] === attendu[i][1]) && s.tab.every(x => x[1] === G[x[0]].length) && s.tab.every((x, i) => !i || s.tab[i - 1][1] >= x[1]),
       "2. tableau des pilotes : chacun avec son nombre d'objets, du plus grand au plus petit" + tag, { tab: s.tab, attendu });
@@ -259,12 +259,18 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
         const cs = [...z.querySelectorAll("li.jx-oc")].map(e => e.getBoundingClientRect()), rec = [];
         for (let i = 0; i < cs.length; i++) for (let k = i + 1; k < cs.length; k++) { const a = cs[i], c = cs[k]; if (a.left < c.right - .5 && c.left < a.right - .5 && a.top < c.bottom - .5 && c.top < a.bottom - .5) rec.push([i, k]); }
         const debTxt = [...z.querySelectorAll(".jx-oc .jx-ok, .jx-oc .jx-on, .jx-opied")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className + ":" + e.textContent.slice(0, 20));
-        const petits = [...z.querySelectorAll(".jx-otab button, .jx-ofil button, .jx-otri button, .jx-ocb, .jx-oeq.btn")].filter(e => e.getBoundingClientRect().height < 40).map(e => e.className + ":" + e.textContent.slice(0, 12) + ":" + Math.round(e.getBoundingClientRect().height));
+        // 📏 17/12/2026 (Théo : « aussi compact que les succès ») : le DESSIN des noms et des tris est fin (≤ 32 px), la ZONE à toucher reste ≥ 40 px grâce à un bord invisible (::after)
+        const zone = e => { const h = e.getBoundingClientRect().height, a = getComputedStyle(e, "::after"); if (a.content === "none" || a.position !== "absolute") return h; const t = parseFloat(a.top) || 0, bo = parseFloat(a.bottom) || 0; return h - Math.min(0, t) - Math.min(0, bo); };
+        const petits = [...z.querySelectorAll(".jx-otab button, .jx-ofil button, .jx-otri button, .jx-ocb, .jx-oeq.btn")].filter(e => zone(e) < 40).map(e => e.className + ":" + e.textContent.slice(0, 12) + ":" + Math.round(zone(e)));
+        const fins = [...z.querySelectorAll(".jx-otab button, .jx-otri button")].filter(e => e.getBoundingClientRect().height > 32).map(e => e.textContent.slice(0, 12) + ":" + Math.round(e.getBoundingClientRect().height));
+        const tab = z.querySelectorAll(".jx-otab button"), zt = [...tab].map(e => { const r = e.getBoundingClientRect(), d = (zone(e) - r.height) / 2; return [r.top - d, r.bottom + d, r.left, r.right]; }), chev = [];
+        for (let i = 0; i < zt.length; i++) for (let k = i + 1; k < zt.length; k++) { const a = zt[i], c = zt[k]; if (a[2] < c[3] - .5 && c[2] < a[3] - .5 && a[0] < c[1] - .5 && c[0] < a[1] - .5) chev.push([i, k]); }
         const pied = [...z.querySelectorAll(".jx-opied")].filter(e => { const r = e.getBoundingClientRect(), li = e.closest("li").getBoundingClientRect(); return r.bottom > li.bottom + .5; }).length;
-        return { deb, rec, debTxt, petits, pied, defile: tri.scrollWidth > tri.clientWidth ? "oui" : "non", d3: z.querySelectorAll("canvas, img.vg-3d").length }; });
+        return { deb, rec, debTxt, petits, fins, chev, pied, defile: tri.scrollWidth > tri.clientWidth ? "oui" : "non", d3: z.querySelectorAll("canvas, img.vg-3d").length }; });
       ok(!m.deb.length && !m.rec.length && !m.debTxt.length && !m.pied, "8. " + etape + " : rien ne déborde ni ne se recouvre" + tag, m);
       ok(m.defile === "non", "8. " + etape + " : les 3 cases de tri tiennent sans défiler" + tag, m.defile);
       ok(!m.petits.length, "8. " + etape + " : zones à toucher ≥ 40 px" + tag, m.petits);
+      ok(!m.fins.length && !m.chev.length, "8. " + etape + " : noms et tris dessinés fins comme les Succès (≤ 32 px), zones à toucher des noms sans chevauchement" + tag, { fins: m.fins, chev: m.chev });
       ok(!m.d3, "8. " + etape + " : aucune 3D dans les objets" + tag, m.d3);
       if (etape === "tous") { await p.waitForTimeout(300); const g = await p.evaluate(() => [...document.querySelectorAll(".jx-objets li.jx-oc:not(.ouvert) .jx-ov:not(.cache)")].filter(ov => ov.querySelector("svg.obj") || !ov.firstElementChild).map(ov => ov.closest("li").dataset.jxb));
         const nb = await p.evaluate(() => document.querySelectorAll(".jx-objets li.jx-oc").length);

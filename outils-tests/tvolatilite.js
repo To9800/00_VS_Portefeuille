@@ -233,7 +233,7 @@ async function ecranMk(b, sombre, discret) {
     ok(sp_(r.sp.vo) === "🟠 vol. " + P(VOL_SP) && /agite/.test(r.sp.cls) && Math.abs(VOL_SP - 0.1589) < 0.002, "case S&P 500 : « 🟠 vol. " + P(VOL_SP) + " » = le calcul à la main (" + (VOL_SP * 100).toFixed(2) + " %)" + tag);
     ok(sp_(r.nq.vo) === "🔴 vol. " + P(VOL_NQ) + "*" && /fort/.test(r.nq.cls), "case Nasdaq ×2 (40 séances) : « 🔴 vol. " + P(VOL_NQ) + "* » (moins d'un an)" + tag);
     ok(r.monde.vo && /^(🟢|🟠|🔴) vol\. \d+\s%$/.test(r.monde.vo) && r.or.vo === null, "case MSCI Monde : pastille « " + r.monde.vo + " » ; Or sans clôtures quotidiennes : pas de pastille" + tag);
-    ok(r.taille === "10.5px" && /rgba\(0, 0, 0, 0\)\|auto|transparent/.test(r.carre), "même style que la pastille des lignes (10,5 px), l'émoji n'hérite pas du carré de couleur de la case" + tag + " " + r.carre);
+    ok(r.taille === "12px" && /rgba\(0, 0, 0, 0\)\|auto|transparent/.test(r.carre), "même style que la pastille des lignes (12 px, check-up 17/12/2026), l'émoji n'hérite pas du carré de couleur de la case" + tag + " " + r.carre);
     ok(r.deb === 0 && r.largeur <= 390 && r.sansRecouvrement && r.sp.h <= 52, "390 px : rien ne déborde ni ne sort de sa case (case de " + r.sp.h + " px)" + tag);
     ok(/Vol\. = volatilité sur 1 an \(🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %\)/.test(r.base), "repère expliqué sous les courbes" + tag);
     ok(r.seulSp.titre === "S&P 500" && r.seulSp.vo === r.sp.vo && /Volatilité sur 1 an : agité/.test(r.seulSp.title) && /D'après \d+ séances de ce marché/.test(r.seulSp.aide || "") && r.seulSp.deb === 0, "toucher long S&P 500 : la même pastille « " + r.seulSp.vo + " » à côté du nom, + l'aide" + tag);

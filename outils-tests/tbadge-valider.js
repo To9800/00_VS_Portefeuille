@@ -29,7 +29,12 @@ async function page(b, { session, quand, valides, vueJ, schema, bugs7 }) {
 }
 (async () => {
   const b = await chromium.launch();
+  /* 17/12/2026 : Théo a tout validé dans la table (« pour éviter d'avoir 66 chantiers ») → avec la vraie table, aucun point rouge, même en décembre 2027 */
   { const { p, err, etat } = await page(b, { session: { role: "admin" }, quand: "2027-12-05T10:00:00", valides: {} });
+    const e = await etat(); ok(!e.point && !e.onglet && e.sujets && !e.sujets.length, "vraie table (tout validé le 17/12/2026) : 05/12/2027, aucun point rouge", e); ok(!err.length, "0 erreur JS (vraie table)", err); await p.context().close(); }
+  /* le mécanisme, avec un sujet remis « à valider » pour l'essai (les Failles, en cours le 05/12/2027) */
+  { const { p, err, etat } = await page(b, { session: { role: "admin" }, quand: "2027-12-05T10:00:00", valides: {} });
+    await p.evaluate(() => { ECH_ETATS.failles[1] = "à valider"; majBadgeValider(); });
     let e = await etat(); ok(e.point && e.visible && e.sujets && e.sujets.includes("failles"), "05/12/2027, admin en « Le réel » : point rouge sur ⚙️ (les Failles, en cours, pas validées)", e);
     await p.evaluate(() => { document.querySelectorAll(".tuto, .nvs, .av-ov, .revel, .ba, .mj-rev").forEach(x => x.remove()); document.getElementById("btn-reglages").click(); }); await p.waitForTimeout(900);
     await p.evaluate(() => { const d = document.querySelector("#regl-adm"); if (d && d.tagName === "DETAILS") d.open = true; const s = document.querySelector('[data-adm-onglet="echeancier"]'); if (s) s.scrollIntoView({ block: "center" }); if (typeof majBadgeValider === "function") majBadgeValider(); }); await p.waitForTimeout(400);

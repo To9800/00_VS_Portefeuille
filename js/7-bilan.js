@@ -1181,10 +1181,12 @@ $("#moi-tester").addEventListener("click", async () => {
   $("#moi-etat").textContent = rep;
 });
 $("#moi-oublier").addEventListener("click", () => {
-  if (window.Moi) window.Moi.oublier(); else ["versus.moi.api", "versus.moi.cle", "versus.moi.cache", "versus.moi.refus"].forEach(k => stock.del(k));
-  majMoiReglages("Fichier déconnecté de cet appareil (adresse, clé et copie locale effacées).");
-  majCloche(null);
-  if (vueActive() === "moi") rendreMoi();
+  const fini = () => { majMoiReglages("Fichier déconnecté de cet appareil (adresse, clé et copie locale effacées)."); majCloche(null); if (vueActive() === "moi") rendreMoi(); };
+  /* 17/12/2026 (check-up de Moi) : toujours le vrai « oublier » de Moi (module chargé au besoin) ; sans réseau, le même ménage ici :
+     tout ce qui est propre au fichier part, seuls restent les réglages d'affichage et les jours de visite */
+  const secours = () => { try { Object.keys(localStorage).filter(k => /^versus\.moi\./.test(k) && !/^versus\.moi\.(pref|jours|nuit|million|levier\.plie|recapVu)$/.test(k)).forEach(k => stock.del(k));
+    const p = JSON.parse(stock.get("versus.moi.pref") || "{}"); delete p.proj; delete p.compte; delete p.mkVis; stock.set("versus.moi.pref", JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } fini(); };
+  chargerModuleMoi(() => { try { window.Moi.oublier(); } catch (e) { secours(); return; } fini(); }, secours);
 });
 $("#fermer-reglages").addEventListener("click", () => { $("#reglages").hidden = true; });
 { const pb = document.getElementById("ouvrir-portrait"); if (pb) pb.addEventListener("click", () => ouvrirPortrait()); }   // V16.24

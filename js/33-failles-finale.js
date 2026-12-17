@@ -266,7 +266,7 @@ function fafHtmlAGagner(E) {
   const pris = !faApercu() ? (typeof faFinaleReussie === "function" && faFinaleReussie() === true) || (E && E.resultat === true) : FAF_AP === "tombe";
   const vg = (sl, id) => { try { return vignetteItem(sl, id, n, e); } catch (er) { return ""; } };
   const bout = (x, lib) => '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + (pris ? " ✓" : "") + "</small></span>";
-  return '<div class="av-roi-flou fa-agagner faf-ag" role="group" aria-label="À gagner : aperçu flou tant que ce n\'est pas gagné"><b>🎁 À gagner, pour tous</b>' +
+  return '<div class="av-roi-flou fa-agagner faf-ag" role="group" aria-label="À gagner : aperçu flou tant que ce n\'est pas gagné"><b>🎁 À gagner, pour chaque pilote qui le combat</b>' +
     '<div class="fa-ag-g"><small>' + (pris ? "Gagné tous ensemble : le Fléau est tombé !" : "si la barre du Fléau est vide le 23 décembre à 23 h 59") + "</small>" +
     '<div class="av-rf-l fa-ag">' + bout('<img src="img/failles/fleau.webp" alt="" width="92" height="58" loading="lazy">', "trophée « Le Fléau vaincu »") +
     bout(vg("casque", "fracture"), "casque « " + ITEMS.casque.fracture + " »") + bout(vg("trainee", "glitch"), "traînée « " + ITEMS.trainee.glitch + " »") + bout(vg("fond", "portails"), "fond « " + ITEMS.fond.portails + " »") + "</div></div>" +
@@ -283,7 +283,7 @@ function fafHtmlMoi(E) {
   const m = E.mes || { degats: 0, parties: 0, meilleures: [] }, J = Object.keys(m.jours || {}).sort(), n = Number(E.essais) || 0;
   const jours = J.length > 1 ? "<br><small>Par jour : " + J.map(j => "le " + (j % 100) + " 💥 " + m.jours[j]).join(" · ") + "</small>" : "";
   return '<p class="fae-etat faf-moi"><span aria-hidden="true">🦸</span> Ta part : <b>💥 ' + m.degats + "</b>" + (m.parties ? " · " + m.parties + " partie" + (m.parties > 1 ? "s" : "") + jours : " · pas encore de partie") +
-    (m.meilleures && m.meilleures.length > 1 ? "<br><small>Aujourd'hui, tes 3 meilleures : " + m.meilleures.join(" + ") + "</small>" : "") + "</p>" +
+    (m.meilleures && m.meilleures.length > 1 ? "<br><small>Aujourd'hui, " + (m.meilleures.length >= 3 ? "tes 3 meilleures" : "tes meilleures") + " : " + m.meilleures.join(" + ") + "</small>" : "") + "</p>" +
     (typeof E.essais === "number" ? '<p class="fae-mut">🎯 Prochain combat : <b>n° ' + (n + 1) + "</b>" + (n < FAF.parcours ? ", le même parcours pour tous, un peu plus dur à chaque fois." : " · parcours des plus durs, le même pour tous.") + "</p>" : "") +
     (E.bouclier ? '<p class="fae-mut">🔮 Ta prophétie du 16 te donne le <b>bouclier de la Prophétie</b> : 4 vies au lieu de 3.</p>' : "");
 }
@@ -493,7 +493,7 @@ function fafOuvrirDenouement(apres) {
     b.innerHTML = '<button class="fa-x" type="button" aria-label="Fermer">✕</button><div class="fa-kick faf-kick">💀 Le 24 décembre · le dénouement</div>' +
       '<h3 class="fa-h">' + (res === true ? "Le Fléau est tombé !" : res === false ? "Le Fléau a résisté…" : "Le dénouement arrive") + "</h3>" + fafApercuBoutons() + scene +
       (res === null ? '<p class="fae-etat">⏳ Les dernières parties d\'avant minuit arrivent : le dénouement s\'affiche dans quelques minutes.</p>'
-        : '<p class="fa-r1 faf-verdict">' + (res ? "Tous ensemble, vous avez vidé sa barre de vie : le masque s'est brisé et les failles se referment. Les 3 objets du monde de décembre sont à <b>chaque pilote</b>, pour toujours."
+        : '<p class="fa-r1 faf-verdict">' + (res ? "Tous ensemble, vous avez vidé sa barre de vie : le masque s'est brisé et les failles se referment. Les 3 objets du monde de décembre sont à <b>chaque pilote qui l'a combattu</b>, pour toujours."
           : "Sa barre de vie n'est pas vide : il s'est enfui dans sa faille, à " + (100 - fafPct(E)) + " % de vie. Les objets du monde de décembre ne sont pas gagnés cette année.") + "</p>") +
       (E ? fafBarre(E, true) : "") +
       '<h4 class="fa-h4">💥 Les dégâts de chacun</h4>' + fafHtmlClassement(E) +

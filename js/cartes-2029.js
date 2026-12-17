@@ -1,7 +1,7 @@
 /* Versus · 🗺️ LES CARTES 2D DE 2029 (09/12/2026 ; plan de Théo : de 2028 à 2030, chaque mois = la bourse + la carte 2D d'un nouvel univers).
    Même méthode que js/cartes-2028.js (le modèle validé par Théo) : une grande scène par mois, dessinée par nous, 1080 × 720 unités.
-   Ce fichier n'est PAS chargé au démarrage : seul l'aperçu admin (ouvrirCartes2028(…, 2029), js/4-grandprix.js) le charge, après sa double sécurité.
-   Aucun joueur ne le télécharge, et rien ici ne touche aux circuits, au championnat ni au serveur.
+   Avant 2029, seul l'aperçu admin (ouvrirCartes2028(…, 2029)) le charge ; dès le 1/1/2029, js/44-annees.js le charge pour tous.
+   Avant son année, aucun joueur ne le télécharge ; rien ici ne touche aux circuits, au championnat ni au serveur.
 
    POUR RETOUCHER UNE CARTE :
      1. son peintre est ici, function peindreXxx(T, Z, def) { const K = kit(T, def, graine, "xx-") … return K.fin(fond, teinte, force) }

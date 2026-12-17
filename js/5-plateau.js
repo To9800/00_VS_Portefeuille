@@ -130,7 +130,8 @@ function ouvrirReserve() {
 /* Annonce d'une nouvelle règle, une fois, le jour où elle s'ouvre */
 function nouveautesAVoir() {
   if (typeof D === "undefined" || !D || apercuSaison() || !saisonVisible()) return [];
-  return etapesJeu().filter(e => regleVisible(e.id) && !stock.get("versus.nouveaute." + e.id));
+  const neuf = aujNum() >= BOURSE_SIMPLE_DES * 100 + 1;   // 🔗 2028 (décision 7) : pas de diaporama des règles de 2027 sur un appareil neuf ; seules des étapes annoncées dès 2028 passeraient
+  return etapesJeu().filter(e => regleVisible(e.id) && !stock.get("versus.nouveaute." + e.id) && (!neuf || annonceEtape(e) >= BOURSE_SIMPLE_DES * 100 + 1));
 }
 /* v20.96 (Théo, 26/11) · « NOUVELLES RÈGLES » en PAQUET DE CARTES à glisser, façon « stories » (avant : une longue liste que personne ne lisait).
    Une règle par carte : un grand visuel, un titre de 2 à 4 mots, UNE phrase de 10 mots au plus, le gain en gros (« +1 », « ×2 »…).
@@ -289,12 +290,46 @@ function ouvrirPaquetNv(c, o2) {
 function piegeDuMoisAVoir() {
   if (typeof D === "undefined" || !D || apercuSaison() || !saisonOuverte()) return null;
   const d = new Date(), k = d.getFullYear() * 100 + d.getMonth() + 1;
+  if (k >= CARTES_DES) return stock.get("versus.piegeMois." + k) ? null : carteDuMoisAVoir(k);   // 🔗 2028+ : la carte du mois (plus de piège)
   if (stock.get("versus.piegeMois." + k) || !(regleVisible("pieges") || regleVisible("gpspeciaux"))) return null;
   if (stock.get("versus.tuto1") && nouveautesAVoir().length) return null;   // les nouvelles règles d'abord
   return regleCircuit(k);
 }
+/* 🔗 BRANCHER 2028 (Théo, 17/12/2026, décisions 1 et 7) · dès janvier 2028, l'affichette du 1er montre la CARTE du mois (son nom, son drapeau, le défi
+   et l'accessoire du mois) ; le 1er janvier, elle porte en plus la petite carte « 🎆 AAAA : ce qui change » (3 lignes, pas de diaporama). Une fois par mois. */
+function carteDuMoisAVoir(k) {
+  const ci = carteDuMoisK(k), g = GPS[ci]; if (!g) return null;
+  const df = typeof regleActive === "function" && regleActive("defi", k) ? defiDuMois(k) : null;
+  return { k, g, ci, carte: true, df, nouvelAn: k % 100 === 1 };
+}
+/** les 3 lignes de « 🎆 AAAA : ce qui change » (le 1er janvier, dès 2028) */
+function ceQuiChange(y) {
+  const cy = typeof anDesCartes === "function" ? anDesCartes(y) : y, neuves = cy === y;
+  return [["🗺️", neuves ? "12 nouveaux univers, un par mois, dévoilés le 20 du mois d'avant." : "Les 12 univers de " + cy + " reviennent, un par mois."],
+    ["🏁", y === Math.floor(BOURSE_SIMPLE_DES / 100) ? "Bourse plus simple : plus de pièges ni de mois spéciaux." : "Même Bourse : cartes, pronostic, rival, série."],
+    ["⚔️", "Titres 🚩 🔥 🚀 remis en jeu : tenus au 31 décembre, plaque « Titre " + y + " »."]];
+}
+function htmlCeQuiChange(y) { return '<div class="cqc"><b class="cqc-t">🎆 ' + y + " : ce qui change</b><ul>" + ceQuiChange(y).map(([i, t]) => "<li><i>" + i + "</i><span>" + esc(t) + "</span></li>").join("") + "</ul></div>"; }
+function ouvrirCarteDuMois(c, apres) {
+  stock.set("versus.piegeMois." + c.k, "1");
+  const acc = typeof accessoireDeMoisK === "function" ? accessoireDeMoisK(c.k) : null, nAcc = acc && typeof ACC_NOMS !== "undefined" && ACC_NOMS[acc];
+  const o = document.createElement("div"); o.className = "tuto"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ce mois-ci");
+  o.innerHTML = '<div class="tuto-c pg-aff pg-carte"><span class="tuto-k">🗺️ Ce mois-ci · ' + esc(moisLong(c.k)) + "</span>" +
+    '<div class="tuto-i">' + c.g.drap + "</div><h3>" + esc(c.g.gp) + "</h3>" + (c.g.txt ? '<p class="pg-txt">' + esc(c.g.txt) + "</p>" : "") +
+    (c.df || nAcc ? '<ul class="pg-plus">' + (c.df ? "<li><i>" + c.df.ico + "</i><span><b>Défi du mois</b> " + esc(c.df.txt) + " : +1.</span></li>" : "") + (nAcc ? "<li><i>🎭</i><span><b>Accessoire du mois</b> " + esc(nAcc) + "</span></li>" : "") + "</ul>" : "") +
+    (c.nouvelAn ? htmlCeQuiChange(Math.floor(c.k / 100)) : "") +
+    '<span class="pg-tag">🗺️ L\'univers du mois</span>' +
+    '<div class="btn-row"><button class="btn ghost" type="button" data-pg="regles">Les règles</button><button class="btn acc" type="button" data-pg="ok">Compris 🏁</button></div></div>';
+  document.body.appendChild(o);
+  const suite = apres || (() => { if (typeof annoncesMJ === "function") setTimeout(annoncesMJ, 400); });
+  const fermer = () => { o.remove(); suite(); };
+  o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
+  o.querySelector('[data-pg="ok"]').addEventListener("click", fermer);
+  o.querySelector('[data-pg="regles"]').addEventListener("click", () => { o.remove(); ouvrirRegles(); suite(); });
+}
 function ouvrirPiegeDuMois(c, apres) {
   if (!c || document.querySelector(".pg-aff")) return;
+  if (c.carte) return ouvrirCarteDuMois(c, apres);
   stock.set("versus.piegeMois." + c.k, "1");
   const o = document.createElement("div"); o.className = "tuto"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Ce mois-ci");
   o.innerHTML = '<div class="tuto-c pg-aff"><span class="tuto-k">🗺️ Ce mois-ci · ' + esc(moisLong(c.k)) + '</span><p class="pg-lieu">sur <b>' + (c.r.ico === c.g.drap ? "" : c.g.drap + " ") + esc(c.g.ville) + "</b></p>" +
@@ -326,8 +361,12 @@ function deckBonus(y, nom) {
 }
 /* ---------- Mois spéciaux ---------- */
 function monacoMois(y) { return y * 100 + 6; }   // V16.22 : le Côté obscur est toujours en juin (avant : tiré d'avril à octobre, ce qui faisait perdre son piège à un autre circuit certaines années)
+/* 🔗 BRANCHER 2028 (Théo, 17/12/2026, décision 2) · à partir de janvier 2028, la Bourse garde cartes, pronostic, pole, défi, rival, série, régularité,
+   équipe et rattrapage, mais les PIÈGES des circuits et les MOIS SPÉCIAUX (Côté obscur, Chevaucheur, Rassemblement des héros, Finale) restent à 2027 :
+   ils n'existent plus dès le mois BOURSE_SIMPLE_DES. 2026 et 2027 ne bougent pas (les points passés restent les mêmes ; serveur : PodiumCommun.js régénéré). */
+const BOURSE_SIMPLE_DES = 202801;
 function moisSpecial(y, k, sansFinale) {   // sansFinale : pour l'annonce du 1/1, la Finale n'est pas encore dévoilée (annoncée le 20 novembre)
-  if (!k) return null;
+  if (!k || k >= BOURSE_SIMPLE_DES) return null;
   if (k % 100 === 12 && !sansFinale && regleActive("finale", k)) return circuitDe(k) === "monza" && regleActive("gpspeciaux", k)
     ? { id: "finale", heros: true, ico: "🦸", nom: "Finale · le Rassemblement des héros", txt: "Points de place doublés pour tout le monde, et le 🎯 vaut +2 au lieu de +1.", bref: "Points de place doublés, et le 🎯 vaut 2 points" }   // V16.55 : la guerre des Failles en finale
     : { id: "finale", ico: "🏆", nom: "Finale", txt: "Points de place doublés pour tout le monde.", bref: "Tous les points de place sont doublés" };
@@ -350,7 +389,7 @@ const PIEGES = {
 };
 /** Piège du mois k (null : chauffe, mois spécial, Côté obscur, ou règle pas encore ouverte) */
 function piegeMois(y, k) {
-  if (!k || k === CHAUFFE_K || estChauffe(y) || !regleActive("pieges", k) || moisSpecial(y, k)) return null;
+  if (!k || k === CHAUFFE_K || k >= BOURSE_SIMPLE_DES || estChauffe(y) || !regleActive("pieges", k) || moisSpecial(y, k)) return null;   // 🔗 plus de piège dès 2028
   return PIEGES[circuitDe(k)] || null;
 }
 /** V15.5 · « Ce mois-ci à … » : le circuit, son piège ou son mois spécial, et le défi, mis en avant au début de chaque mois */
@@ -816,7 +855,7 @@ function accessoireDuMois(quand) {
    "aucun", ou la clé), donc tout le monde le voit, partout où la tête est dessinée (svgTete). Le serveur (versus/API.js, vsAccessoiresSortis_) refait la même liste.
    Plus tard (2028…) : ajouter le mois dans ACC_PAR_MOIS (aaaamm → clé), son dessin dans ACCESSOIRES_TETE et son nom dans ACC_NOMS (et pareil au serveur). */
 const ACC_PAR_MOIS = { 202612: "noel" };
-function accessoireDeMoisK(k) { if (k < 202612) return null; return ACC_PAR_MOIS[k] || MOIS_ACCESSOIRE[k % 100 - 1] || null; }
+function accessoireDeMoisK(k) { if (k < 202612) return null; if (k >= CARTES_DES) return carteDuMoisK(k) || null; return ACC_PAR_MOIS[k] || MOIS_ACCESSOIRE[k % 100 - 1] || null; }   // 🔗 2028 (décision 5) : l'accessoire de la carte 2D du mois (même clé que la carte ; son dessin arrive avec elle, js/44-annees.js)
 const ACC_NOMS = { noel: "Bonnet de Noël", dunes: "Chèche des sables", chateau: "Écharpe de maison", terrier: "Chapeau du Chapelier", anneau: "Cape elfique", pandora: "Natte perlée",
   etoiles: "Casque de chasseur", ratatouille: "Toque et petit rat", envers: "Bandeau des années 80", odyssee: "Couronne de laurier", chocolat: "Chapeau violet", titans: "Cape du bataillon", multivers: "Éclat cosmique", fracturee: "Couronne fracturée" };
 let MEMO_ACC_SORTIS = null;
@@ -1019,7 +1058,8 @@ function svgTete(nom, eq, statique) {
 function choisirSaison(y) { ETAT.saisonY = y; ETAT.saisonYAn = new Date().getFullYear(); garder(); }
 function saisonCourante() {
   const ys = anneesPodium(); if (ys.includes(ETAT.saisonY) && ETAT.saisonYAn === new Date().getFullYear()) return ETAT.saisonY;
-  return !saisonOuverte() && !apercuSaison() && ys.length ? ys[0] : ys[ys.length - 1];   // en décembre 2026 : la chauffe
+  const an = new Date().getFullYear();   // 🔗 2028 : du 20 au 31 décembre, la saison qui se termine reste affichée d'abord (la suivante : « Saison N › »)
+  return !saisonOuverte() && !apercuSaison() && ys.length ? ys[0] : ys.includes(an) ? an : ys[ys.length - 1];   // en décembre 2026 : la chauffe
 }
 function jeuDe(nom, y) { const c = championnat(y || saisonCourante()); return (c.jeu || {})[nom] || { xp: 0, niv: 1, pioche: [], deck: deckBonus(y, nom), i: 0 }; }
 function htmlAtelier(qui) {
@@ -1096,7 +1136,8 @@ function htmlRegles(tout, modeReserve) {
   const idx = esc(D.marche.indices[iRef()]), y = Math.max(saisonCourante() || 0, SAISON.premiere), mo = monacoMois(y);
   const s = (id, ico, t, corps) => '<section class="rg-s" id="rg-' + id + '"><h4>' + ico + " " + t + "</h4>" + corps + "</section>";
   const secret = !tout && !modeReserve && !estAdmin() && !saisonJouee() && !janvierAnnonce();   // v20.24 : dès le 20/12, les règles annoncées (à jouer en janvier) se lisent ; v17.9 (Théo) : jusqu'au 20 décembre, les joueurs ne lisent que les règles de décembre
-  const vu = id => !secret && (modeReserve || (tout && !enReserve(etape(id))) || regleVisible(id));
+  const simple = !modeReserve && aujNum() >= BOURSE_SIMPLE_DES * 100 + 1;   // 🔗 dès le 1/1/2028 : ni pièges ni mois spéciaux (restés à 2027) ; A1 : selon le vrai mois, pas la saison choisie (le 22/12/2027, décembre et sa Finale sont encore en jeu)
+  const vu = id => !secret && !(simple && ["pieges", "gpspeciaux", "monaco", "finale"].includes(id)) && (modeReserve || (tout && !enReserve(etape(id))) || regleVisible(id));
   const vP = vu("pioche"), vN = vu("niveaux"), vA = vu("atelier"), vM = vu("monaco"), vF = vu("finale"), vS = vu("gpspeciaux");
   const vB = ["prono", "pole", "defi", "rival", "equipe", "serie", "regularite"].some(vu), bientot = tout || modeReserve || (!saisonJouee() && !estAdmin()) ? [] : etapesJeu().filter(e => !regleVisible(e.id));   // v17.8 (Théo) : rien de « Bientôt » pour les joueurs avant la saison
   const base = !tout && !modeReserve && basesSeules(), ecuDec = base && typeof ecurieOuverte === "function" && ecurieOuverte(), vSp = vM || vS || vF;   // V16.23 : pendant la chauffe, les règles ne montrent que les bases
@@ -1145,10 +1186,10 @@ function htmlRegles(tout, modeReserve) {
     (vN ? s("niveaux", "🔧", vA ? "Niveaux et atelier" : "Niveaux d'écurie",
       "<ul><li>XP = tes points de place + ton 🎯 (+3 les mois où tu finis dernier). Un niveau tous les " + XP_NIVEAU + " XP (max " + NIV_MAX + "), remis à 1 chaque saison.</li><li>Chaque niveau : 1 carte bonus" + (vA ? " et 1 point d'amélioration" : "") + ".</li></ul>") : "") +
     s("gp", "🏎️", base ? (ecuDec ? "La course et l'écurie" : "La course du mois") : "Course, écurie et trophées",
-      "<ul><li><b>Course</b> : une manche par mois sur un circuit à thème, départ dans l'ordre du championnat" + (y <= SAISON.premiere ? " (en janvier " + SAISON.premiere + " : l'ordre du tour de chauffe)" : "") + ", le meilleur du mois boucle le tour.</li>" +
+      "<ul><li><b>Course</b> : une manche par mois sur " + (y >= 2028 ? "l'univers du mois" : "un circuit à thème") + ", départ dans l'ordre du championnat" + (y <= SAISON.premiere ? " (en janvier " + SAISON.premiere + " : l'ordre du tour de chauffe)" : "") + ", le meilleur du mois boucle le tour.</li>" +
       (typeof svgSchemaCourse === "function" ? '<li class="rg-schema"><b>📐 Pendant le mois, en direct</b>' + svgSchemaCourse() + "</li>" : "") +   // v20.47 (Théo) : un schéma plutôt qu'un pavé
       (base ? (ecuDec ? '<li id="rg-ecurie"><b>Écurie</b> (ouverte depuis le ' + jourEcurie(true) + ') : casque, livrée, traînée, numéro… purement cosmétique, ta voiture les porte en course. Jusqu\'au 31 décembre, les objets de départ ; de nouveaux objets se gagneront tout au long de 2027.</li>' : "") + (typeof regleTresor === "function" ? regleTresor() : "") + "</ul>" : '<li id="rg-ecurie"><b>Écurie</b> : casque, livrée, klaxon… purement cosmétique (ta voiture la porte en course), débloqué par les mondes, les succès, le Gant et les légendes (touche « ? » sur un objet pour savoir d\'où il vient).</li>' +
-      (typeof vitOn === "function" && vitOn() ? '<li id="rg-defis"><b>🏆 Trophées</b> (🏁 Bourse) : 🏅 <b>Succès</b> (' + (typeof SUCCES !== "undefined" ? SUCCES.length : 24) + ' objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier)' + (typeof GP_PLAQUE_AN !== "undefined" && new Date() >= new Date(GP_PLAQUE_AN, 0, 1) ? ', 🏁 <b>Vainqueur de Grand Prix ' + GP_PLAQUE_AN + '</b> (une plaque dont le métal monte à chaque mois fini 1er au Classement : 1 acier, 2 bronze, 4 argent, 6 or)' : '') + ', 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion' + (typeof legNouvVisible === "function" && legNouvVisible() ? " ; 🥇 le Doublé (Bourse et jeux la même saison) ; 🔥 Remontada (dernier fin juin, champion en décembre) ; 🔮 le Devin (3 pronostics parfaits d\'affilée)" : "") + '). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point).</li>' + '<li id="rg-butin"><b>🎖️ Butin</b> (🎮 Jeux) : les objets des grands jeux, 🗺️ <b>Mondes</b> (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois, un objet exclusif doré et l\'objet principal du monde en or) et 💎 <b>Légendes des jeux</b> (🎫 ticket d\'or, 🎅 roi des jeux de Noël' + (typeof legNouvVisible === "function" && legNouvVisible() ? ", 🎩 Grand Chelem, 🕵️ Détective 2027, 🗺️ Explorateur, ⭐ la Perfection" : "") + ').</li>' + '<li id="rg-vitrine"><b>🗄️ Vitrine</b> : tout ce que tu as gagné, réuni ; ta ⭐ pièce maîtresse (en grand sur ta fiche), ta plaque et son médaillon (le petit rond à côté de ton nom), tes badges. Tout reste acquis pour toujours, sauf les titres.</li>' : '<li id="rg-defis"><b>Trophées</b> : 🗺️ <b>Mondes</b> (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois, un objet exclusif doré et l\'objet principal du monde en or), 🏅 <b>Succès</b> (' + (typeof SUCCES !== "undefined" ? SUCCES.length : 24) + ' objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier)' + (typeof GP_PLAQUE_AN !== "undefined" && new Date() >= new Date(GP_PLAQUE_AN, 0, 1) ? ', 🏁 <b>Vainqueur de Grand Prix ' + GP_PLAQUE_AN + '</b> (une plaque dont le métal monte à chaque mois fini 1er au Classement : 1 acier, 2 bronze, 4 argent, 6 or)' : '') + ', 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion' + (typeof legNouvVisible === "function" && legNouvVisible() ? " ; 🥇 le Doublé (Bourse et jeux la même saison) ; 🔥 Remontada (dernier fin juin, champion en décembre) ; 🔮 le Devin (3 pronostics parfaits d\'affilée)" : "") + ' ; 🎫 ticket d\'or). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point). Tout reste acquis pour toujours, sauf les titres.</li>') + (typeof regleTresor === "function" ? regleTresor() : "") + (typeof regleTicket === "function" ? regleTicket() : "") + (typeof regleMJ === "function" ? regleMJ() : "") + '</ul>')) +
+      (typeof vitOn === "function" && vitOn() ? '<li id="rg-defis"><b>🏆 Trophées</b> (🏁 Bourse) : 🏅 <b>Succès</b> (' + (typeof SUCCES !== "undefined" ? SUCCES.length : 24) + ' objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier)' + (typeof GP_PLAQUE_AN !== "undefined" && new Date() >= new Date(GP_PLAQUE_AN, 0, 1) ? ', 🏁 <b>Vainqueur de Grand Prix ' + GP_PLAQUE_AN + '</b>' + (aujNum() >= 20280101 ? ' (saison 2027, terminée)' : ' (une plaque dont le métal monte à chaque mois fini 1er au Classement : 1 acier, 2 bronze, 4 argent, 6 or)') : '') + ', 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion' + (typeof legNouvVisible === "function" && legNouvVisible() ? " ; 🥇 le Doublé (Bourse et jeux la même saison) ; 🔥 Remontada (dernier fin juin, champion en décembre) ; 🔮 le Devin (3 pronostics parfaits d\'affilée)" : "") + '). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point).</li>' + '<li id="rg-butin"><b>🎖️ Butin</b> (🎮 Jeux) : les objets des grands jeux, 🗺️ <b>Mondes</b>' + (aujNum() >= 20280101 ? ' (saison 2027, terminée)' : ' (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois, un objet exclusif doré et l\'objet principal du monde en or)') + ' et 💎 <b>Légendes des jeux</b> (🎫 ticket d\'or, 🎅 roi des jeux de Noël' + (typeof legNouvVisible === "function" && legNouvVisible() ? ", 🎩 Grand Chelem, 🕵️ Détective 2027, 🗺️ Explorateur, ⭐ la Perfection" : "") + ').</li>' + '<li id="rg-vitrine"><b>🗄️ Vitrine</b> : tout ce que tu as gagné, réuni ; ta ⭐ pièce maîtresse (en grand sur ta fiche), ta plaque et son médaillon (le petit rond à côté de ton nom), tes badges. Tout reste acquis pour toujours, sauf les titres.</li>' : '<li id="rg-defis"><b>Trophées</b> : 🗺️ <b>Mondes</b>' + (aujNum() >= 20280101 ? ' (saison 2027, terminée)' : ' (un par univers : réussissez ensemble l\'objectif commun du grand jeu du mois et chacun gagne le trophée et ses objets ; le meilleur du mois gagne son surnom du mois, un objet exclusif doré et l\'objet principal du monde en or)') + ', 🏅 <b>Succès</b> (' + (typeof SUCCES !== "undefined" ? SUCCES.length : 24) + ' objectifs visibles : l\'objet pour chacun qui réussit, l\'exclusif doré pour le premier)' + (typeof GP_PLAQUE_AN !== "undefined" && new Date() >= new Date(GP_PLAQUE_AN, 0, 1) ? ', 🏁 <b>Vainqueur de Grand Prix ' + GP_PLAQUE_AN + '</b>' + (aujNum() >= 20280101 ? ' (saison 2027, terminée)' : ' (une plaque dont le métal monte à chaque mois fini 1er au Classement : 1 acier, 2 bronze, 4 argent, 6 or)') : '') + ', 🧤 <b>Gant de l\'infini</b> (6 pierres, qui brillent aussi sur ta voiture), 💎 <b>Légendes</b> (un seul gagnant : 👑 premier millionnaire, montant jamais montré ; 🌿 premier champion' + (typeof legNouvVisible === "function" && legNouvVisible() ? " ; 🥇 le Doublé (Bourse et jeux la même saison) ; 🔥 Remontada (dernier fin juin, champion en décembre) ; 🔮 le Devin (3 pronostics parfaits d\'affilée)" : "") + ' ; 🎫 ticket d\'or). À part : ⚔️ <b>titres</b> qu\'on se vole chaque mois (aucun point). Tout reste acquis pour toujours, sauf les titres.</li>') + (typeof regleTresor === "function" ? regleTresor() : "") + (typeof regleTicket === "function" ? regleTicket() : "") + (typeof regleMJ === "function" ? regleMJ() : "") + '</ul>')) +
     (bientot.length ? s("bientot", "🎁", "Bientôt", "<ul>" + bientot.map(e => "<li>" + (estAdmin() ? '<button type="button" class="lien" data-etape="' + e.id + '">🔒 ' + esc(e.nom) + "</button>" : e.ico + " <b>" + esc(e.nom) + "</b>") + " · " + esc(moisEtape(e)) + "</li>").join("") + "</ul>") : "");
 }
 /* ouvrirRegles (sommaire en tuiles, fiches courtes, « ? » d'aide) : voir js/11-regles.js */

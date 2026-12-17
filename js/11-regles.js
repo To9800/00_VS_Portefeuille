@@ -95,20 +95,20 @@ function rgLignesMois(dispo) {
   if (r && r.df) L.push(rgL(r.df.ico, "<b>Défi du mois</b> : " + esc(r.df.txt) + " → +1.", dispo.includes("bonus") ? "bonus#defi" : ""));
   const avecProno = regleVisible("prono") && regleActive("prono", kN), avecPole = avecProno && regleVisible("pole") && regleActive("pole", kN);
   const kO = moisCarteOuvert();
-  L.push(rgL("🃏", kO === k ? "<b>Fenêtre ouverte</b> : ta carte de " + mC + " se pose encore (Stand) ; révélation le " + rv(k) + "."
-    : kO === kN ? "<b>Fenêtre ouverte</b> : pose ta carte de " + mN + (avecProno ? (avecPole ? ", ton pronostic et ta pole" : " et ton pronostic") : "") + " (Stand) ; révélation le " + rv(kN) + " " + mN + "."
+  L.push(rgL("🃏", kO === k ? "<b>Fenêtre ouverte</b> : ta carte " + deMois(mC) + " se pose encore (Stand) ; révélation le " + rv(k) + "."
+    : kO === kN ? "<b>Fenêtre ouverte</b> : pose ta carte " + deMois(mN) + (avecProno ? (avecPole ? ", ton pronostic et ta pole" : " et ton pronostic") : "") + " (Stand) ; révélation le " + rv(kN) + " " + mN + "."
     : "Cartes révélées le " + rv(k) + ". Prochaine fenêtre le <b>20 " + mC + "</b>, pour " + mN + ".", a("cartes")));
   const nb = rgBonusEnMain(y);
   if (nb) L.push(rgL("🎴", "Tu as <b>" + nb + " carte" + (nb > 1 ? "s" : "") + " bonus</b> en main : une par mois au plus, à jouer <b>en plus</b> de ta carte du mois (Stand).", a("pioche")));
   if (dispo.includes("tresor")) L.push(rgL("🗝️", "<b>Trésor</b> : la chasse du mois se lance depuis 🎮 Jeux › Jouer (« 🗝️ Fouiller ») et se joue sur le circuit de la Course ; son classement est dans 🎮 Jeux. Coincé ? Pendant ta recherche, les aides se débloquent une par une, quand tu veux : 💡 2<sup>e</sup> indice, 🧭 3<sup>e</sup> indice (certains mois), puis 🌡️ jauge chaud-froid. Chaque aide te fait passer derrière ceux qui en ont pris moins." + (j >= 21 ? " Résultat au plus tard le dernier soir du mois, à minuit." : ""), "tresor"));   // v21.50 (Théo, 01/12) : aides à la demande, plus selon la date
   if (dispo.includes("mj")) L.push(rgL("🎮", "<b>Grand jeu du mois</b> : il t'attend sur la page Course (un geste par jour au plus).", "mj"));
-  if (typeof jxsVisible === "function" && jxsVisible()) L.push(rgL("🎮", "<b>Classement des jeux</b> (Podium › 🎮 Jeux › 🏆 Classement), à part du championnat : chaque mois, tous les jeux valent 5 · 3 · 2 · 1 aux 4 premiers : le grand jeu (tout le mois), le petit jeu du mois (dès le 8) et la chasse au trésor (dès le 16), tous jusqu'à la fin du mois. " + rgLireJeux("🔁 essais = parties jouées"), ""));   // v22.08 ; Théo, 05/12/2026 : tout à 5 · 3 · 2 · 1, un seul petit jeu par mois
-  if (typeof jxsVisible === "function" && jxsVisible()) {   // ✂️ Théo, 16/12/2026 : les départages et légendes retirés des écrans des jeux vivent ici
+  if (typeof jxsVisible === "function" && jxsVisible() && aujNum() < FIN_JEUX_2027) L.push(rgL("🎮", "<b>Classement des jeux</b> (Podium › 🎮 Jeux › 🏆 Classement), à part du championnat : chaque mois, tous les jeux valent 5 · 3 · 2 · 1 aux 4 premiers : le grand jeu (tout le mois), le petit jeu du mois (dès le 8) et la chasse au trésor (dès le 16), tous jusqu'à la fin du mois. " + rgLireJeux("🔁 essais = parties jouées"), ""));   // v22.08 ; Théo, 05/12/2026 : tout à 5 · 3 · 2 · 1, un seul petit jeu par mois
+  if (typeof jxsVisible === "function" && jxsVisible() && aujNum() < FIN_JEUX_2027) {   // ✂️ Théo, 16/12/2026 : les départages et légendes retirés des écrans des jeux vivent ici
     const dep = rgDepartages(k); if (dep) L.push(rgL("⚖️", dep, ""));
   }
-  if (j >= 20) { const yN = Math.floor(kN / 100), rN = reglesDuMois(yN, kN), gN = GPS[circuitDe(kN)];
+  if (j >= 20) { const yN = Math.floor(kN / 100), rN = reglesDuMois(yN, kN), gN = GPS[circuitDe(kN)];   // 🔗 2028+ : le mois suivant se montre dès le 20 (circuitMontrable), comme en 2027
     if (gN && (yN > y || rN)) L.push(rgL("🔭", "<b>Le mois prochain</b> : " + gN.drap + " " + esc(gN.ville) + (rN && (rN.spe || rN.pg) ? " · " + (rN.spe ? "mois spécial" : "piège") + " : " + esc((rN.spe || rN.pg).nom) : "") + (rN && rN.df ? " · défi : " + esc(rN.df.txt) : "") + ".", rN && rN.spe ? a("speciaux") : rN && rN.pg ? a("pieges") : "", "prochain")); }
-  L.push(rgL("📅", (j < 20 ? "<b>Le 20</b> : fenêtre des cartes de " + mN + (regleVisible("defi") ? " et son défi" : "") + ". " : "") + "<b>Fin du mois</b> : ton relevé, puis le résultat du mois.", ""));
+  L.push(rgL("📅", (j < 20 ? "<b>Le 20</b> : fenêtre des cartes " + deMois(mN) + (regleVisible("defi") ? " et son défi" : "") + ". " : "") + "<b>Fin du mois</b> : ton relevé, puis le résultat du mois.", ""));
   return L;
 }
 

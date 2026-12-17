@@ -885,6 +885,7 @@ function mjObjetVisible(slot, id, nom) { const m = MJ_OBJETS[slot + "." + id]; r
 
 /* ---------- les règles : les 12 empreintes dès le 1/1/2027 (le tirage de chaque mois est vérifiable après coup) ---------- */
 function regleMJ() {
+  if (typeof FIN_JEUX_2027 !== "undefined" && aujNum() >= FIN_JEUX_2027 && !apercuSaison()) return "";   // 🔗 2028 : plus de grand jeu à promettre
   if (Date.now() < MJ_DEBUT.getTime()) return "";
   const C = MJ && MJ.courant;
   const emp = MJ && MJ.calendrier ? '<ol class="mj-emp">' + MJ.calendrier.filter(c => c.empreinte).map(c => { const r = (MJ.finis || []).find(x => x.mois === c.mois), dp = String(c.depuis || "");

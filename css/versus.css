@@ -6374,3 +6374,25 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .jx-otri button::after { content: ""; position: absolute; inset: -7px 0; }
 .jx-otri button small { font: 700 10.5px/1 var(--f-num); }
 .sc-pals button { position: relative; } .sc-pals button::after { content: ""; position: absolute; inset: -8.5px 0; }   /* v23.95 : tris des Succès, zone de toucher 44 px (le dessin ne grandit pas ; ne déborde pas sur les noms au-dessus) */
+
+/* 🔗 BRANCHER 2028 (17/12/2026) · l'affichette de la carte du mois (.pg-carte), la petite carte « 🎆 AAAA : ce qui change » (.cqc, le 1er janvier)
+   et « 📜 Souvenirs 2027 » de 🎮 Jeux › Jouer (.sv27). Cartes compactes, aucun pavé. */
+.pg-aff .pg-plus, .pg-aff .cqc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; text-align: left; }
+.pg-aff .pg-plus li, .pg-aff .cqc li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.35; color: rgba(244,245,248,.85); }
+.pg-aff .pg-plus i, .pg-aff .cqc i { font-style: normal; flex: none; width: 20px; text-align: center; }
+.pg-aff .pg-plus b { color: #F4F5F8; }
+.pg-aff .cqc { width: 100%; box-sizing: border-box; display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(247,207,85,.08); border: 1px solid rgba(247,207,85,.35); }
+.pg-aff .cqc-t { font: 800 13px/1.2 var(--f-num); letter-spacing: .04em; text-transform: uppercase; color: #F7CF55; text-align: left; }
+.sv27 .sv-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.sv27 .sv-l li { display: flex; gap: 10px; align-items: center; }
+.sv27 .sv-i { flex: none; width: 30px; text-align: center; font-size: 22px; line-height: 1; }
+.sv27 .sv-t { flex: 1; min-width: 0; display: grid; gap: 1px; } .sv27 .sv-t b { font-size: 14px; color: var(--ink); } .sv27 .sv-t small { font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+.sv27 .sv-b { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; } .sv27 .sv-b .btn { flex: 1; min-width: 120px; }
+.adm-an { align-items: center; } .adm-an b { padding: 0 8px; font: 800 15px/1 var(--f-num); color: var(--ink); }
+/* J3 (relecture joueur du 17/12/2026) · plus de 3 saisons : « ◀ [Saison N ▾] ▶ », jamais une rangée qui défile de côté (360 px) */
+.saison .s-ys.s-ys-c { overflow: visible; align-items: center; gap: 6px; }
+.saison .s-ys-c .s-yf { min-width: 44px; min-height: 36px; padding: 0 10px; font-size: 13px; }
+.saison .s-ys-c .s-yf:disabled { opacity: .3; cursor: default; }
+.saison .s-ys-c .s-ysw { position: relative; display: inline-flex; min-width: 0; }
+.saison .s-ys-c .s-ysw::after { content: "▾"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--bg); font-size: 11px; }
+.saison .s-ys-c .s-ysel { flex: 0 1 auto; min-width: 0; min-height: 36px; padding: 0 26px 0 12px; font-size: 13px; -webkit-appearance: none; appearance: none; text-align: center; text-align-last: center; }

@@ -165,19 +165,26 @@ function htmlOutilsTuiles() {
     Un toucher = vue joueur à cette date (rien n'est envoyé), ouverte sur 🎮 Jeux › Jouer ; ◀ ▶ (veille, lendemain) et « Revenir au réel » dans le
     bandeau jaune en haut de l'appli (js/8-eredor-demarrage.js, majVueJoueur). Test : outils-tests/tjouer-cadenas.js */
 const ADM_JOURS_CLES = [[1, "1er · 🎮 grand jeu"], [7, "7"], [8, "8 · 🎲 petit jeu"], [15, "15"], [16, "16 · 🗝️ fouille"], [20, "20"], [0, "dernier jour"]];
-const ADM_MOIS_SIM = [202612].concat(Array.from({ length: 12 }, (_, k) => 202701 + k));
+/* 🔗 2028 (17/12/2026) : de décembre 2026 à décembre 2050 ; une année à la fois (◀ année ▶, puis ses 12 mois : jamais une rangée qui défile) */
+const ADM_SIM_DEB = 202612, ADM_SIM_FIN = 205012;
+function admMoisValide(k) { return k >= ADM_SIM_DEB && k <= ADM_SIM_FIN && k % 100 >= 1 && k % 100 <= 12; }
+function admMoisDeLAn(y) { return Array.from({ length: 12 }, (_, i) => y * 100 + i + 1).filter(admMoisValide); }
 /** le mois montré : celui touché en dernier (cette session), sinon celui de la date simulée, sinon janvier 2027 */
 function admMoisSim() {
-  const s = +(sesGet("versus.admMois") || 0); if (ADM_MOIS_SIM.includes(s)) return s;
-  const m = /^(\d{4})-(\d\d)/.exec(window.DATE_SIM || ""), k = m ? +m[1] * 100 + +m[2] : 0; return ADM_MOIS_SIM.includes(k) ? k : 202701;
+  const s = +(sesGet("versus.admMois") || 0); if (admMoisValide(s)) return s;
+  const m = /^(\d{4})-(\d\d)/.exec(window.DATE_SIM || ""), k = m ? +m[1] * 100 + +m[2] : 0; return admMoisValide(k) ? k : 202701;
 }
 function isoJourSim(m, j) { return Math.floor(m / 100) + "-" + String(m % 100).padStart(2, "0") + "-" + String(j).padStart(2, "0"); }
 function htmlDateParDate() {
   const m = admMoisSim(), dern = new Date(Math.floor(m / 100), m % 100, 0).getDate(), ds = vueJoueur() ? window.DATE_SIM || "" : "";
   return '<div class="adm-etiq">📅 Date par date · comme un joueur, sur 🎮 Jeux › Jouer</div>' +
-    '<div class="chips adm-chips" role="group" aria-label="Le mois">' + ADM_MOIS_SIM.map(x => '<button class="chip" type="button" data-dmois="' + x + '" aria-pressed="' + (x === m) + '">' + MOIS[x % 100 - 1] + (x < 202701 ? " 2026" : "") + "</button>").join("") + "</div>" +
+    (y => { const av = admMoisValide(m - 100) ? m - 100 : (y - 1) * 100 + 12, ap = admMoisValide(m + 100) ? m + 100 : (y + 1) * 100 + 1;
+      return '<div class="chips adm-chips adm-an" role="group" aria-label="L\'année">' + (admMoisValide(av) ? '<button class="chip" type="button" data-dmois="' + av + '" aria-label="Année d\'avant">◀</button>' : "") +
+        "<b>" + y + "</b>" + (admMoisValide(ap) ? '<button class="chip" type="button" data-dmois="' + ap + '" aria-label="Année d\'après">▶</button>' : "") + "</div>" +
+        '<div class="chips adm-chips" role="group" aria-label="Le mois">' + admMoisDeLAn(y).map(x => '<button class="chip" type="button" data-dmois="' + x + '" aria-pressed="' + (x === m) + '">' + MOIS[x % 100 - 1] + "</button>").join("") + "</div>"; })(Math.floor(m / 100)) +
     '<div class="chips adm-chips adm-jours" role="group" aria-label="Le jour">' + ADM_JOURS_CLES.map(([j, l]) => { const d = isoJourSim(m, j || dern);
-      return '<button class="chip" type="button" data-djour="' + d + '" aria-pressed="' + (ds === d) + '">' + esc(j ? l : dern + " · " + l) + "</button>"; }).join("") + "</div>" +
+      const lib = m >= 202801 ? (j === 1 ? "1er" : String(j || dern)) : l;   // 🔗 2028+ : plus de grand jeu, petit jeu ni fouille : les jours seuls
+      return '<button class="chip" type="button" data-djour="' + d + '" aria-pressed="' + (ds === d) + '">' + esc(j ? lib : m >= 202801 ? lib : dern + " · " + l) + "</button>"; }).join("") + "</div>" +
     '<p class="info adm-txt">Un toucher : l\'appli telle qu\'un joueur la voit ce jour-là, cadenas compris ; rien n\'est envoyé. En haut de l\'appli : ◀ ▶ pour la veille et le lendemain, et « Revenir au réel ».</p>';
 }
 /** vue joueur au jour d (« aaaa-mm-jj »), ouverte sur 🎮 Jeux › Jouer (aussi appelée par ◀ ▶ du bandeau de simulation) */

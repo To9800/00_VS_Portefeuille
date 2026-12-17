@@ -46,7 +46,7 @@
   }
   INCURSIONS[M] = {
     phrase: "un petit chef perdu traverse l'allée avec son chariot de gâteaux.",
-    notif: "Ça sent le gâteau chaud dans les allées du croquet. Personne n'a rien commandé… 🍰",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : un petit chef passe avec ses gâteaux !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu en pixels d'écran ; by : le haut de l'allée de gravier (sous le terrain) ; tt : le temps qui passe (secondes) */
     dessiner(g, J, by, tt) {
       const haut = J.H - by; if (haut < 56) return;

@@ -24,7 +24,7 @@
   }
   INCURSIONS[M] = {
     phrase: "au-delà du Mur, une tour noire et son œil de feu veillent.",
-    notif: "Au-delà du Mur, quelque chose te regarde. Et ce n'est pas un titan. 👁️",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : une tour noire et son œil de feu veillent !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu, en pixels d'écran ; yL : le haut de la bande lointaine (le haut du Mur est à yL + 120·s) ; ts : le temps qui passe.
         Très loin : elle reste à sa place, comme le soleil (le Mur, devant, cache son pied) */
     dessiner(g, J, yL, ts) {

@@ -23,7 +23,7 @@
   }
   INCURSIONS[M] = {
     phrase: "le Monde à l'envers grimpe aux sucres d'orge ; une guirlande clignote seule.",
-    notif: "À l'atelier, une guirlande clignote toute seule. Et les sucres d'orge ont froid. 🥶",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : des lianes noires montent aux sucres d'orge !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu (repère du terrain 360 × 640, déjà posé) ; ts : le temps qui passe (secondes) */
     dessiner(g, J, ts) {
       g.drawImage(incSprite(J, "lianes", J.dpr * J.s, lianes), 0, 170, 360, 400);

@@ -35,7 +35,7 @@
   }
   INCURSIONS[M] = {
     phrase: "des montagnes flottantes de Pandora dérivent au-dessus du lac.",
-    notif: "Le hibou refuse de décoller : il jure que des rochers volent au-dessus du lac. 🦉",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : des rochers flottent au-dessus du lac !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu (repère 360 × 640) ; cam : la caméra ; tt : le temps qui passe (secondes) */
     dessiner(g, J, cam, tt) {
       const off = -((cam * .06) % BANDE + BANDE) % BANDE;

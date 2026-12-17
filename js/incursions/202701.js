@@ -39,7 +39,7 @@
   }
   INCURSIONS[M] = {
     phrase: "une épave de vaisseau d'une galaxie lointaine dort au bord des dunes.",
-    notif: "Bzzzt… Quelque chose s'est écrasé dans le désert. Le ver a l'air nerveux. 👀",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : une épave de vaisseau dort sur les dunes !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu (repère du désert 390 × 640, déjà posé) ; dist : la distance parcourue ; Y : distance → hauteur à l'écran */
     dessiner(g, J, dist, Y) {
       let sp = null;

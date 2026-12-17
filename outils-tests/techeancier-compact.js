@@ -46,13 +46,18 @@ async function pret(p) {
   await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && SOURCE === "api", null, { timeout: 15000 }); await p.waitForTimeout(900);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs, .av-ov").forEach(x => x.remove()));
 }
-async function ouvrirEch(p) {
+/* 17/12/2026 : Théo a tout validé dans la vraie table. Pour éprouver les filtres, les 👍 et le bloc 🚧, l'essai remet l'état du 16/12/2026
+   (sujets et chantiers faits « à valider ») ; ouvrirEch(p, true) garde la vraie table. */
+const ESSAI_A_VALIDER = () => { ["failles", "fleau", "roifailles", "coffre", "awards27", "bascule2028", "cartes2029", "cartes2030"].forEach(k => { if (ECH_ETATS[k]) ECH_ETATS[k][1] = "à valider"; });
+  ECH_CHANTIERS.forEach(c => { if (c[0] === "fait" && !["ch-stats-2027", "ch-decors-retouches"].includes(c[5])) c[1] = "à valider"; }); if (typeof echRendre === "function") echRendre(); };
+async function ouvrirEch(p, vraie) {
   await p.evaluate(() => { try { ouvrirReglages("regl-adm"); } catch (e) { document.getElementById("btn-reglages").click(); } });
   await p.waitForTimeout(300);
   await p.evaluate(() => { const b = document.querySelector('[data-adm-onglet="echeancier"]'); if (b) b.scrollIntoView({ block: "center", inline: "center" }); });
   await p.tap('[data-adm-onglet="echeancier"]');
   await p.waitForFunction(() => document.querySelector("#ech-zone .ech-liste"), null, { timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(700);
+  if (!vraie) { await p.evaluate(ESSAI_A_VALIDER); await p.waitForTimeout(150); }
   await p.evaluate(() => { const x = document.getElementById("ech-zone"); if (x) x.scrollIntoView({ block: "start" }); window.scrollBy(0, -60); });
   await p.waitForTimeout(200);
 }
@@ -161,10 +166,13 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
   // ---------- 2. tout validé : plus de bloc 🚧 Chantiers ----------
   {
     const S = await page(b, {}), { p, err } = S;
-    await ouvrirEch(p);
-    const r = await p.evaluate(() => { Object.values(ECH_ETATS).forEach(e => { e[1] = "oui"; e[2] = "ok"; }); ECH_CHANTIERS.forEach(c => { c[1] = "oui"; }); echOuvrir();
+    await ouvrirEch(p, true);
+    const V = await p.evaluate(() => { const ch = document.querySelector("#ech-zone details.ech-chantiers"); if (ch) ch.open = true; const t = ch ? ch.innerText : "";
+      return { n: ch ? +(/Chantiers · (\d+)/.exec(ch.querySelector("summary").textContent) || [0, 0])[1] : 0, valider: document.querySelectorAll("#ech-zone [data-ech-valider]").length, enCours: /Variantes des Failles/.test(t) && /Check-up de Moi/.test(t), fait: /v23\.97|Petits restes/.test(t), point: !!document.querySelector("#btn-reglages .regl-pastille") }; });
+    ok(V.n > 0 && V.n <= 30 && V.enCours && !V.fait && !V.point, "vraie table (17/12/2026, Théo a tout validé) : 🚧 Chantiers · " + V.n + " (ce qui reste : en cours et à faire), plus aucun « fait », pas de point rouge", V);
+    const r = await p.evaluate(() => { Object.values(ECH_ETATS).forEach(e => { e[1] = "oui"; e[2] = "ok"; }); ECH_CHANTIERS.forEach(c => { c[1] = "oui"; c[0] = "fait"; }); echOuvrir();
       return { ch: !!document.querySelector("#ech-zone .ech-chantiers"), liste: !!document.querySelector("#ech-zone .ech-cal") }; });
-    ok(!r.ch && r.liste, "tout validé (et aucun bug ni « ? ») : le bloc 🚧 Chantiers disparaît, la liste reste", r);
+    ok(!r.ch && r.liste, "tout fait et validé (et aucun bug ni « ? ») : le bloc 🚧 Chantiers disparaît, la liste reste", r);
     ok(!err.length, "tout validé : 0 erreur JS", err);
     await S.ctx.close();
   }

@@ -204,11 +204,11 @@ const capture = async (p, nom) => { if (CAPT) await p.screenshot({ path: path.jo
   /* 8 · admin : interrupteur allumé (décembre 2026 → janvier avant le 22) ; l'exemple dans l'aperçu ; un joueur ne peut rien allumer */
   if (FAIRE("admin")) { const o = await ouvrir(b, { mois: 202701, quand: paris(2027, 1, 10, 9, 0), session: ADMIN, adminOn: true, inc: true });
     const e = await message(o.p, 9000), v = await vu(o.p);
-    ok(!!e && /Bzzzt/.test(e.txt) && !v.incVu, "admin, interrupteur allumé (10 janvier) : le message, rien n'est noté pour de vrai", { e, v });
+    ok(!!e && /faille s.est ouverte : une épave de vaisseau/.test(e.txt) && !v.incVu, "admin, interrupteur allumé (10 janvier) : le message, rien n'est noté pour de vrai", { e, v });
     await o.p.waitForFunction(() => !document.querySelector(".inc-notif"), null, { timeout: 9000 }).catch(() => null);
     await o.p.evaluate(() => apercuMJ(202706)); await o.p.waitForSelector(".mj-apercu [data-inc-msg]", { timeout: 10000 }).catch(() => null);
     await o.p.click(".mj-apercu [data-inc-msg]"); const ex = await message(o.p, 4000);
-    ok(!!ex && /Radar/.test(ex.txt) && /Aperçu admin/.test(ex.tout), "aperçu des grands jeux (juin ouvert) : « 🌀 Le message du 22 (exemple) » montre celui de juin", ex);
+    ok(!!ex && /ascenseur de verre/.test(ex.txt) && /Aperçu admin/.test(ex.tout), "aperçu des grands jeux (juin ouvert) : « 🌀 Le message du 22 (exemple) » montre celui de juin", ex);
     ok(!o.err.length, "admin : 0 erreur JS", o.err.slice(0, 3)); await o.ctx.close(); }
   if (FAIRE("admin")) { const o = await ouvrir(b, { mois: 202701, quand: paris(2027, 1, 10, 9, 0), inc: true });
     const e = await message(o.p, 7000), f = await o.p.evaluate(() => [document.querySelectorAll(".inc-puce").length, typeof incBoutonMessage === "function" ? incBoutonMessage() : "x"]);

@@ -4724,6 +4724,12 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxf-v i { font-style: normal; font-size: 30px; line-height: 1; margin-top: -14px; filter: blur(1.5px) grayscale(.3); opacity: .75; }
 .jxf-c { position: absolute; inset: auto 0 0 0; padding: 3px 4px; text-align: center; font: 700 11px/1.2 var(--f-text); color: #fff; background: rgba(0, 0, 0, .5); white-space: nowrap; }
 .jxf-b { flex: none; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
+/* 🐛 17/12/2026 (Théo : « un vrai bug », le texte du grand jeu écrasé en une colonne d'une lettre) : le texte d'une carte garde toujours au moins
+   120 px ; si le bouton ne tient plus à côté, il passe à la ligne, sous le texte, à droite (.jxf-b-bas : toute la largeur). Vaut pour toutes les cartes .jxf. */
+.jxf-l, .jxf-ul li { flex-wrap: wrap; row-gap: 8px; }
+.jxf-t { flex: 1 1 120px; }
+.jxf-l > .jxf-b, .jxf-ul li > .jxf-b { max-width: 100%; margin-left: auto; white-space: normal; text-align: center; }
+.jxf-l > .jxf-b.jxf-b-bas { flex: 1 1 100%; margin-left: 0; }
 .jxf-mois { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .jxf-mois::-webkit-scrollbar { display: none; } .jxf-mois .chip { flex: none; }
 .jx-semsim .sem-jouer { flex: none; }
 /* ⏱️ (Théo, 15/12/2026, A_FAIRE 24) 2027 : la tuile « ✅ Effectuée » de la fouille est un bouton qui ouvre le classement du trésor */
@@ -6230,4 +6236,15 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .jx-obadge { z-index: 1; padding: 1px 2px; border-radius: 6px; background: var(--panel); }   /* v23.95 : ✓ / 🔒 lisibles même posés sur un vrai dessin large (filtre de course, plaque) */
 @media (max-width: 370px) { .jx-oc .jx-onew { font-size: 9px; padding: 2px 2px; left: 2px; } .jx-obadge { right: 2px; } }   /* « ✨ Nouveau » et ✓ côte à côte sans se toucher à 360 px */
 .jx-tro .vit { gap: 6px; }   /* v23.95 : Butin › Mondes et Légendes aussi serrés que les Trophées */
+/* 📏 17/12/2026 (Théo : « aussi compact que les succès ») · Butin › Objets : les noms en pastilles fines de 30 px comme dans Succès (zone de toucher
+   40 px par un bord invisible ; rangées écartées de 10 px pour que deux zones ne se chevauchent jamais) ; les 3 tris sur une rangée fine en pilule
+   comme « Tous · 🥉 · 🥈… » des Succès (zone de toucher 44 px). Le dessin rétrécit, pas la zone à toucher. */
+.ex-tab.jx-otab { row-gap: 10px; }
+.jx-otab .ex-leg { margin-bottom: -4px; } .ex-tab .ex-leg b { font: inherit; font-weight: 800; color: var(--ink-2); margin: 0; }
+.jx-otab button { min-height: 30px; position: relative; }
+.jx-otab button::after { content: ""; position: absolute; inset: -5px 0; }
+.jx-otri { gap: 3px; margin: 6px 0 0; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
+.jx-otri button { position: relative; min-height: 0; padding: 7px 4px; border-radius: 999px; font: 600 12.5px/1 var(--f-text); }
+.jx-otri button::after { content: ""; position: absolute; inset: -7px 0; }
+.jx-otri button small { font: 700 10.5px/1 var(--f-num); }
 .sc-pals button { position: relative; } .sc-pals button::after { content: ""; position: absolute; inset: -8.5px 0; }   /* v23.95 : tris des Succès, zone de toucher 44 px (le dessin ne grandit pas ; ne déborde pas sur les noms au-dessus) */

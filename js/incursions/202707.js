@@ -31,7 +31,7 @@
   }
   INCURSIONS[M] = {
     phrase: "le sourire du chat du Pays des merveilles flotte sur Paris.",
-    notif: "En cuisine, une tasse de thé vient de traverser le ciel de Paris. Toute seule. ☕",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : un sourire de chat flotte sur Paris !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu ; ts : le temps qui passe (secondes). Le repère du terrain (360 × 640, la barre du passe à y = 4) est posé ici */
     dessiner(g, J, ts) {
       g.setTransform(J.dpr * J.s, 0, 0, J.dpr * J.s, J.dpr * J.ox, J.dpr * J.oy);

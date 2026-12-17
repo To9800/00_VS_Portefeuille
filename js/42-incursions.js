@@ -117,7 +117,8 @@ function incToile(w, h, k, f) { const c = document.createElement("canvas"); c.wi
 function incSprite(J, cle, k, f) { const q = Math.max(1, Math.min(4, Math.round(k || 1))), S = J.incSp || (J.incSp = {}); if (S.k !== q) { for (const c in S) delete S[c]; S.k = q; } return S[cle] || (S[cle] = f(q)); }
 /* ---------- 🌀 LE MESSAGE DU 22 (Théo, 16/12/2026 : « Oui tout ») ----------
    · Le 22 (et tant que l'incursion est là), à la première ouverture : un petit message glisse en haut, avec une phrase propre à l'univers
-     (INCURSIONS[m].notif, dans le fichier du mois : rien avant le 22), qui ne dit jamais ce qu'est l'incursion. Un toucher → 🎮 Jeux › Jouer,
+     (INCURSIONS[m].notif, dans le fichier du mois : rien avant le 22) : « Une faille s'est ouverte … : ce qu'on y voit ! » (Théo, 17/12/2026 : clair du
+     premier coup d'œil, sans nommer l'univers voisin). Un toucher → 🎮 Jeux › Jouer,
      sur le grand jeu du mois ; il part seul après ~6 s. Une fois par mois et par joueur, sur tous ses appareils : « versus.incVu » (liste des
      aaaamm, mémoire 🧠, type « vu » : deux listes se réunissent). Il passe après la file du 1er et attend qu'aucune fenêtre ne soit ouverte.
    · Un petit 🌀 qui clignote doucement sur la carte du grand jeu du mois (incPuce, js/9-minijeux.js coqueMJ et la carte simulée de js/18-jeux.js),
@@ -180,7 +181,7 @@ function incMessage(m, phrase, o) {
   const du = typeof jxDuMois === "function" ? jxDuMois(m) : "du mois";
   const n = document.createElement("div"); n.className = "inc-notif"; n.setAttribute("role", "status"); n.setAttribute("aria-live", "polite");
   n.innerHTML = '<button type="button" class="in-go" aria-label="' + incEsc(phrase + " Aller au grand jeu " + du) + '"><span class="in-ico" aria-hidden="true">🌀</span>' +
-    '<span class="in-t"><span class="in-p">' + incEsc(phrase) + "</span><small>" + (o.apercu ? "👁️ Aperçu admin · rien n'est noté" : "🎮 Va voir le grand jeu " + incEsc(du) + " ›") + "</small></span></button>" +
+    '<span class="in-t"><span class="in-p">' + incEsc(phrase) + "</span><small>" + (o.apercu ? "👁️ Aperçu admin · rien n'est noté" : "🎮 Va voir le grand jeu ›") + "</small></span></button>" +
     '<button type="button" class="in-x" aria-label="Fermer">✕</button>';
   document.body.appendChild(n);
   const fermer = () => { clearTimeout(INC_N.fin); n.classList.add("in-part"); setTimeout(() => n.remove(), typeof reduit !== "undefined" && reduit ? 0 : 260); };

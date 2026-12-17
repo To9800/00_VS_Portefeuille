@@ -194,7 +194,7 @@ function jxHtmlGrandSim(mois) {
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
     '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + (typeof incPuce === "function" ? incPuce(mois) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
     '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : le jeu ne se lance pas ici' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
-    (inc ? '<button type="button" class="btn acc jxf-b" data-jx-incap="' + mois + '">🌀 Voir le décor (quitte la simulation)</button>' : "") + "</div></section>";
+    (inc ? '<button type="button" class="btn acc jxf-b jxf-b-bas" data-jx-incap="' + mois + '">🌀 Voir le décor (quitte la simulation)</button>' : "") + "</div></section>";   // 🐛 17/12/2026 : le bouton sous le texte, toute la largeur (le texte n'est plus écrasé)
 }
 /** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */
 function jxHtmlPetitSim() {
@@ -768,8 +768,8 @@ function htmlObjetsGrille(L, moi, vit) {
   const P = L.map((x, i) => ({ x, i, k: x.slot + "." + x.id, f: jxObjFamille(x), m: jxObjMois(x), qui: noms.filter(n => jxObjQui(x, n, moi)) }));
   const nb = n => P.filter(o => o.qui.includes(n)).length, N = P.length, mes = nb(moi);
   const fil = JX_OBJ.nom, qui = fil || moi, aLui = o => o.qui.includes(qui), autre = fil && fil !== moi;
-  // 👆 le tableau des pilotes (comme les succès) : chacun avec son nombre d'objets des jeux, du plus grand au plus petit
-  const tab = '<div class="ex-tab jx-otab"><small class="ex-leg">👆 un nom = ses objets · ● = qui l\'a</small>' + noms.slice().sort((a, b) => nb(b) - nb(a)).map(n => { const c = nb(n);
+  // 👆 le tableau des pilotes (comme les succès) : chacun avec son nombre d'objets des jeux, du plus grand au plus petit ; 📏 17/12/2026 (Théo) : « x/N à toi » dans la légende (une ligne), pastilles fines comme les succès
+  const tab = '<div class="ex-tab jx-otab"><small class="ex-leg"><b>' + mes + "/" + N + '</b> à toi · 👆 un nom = ses objets · ● = qui l\'a</small>' + noms.slice().sort((a, b) => nb(b) - nb(a)).map(n => { const c = nb(n);
     return '<button type="button" class="' + (fil === n ? "on" : "") + '" data-jx-onom="' + esc(n) + '" aria-pressed="' + (fil === n) + '" style="--c:' + couleur(n) + '" aria-label="' + esc(n + " : " + c + " objet" + (c > 1 ? "s" : "") + " des jeux. " + (fil === n ? "Toucher pour revoir tout le monde." : "Toucher pour voir ses objets.")) + '"><em>' + esc(n) + "</em> <b>" + c + "</b></button>"; }).join("") + "</div>" +
     (fil ? '<div class="sc-filtre jx-ofil" style="--c:' + couleur(fil) + '" role="status">' + avatar(fil) + "<b>Objets de " + esc(fil) + "</b><small>" + nb(fil) + " / " + N + '</small><button type="button" data-jx-onom="' + esc(fil) + '" aria-label="Revoir les objets de tout le monde">✕ Tous</button></div>' : "");
   // 💎 un objet UNIQUE (une Légende : un seul au monde) déjà gagné par un autre n'est plus « à gagner » : il reste visible, net, au nom de son gagnant (Théo, 16/12/2026)
@@ -808,7 +808,7 @@ function htmlObjetsGrille(L, moi, vit) {
   // 🗂️ une famille = un titre et sa grille (comme les paliers des Succès) ; une famille sans objet ici ne s'affiche pas
   const grilles = JX_OFAM.map(([f, ico, nomF]) => { const z = l.filter(o => o.f === f); if (!z.length) return ""; const zt = P.filter(o => o.f === f);   // le compteur d'une famille compte toujours toute la famille, quel que soit le tri
     return '<h4 class="jx-ofam" data-fam="' + f + '">' + ico + " " + nomF + " <small>" + zt.filter(aLui).length + " / " + zt.length + "</small></h4>" + '<ul class="jx-ogr" data-fam="' + f + '">' + z.map(caseObj).join("") + "</ul>"; }).join("");
-  return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux <small>' + mes + " / " + N + " à toi</small></h3>" + tab + tris + (vide || grilles) + "</section>";
+  return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux</h3>' + tab + tris + (vide || grilles) + "</section>";
 }
 /** la vignette d'une case ouverte : plus grande, toujours en 2D (la plaque émaillée, la voiture dessinée ; jamais la photo 3D) */
 function jxVignetteGrande(x, moi, eq) { return jxVignette(x, moi, eq, 9); }

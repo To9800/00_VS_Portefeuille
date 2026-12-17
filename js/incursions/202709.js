@@ -18,7 +18,7 @@
   }
   INCURSIONS[M] = {
     phrase: "un ver de la Mer de dunes sort la tête sur la plage des îles.",
-    notif: "Les plages des îles tremblent. Les marins jurent que le sable respire. 🏝️",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : un ver géant sort du sable des îles !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** une île vient d'être dessinée : (x, y) son centre, cote = 1 si l'île est à droite (sa plage regarde à gauche), n son numéro ; ts : le temps qui passe */
     ile(g, J, x, y, cote, n, ts) {
       const sp = incSprite(J, "ver", J.k, ver), q = J.reduit ? 1 : 1 + Math.sin(ts * 2.2 + n) * .05;

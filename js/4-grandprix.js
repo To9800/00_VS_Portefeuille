@@ -875,7 +875,7 @@ function ouvrirRevelation(r) {
     '<div class="rv-l">' + r.l.map((x, i) => { const id = basePosee(x.c) || bonusPosee(x.c), cd = id ? carteDef(id) : null, cb = basePosee(x.c) && bonusPosee(x.c) ? carteDef(bonusPosee(x.c)) : null;   // Théo, 26/11 : la carte bonus, jouée en plus, s'annonce sous le nom
       return '<div class="rv-p" style="--i:' + i + '">' + avatar(x.nom) + '<div class="rv-n"><b>' + esc(x.nom) + "</b>" + (cb ? "<small>+ " + cb.ico + " " + esc(cb.nom) + " (carte bonus)</small>" : "") + (x.d && x.d.cible ? "<small>⚔️ défie " + esc(x.d.cible) + "</small>" : "") + "</div>" +
         '<div class="rv-carte' + (cd && cd.bonus ? " bonus" : "") + '"><div class="rv-in"><div class="rv-dos">🂠</div><div class="rv-face">' + (cd ? "<span>" + cd.ico + "</span><b>" + esc(cd.nom) + "</b>" + (x.c.cible ? "<small>→ " + esc(x.c.cible) + "</small>" : "") : "<b>Pas de carte</b>") + "</div></div></div></div>"; }).join("") + "</div>" +
-    (() => { const moi = moiPilote(), p = r.l.filter(x => x.c && x.c.c === "pari" && x.c.cible === moi).map(x => x.nom); return p.length ? '<p class="duel-recu">🎲 ' + p.map(esc).join(" et ") + " te défi" + (p.length > 1 ? "ent" : "e") + " avec un Pari : finis devant !</p>" : ""; })() +
+    (() => { const moi = moiPilote(), p = r.l.filter(x => x.c && x.c.c === "pari" && x.c.cible === moi).map(x => x.nom); return p.length ? '<p class="duel-recu">🎲 ' + p.map(esc).join(" et ") + " te défi" + (p.length > 1 ? "ent" : "e") + " avec un Pari : " + (p.length > 1 ? "devant l'un d'eux → il perd 1 pt ; derrière → il gagne 2 pts" : "tu finis devant lui → il perd 1 pt ; derrière → il gagne 2 pts") + ".</p>" : ""; })() +
     "<p>Les effets se calculent à la fin du mois, quand tous les relevés sont saisis.</p>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-rv="fermer">Fermer</button><button class="btn acc" type="button" data-rv="course">Voir la course 🏁</button></div></div>';
   document.body.appendChild(o);
@@ -1095,11 +1095,11 @@ function htmlStand(y) {
     // 08/12 (Théo) : le 20/12, la fenêtre de janvier (autre saison) est ouverte : pas « Fenêtre fermée »
     const ligne = estChauffe(y) && Date.now() < CHAUFFE_OUVRE ? "🔒 Cartes du tour de chauffe : samedi 21 novembre, 9 h"
       : autre ? "🃏 Cartes " + esc(deMois(moisLong(autre)).replace(/ \d{4}$/, "")) + " à poser jusqu'au " + finFenetreCourt(autre) + ' <button class="lien" type="button" data-saison="' + ySaison + '">' + (estChauffe(y) ? "Y aller" : "Saison " + numeroSaison(ySaison)) + " ›</button>"
-      : estChauffe(y) ? "🔒 Cartes de la chauffe closes · janvier : du 20 au 31/12"
+      : estChauffe(y) ? "🔒 Cartes fermées · celles de janvier : du 20 au 31/12"
       : "🔒 Prochaines cartes le <b>" + esc(pf.du) + "</b>, pour " + esc(moisLong(pf.k).replace(/ \d{4}$/, ""));
     etat = '<div class="st-etat st-ligne' + (autre ? " ouvert" : "") + '"><div class="st-lh"><span class="st-feu' + (autre ? "" : " ferme") + '"></span><span class="st-lt">' + ligne + "</span></div>" +
       (recus.length ? '<p class="duel-recu">⚔️ ' + recus.map(esc).join(" et ") + " t'" + (recus.length > 1 ? "ont" : "a") + " défié pour " + esc(moisLong(kc)) + " : le meilleur du mois prend 1 point à l'autre.</p>" : "") +
-      (paris.length ? '<p class="duel-recu">🎲 ' + paris.map(esc).join(" et ") + " t'" + (paris.length > 1 ? "ont" : "a") + " lancé un Pari pour " + esc(moisLong(kc)) + " : finis devant et " + (paris.length > 1 ? "ils perdent" : "il perd") + " 1 point ; sinon, +2 pour " + (paris.length > 1 ? "eux" : "lui") + ".</p>" : "") + "</div>";
+      (paris.length ? '<p class="duel-recu">🎲 ' + paris.map(esc).join(" et ") + " te défi" + (paris.length > 1 ? "ent" : "e") + " en " + esc(moisLong(kc)) + " : " + (paris.length > 1 ? "devant l'un d'eux → il perd 1 pt ; derrière → il gagne 2 pts" : "tu finis devant lui → il perd 1 pt ; derrière → il gagne 2 pts") + ".</p>" : "") + "</div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
   // J8 : du 20 au 31/12, le Stand de la saison suivante s'ouvre sur ses cartes (le vote des Awards reste dans la saison qui finit)

@@ -24,11 +24,12 @@
  *  5 éclats de monde attrapés = « Frappe des héros » (3 s de tir rapide, dégâts doublés).
  *  ✅ Toujours faisable jusqu'à 150 s (comme la pluie de blocs) : une menace n'est lâchée que si l'« humain parfait » (0,25 s pour voir) peut encore
  *  tout esquiver de PARTOUT où il le pouvait sans elle (grille de 40 unités, pas de 3 pas, calcul à rebours). Fin : plus de vies, ou 3 minutes
- *  (le Fléau recule dans sa faille). Phases : 0 s le réveil · 15 s les éclats · 35 s le regard · 60 s la colère · 100 s le déchaînement. */
+ *  (le Fléau recule dans sa faille). 💠 Un éclat de monde s'attrape toujours sans être touché : aucun éclat rouge ni bande ne passe près de lui
+ *  quand il arrive à hauteur du héros (Théo, 17/12/2026). Phases : 0 s le réveil · 15 s les éclats · 35 s le regard · 60 s la colère · 100 s le déchaînement. */
 const FINALE_MOTEUR = (function () {
   const HZ = 60, W = 3200, HY = 3480, HR = 110, HH = 150, VH = 80, XMIN = 200, XMAX = 3000, BYB = 1640, BW = 560, WK = 130, Y0 = 1760;
   const TMAX = 180 * HZ, SUR = 150 * HZ, TIR = 9, TIR_S = 4, VB = 170, FRAG = 5, SUPER = 180, PAS_ENTREE = 3, NMAX = 6000;
-  const CEL = 40, NC = ((XMAX - XMIN) / CEL | 0) + 1, PT = 3, REA = 15, SAUT = (VH * PT / CEL / 2) | 0, MG = 40;
+  const CEL = 40, NC = ((XMAX - XMIN) / CEL | 0) + 1, PT = 3, REA = 15, SAUT = (VH * PT / CEL / 2) | 0, MG = 40, FY = 200, FL = 150;
   const PHASES = [0, 15 * HZ, 35 * HZ, 60 * HZ, 100 * HZ];
   function hasard(S, n) { S.g = (Math.imul(S.g, 1103515245) + 12345) >>> 0; return (S.g >>> 8) % n; }
   function phase(t) { let p = 0; for (let i = 0; i < PHASES.length; i++) if (t >= PHASES[i]) p = i; return p + 1; }
@@ -72,29 +73,55 @@ const FINALE_MOTEUR = (function () {
     for (let c = 0; c < NC; c++) if (VA[c] && !ap[c]) return false;
     return true;
   }
+  /** 💠 l'éclat de monde f et la menace o (éclat rouge ou bande du regard) se croisent-ils ? Oui si o est à hauteur du héros pendant que f y
+   *  passe (|y - HY| < FY, le moment où on l'attrape), à moins de FL (+ la marge) de sa colonne : un héros à 210 unités au plus de l'éclat de monde
+   *  (sa zone de capture est de 220) n'est alors jamais touché en l'attrapant. Calcul direct sur les pas (chute en ligne droite), entiers. */
+  function heurte(S, f, o) {
+    const fa = (HY - FY - f.y) / f.vy | 0, fb = ((HY + FY - f.y) / f.vy | 0) + 1;
+    let a = o.a - 1 - S.t, b = o.z - S.t, w = o.w;
+    if (o.vy) { const h = o.r + HH + MG; a = (HY - h - o.y) / o.vy | 0; b = ((HY + h - o.y) / o.vy | 0) + 1; w = o.r; }
+    return a <= fb && fa <= b && Math.abs(o.x - f.x) < w + HR + MG + FL;
+  }
+  /** les nouvelles menaces l croisent-elles un éclat de monde encore en chute ? → son x (0 sinon) */
+  function croise(S, l) {
+    for (let i = 0; i < S.f.length; i++) for (let j = 0; j < l.length; j++) if (heurte(S, S.f[i], l[j])) return S.f[i].x;
+    return 0;
+  }
   function orbe(x, r, vy) { return { x: x, y: Y0, r: r, vy: vy }; }
   function lacher(S) {
     const t = S.t, p = phase(t), vy = vChute(t);
-    if (p >= 4 && t >= S.pp) {   // 🌧️ une rangée d'éclats avec un seul passage
+    if (p >= 4 && t >= S.pp) {   // 🌧️ une rangée d'éclats avec un seul passage (s'il croise un éclat de monde : le passage juste dessous)
       S.pp = t + Math.max(240, 480 - ((t - PHASES[3]) / 20 | 0)) + hasard(S, 120);
-      for (let e = 0; e < 6; e++) { const g = 500 + hasard(S, 2201), l = [];
+      let sous = 0;
+      for (let e = 0; e < 6; e++) { const g = sous > 0 ? borne(sous, 500, 2700) : 500 + hasard(S, 2201), l = [];
         for (let x = 260; x <= 2940; x += 330) if (Math.abs(x - g) > 420) l.push(orbe(x, 120, vy));
-        if (faisable(S, l)) { for (let i = 0; i < l.length; i++) S.o.push(l[i]); S.vt = -1; return; } }
+        const c = croise(S, l); sous = sous ? -1 : c;
+        if (!c && faisable(S, l)) { for (let i = 0; i < l.length; i++) S.o.push(l[i]); S.vt = -1; return; } }
       return;
     }
     const n = p === 1 ? 1 : p <= 3 ? 1 + hasard(S, 2) : 2 + hasard(S, 2);
     for (let i = 0; i < n; i++) {
       const r = 110 + hasard(S, 50);
       for (let e = 0; e < 6; e++) {
-        const x = p <= 2 ? borne(S.bx - 1000 + hasard(S, 2001), XMIN, XMAX) : XMIN + hasard(S, XMAX - XMIN + 1), o = orbe(x, r, vy + hasard(S, 5));
-        if (faisable(S, [o])) { S.o.push(o); S.vt = -1; break; }
+        const x = p <= 2 ? borne(S.bx - 1000 + hasard(S, 2001), XMIN, XMAX) : XMIN + hasard(S, XMAX - XMIN + 1), o = orbe(x, r, vy + hasard(S, 5)), l = [o];
+        if (!croise(S, l) && faisable(S, l)) { S.o.push(o); S.vt = -1; break; }
       }
     }
   }
   function regard(S) {   // 👁️ un rayon des yeux : 0,8 s d'avertissement, puis 0,6 s brûlant
     const t = S.t, p = phase(t), w = 170 + hasard(S, 90) + (p >= 5 ? 60 : 0), av = p >= 5 ? 40 : 50, ac = 36;
-    for (let e = 0; e < 6; e++) { const b = { x: XMIN + hasard(S, XMAX - XMIN + 1), w: w, a: t + av, z: t + av + ac };
-      if (faisable(S, [b])) { S.b.push(b); S.vt = -1; return; } }
+    for (let e = 0; e < 6; e++) { const b = { x: XMIN + hasard(S, XMAX - XMIN + 1), w: w, a: t + av, z: t + av + ac }, l = [b];
+      if (!croise(S, l) && faisable(S, l)) { S.b.push(b); S.vt = -1; return; } }
+  }
+  /** 💠 un éclat de monde : un x (6 essais au plus) qui ne croise aucun éclat rouge ni bande déjà lâchés ; sinon le 1er tiré */
+  function eclatMonde(S) {
+    const f = { x: 0, y: Y0, vy: 14 }; let x0 = 0;
+    for (let e = 0; e < 6; e++) { f.x = XMIN + hasard(S, XMAX - XMIN + 1); if (!e) x0 = f.x;
+      let k = false;
+      for (let i = 0; i < S.o.length && !k; i++) k = heurte(S, f, S.o[i]);
+      for (let i = 0; i < S.b.length && !k; i++) k = heurte(S, f, S.b[i]);
+      if (!k) { S.f.push(f); return; } }
+    f.x = x0; S.f.push(f);
   }
   /** un pas de jeu (1/60 s) */
   function pas(S) {
@@ -115,7 +142,7 @@ const FINALE_MOTEUR = (function () {
     // les lâchers du Fléau
     if (--S.po <= 0) { lacher(S); S.po = ecart(t); }
     if (p >= 3 && t >= S.pb) { regard(S); S.pb = t + Math.max(80, 260 - ((t - PHASES[2]) / 18 | 0)) + hasard(S, 90); }
-    if (t >= S.pf) { S.f.push({ x: XMIN + hasard(S, XMAX - XMIN + 1), y: Y0, vy: 14 }); S.pf = t + 200 + hasard(S, 140); }
+    if (t >= S.pf) { eclatMonde(S); S.pf = t + 200 + hasard(S, 140); }
     if (S.inv > 0) S.inv--;
     const touche = () => { if (S.inv > 0) return; S.v--; S.inv = 60; S.eff.push({ k: -1, x: S.hx, t: t }); if (S.v <= 0) S.fin = 1; };
     for (let i = S.o.length - 1; i >= 0; i--) { const o = S.o[i]; o.y += o.vy;

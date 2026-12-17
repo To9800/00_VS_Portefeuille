@@ -29,8 +29,8 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
   await p.screenshot({ path: OUT + "/records.png", fullPage: true });
   extra = true; await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && D.personnes.find(x => x.nom === "Nicolas").rows.some(r => r[3][3] > .09), null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(800);
   await p.evaluate(() => { document.querySelectorAll(".revel, .tuto, .regles, .ba, .nvs").forEach(x => x.remove()); ETAT.per = "tout"; garder(); allerA("mois"); }); await p.waitForTimeout(1200);
-  const n = await p.evaluate(() => ({ neuf: [...document.querySelectorAll("#v-mois .rec.neuf")].map(r => r.innerText.replace(/\s+/g, " ")), toast: (document.querySelector(".toast") || {}).innerText || "" }));
-  ok(n.neuf.some(t => /Nicolas/.test(t)) , "Nicolas fait +10,5 % en novembre : le record « plus gros mois » change, marqué « nouveau »", n);
+  const n = await p.evaluate(() => ({ recs: [...document.querySelectorAll("#v-mois .rec")].map(r => r.innerText.replace(/\s+/g, " ")), neuf: document.querySelectorAll("#v-mois .rec.neuf, #v-mois .rec-n").length, toast: (document.querySelector(".toast") || {}).innerText || "" }));
+  ok(n.recs.some(t => /Plus gros mois/i.test(t) && /Nicolas/.test(t)) && !n.neuf && !/Nouveau record/.test(n.toast), "Nicolas fait +10,5 % en novembre : le record « plus gros mois » change, sans étiquette « nouveau » ni annonce (Théo, 17/12/2026)", n);
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "390 px : pas de débordement");
   ok(!err.length, "0 erreur JS", err.slice(0, 3));
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);

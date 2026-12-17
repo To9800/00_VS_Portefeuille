@@ -73,6 +73,8 @@ const mur = (p, per) => p.evaluate(async per => { document.querySelectorAll(".ti
         OK(/depuis janvier 2027/.test(r.titre), "avril 2027, période « " + per + " » : le mur dit « depuis janvier 2027 »" + s, r.titre);
         OK(r.recs.length > 0 && r.recs.every(t => !/2026/.test(t)), "avril 2027, période « " + per + " » : aucun record de 2026 (tout le monde repart de zéro)" + s, r.recs);
         OK(!r.euro, "aucun montant" + s); }
+      { await mur(p, "ytd"); await p.waitForTimeout(900); const nv = await p.evaluate(() => ({ badge: document.querySelectorAll("#v-mois .rec-n, #v-mois .rec.neuf").length, toast: [...document.querySelectorAll(".toast, #toast")].map(x => x.textContent).join(" "), txt: /nouveau/i.test((document.querySelector("#v-mois .recs") || {}).textContent || "") }));
+        OK(!nv.badge && !nv.txt && !/Nouveau record/.test(nv.toast), "pas d'étiquette « nouveau » ni d'annonce « Nouveau record » sur le mur (Théo, 17/12/2026)" + s, nv); }
       if (!sombre) await p.screenshot({ path: "/tmp/claude-0/s/758740434477/scratchpad/records-2027.png", fullPage: true });
       OK(!err.length, "0 erreur JS (avril 2027)" + s, err); await ctx.close(); }
     { const { ctx, p, err } = await page(b, { quand: "2027-01-10T10:00:00", jusqua: 202612, sombre }); const r = await mur(p, "tout");

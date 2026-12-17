@@ -1,6 +1,6 @@
 /* Test (16/12/2026) · 🎞️ « TON ANNÉE » du 5 janvier (js/40-ton-annee.js ; Théo, 12/12 et 15/12 : ch-ton-annee + ch-diapo, « la même chaque année, sans personne »)
    A. 31/12/2026 (veille) : rien (ni cartes, ni bouton dans les Bilans). A2. 1/1 et 4/1/2027, tout prêt : rien (Théo, 16/12/2026 : jamais avant le 5 janvier).
-   B. 5/1/2027, décembre (la chauffe) complet et course vue : « Ton année 2026 » s'ouvre SEULE, avant le paquet des nouvelles règles (qui suit, sans elle) :
+   B. 5/1/2027, décembre (la chauffe) complet et course vue : « Ton année 2026 » s'ouvre SEULE, (plus de paquet des nouvelles règles depuis v23.93) :
       🏁 la Bourse (tour de chauffe, %, S&P), 🎄 les jeux de Noël ; pas de carte 🏆 ; jamais un montant ; 390 px clair et sombre ; « vu » noté à l'ouverture
       (versus.tonAnneeVu.2026, clé de la mémoire commune) : rien au 2e lancement.
    B2. 5/1/2027, décembre incomplet : rien, clé non posée ; B3. décembre complet mais course pas vue : rien, puis la course vue → les cartes ;
@@ -140,8 +140,8 @@ const allerCarte = (p, i) => p.evaluate(i => { const o = document.querySelector(
     await capt(p, "1-1janvier-2027-bourse-" + (sombre ? "sombre" : "clair"));
     await allerCarte(p, 1); await p.waitForTimeout(300); await capt(p, "2-1janvier-2027-jeux-" + (sombre ? "sombre" : "clair"));
     const fin = await p.evaluate(() => { const b = document.querySelector('.nvs .ta-carte:not([hidden]) [data-nv="ok"]'); const t = b && b.innerText; if (b) b.click(); return t; });
-    let R = null; for (let i = 0; i < 25 && !R; i++) { await p.waitForTimeout(400); R = await p.evaluate(() => { const o = document.querySelector(".nvs"); return o && !o.querySelector(".ta-carte") ? o.querySelector(".tuto-k").innerText : null; }); }
-    ok(/Bonne année/.test(fin || "") && R && /Nouvelle/i.test(R), "« 🎆 Bonne année ! » ferme ; puis le paquet des nouvelles règles, seul, sans « Ton année »" + tag, [fin, R]);
+    await p.waitForTimeout(6000); const R = await p.evaluate(() => ({ ta: !!document.querySelector(".nvs .ta-carte"), regles: [...document.querySelectorAll(".nvs .tuto-k")].map(x => x.innerText).filter(t => /Nouvelle/i.test(t)) }));
+    ok(/Bonne année/.test(fin || "") && !R.ta && !R.regles.length, "« 🎆 Bonne année ! » ferme « Ton année » ; plus de diaporama « Nouvelles règles » ensuite (supprimé en v23.93)" + tag, [fin, R]);
     await capt(p, "3-1janvier-2027-puis-regles-" + (sombre ? "sombre" : "clair"));
     if (!sombre) {
       await p.evaluate(() => { const x = document.querySelector('.nvs [data-nv="passer"]'); if (x) x.click(); }); await p.waitForTimeout(1500);

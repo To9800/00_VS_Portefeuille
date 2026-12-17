@@ -5,6 +5,7 @@
    les règles ne promettent plus de trésor ni de grand jeu ; jamais une carte avant son mois ; les titres : plaque « Titre AAAA » (au catalogue,
    gagnée par qui tenait un titre au 31 décembre) ; « 🎆 AAAA : ce qui change » dans l'affichette du 1er janvier, UNE fois (rien au 2e lancement) ;
    aucun diaporama des règles de 2027 ; pas de « 1e » ; admin : « Date par date » jusqu'en 2050. Jamais un montant.
+   + fenêtre de décembre : du 20 au 31/12 (2027 et 2049), la saison suivante s'ouvre (carte de janvier, rival) ; le 19/12, rien.
    FAUSSES données uniquement (https://script.google.com/** intercepté).
    Lancer : python3 -m http.server 18890 &  puis  PORT=18890 CAPTURES=dossier node outils-tests/t2028.js   (JOURS=2028-01-01,2031 pour une partie) */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -35,6 +36,7 @@ const JEUX27 = { ok: true, ouvert: false, saison: 2027, fini: true, champions: [
   classement: [{ nom: "Kévin", pts: 61, victoires: 9, grand: 20, rang: 1 }, { nom: "Clément", pts: 48, victoires: 5, grand: 14, rang: 2 }, { nom: "Théo", pts: 30, victoires: 2, grand: 8, rang: 3 }, { nom: "Devlin", pts: 12, victoires: 0, grand: 3, rang: 4 }, { nom: "Nicolas", pts: 5, victoires: 0, grand: 1, rang: 5 }] };
 function repondre(c, o) {
   const a = c.action || "";
+  if (o.envois && ["carte", "rival", "prono"].includes(a)) { o.envois.push(c); return { ok: true, message: "ok" }; }
   if (a === "jeux") return Object.assign({ aujourdhui: o.j }, JEUX27);
   if (a === "tresors") return { ok: true, tresors: [], trouves: [], total: 0, maintenant: o.t };
   if (["awards", "voteAvent", "voteNoel"].includes(a)) return { ok: true, visible: false };
@@ -145,6 +147,38 @@ const VOULU = process.env.JOURS ? process.env.JOURS.split(",") : null;
       ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
       await ctx.close();
     }
+  }
+  /* 8 · 🔗 fenêtre de décembre (relecture sécurité du 17/12/2026) : du 20 au 31 décembre, la saison suivante s'ouvre (Stand : cartes de janvier,
+     pronostic, rival) ; le 19, rien. Le 22/12/2027 et le 22/12/2049 : poser une carte de janvier et choisir le rival de la saison suivante. */
+  for (const quand of ["2027-12-19T10:00:00", "2027-12-22T10:00:00", "2049-12-22T10:00:00"]) { if (VOULU && !VOULU.some(v => quand.startsWith(v))) continue;
+    const d = quand.slice(0, 10), y = +d.slice(0, 4), yN = y + 1, ouvert = +d.slice(8) >= 20, tag = " · " + d + " · joueur · clair", o = { quand, envois: [] };
+    const { ctx, p, err } = await page(b, o), clic = async sel => { await fermerTout(p); await p.click(sel, { timeout: 8000 }); };   // les fenêtres qui s'ouvrent seules (Awards…) sont fermées avant chaque toucher
+    await attendreAffichette(p, 6000); await fermerTout(p);
+    await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(800);
+    const A = await p.evaluate(yN => ({ ys: anneesPodium(), cour: saisonCourante(), lien: !!document.querySelector('#v-trophees [data-saison="' + yN + '"]'), puce: [...document.querySelectorAll("#v-trophees .chip-s")].map(x => x.textContent) }), yN);
+    if (!ouvert) {
+      ok(!A.ys.includes(yN) && A.cour === y && !A.lien, "le 19 décembre : la saison " + yN + " n'est pas encore visible pour un joueur" + tag, A);
+    } else {
+      ok(A.ys.includes(yN) && A.cour === y && A.lien && A.puce.some(t => /Saison/.test(t)), "dès le 20 décembre : « Saison " + (yN - 2026) + " › » ouvre la saison " + yN + " (la saison " + y + " reste affichée d'abord)" + tag, A);
+      await clic('#v-trophees [data-saison="' + yN + '"]'); await p.waitForTimeout(800);
+      const S = await p.evaluate(() => { const v = document.querySelector("#v-trophees"), t = v ? v.innerText : "";
+        return { cour: saisonCourante(), k: kCartes(saisonCourante()), stand: standSeul(saisonCourante()), course: !!v.querySelector('[data-pod="gp"]'), cartes: v.querySelectorAll("[data-carte]").length,
+          prono: !!v.querySelector("[data-pv]"), rival: v.querySelectorAll("[data-rs]").length, banniere: (v.querySelector(".chauffe-b") || {}).innerText || "", argent: /€|\bEUR\b/.test(t), un1e: /(^|\s)1e(\s|$)/m.test(t) }; });
+      ok(S.cour === yN && S.k === yN * 100 + 1 && S.stand && !S.course && S.cartes > 0 && S.prono && S.rival === 4 && new RegExp("Saison " + (yN - 2026)).test(S.banniere) && !S.argent && !S.un1e,
+        "saison " + yN + " : son Stand (cartes de janvier, pronostic, rival), sans Course avant le 1er janvier" + tag, S);
+      await capt(p, d + "-fenetre-decembre", true);
+      /* poser une carte de janvier (une carte simple, sans rival à viser) */
+      const cId = await p.evaluate(() => { const l = [...document.querySelectorAll("#v-trophees [data-carte]:not([disabled])")].map(x => x.dataset.carte); return l.find(c => !(carteDef(c) || {}).bonus && !(carteDef(c) || {}).cible) || l[0]; });
+      await clic('#v-trophees [data-carte="' + cId + '"]'); await p.waitForTimeout(400);
+      const r1 = await p.$("#v-trophees [data-rival]"); if (r1) { await fermerTout(p); await r1.click(); await p.waitForTimeout(300); }
+      await clic("#v-trophees #c-poser"); await p.waitForTimeout(900);
+      await clic("#v-trophees [data-rs]"); await p.waitForTimeout(400); await clic("#v-trophees #rival-ok"); await p.waitForTimeout(900);
+      const carte = o.envois.find(e => e.action === "carte"), rival = o.envois.find(e => e.action === "rival");
+      ok(carte && carte.mois === yN * 100 + 1 && carte.carte === cId, "carte de janvier " + yN + " posée (envoyée au serveur pour le mois " + (yN * 100 + 1) + ")" + tag, o.envois);
+      ok(rival && rival.saison === yN && rival.rival, "rival " + yN + " choisi (envoyé au serveur pour la saison " + yN + ")" + tag, o.envois);
+    }
+    ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
+    await ctx.close();
   }
   await b.close();
   console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); process.exit(ko ? 1 : 0);

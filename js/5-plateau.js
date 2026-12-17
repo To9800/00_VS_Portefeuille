@@ -979,7 +979,8 @@ function svgTete(nom, eq, statique) {
 function choisirSaison(y) { ETAT.saisonY = y; ETAT.saisonYAn = new Date().getFullYear(); garder(); }
 function saisonCourante() {
   const ys = anneesPodium(); if (ys.includes(ETAT.saisonY) && ETAT.saisonYAn === new Date().getFullYear()) return ETAT.saisonY;
-  return !saisonOuverte() && !apercuSaison() && ys.length ? ys[0] : ys[ys.length - 1];   // en décembre 2026 : la chauffe
+  const an = new Date().getFullYear();   // 🔗 2028 : du 20 au 31 décembre, la saison qui se termine reste affichée d'abord (la suivante : « Saison N › »)
+  return !saisonOuverte() && !apercuSaison() && ys.length ? ys[0] : ys.includes(an) ? an : ys[ys.length - 1];   // en décembre 2026 : la chauffe
 }
 function jeuDe(nom, y) { const c = championnat(y || saisonCourante()); return (c.jeu || {})[nom] || { xp: 0, niv: 1, pioche: [], deck: deckBonus(y, nom), i: 0 }; }
 function htmlAtelier(qui) {

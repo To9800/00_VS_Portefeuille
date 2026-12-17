@@ -304,8 +304,9 @@ const CARTES_NOMS = { royaume28: ["Le royaume des champignons", "🍄"], egypte2
 Object.keys(CARTES_NOMS).forEach(id => { if (!GPS[id]) GPS[id] = { gp: CARTES_NOMS[id][0], ville: CARTES_NOMS[id][0], drap: CARTES_NOMS[id][1], txt: "", carte2d: true }; });
 /** une carte 2D de 2028 → 2050 (pas de 3D, pas de Visite ni d'Hélico) */
 function carte2D(ci) { return !!(GPS[ci] && GPS[ci].carte2d); }
-/** 🔒 le circuit du mois k peut-il être montré ? (à partir de 2028 : jamais une carte d'un mois à venir, sauf à l'admin en aperçu « Tout afficher ») */
-function circuitMontrable(k) { if (!k || k < CARTES_DES || apercuSaison()) return true; const d = new Date(); return k <= d.getFullYear() * 100 + d.getMonth() + 1; }
+/** 🔒 le circuit du mois k peut-il être montré ? (à partir de 2028 : jamais une carte d'un mois à venir, sauf à l'admin en aperçu « Tout afficher ») ;
+ *  le mois suivant se découvre le 20, avec la fenêtre de ses cartes (même règle qu'en 2027, Théo 08/12 : « du 20 au dernier jour, la carte montre le mois SUIVANT ») */
+function circuitMontrable(k) { if (!k || k < CARTES_DES || apercuSaison()) return true; const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1; return k <= kc || (d.getDate() >= 20 && k === cleMoins(kc, -1)); }
 /** Les cartes d'un mois : secrètes jusqu'à leur révélation (le 1er du mois à 0 h, chauffe comprise) */
 function circuitRevele(k) {
   if (!k || apercuSaison()) return true;

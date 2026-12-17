@@ -58,15 +58,18 @@ if (typeof window.rendreClassement === "function") { const f0 = window.rendreCla
 /** jusqu'au 31 décembre 2026 : l'écurie est ouverte, mais seulement avec les objets de départ */
 function ecurieDepart() { return ecurieOuverte() && basesSeules(); }
 /** v17.5 · onglet « Saison 1 » ouvert avant le 1er janvier (du 20 au 31 décembre) : seulement le Stand */
-function standSeul(y) { return !saisonJouee() && y >= SAISON.premiere; }
+function standSeul(y) { return !saisonJouee() && y >= SAISON.premiere || saisonOuverte() && y > new Date(Date.now()).getFullYear(); }   // 🔗 2028 : la saison suivante (du 20 au 31 décembre) n'a que son Stand
 /** Saisons qu'on peut ouvrir dans le Podium : le tour de chauffe (dès le 21 novembre), puis la Saison 1 (à partir du 20 décembre, Stand seul jusqu'au 1er janvier) */
 function anneesPodium() {
   if (apercuSaison()) return anneesSaison();
   if (!chauffeOuverte()) return [];
   const l = Date.now() < new Date(SAISON.premiere, 1, 1).getTime() ? [SAISON.premiere - 1] : [];   // la chauffe reste consultable jusqu'à fin janvier
   if (!saisonOuverte() && !janvierAnnonce()) return l;   // v17.5 : pas de Saison 1 avant le 20 décembre
-  for (let y = SAISON.premiere; y <= Math.max(SAISON.premiere, new Date(Date.now()).getFullYear()); y++) l.push(y); return l;
+  for (let y = SAISON.premiere; y <= Math.max(SAISON.premiere, anPodiumMax()); y++) l.push(y); return l;
 }
+/** 🔗 2028 (relecture sécurité du 17/12/2026) : dès le 20 décembre, chaque année jusqu'en 2050, la saison suivante s'ouvre aussi (son Stand :
+ *  cartes de janvier, pronostic, rival), comme en décembre 2026 ; le 19 décembre, rien. Le serveur accepte déjà (vsFenetre_ : du 20 du mois d'avant). */
+function anPodiumMax() { const d = new Date(Date.now()); return d.getFullYear() + (d.getMonth() === 11 && d.getDate() >= 20 ? 1 : 0); }
 /** Jour limite (exclu) pour poser une carte ou lancer un duel du mois k : le 1er de k, à 0 h (chauffe comprise), jour de la révélation.
     Théo (26/11) : cartes du 20 au DERNIER JOUR du mois précédent inclus, révélées le 1er (avant : jusqu'au 1er inclus, révélées le 2). */
 function jourLimite(k) { return 1; }
@@ -2289,7 +2292,7 @@ function blocSaison() {
     '<button class="regles-b" type="button" id="regles-ouvrir" aria-label="Règles du jeu">' + icoOu("regles", "📖") + ' Règles</button></div></div>' +
     (ys.length > 1 ? '<div class="s-ys">' + ys.map(a => '<button type="button" class="chip-s' + (a === y ? " on" : "") + '" data-saison="' + a + '">' + (estChauffe(a) ? "🔥 Chauffe" : "Saison " + numeroSaison(a)) + "</button>").join("") + "</div>" : "") +
     /* v21.12 (Théo, 26/11) : plus de bandeau « Tour de chauffe » sous le titre (la piste remonte) ; la chauffe reste expliquée dans 📖 Règles (Ce mois-ci, L'essentiel) */
-    (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison 1</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
+    (standSeul(y) ? '<div class="chauffe-b">🏁 <span><b>Saison ' + numeroSaison(y) + '</b> le 1<sup>er</sup> janvier · d\'ici le 31/12, au Stand : ta carte, ton pronostic (et ta pole), ton rival.</span></div>' : "") +
     '<div class="pod-tabs" role="group" aria-label="Saison">' + (standSeul(y) ? "" : b("gp", "<span>" + icoOu("course", "🏁") + "</span>Course")) + b("stand", "<span>" + icoOu("stand", "🃏") + "</span>Stand" + compteCartesTab(y) + (rappelCartes() ? '<i class="pastille" aria-label="à faire"></i>' : "")) + (ecurieOuverte() ? b("ecurie", "<span>" + icoOu("ecurie", "🏎️") + "</span>Écurie" + (o !== "ecurie" && nouveauxEcurie(quiEcurie()).length ? '<i class="pastille ecu-nb" aria-label="' + nouveauxEcurie(quiEcurie()).length + ' nouvel objet">' + nouveauxEcurie(quiEcurie()).length + "</i>" : "")) : "") +
     (basesSeules() && !trophAVenir() ? "" : b("defis", "<span>" + icoOu("trophees", "🏆") + "</span>Trophées")) + "</div>" +
     '<div class="s-corps">' + (o === "ecurie" ? htmlEcurie() : o === "defis" ? (basesSeules() && !(adminActif() && !vueJoueur()) && !trophBourseApercu() ? htmlTrophAVenir() : htmlVitrines()) : o === "stand" ? htmlStand(y) : htmlGrandPrix(yCourseGP(y))) + "</div></section>";   // v21.65 : « Règles et idées en réserve » est dans Réglages › 🛠️ Admin › Archives

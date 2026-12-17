@@ -501,11 +501,11 @@ function htmlPronoVerdict(y, qui) {
     (b.pole && m.iR !== null ? ligne("🅿️", typeof pr.p === "number" ? '<span class="pr-n">' + txtPole(pr.p) + "</span>" : "Pas de chiffre", okP ? "Le plus proche !" : proches.length ? "Le plus proche : " + proches.map(z => esc(z.nom) + " (" + txtPole(z.prono.p) + ")").join(", ") : "pas de pole ce mois", okP) : "") +
     '<div class="pr-tot"><span class="pr-k">Au championnat</span><b class="' + (pr.pts > 0 ? "" : "ko") + '">' + sgnPts(pr.pts) + "</b></div></div>";
 }
-/** 😈 l'affiche « Recherché » (papier ancien, lisible en clair et en sombre) */
-function afficheRival(y, r, tampon) {
-  return '<div class="rv2-aff"><span class="rv2-t">Recherché</span><span class="rv2-st">😈 Rival de la saison ' + y + "</span>" +
-    (r ? '<span class="rv2-cadre">' + avatar(r) + '</span><span class="rv2-nom">' + esc(r) + "</span>" : '<span class="rv2-cadre rv2-q" aria-hidden="true">?</span><span class="rv2-nom rv2-q">???</span>') +
-    '<span class="rv2-prime">Prime : +3</span><span class="rv2-pt">si tu finis devant lui au championnat en décembre</span>' + (tampon || "") + "</div>";
+/** 😈 l'affiche « Recherché » (papier ancien, lisible en clair et en sombre) ; Théo, 17/12 : « réduis-la » → portrait à gauche, texte à droite (≈ 100 px de haut) */
+function afficheRival(y, r, tampon, pied) {
+  return '<div class="rv2-aff">' + (r ? '<span class="rv2-cadre">' + avatar(r) + "</span>" : '<span class="rv2-cadre rv2-q" aria-hidden="true">?</span>') +
+    '<span class="rv2-d"><span class="rv2-t">Recherché</span>' + (r ? '<span class="rv2-nom">' + esc(r) + "</span>" : '<span class="rv2-nom rv2-q">???</span>') +
+    '<span class="rv2-pr"><span class="rv2-prime">Prime : +3</span></span><span class="rv2-pt">' + (pied || "si tu finis devant lui en décembre") + "</span></span>" + (tampon || "") + "</div>";
 }
 function htmlRival(y, kOuvert) {
   const qui = moiPilote(); if (!qui || estChauffe(y) || !regleVisible("rival") || !regleActive("rival", y * 100 + 1)) return "";
@@ -515,8 +515,8 @@ function htmlRival(y, kOuvert) {
     if (!rr) return "";
     let c = null, B = null; try { c = championnat(y); B = typeof etatBonusSaison === "function" ? etatBonusSaison(c, y) : null; } catch (e) { B = null; }
     const riv = B && B.riv && B.riv.r === rr ? B.riv : null;
-    if (riv && riv.fin) return h + '<div class="rv2">' + afficheRival(y, rr, riv.gagne ? '<span class="rv2-tampon vert">+3 ✓</span>' : '<span class="rv2-tampon gris">Raté</span>') +
-      '<p class="rv2-fin">' + (riv.gagne ? "Tu as fini devant " + esc(rr) + " : <b>+3</b> au championnat." : "Tu as fini derrière " + esc(rr) + " : pas de prime cette saison.") + "</p></div>";
+    if (riv && riv.fin) return h + '<div class="rv2">' + afficheRival(y, rr, riv.gagne ? '<span class="rv2-tampon vert">+3 ✓</span>' : '<span class="rv2-tampon gris">Raté</span>',
+      riv.gagne ? "Tu as fini devant lui : <b>+3</b> au championnat." : "Tu as fini derrière lui : pas de prime cette saison.") + "</div>";
     const pl = c && c.mois.length ? c.mois[c.mois.length - 1].places || {} : {}, ord = n => n === 1 ? "1<sup>er</sup>" : n + "<sup>e</sup>";
     const rang = riv && riv.classe && pl[qui] && pl[rr];
     return '<div class="rv2-mini">' + avatar(rr) + "<span><b>Recherché : " + esc(rr) + "</b><small>" + (rang ? "Toi " + ord(pl[qui]) + " · lui " + ord(pl[rr]) + " au championnat · prime +3 en décembre" : "Ton rival secret · prime +3 si tu finis devant lui en décembre") + "</small></span>" +
@@ -526,9 +526,8 @@ function htmlRival(y, kOuvert) {
   if (rr && !RIVAL_CHOIX && !RIVAL_EDIT) return h + '<div class="rv2">' + afficheRival(y, rr, '<span class="rv2-tampon">Secret</span>') +
     '<div class="rv2-etat"><span aria-hidden="true">🤫</span><span>Secret jusqu\'en décembre · ' + esc(lim) + '.</span><button type="button" class="pr-lien" id="rival-changer">Changer</button></div></div>';
   const sel = RIVAL_CHOIX || rr;
-  return h + '<div class="rv2">' + afficheRival(y, sel) + '<div class="rv2-grille" role="group" aria-label="Rival de la saison" style="--n:' + autres.length + '">' + autres.map(n => '<button type="button" data-rs="' + esc(n) + '" aria-pressed="' + (sel === n) + '">' + avatar(n) + "<span>" + esc(n) + "</span></button>").join("") + "</div>" +
-    '<div class="rv2-pied"><button class="btn rv2-btn" type="button" id="rival-ok"' + (sel ? "" : " disabled") + ">" + (sel ? "Choisir " + esc(sel) : "Choisis ton rival") + "</button>" + (rr ? '<button type="button" class="pr-lien" id="rival-annuler">Garder ' + esc(rr) + "</button>" : "") + "</div>" +
-    '<p class="pr-sec rv2-aide">Secret : lui ne le saura pas avant décembre · ' + esc(lim) + ".</p></div>";
+  return h + '<div class="rv2">' + afficheRival(y, sel, "", "secret · prime si tu finis devant lui en décembre") + '<div class="rv2-grille" role="group" aria-label="Rival de la saison" style="--n:' + autres.length + '">' + autres.map(n => '<button type="button" data-rs="' + esc(n) + '" aria-pressed="' + (sel === n) + '">' + avatar(n) + "<span>" + esc(n) + "</span></button>").join("") + "</div>" +
+    '<div class="rv2-pied"><button class="btn rv2-btn" type="button" id="rival-ok"' + (sel ? "" : " disabled") + ">" + (sel ? "Choisir " + esc(sel) : "Choisis ton rival") + "</button>" + (rr ? '<button type="button" class="pr-lien" id="rival-annuler">Garder ' + esc(rr) + "</button>" : "") + "</div></div>";
 }
 function duelsApercu() { try { return JSON.parse(stock.get("versus.duelsApercu") || "{}"); } catch (e) { return {}; } }
 function mesDuels() {

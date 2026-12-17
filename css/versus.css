@@ -857,31 +857,29 @@ div.st-lh { cursor: default; }
 }
 /* 😈 l'avis de recherche : papier ancien, encre brune (contrastes AA en clair comme en sombre) */
 .rv2 { display: grid; gap: 8px; }
-.rv2-aff { position: relative; display: grid; justify-items: center; gap: 5px; padding: 14px 14px 15px; border-radius: 6px 6px 14px 14px; text-align: center; color: #3A2410;
-  background: radial-gradient(120% 80% at 50% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; box-shadow: 0 6px 16px var(--shade), inset 0 0 0 5px rgba(122,82,30,.12); }
-.rv2-aff::before { content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #B3344F 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-.rv2-t { margin-top: 8px; font: italic 900 29px/0.95 var(--f-display); letter-spacing: .1em; text-transform: uppercase; }
-.rv2-st { font: 700 11px/1 var(--f-display); letter-spacing: .2em; text-transform: uppercase; color: #6B4516; }
-.rv2-cadre { width: 112px; height: 112px; display: grid; place-items: center; border-radius: 10px; border: 3px solid #7A5220; background: rgba(122,82,30,.15); }
-.rv2-cadre .av { width: 90px; height: 90px; }
-.rv2-cadre.rv2-q { font: italic 900 52px/1 var(--f-display); color: rgba(122,82,30,.55); border-style: dashed; }
-.rv2-nom { font: italic 900 21px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; } .rv2-nom.rv2-q { color: #8A6A3A; }
-.rv2-prime { display: inline-block; padding: 6px 12px; border-radius: 8px; background: #3A2410; color: #F7CF55; font: italic 800 15px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
-.rv2-pt { font: 600 12px/1.3 var(--f-text); color: #5A3C16; max-width: 270px; }
-.rv2-tampon { position: absolute; right: 12px; top: 80px; transform: rotate(14deg); padding: 6px 9px; border: 3px solid #A12A44; border-radius: 8px; color: #A12A44; font: italic 900 15px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; background: rgba(251,239,207,.7); }
-.rv2-tampon.vert { border-color: #15803D; color: #15803D; font-size: 18px; } .rv2-tampon.gris { border-color: #5A3C16; color: #5A3C16; }
+.rv2-aff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 4px 4px 12px 12px; color: #3A2410;
+  background: radial-gradient(120% 120% at 30% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; box-shadow: 0 4px 12px var(--shade), inset 0 0 0 4px rgba(122,82,30,.12); }
+.rv2-aff::before { content: ""; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #B3344F 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.rv2-cadre { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 8px; border: 2.5px solid #7A5220; background: rgba(122,82,30,.15); }
+.rv2-cadre .av { width: 62px; height: 62px; }
+.rv2-cadre.rv2-q { font: italic 900 36px/1 var(--f-display); color: rgba(122,82,30,.55); border-style: dashed; }
+.rv2-d { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+.rv2-t { font: italic 900 21px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.rv2-nom { font: italic 900 16px/1.1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rv2-nom.rv2-q { color: #8A6A3A; }
+.rv2-prime { display: inline-block; padding: 4px 9px; border-radius: 7px; background: #3A2410; color: #F7CF55; font: italic 800 13px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; }
+.rv2-pt { font: 600 11.5px/1.3 var(--f-text); color: #5A3C16; }
+.rv2-tampon { position: absolute; right: 10px; top: 10px; transform: rotate(12deg); padding: 4px 7px; border: 2.5px solid #A12A44; border-radius: 7px; color: #A12A44; font: italic 900 12px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; background: rgba(251,239,207,.7); }
+.rv2-tampon.vert { border-color: #15803D; color: #15803D; font-size: 14px; } .rv2-tampon.gris { border-color: #5A3C16; color: #5A3C16; }
 .rv2-grille { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
-.rv2-grille button { display: grid; justify-items: center; gap: 4px; min-height: 76px; min-width: 0; padding: 7px 0 6px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel); color: var(--ink); font: 700 12px/1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.rv2-grille .av { width: 42px; height: 42px; }
+.rv2-grille button { display: grid; justify-items: center; gap: 3px; min-height: 58px; min-width: 0; padding: 5px 0 4px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel); color: var(--ink); font: 700 12px/1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rv2-grille .av { width: 32px; height: 32px; }
 .rv2-grille button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv2-grille button[aria-pressed="true"] { border-color: #B3344F; background: color-mix(in srgb, #B3344F 14%, var(--panel)); box-shadow: 0 0 0 1.5px #B3344F; }
 .rv2-pied { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; } .rv2-pied > :only-child { grid-column: 1 / -1; }
 .rv2-btn { min-height: 48px; width: 100%; border: 0; border-radius: 12px; background: #B3344F !important; color: #fff !important; font: 800 15px/1 var(--f-text) !important; }
 .rv2-btn:disabled { opacity: .45; }
-.rv2-aide { margin: 0 2px; }
 .rv2-etat { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 12px; background: color-mix(in srgb, #2FB57C 14%, var(--panel)); border: 1px solid color-mix(in srgb, #2FB57C 45%, var(--rule)); font: 600 13px/1.35 var(--f-text); color: var(--ink); }
 .rv2-etat > span:nth-child(2) { flex: 1; }
-.rv2-fin { margin: 0 2px; font: 600 13px/1.35 var(--f-text); color: var(--ink); }
 .rv2-mini { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; color: #3A2410;
   background: radial-gradient(120% 120% at 50% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; }
 .rv2-mini .av { width: 40px; height: 40px; }

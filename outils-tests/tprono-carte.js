@@ -186,6 +186,7 @@ async function capture(p, re, nom) {
     let r = await bloc(p, "Rival");
     const a = await p.evaluate(() => ({ g: document.querySelectorAll(".rv2-grille button").length, vide: !!document.querySelector(".rv2-cadre.rv2-q"), dis: (document.querySelector("#rival-ok") || {}).disabled, t: (document.querySelector(".rv2-t") || {}).textContent }));
     if (premier) ok(a.g === 4 && a.vide && a.dis && a.t === "Recherché", "rival : affiche « Recherché » vide, 4 visages, bouton grisé " + JSON.stringify(a));
+    if (premier) ok(r && r.h <= 270, "rival à choisir : affiche réduite de moitié (Théo, 17/12 : « réduis-la ») : " + (r && r.h) + " px ≤ 270 (avant : 508)");
     ok(r && !r.petits.length && !r.sort.length && !r.deb, "rival à choisir : zones ≥ 44 px, rien ne déborde (" + sfx + ") " + JSON.stringify(r && [r.petits, r.sort]));
     await capture(p, "Rival", "6-rival-a-choisir-" + sfx);
     await clic(p, '[data-rs="Kévin"]');
@@ -197,6 +198,7 @@ async function capture(p, re, nom) {
     const s = await p.evaluate(() => ({ tampon: (document.querySelector(".rv2-tampon") || {}).textContent, ch: !!document.querySelector("#rival-changer"), grille: !!document.querySelector(".rv2-grille") }));
     if (premier) ok(s.tampon === "Secret" && s.ch && !s.grille && /modifiable jusqu'au 31 décembre/.test(r.txt), "rival choisi : tampon « Secret », « modifiable jusqu'au 31 décembre », « Changer » " + JSON.stringify(s));
     ok(r && !r.petits.length && !r.sort.length && !r.deb, "rival choisi : zones ≥ 44 px, rien ne déborde (" + sfx + ")");
+    if (premier) ok(r && r.h <= 215, "rival choisi : affiche réduite : " + (r && r.h) + " px ≤ 215 (avant : 390)");
     await capture(p, "Rival", "7-rival-choisi-" + sfx);
     if (premier) { await clic(p, "#rival-changer"); ok(await p.evaluate(() => document.querySelectorAll('.rv2-grille [aria-pressed="true"]').length === 1 && !!document.querySelector("#rival-annuler")), "« Changer » : la grille revient avec Kévin coché et « Garder Kévin »");
       await clic(p, "#rival-annuler"); ok(await p.evaluate(() => !!document.querySelector("#rival-changer")) && o.envois.length === 1, "« Garder Kévin » : retour à l'affiche, rien d'envoyé"); }
@@ -211,6 +213,7 @@ async function capture(p, re, nom) {
     const o = { quand: "2028-01-05T10:00:00", sombre, inverse, monRival: { 2027: { r: "Kévin" } } }, { ctx, p, err } = await page(b, o); await auStand(p, 2027);
     const r = await bloc(p, "Rival"), t = await p.evaluate(() => (document.querySelector(".rv2-tampon") || {}).textContent);
     ok(inverse ? t === "Raté" && /pas de prime/.test(r.txt) : t === "+3 ✓" && /\+3 au championnat/.test(r.txt), "fin de saison" + (inverse ? " (derrière)" : "") + " : tampon « " + t + " »");
+    ok(r && r.h <= 160 && !r.sort.length, "fin de saison : compacte (" + (r && r.h) + " px ≤ 160)");
     await capture(p, "Rival", "9-rival-fin-" + (inverse ? "rate-" : "") + (sombre ? "sombre" : "clair"));
     errs.push(...err); await ctx.close();
   }

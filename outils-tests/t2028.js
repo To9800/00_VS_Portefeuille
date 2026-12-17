@@ -163,7 +163,7 @@ const VOULU = process.env.JOURS ? process.env.JOURS.split(",") : null;
       await clic('#v-trophees [data-saison="' + yN + '"]'); await p.waitForTimeout(800);
       const S = await p.evaluate(() => { const v = document.querySelector("#v-trophees"), t = v ? v.innerText : "";
         return { cour: saisonCourante(), k: kCartes(saisonCourante()), stand: standSeul(saisonCourante()), course: !!v.querySelector('[data-pod="gp"]'), cartes: v.querySelectorAll("[data-carte]").length,
-          prono: !!v.querySelector("[data-pv]"), rival: v.querySelectorAll("[data-rs]").length, banniere: (v.querySelector(".chauffe-b") || {}).innerText || "", argent: /€|\bEUR\b/.test(t), un1e: /(^|\s)1e(\s|$)/m.test(t) }; });
+          prono: !!v.querySelector("[data-pv], #prono-retourner, .pr-carte"), rival: v.querySelectorAll("[data-rs]").length, banniere: (v.querySelector(".chauffe-b") || {}).innerText || "", argent: /€|\bEUR\b/.test(t), un1e: /(^|\s)1e(\s|$)/m.test(t) }; });
       ok(S.cour === yN && S.k === yN * 100 + 1 && S.stand && !S.course && S.cartes > 0 && S.prono && S.rival === 4 && new RegExp("Saison " + (yN - 2026)).test(S.banniere) && !S.argent && !S.un1e,
         "saison " + yN + " : son Stand (cartes de janvier, pronostic, rival), sans Course avant le 1er janvier" + tag, S);
       await capt(p, d + "-fenetre-decembre", true);

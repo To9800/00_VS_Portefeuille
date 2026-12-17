@@ -69,7 +69,7 @@ function installer() {
     return cur; };
   /** 🌀 les variantes (16/12/2026) : ce qu'elles coûtent à un joueur qui n'est pas parfait (temps pour voir en plus, geste moins précis, erreurs ×) ;
    *  le reste (brouillard, fantômes, mémoire brouillée, vent, saut, à rebours) est dans les pilotes eux-mêmes, qui ne voient que ce qui est dessiné */
-  window.FA_VAR_PEN = { surf: { lat: .12, bruit: 1.4 }, toile: { lat: .06, bruit: 1.3 }, mondes: { err: 2 }, compte: { err: 1.6 }, gemme: { err: 1.6 } };
+  window.FA_VAR_PEN = { surf: { lat: .04, bruit: 1.15 }, toile: { lat: .06, bruit: 1.3 }, mondes: { err: 2 }, compte: { err: 1.6 }, gemme: { err: 1.6 } };
   const proche = (m, x0, pas, x) => { let best = null, d = 1e9; for (let i = 0; i < m.length; i++) if (m[i] && Math.abs(x0 + i * pas - x) < d) { d = Math.abs(x0 + i * pas - x); best = x0 + i * pas; } return best; };
   const PIL = {
     // 🕸️ la toile : le pilote des cadeaux de Noël (même moteur) ; le doigt est donné EN MIROIR, comme le vrai joueur (le jeu le remet à l'endroit)
@@ -182,7 +182,7 @@ function installer() {
           const traj = con.map(o => ({ o, ys: [] })); for (let t = now, i = 0; t <= t1 + 1e-9; t += .02, i++) traj.forEach(z => z.ys.push(yA(z.o, t)));
           const B = viable(40, 280, 3, 300, now + .02, t1, .02, (t, m) => { const i = Math.round((t - now) / .02); traj.forEach(z => { const y = z.ys[Math.min(i, z.ys.length - 1)], dy = y - 104, R = z.o.r + 12 + (P.marge || 3); if (Math.abs(dy) < R) { const h = Math.sqrt(R * R - dy * dy); for (let k = 0; k < m.length; k++) if (Math.abs(40 + k * 3 - z.o.x) < h) m[k] = 0; } }); });
           const c = proche(B, 40, 3, S.x); if (c !== null) doigt = avBorne(S.x + 3 * (c + (P.bruit ? (rnd() - .5) * P.bruit : 0) - S.x), 16, 304); }
-        M.toucher(G, doigt, 300, "move"); }; },
+        M.toucher(G, doigt - (faVarOn(G) && G.var.off && !(window.ROBOT_SURPRIS > G.t - G.var.t) ? G.var.off * (P.parfait ? 1 : .8) : 0), 300, "move"); }; },   // 🌊 la houle : compensée (80 % s'il n'est pas parfait)
     soucoupe(G, P, rnd, M) { const vu = new WeakMap(); let pret = 0, decal = 0;
       return () => { const S = G.s; S.o.forEach(o => { if (!vu.has(o) && o.x < G.W && (!faVarOn(G) || o.x - 28 < G.var.brume)) vu.set(o, G.t); });   // 🌫️ le brouillard : une colonne n'est vue qu'en sortant de la brume
         if (rnd() < .02) decal = rnd() * P.bruit;
@@ -241,7 +241,7 @@ function installer() {
       const Mr = { toucher: (g, x, y, t) => M.toucher(g, g.var && g.var.miroirX ? 320 - x : x, y, t) };   // 🪞 le robot sait que c'est inversé (ce que ça lui coûte : FA_VAR_PEN)
       const pil = PIL[id](G, Pc, rnd, Mr); let v0 = G.vies, perte = null;
       while (!G.fin && G.t < tmax) { if (!penal && pen && faVarOn(G) && !P0.parfait) { penal = true; if (pen.lat) Pc.lat += pen.lat; if (pen.bruit) Pc.bruit *= pen.bruit; if (pen.err) Pc.err *= pen.err; }
-        pil(); avPas(M, G, 1 / 60); if (J.vies && G.vies < v0 && perte === null) { perte = G.t; if (jusquaPerte) break; } }
+        if (!(G.var && G.var.pause > 0)) pil(); avPas(M, G, 1 / 60); if (J.vies && G.vies < v0 && perte === null) { perte = G.t; if (jusquaPerte) break; } }
       if (!J.vies && G.fin && perte === null && !FA_DEFS[id].bas && id !== "compte") perte = G.t;   // surf, soucoupe : la partie perdue compte comme une perte
       return { t: Math.round(G.t * 10) / 10, score: Math.round((J.chrono ? avChrono(G) : G.score) * 10) / 10, fin: G.fin, perte: perte === null ? null : Math.round(perte * 10) / 10,
         trace: J.preuveTrace && G.fin ? J.preuveTrace(G) : null, brut: G.score };

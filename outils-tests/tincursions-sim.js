@@ -28,7 +28,7 @@ const REC = { trophee: { ico: "🎲", nom: "EXEMPLE" }, titre: "EXEMPLE", objet:
    incursion montrée ; le jeu ouvert depuis l'aperçu affiche « Une faille s'est ouverte » et charge le décor. Avant le 22 : pas de bouton.
    Un joueur (rôle perso) : jamais de bouton, et incVoirApercu ne fait rien. Lancer : PORT=8771 node outils-tests/tincursions-sim.js (CAPTURES=dossier) */
 async function ouvrirSim(b, o) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" });
+  const ctx = await b.newContext({ viewport: { width: o.w || 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" });
   const p = await ctx.newPage(), err = [], fichiers = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   p.on("request", r => { const u = r.url(); if (/\/js\/incursions\//.test(u)) fichiers.push(u.replace(/^.*\/js\//, "js/").replace(/\?.*$/, "")); });
@@ -79,6 +79,14 @@ const allerJouer = async p => { await p.evaluate(() => { try { if (typeof allerO
       ok(o.fichiers.every(f => f === "js/incursions/202701.js"), "seul le décor de janvier est chargé", o.fichiers);
       if (CAPT) await o.p.screenshot({ path: path.join(CAPT, "2-ver-avec-incursion.png") }); }
     ok(!o.err.length, "22/01 : 0 erreur JS", o.err); await o.ctx.close(); }
+  /* 2 bis (Théo, 17/12/2026 : « un vrai bug », le texte du grand jeu écrasé en une colonne d'une lettre par « 🌀 Voir le décor ») : à 390 et 360 px,
+     clair et sombre, chaque carte de 🎮 Jouer avec un bouton (grand jeu, photo, fouille, enquête, orientation) garde un texte d'au moins 120 px de large */
+  for (const [w, sombre, jour] of [[390, false, "2027-02-22"], [390, true, "2027-02-22"], [360, false, "2027-02-22"], [360, true, "2027-01-22"], [360, false, "2027-02-10"]]) {
+    const o = await ouvrirSim(b, { sim: jour, sombre, w }); await allerJouer(o.p);
+    const c = await o.p.evaluate(() => [...document.querySelectorAll("#v-trophees .jxf-zone .jxf")].filter(s => s.querySelector(".jxf-t")).map(s => { const t = s.querySelector(".jxf-t").getBoundingClientRect(), bt = s.querySelector(".jxf-l > .jxf-b, li > .jxf-b");
+      const q = bt ? bt.getBoundingClientRect() : null; return { nom: (s.querySelector(".jxf-h b, .jxf-t b") || {}).textContent, l: Math.round(t.width), h: Math.round(t.height), bt: q ? Math.round(q.width) : 0, sort: q ? q.right > innerWidth + 1 || q.left < 0 : false }; }));
+    ok(c.length >= 3 && c.some(x => /grand jeu/.test(x.nom)) && c.every(x => x.l > 120 && x.h < 200 && !x.sort), w + " px" + (sombre ? " sombre" : "") + ", " + jour + " : chaque carte garde un texte de plus de 120 px (bouton à côté ou dessous, jamais hors écran)", c);
+    ok(!o.err.length, w + " px, " + jour + " : 0 erreur JS", o.err); await o.ctx.close(); }
   /* 3. un joueur : jamais de bouton, incVoirApercu sans effet */
   { const o = await ouvrirSim(b, { session: { role: "perso", nom: "Kévin" } }); await allerJouer(o.p);
     const v = await o.p.evaluate(() => { const av = location.href; incVoirApercu(202701); return { bouton: !!document.querySelector("[data-jx-incap]"), incAp: sessionStorage.getItem("versus.incAp"), ouvrir: sessionStorage.getItem("versus.incOuvrir"), meme: location.href === av }; });

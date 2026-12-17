@@ -30,7 +30,7 @@
   }
   INCURSIONS[M] = {
     phrase: "un Titan du Mur se dresse derrière les collines… et se retourne.",
-    notif: "Les collines de cendres ont bougé. Enfin… quelque chose derrière elles a bougé. 😬",   // 🌀 le message du 22 (à l'ouverture de l'appli) : un teasing, jamais ce qu'est l'incursion
+    notif: "Une faille s'est ouverte : un géant se dresse derrière les collines !",   // 🌀 le message du 22 (Théo, 17/12/2026 : « le texte, le modifier pour qu'il soit bien ») : dire tout de suite qu'une faille s'est ouverte et ce qu'on y voit, sans nommer un autre univers
     /** g : la toile du jeu (repère posé ici) ; GY : la ligne du sol ; tt : le temps qui passe (secondes) */
     dessiner(g, J, GY, tt) {
       g.setTransform(J.dpr * J.s, 0, 0, J.dpr * J.s, 0, J.dpr * J.oy);

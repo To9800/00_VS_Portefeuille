@@ -62,7 +62,7 @@ const CLES_SIM = /^versus\.(accVu|etat|tuto1|revele|nouveaute\.|piegeMois\.|gpVu
 const MEM_SIM = {};
 const stock = {
   get(k) { if (SIMULATION && k in MEM_SIM) return MEM_SIM[k]; try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set(k, v) { if (SIMULATION && CLES_SIM.test(k)) { MEM_SIM[k] = String(v); return; } try { localStorage.setItem(k, v); } catch (e) { /* indisponible */ } },
+  set(k, v) { if (SIMULATION && CLES_SIM.test(k)) { MEM_SIM[k] = String(v); return true; } try { localStorage.setItem(k, v); return true; } catch (e) { return false; /* indisponible ou plein (17/12/2026 : Moi le sait) */ } },
   del(k) { if (SIMULATION && CLES_SIM.test(k)) { MEM_SIM[k] = null; return; } try { localStorage.removeItem(k); } catch (e) { /* indisponible */ } }
 };
 const $ = s => document.querySelector(s);

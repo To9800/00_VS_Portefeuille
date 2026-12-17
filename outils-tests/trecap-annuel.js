@@ -15,11 +15,11 @@ const proche = (a, b, tol) => typeof a === "number" && Math.abs(a - b) <= (tol =
 /* ---------- branchements à insérer dans moi.js (le MÊME texte est donné à l'intégrateur) ---------- */
 const BRANCHEMENTS = [
   ["bandeau + (o === \"jour\" ? htmlCoursSecours() + htmlAFaire() : \"\")",
-   "bandeau + (o === \"jour\" ? htmlCoursSecours() + (window.MoiRecap ? MoiRecap.bandeau(M) : \"\") + htmlAFaire() : \"\")"],
+   "bandeau + (o === \"jour\" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : \"\") + htmlAFaire() : \"\")"],   // 17/12/2026 : + bandeau « plus de photo du soir »
   ["  brancherPunaises(v);\n  v.querySelectorAll(\"details.acc[data-acc]\")",
    "  brancherPunaises(v);\n  if (window.MoiRecap) MoiRecap.brancher(v, M);   // 📒 récap annuel : bandeau et bouton des bilans\n  v.querySelectorAll(\"details.acc[data-acc]\")"],
   ["🔒 Mon patrimoine ' + an + \"</button>\").join(\"\") + \"</div>\";",
-   "🔒 Mon patrimoine ' + an + \"</button>\").join(\"\") + (window.MoiRecap ? MoiRecap.boutons(M) : \"\") + \"</div>\";"]
+   "🎞️ Mon patrimoine ' + an + \"</button>\").join(\"\") + (window.MoiRecap ? MoiRecap.boutons(M) : \"\") + \"</div>\";"]   // 17/12/2026 : 🎞️ (🔒 voulait dire « fermé »)
 ];
 const moiOrig = fs.readFileSync(path.join(RACINE, "moi.js"), "utf8");
 const moiBranche = moiOrig;   // moi.js est branché pour de vrai depuis v22.87 : on vérifie que chaque branchement y est, une fois

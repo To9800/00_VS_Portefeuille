@@ -5,7 +5,7 @@
       dénouement s'ouvrent et se ferment au bon moment ; avant le 1/12/2027 rien (ni fichier, ni requête, ni texte, ni image du Fléau) ;
       du 1er au 20 : la case 24 scellée seulement (ni combat, ni barre, ni « faillesFin » de départ).
    2. 🤖 ROBOTS (débutant, moyen, fort, + bâclé et parfait) jouent avec le moteur de l'appli : personne ne reste bloqué (chaque partie finit, 3 min au
-      plus) ; l'objectif commun (5 pilotes) n'est pas atteint en 1 partie chacun, l'est en 2 ; le moteur du SERVEUR rejoue chaque trace et trouve
+      plus) ; l'objectif commun (5 pilotes ; chaque jour, les 3 meilleures du jour) n'est pas atteint en 1 partie chacun ni en 1 jour à 3 parties, l'est en revenant le 22 ; le moteur du SERVEUR rejoue chaque trace et trouve
       exactement les mêmes dégâts et la même durée (anti-triche). Les robots et la barre sont PRIVÉS (lus dans APP_SCRIPTS, jamais écrits ici) ;
       la page d'essai publique n'a qu'un tableau déjà calculé (FAFE_TABLE) : chaque valeur est celle des robots privés, aucun code de robot.
    4. 👁️ APERÇU ADMIN : Réglages › Admin › Aperçus : le calendrier avec le combat jouable, rien n'est envoyé ; la date simulée du 22/12/2027
@@ -126,12 +126,13 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
     const T = n => moy(R[n].map(p => p.t));
     ok(T("debutant") < T("moyen") && T("moyen") < T("bon") && T("bon") < T("parfait"), "plus on joue bien, plus on tient : débutant " + T("debutant").toFixed(0) + " s < moyen " + T("moyen").toFixed(0) + " s < fort " + T("bon").toFixed(0) + " s < parfait " + T("parfait").toFixed(0) + " s");
     ok(T("debutant") >= 25 && T("debutant") <= 55 && T("moyen") >= 50 && T("moyen") <= 80 && T("bon") >= 85 && T("bon") <= 125, "durées dans la fourchette des jeux des Failles de Noël (débutant 25-55 s, moyen 50-80 s, fort 85-125 s)");
-    // l'objectif commun : 5 pilotes (1 fort, 2 moyens, 2 débutants), la barre par pilote du serveur, chacun garde ses 3 meilleures parties
-    const PV = PV_SRV * 5, part = (niv, n, k) => R[niv].slice(k, k + n).map(p => p.dg).sort((a, b) => b - a).slice(0, 3).reduce((s, x) => s + x, 0);
-    const groupe = n => part("bon", n, 0) + part("moyen", n, 0) + part("moyen", n, 4) + part("debutant", n, 0) + part("debutant", n, 4);
-    const g1 = groupe(1), g2 = groupe(2);
+    // l'objectif commun : 5 pilotes (1 fort, 2 moyens, 2 débutants), la barre par pilote du serveur ; chaque jour, chacun garde ses 3 meilleures parties du jour
+    const PV = PV_SRV * 5, best3 = l => l.slice().sort((a, b) => b - a).slice(0, 3).reduce((s, x) => s + x, 0);
+    const part = (niv, k, n, jours) => { let s = 0; for (let d = 0; d < jours; d++) s += best3(R[niv].slice(k + d * n, k + (d + 1) * n).map(p => p.dg)); return s; };
+    const groupe = (n, jours) => part("bon", 0, n, jours) + part("moyen", 0, n, jours) + part("moyen", 6, n, jours) + part("debutant", 0, n, jours) + part("debutant", 6, n, jours);
+    const g1 = groupe(1, 1), j1 = groupe(3, 1), j2 = groupe(3, 2);
     ok(g1 < PV, "pas trop facile : 1 partie chacun ne fait pas tomber le Fléau (" + Math.round(g1 * 100 / PV) + " %)");
-    ok(g2 >= PV, "atteignable : 2 parties chacun le font tomber (" + Math.round(g2 * 100 / PV) + " %)"); } }
+    ok(j1 < PV && j2 >= PV, "pas dès le 1er jour pour ce groupe, mais atteignable en revenant : 3 parties chacun le 21 (" + Math.round(j1 * 100 / PV) + " %), puis le 22 (" + Math.round(j2 * 100 / PV) + " %)"); } }
 
   /* ---------- 4. aperçu admin (et date simulée) ; un joueur ne voit rien ---------- */
   if (faire(4)) { const b = await chromium.launch();
@@ -146,6 +147,9 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
       await p.evaluate(() => document.querySelector('.faf-case [data-fafj="go"]').click()); await p.waitForTimeout(300);
       await p.evaluate(() => document.querySelector(".faf-case").jeu.avancer(20000)); await p.waitForTimeout(400);
       ok(/Aperçu admin/.test(await texte(p, ".faf-case .avj-voile")) && !req.slice(n0).some(c => /^failles/.test(c.action || "")), "aperçu : une partie entière jouée, l'écran de fin, rien d'envoyé au serveur");
+      { const t = await p.evaluate(() => [4, 22].map(n => { const d = document.createElement("div"); d.innerHTML = fafHtmlMoi({ mes: { degats: 0, parties: 0 }, essais: n }); return d.textContent; }));
+        ok(/Prochain combat : n° 5, le même parcours pour tous, un peu plus dur à chaque fois/.test(t[0]) && /n° 23 · parcours des plus durs/.test(t[1]) && !/sur 20|au plus|limite/.test(t.join(" ")),
+          "🎯 le prochain combat : « n° 5, le même parcours pour tous… » ; au-delà de 20 : « n° 23 · parcours des plus durs » ; aucun texte de limite", t); }
       ok(!err.length, "aperçu : 0 erreur JS", err); await ctx.close(); }
     { // « vue joueur » à la date simulée du 22/12/2027 : le combat se voit et se joue, rien ne part
       const { ctx, p, err, req } = await page(b, { quand: "2026-12-16T15:00:00Z", session: { role: "admin", nom: "Théo" }, admin: true, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-22" } });

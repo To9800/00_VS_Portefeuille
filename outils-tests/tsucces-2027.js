@@ -110,7 +110,7 @@ const jpg = (loc, nom) => loc.screenshot({ path: path.join(CAPT, nom + ".jpg"), 
     ok(l && !l.r2028 && !/Départ canon/.test(l.txt), "plus de case « ??? 2028 » ni de « Départ canon »" + tag);
     ok(l && l.pals.length === 5 && l.pals[0].startsWith("0*") && /Tous \d+\/24/.test(l.pals[0]), "5 sous-onglets (Tous · 🥉 · 🥈 · 🥇 · 💎), « Tous » choisi, compteur « n/24 » à Kévin" + tag, l && l.pals);
     ok(l && l.h4.join() === "bronze,argent,or,legende", "« Tous » : les 4 paliers l'un sous l'autre" + tag, l && l.h4);
-    ok(l && /24 objectifs de bourse/.test(l.txt) && /Tireur d'élite/i.test(l.txt) && /Battre le S&P 500 3 mois d'affilée/i.test(l.txt), "objectifs écrits en clair (« le S&P 500 » à la place de « l'indice »)" + tag, l && l.txt.slice(0, 900));
+    ok(l && /24 objectifs ·/.test(l.txt) && /Tireur d'élite/i.test(l.txt) && /Battre le S&P 500 3 mois d'affilée/i.test(l.txt), "objectifs écrits en clair (« le S&P 500 » à la place de « l'indice »)" + tag, l && l.txt.slice(0, 900));
     let dd = await deborde(p); ok(!dd.length, "« Tous » : rien ne déborde à 390 px" + tag, dd);
     await jpg(p.locator("#vit-succes"), "grille-tous-" + sfx);
     const N = { 1: 5, 2: 9, 3: 7, 4: 3 }, NOMP = { 1: "bronze", 2: "argent", 3: "or", 4: "platine" };

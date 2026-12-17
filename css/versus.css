@@ -781,6 +781,131 @@ div.st-lh { cursor: default; }
 .carte.jouee, .carte:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
 .c-action { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--rule-2); }
 .c-action p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+/* 🔮 Pronostic « la carte à retourner » et 😈 rival « l'avis de recherche » (maquettes A et R2 validées par Théo, 17/12/2026) */
+.pr-carte { position: relative; display: grid; border-radius: 16px; color: #F4F5F8; border: 1px solid rgba(255,255,255,.16); overflow: hidden; font-family: var(--f-text);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 40%, #0b0d12), color-mix(in srgb, var(--accent) 12%, #0b0d12) 70%); box-shadow: inset 0 0 0 4px rgba(255,255,255,.045), 0 6px 16px var(--shade); }
+.pr-k { font: italic 800 13px/1.15 var(--f-display); letter-spacing: .06em; text-transform: uppercase; }
+.pr-n { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+.pr-sec { font: 600 12px/1.35 var(--f-text); color: var(--ink-2); }
+.pr-carte .pr-sec { color: rgba(244,245,248,.75); }
+.pr-lien { background: none; border: 0; padding: 8px 6px; min-height: 44px; min-width: 44px; color: var(--accent-ink); font: 700 13.5px/1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pr-dos { justify-items: center; align-content: center; gap: 5px; width: 100%; min-height: 176px; padding: 16px 14px; text-align: center; cursor: pointer; font: inherit; }
+.pr-dos::before { content: ""; position: absolute; inset: 9px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.16); background: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 8px, transparent 8px 16px); pointer-events: none; }
+.pr-dos > * { position: relative; }
+.pr-orbe { font-size: 46px; line-height: 1; }
+.pr-dos b { font: italic 800 21px/1.05 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
+.pr-dos small { font: 600 12.5px/1.3 var(--f-text); color: rgba(244,245,248,.8); }
+.pr-dos small.pr-ou { margin-top: -4px; }
+html.anim-aucune .pr-anim { animation: none; }   /* réglage de l'appli « Animations : aucune » : la carte se retourne sans mouvement */   /* 2e ligne du dos : le dévoilement à 5/5 (chaque ligne tient sur une ligne, même en septembre à 360 px) */
+.pr-bar { font: 700 12px/1.3 var(--f-text); color: #F4F5F8; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.25); }
+.pr-bar.the, .pr-the { background: linear-gradient(135deg, #F7CF55, #C98E22); color: #2A1A03; }
+.pr-the { padding: 4px 8px; border-radius: 999px; font: 800 11.5px/1 var(--f-text); white-space: nowrap; }
+.pr-pips { display: flex; gap: 8px; margin-top: 2px; }
+.pr-pips i { font-style: normal; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; border: 1.5px dashed rgba(255,255,255,.38); background: rgba(0,0,0,.18); }
+.pr-pips i.ok { border: 2px solid #3DDC97; background: rgba(61,220,151,.18); }
+.pr-toque { margin-top: 4px; padding: 10px 18px; border-radius: 999px; background: #F7CF55; color: #2A1A03; font: 800 13.5px/1 var(--f-text); }
+.pr-pose { display: grid; gap: 6px; }
+.pr-dos.posee { min-height: 0; padding: 12px 14px 13px; cursor: default; border-color: #3DDC97; box-shadow: 0 0 0 2px #3DDC97, 0 6px 16px var(--shade); }
+.pr-dos.posee .pr-orbe { font-size: 34px; }
+.pr-dos.posee b { font-size: 18px; }
+.pr-dos.partiel { border-color: #F7A928; box-shadow: 0 0 0 2px #F7A928, 0 6px 16px var(--shade); }
+.pr-sceau { position: absolute !important; top: 12px; right: 12px; transform: rotate(8deg); padding: 5px 8px; border-radius: 8px; border: 2px solid #3DDC97; color: #3DDC97; font: italic 800 12px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; background: rgba(6,30,20,.6); }
+.partiel .pr-sceau { border-color: #F7A928; color: #F7A928; background: rgba(40,24,0,.6); }
+.pr-recap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 0 2px; }
+.pr-recap > div { display: grid; gap: 5px; min-width: 0; }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pr-chips i { font-style: normal; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; min-height: 30px; border-radius: 999px; background: var(--panel); border: 1px solid var(--rule); font: 700 13px/1 var(--f-text); color: var(--ink); }
+.pr-chips i .av { width: 24px; height: 24px; margin-left: -6px; }
+.pr-chips i.pr-n { font-family: var(--f-num); }
+.pr-face { gap: 0; padding: 4px 13px 12px; }
+.pr-secret { margin: 8px 0 2px; font: 600 12px/1.35 var(--f-text); color: rgba(244,245,248,.8); }
+.pr-q { display: grid; gap: 8px; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.pr-qh { display: flex; align-items: center; gap: 8px; }
+.pr-qh .pr-k { flex: 1; min-width: 0; }
+.pr-qh em { font: 800 13px/1 var(--f-num); font-style: normal; color: #F7CF55; }
+.pr-pil { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; }
+.pr-pil button { display: grid; justify-items: center; gap: 4px; padding: 6px 0 5px; min-height: 72px; min-width: 0; border-radius: 12px; border: 1.5px solid transparent; background: rgba(0,0,0,.2); color: #F4F5F8; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+.pr-pil .av { width: 42px; height: 42px; }
+.pr-pil button span:last-child { font: 700 11.5px/1 var(--f-text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-pil button[aria-pressed="true"], .pr-oui button[aria-pressed="true"] { border-color: #F7CF55; background: rgba(247,207,85,.18); box-shadow: 0 0 0 1px #F7CF55; }
+.pr-oui { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pr-oui button, .pr-pas > button { min-height: 48px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.2); background: rgba(0,0,0,.2); color: #F4F5F8; font: 700 14.5px/1.1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pr-pas { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; gap: 8px; align-items: center; }
+.pr-pas > button { font: 800 22px/1 var(--f-num); }
+.pr-champ { display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; border-radius: 12px; background: rgba(0,0,0,.32); border: 1.5px dashed rgba(255,255,255,.32); }
+.pr-champ:focus-within { border: 1.5px solid #F7CF55; }
+.pr-champ input { width: 100%; max-width: 120px; min-width: 0; height: 44px; border: 0; background: none; text-align: right; color: #F7CF55; font: 800 21px/1 var(--f-num) !important; padding: 0; outline: none; }
+.pr-champ input::placeholder { color: rgba(244,245,248,.42); }
+.pr-champ span { font: 800 19px/1 var(--f-num); color: rgba(244,245,248,.7); }
+.pr-pied { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding-top: 11px; }
+.pr-compte { font: 800 15px/1 var(--f-num); color: rgba(244,245,248,.9); }
+.pr-btn { min-height: 48px; width: 100%; border: 0; border-radius: 12px; background: #F7CF55 !important; color: #2A1A03 !important; font: 800 15px/1 var(--f-text) !important; }
+.pr-btn:disabled { opacity: .45; }
+.pr-face .pr-annuler { justify-self: center; color: #C9BEFF; }
+.pr-vt { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0 2px; }
+.pr-vt > b { font: italic 800 17px/1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
+.pr-vt .pr-sec b { color: #F4F5F8; }
+.pr-res { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.pr-res > i { font-style: normal; font-size: 21px; text-align: center; }
+.pr-res b { display: block; font: 700 14px/1.2 var(--f-text); }
+.pr-res small { display: block; font: 500 12px/1.3 var(--f-text); color: rgba(244,245,248,.75); }
+.pr-pts { min-width: 54px; text-align: center; padding: 7px 8px; border-radius: 10px; font: 800 15px/1 var(--f-num); white-space: nowrap; }
+.pr-pts.ok { background: #3DDC97; color: #05301C; } .pr-pts.ko { background: rgba(255,255,255,.13); color: rgba(244,245,248,.85); }
+.pr-tot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(0,0,0,.28); }
+.pr-tot b { font: italic 800 25px/1 var(--f-display); color: #3DDC97; } .pr-tot b.ko { color: rgba(244,245,248,.85); }
+@media (prefers-reduced-motion: no-preference) {
+  .pr-anim { animation: prRetourne .26s ease-out backwards; } @keyframes prRetourne { from { transform: perspective(900px) rotateY(-75deg); opacity: .2; } }
+  .pr-dos:not(.posee) .pr-orbe { animation: prFlotte 3s ease-in-out infinite; } @keyframes prFlotte { 50% { transform: translateY(-4px); } }
+}
+/* 😈 l'avis de recherche : papier ancien, encre brune (contrastes AA en clair comme en sombre) */
+.rv2 { display: grid; gap: 6px; }
+.rv2-aff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 12px; border-radius: 4px 4px 12px 12px; color: #3A2410;
+  background: radial-gradient(120% 120% at 30% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; box-shadow: 0 4px 12px var(--shade), inset 0 0 0 4px rgba(122,82,30,.12); }
+.rv2-aff::before { content: ""; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #B3344F 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.rv2-cadre { width: 70px; height: 70px; display: grid; place-items: center; border-radius: 8px; border: 2.5px solid #7A5220; background: rgba(122,82,30,.15); }
+.rv2-cadre .av { width: 58px; height: 58px; }
+.rv2-cadre.rv2-q { font: italic 900 36px/1 var(--f-display); color: rgba(122,82,30,.55); border-style: dashed; }
+.rv2-d { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+.rv2-t { font: italic 900 21px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.rv2-nom { font: italic 900 16px/1.1 var(--f-display); letter-spacing: .06em; text-transform: uppercase; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rv2-nom.rv2-q { color: #8A6A3A; }
+.rv2-prime { display: inline-block; padding: 4px 9px; border-radius: 7px; background: #3A2410; color: #F7CF55; font: italic 800 13px/1 var(--f-display); letter-spacing: .07em; text-transform: uppercase; }
+.rv2-pt { font: 600 11.5px/1.3 var(--f-text); color: #5A3C16; }
+.rv2-tampon { position: absolute; right: 10px; top: 10px; transform: rotate(12deg); padding: 4px 7px; border: 2.5px solid #A12A44; border-radius: 7px; color: #A12A44; font: italic 900 12px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; background: rgba(251,239,207,.7); }
+.rv2-tampon.vert { border-color: #15803D; color: #15803D; font-size: 14px; } .rv2-tampon.gris { border-color: #5A3C16; color: #5A3C16; }
+.rv2-grille { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
+.rv2-grille button { display: grid; justify-items: center; gap: 2px; min-height: 52px; min-width: 0; padding: 4px 0 3px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel); color: var(--ink); font: 700 12px/1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rv2-grille .av { width: 28px; height: 28px; }
+.rv2-grille button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv2-grille button[aria-pressed="true"] { border-color: #B3344F; background: color-mix(in srgb, #B3344F 14%, var(--panel)); box-shadow: 0 0 0 1.5px #B3344F; }
+.rv2-pied { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; } .rv2-pied > :only-child { grid-column: 1 / -1; }
+.rv2-btn { min-height: 48px; width: 100%; border: 0; border-radius: 12px; background: #B3344F !important; color: #fff !important; font: 800 15px/1 var(--f-text) !important; }
+.rv2-btn:disabled { opacity: .45; }
+.rv2-etat { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 12px; background: color-mix(in srgb, #2FB57C 14%, var(--panel)); border: 1px solid color-mix(in srgb, #2FB57C 45%, var(--rule)); font: 600 13px/1.35 var(--f-text); color: var(--ink); }
+.rv2-etat > span:nth-child(2) { flex: 1; }
+.rv2-mini { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; color: #3A2410;
+  background: radial-gradient(120% 120% at 50% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; }
+.rv2-mini .av { width: 40px; height: 40px; }
+.rv2-mini b { display: block; font: italic 800 14px/1.1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; } .rv2-mini small { font: 600 12px/1.3 var(--f-text); color: #5A3C16; }
+.rv2-mini em { font-style: normal; padding: 5px 8px; border-radius: 999px; background: #15803D; color: #fff; font: 800 12px/1 var(--f-text); white-space: nowrap; } .rv2-mini em.der { background: #6B4516; }
+/* 🔓 « Tout le monde a joué » (Théo, 17/12/2026) : cartes et pronostics dévoilés avant le 1er, verrouillés ; pronostics de chacun, puis ✓ / ✗ */
+.pdv { margin: 16px 0 4px; }
+.cm-g.cm-g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .cm-g5 li { padding: 7px 2px 8px; }   /* 5 pilotes sur une ligne, même à 360 px */
+.pdv-info { margin: 0 2px 8px; font: 600 12.5px/1.35 var(--f-text); color: var(--ink-2); }
+.dv-verrou { background: color-mix(in srgb, #3DDC97 12%, var(--panel)); border-color: color-mix(in srgb, #3DDC97 45%, var(--rule)); } .dv-verrou p { color: var(--ink); }
+.pdv-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pdv-l { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--rule); }
+.pdv-l.ici { border-color: color-mix(in srgb, var(--accent) 55%, var(--rule)); }
+.pdv-l > .av { width: 36px; height: 36px; }
+.pdv-d { display: grid; gap: 4px; min-width: 0; }
+.pdv-n { font: 700 13px/1.1 var(--f-text); color: var(--ink); }
+.pdv-c { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 9px; color: #F4F5F8; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 40%, #0b0d12), color-mix(in srgb, var(--accent) 12%, #0b0d12) 70%); }
+.pdv-c i { font: 700 12px/1.2 var(--f-text); font-style: normal; white-space: nowrap; padding: 3px 7px; border-radius: 999px; background: rgba(255,255,255,.1); }
+.pdv-c i.ok { background: #3DDC97; color: #05301C; } .pdv-c i.ko { background: rgba(255,255,255,.08); color: rgba(244,245,248,.78); }
+.pdv-c.pdv-sans { background: none; color: var(--ink-3); font: 500 12px/1.2 var(--f-text); padding: 0; }
+.pdv-pts { min-width: 40px; text-align: center; font: italic 800 18px/1 var(--f-display); color: var(--ink-2); } .pdv-pts.gagne { color: var(--up); }
+.dv-pr { display: block; font: 600 11.5px/1.3 var(--f-text); opacity: .85; }
+/* 🔮 rangée « pronostics faits » du bandeau : un petit dos de la carte du pronostic par pilote (même hauteur qu'avant) */
+.st-pel-pr .st-pel-p.ok .st-pel-c { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, #0b0d12), #14101f 80%); color: #3DDC97; border: 1.5px solid #3DDC97; text-shadow: none; transform: rotate(-6deg); }
 /* tuto */
 .tuto { position: fixed; inset: 0; z-index: 96; display: flex; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 20px; background: rgba(5,7,12,.78); backdrop-filter: blur(6px); }
 .tuto-c { width: min(380px, 100%); margin: auto; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 22px 18px 18px; border-radius: 20px; color: #F4F5F8; border: 1px solid #2A303C;
@@ -2176,7 +2301,7 @@ html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
 .moi .pj-t { background: var(--panel-2); border: 1px solid var(--rule); border-radius: 10px; padding: 7px 8px; display: grid; gap: 1px; min-width: 0; }
 .moi .pj-t span { font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
 .moi .pj-t b { font: 700 16px/1.15 var(--f-num); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.moi .pj-t small { font-size: 11px; color: var(--ink-3); }
+.moi .pj-t small { font-size: 12px; color: var(--ink-3); }   /* 17/12/2026 (check-up) : 12 px au moins pour un % */
 .moi .pj-t.pj-central { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); }
 .moi .pj-svg { width: 100%; height: auto; display: block; }
 .moi .pj-svg text { fill: var(--ink-3); font: 9.5px var(--f-text); }
@@ -4724,6 +4849,12 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .jxf-v i { font-style: normal; font-size: 30px; line-height: 1; margin-top: -14px; filter: blur(1.5px) grayscale(.3); opacity: .75; }
 .jxf-c { position: absolute; inset: auto 0 0 0; padding: 3px 4px; text-align: center; font: 700 11px/1.2 var(--f-text); color: #fff; background: rgba(0, 0, 0, .5); white-space: nowrap; }
 .jxf-b { flex: none; min-height: 44px; padding: 8px 12px; white-space: nowrap; }
+/* 🐛 17/12/2026 (Théo : « un vrai bug », le texte du grand jeu écrasé en une colonne d'une lettre) : le texte d'une carte garde toujours au moins
+   120 px ; si le bouton ne tient plus à côté, il passe à la ligne, sous le texte, à droite (.jxf-b-bas : toute la largeur). Vaut pour toutes les cartes .jxf. */
+.jxf-l, .jxf-ul li { flex-wrap: wrap; row-gap: 8px; }
+.jxf-t { flex: 1 1 120px; }
+.jxf-l > .jxf-b, .jxf-ul li > .jxf-b { max-width: 100%; margin-left: auto; white-space: normal; text-align: center; }
+.jxf-l > .jxf-b.jxf-b-bas { flex: 1 1 100%; margin-left: 0; }
 .jxf-mois { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .jxf-mois::-webkit-scrollbar { display: none; } .jxf-mois .chip { flex: none; }
 .jx-semsim .sem-jouer { flex: none; }
 /* ⏱️ (Théo, 15/12/2026, A_FAIRE 24) 2027 : la tuile « ✅ Effectuée » de la fouille est un bouton qui ouvre le classement du trésor */
@@ -5803,11 +5934,11 @@ textarea.sig-mot { resize: vertical; min-height: 64px; font: 400 15px/1.35 var(-
 .art-badge { display: block; width: 100%; margin: 10px 0 0; padding: 8px 12px; border: 1px solid #C98E22; border-radius: 10px; background: rgba(247, 207, 85, .16); color: var(--ink); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; } .art-badge u { color: var(--accent-ink, var(--accent)); font-weight: 700; text-decoration: none; }
 .art-depuis { margin: 8px 2px 0; font-size: 12.5px; color: var(--ink-2); } .art-depuis b.up { color: var(--up); } .art-depuis b.down { color: var(--down); }
 .art-cbt { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; } .art-cbt .art-ctout { order: 2; } .art-cbt .art-journal { order: 1; flex: 1 1 100%; margin-top: 8px; }
-.art-jt td:nth-child(3).v { color: var(--up); } .art-jt td:nth-child(3).o { color: #E0A21C; } .art-jt td:nth-child(3).r { color: var(--down); } .art-jt td, .art-jt th { padding: 6px 2px; font-size: 12px; }
+.art-jt td:nth-child(3).v { color: var(--up); } .art-jt td:nth-child(3).o { color: #E0A21C; } .art-jt td:nth-child(3).r { color: var(--down); } .art-jt td, .art-jt th { padding: 6px 2px; font-size: 12px; } .art-jt th, .art-jt td:first-child { white-space: normal; } .art-jt td:first-child .art-jmod, .art-jt td:first-child .art-jsup { white-space: nowrap; }   /* 17/12/2026 : la colonne date passe à la ligne (✏️ ✕ dessous) au lieu de déborder à 360-390 px */
 .art-jt .art-ud { display: block; font-size: 10px; white-space: nowrap; color: var(--ink-3); font-weight: 400; }   /* 11/12/2026 : la séance que reflète la valeur d'une part */
 .art-journal .lien { display: inline-block; margin: 8px 12px 0 0; }
-.art-obj { display: flex; align-items: center; gap: 8px; margin: 12px 2px 0; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; } .art-obj b { color: var(--ink); font-family: var(--f-num); }   /* v23.26 : une ligne */
-.art-obj-b { flex: 1; min-width: 60px; position: relative; height: 8px; margin: 0; border-radius: 4px; background: var(--rule); } .art-obj-b i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #2F9BE0, #3DDC97); } .art-obj-b em { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: var(--ink-3); }
+.art-obj { display: flex; align-items: center; gap: 8px; margin: 12px 2px 0; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; min-width: 0; } .art-obj > span { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.25; } .art-obj > span:last-child { text-align: right; } .art-obj b { white-space: nowrap; }   /* 17/12/2026 : ne déborde plus à 360-390 px */ .art-obj b { color: var(--ink); font-family: var(--f-num); }   /* v23.26 : une ligne */
+.art-obj-b { flex: 1 1 40px; min-width: 32px; position: relative; height: 8px; margin: 0; border-radius: 4px; background: var(--rule); } .art-obj-b i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, #2F9BE0, #3DDC97); } .art-obj-b em { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: var(--ink-3); }
 .art-savoir { margin-top: 16px; } .art-savoir > summary { font-size: 14px; } .art-savoir .art-pq, .art-savoir .art-d { margin-top: 6px; }
 .art-savoir .art-d { border: 0; background: none; padding: 0 2px; margin-top: 6px; } .art-savoir .art-d > summary { color: var(--accent); padding: 6px 0; font-size: 12.5px; }
 /* v22.85 (répétition générale) · la bulle « Nouveau » passe au-dessus de la barre de période flottante ; les cartes de rappel sur 2 lignes (le « 12 j » ne se coupe plus) */
@@ -5985,6 +6116,7 @@ html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-h
 .moi .nv-ln .nv-vl { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
 .moi .nv-ln .nv-vl .nv-vo { overflow: hidden; text-overflow: ellipsis; }
 .moi .nv-tot .nv-n .nv-vo.nv-vo { grid-column: auto; }   /* (classe doublée : passe devant la règle de moi.js) */
+@media (max-width: 379px) { .moi .nv-tot .nv-n .nv-vo.nv-vo { grid-column: 1 / -1; } }   /* 17/12/2026 (check-up) : à 360 px, « vol. » (12 px) passe sous la valeur au lieu de toucher la colonne du jour */
 /* fiche d'une ligne : les 5 performances sur une rangée */
 .moi .m-ligne-det .mini.m-ld-perf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 6px; padding: 10px; margin-bottom: 6px; }
 .moi .m-ligne-det .m-ld-perf span { font-size: 11px; white-space: nowrap; }
@@ -6230,6 +6362,17 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .jx-obadge { z-index: 1; padding: 1px 2px; border-radius: 6px; background: var(--panel); }   /* v23.95 : ✓ / 🔒 lisibles même posés sur un vrai dessin large (filtre de course, plaque) */
 @media (max-width: 370px) { .jx-oc .jx-onew { font-size: 9px; padding: 2px 2px; left: 2px; } .jx-obadge { right: 2px; } }   /* « ✨ Nouveau » et ✓ côte à côte sans se toucher à 360 px */
 .jx-tro .vit { gap: 6px; }   /* v23.95 : Butin › Mondes et Légendes aussi serrés que les Trophées */
+/* 📏 17/12/2026 (Théo : « aussi compact que les succès ») · Butin › Objets : les noms en pastilles fines de 30 px comme dans Succès (zone de toucher
+   40 px par un bord invisible ; rangées écartées de 10 px pour que deux zones ne se chevauchent jamais) ; les 3 tris sur une rangée fine en pilule
+   comme « Tous · 🥉 · 🥈… » des Succès (zone de toucher 44 px). Le dessin rétrécit, pas la zone à toucher. */
+.ex-tab.jx-otab { row-gap: 10px; }
+.jx-otab .ex-leg { margin-bottom: -4px; } .ex-tab .ex-leg b { font: inherit; font-weight: 800; color: var(--ink-2); margin: 0; }
+.jx-otab button { min-height: 30px; position: relative; }
+.jx-otab button::after { content: ""; position: absolute; inset: -5px 0; }
+.jx-otri { gap: 3px; margin: 6px 0 0; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); }
+.jx-otri button { position: relative; min-height: 0; padding: 7px 4px; border-radius: 999px; font: 600 12.5px/1 var(--f-text); }
+.jx-otri button::after { content: ""; position: absolute; inset: -7px 0; }
+.jx-otri button small { font: 700 10.5px/1 var(--f-num); }
 .sc-pals button { position: relative; } .sc-pals button::after { content: ""; position: absolute; inset: -8.5px 0; }   /* v23.95 : tris des Succès, zone de toucher 44 px (le dessin ne grandit pas ; ne déborde pas sur les noms au-dessus) */
 
 /* 🔗 BRANCHER 2028 (17/12/2026) · l'affichette de la carte du mois (.pg-carte), la petite carte « 🎆 AAAA : ce qui change » (.cqc, le 1er janvier)

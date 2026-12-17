@@ -716,7 +716,7 @@ function jxSpecialFailles(x, moi, eq) {
 }
 function htmlObjetsJeux() { return typeof avecDebloquesMemo === "function" ? avecDebloquesMemo(htmlObjetsJeuxCalc) : htmlObjetsJeuxCalc(); }   // ⚡ debloques() une fois par pilote pendant ce dessin
 function htmlObjetsJeuxCalc() {
-  const tete = jxTete("🎖️ Ton butin", "objets et trophées gagnés aux grands jeux, au calendrier et à la chasse au trésor");
+  const tete = jxTete("🎖️ Ton butin", "objets et trophées des grands jeux, du calendrier et des trésors")   // 🗜️ v23.95 : une seule ligne (Théo, 17/12 : « plus compact »);
   const vit = typeof vitOn === "function" && vitOn();
   const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque grand jeu apportera les siens ici.</p>";
   if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); JX_OBJ.vus = false; }   // ✨ montrés pendant cette visite…
@@ -734,7 +734,7 @@ function htmlObjetsJeuxCalc() {
    (Tous · ✅ À toi · 🔒 À gagner · par famille), grille de cases compactes. Les objets montrés sont EXACTEMENT ceux de jxObjets() (mêmes verrous de date
    et de secret qu'avant : idsSlot, faButinVisible, faRoiOuvert, ticketVisible…) ; le tableau ne fait que dire qui, parmi eux, a quoi.
    Vignette FLOUE tant que l'objet n'est pas à toi (.jx-obj.bloque .jx-ov), nette une fois gagné ; un objet secret (objetCache) reste « ??? », jamais flouté.
-   Vignettes légères : svgObjet (2D), jamais la photo 3D d'une livrée. ---------- */
+   Vignettes : le vrai objet en 2D (jxVignettePetite, v23.95), jamais la photo 3D d'une livrée. ---------- */
 const JX_OFAM = [["souvenirs", "🎄", "Souvenirs"], ["mondes", "🗺️", "Mondes"], ["failles", "🌀", "Failles"], ["legendes", "💎", "Légendes"], ["autres", "🎁", "Autres"]];
 /** la famille d'un objet des jeux, lue de son origine (origineItem, comme texteOrigineItem) : 💎 toute Légende (roi de Noël, roi des Failles, ticket d'or,
  *  Légendes des jeux) ; 🌀 la guerre des Failles (étoile, plaque Invasion, livrée Ton double, objets du monde de décembre une fois les Failles visibles) ;
@@ -784,10 +784,13 @@ function htmlObjetsGrille(L, moi, vit) {
   // la liste : un pilote touché = ses objets (sauf « À gagner » : ce qui lui manque et qu'il peut encore avoir) ; rangée par famille ; à toi d'abord, puis ceux du mois en cours, puis les autres
   let l = tri === "a" ? P.filter(aLui) : tri === "b" ? P.filter(o => !aLui(o) && !prisPour(o)) : P;   // « Tous » montre toujours tout (relecture jeu-joueur) ; avec un nom touché, ses objets portent ✓
   l = l.slice().sort((p, q) => (q.x.a - p.x.a) || ((q.m === cur) - (p.m === cur)) || p.i - q.i);
+  let nCase = 0; JX_VG_ATT.length = 0; jxVgPlus();
   const caseObj = o => { const x = o.x, k = o.k, sp = x.sp ? jxSpecialFailles(x, moi, eq) : null, cache = !sp && !x.a && objetCache(x.slot, x.id), nom = sp ? sp.nom : cache ? "???" : ITEMS[x.slot][x.id];
     const ouv = JX_OBJ.q === k, porte = !sp && eq[x.slot] === x.id, nv = (JX_OBJ.nouv || []).includes(k), c = sp ? sp.cat : cat(x.slot), plq = x.slot === "plaque" && vit;
     let og = { t: "", p: "" }; if (sp) og = sp; else if (ouv) try { og = texteOrigineItem(moi, x.slot, x.id) || og; } catch (e) { }
-    const vg = cache ? '<span class="it-emo">?</span>' : sp ? sp.img : ouv ? jxVignetteGrande(x, moi, eq) : svgObjet(x.slot, x.id, 48);
+    const tard = !cache && !sp && !ouv && ++nCase > JX_VG_TOUT_DE_SUITE;   // ⚡ au-delà des premières cases, le dessin arrive juste après l'affichage (jxVgPlus)
+    const vg = cache ? '<span class="it-emo">?</span>' : sp ? sp.img : ouv ? jxVignetteGrande(x, moi, eq) : tard ? "" : jxVignettePetite(x, moi, eq);
+    if (tard) JX_VG_ATT.push([k, () => jxVignettePetite(x, moi, eq)]);   // 🖼️ v23.95 (Théo, 17/12/2026 : « c'est pas du tout ça qu'on gagne ») : le vrai objet, même fermé
     const pr = !x.a && o.pris, gag = pr ? o.qui.join(", ") : "";
     const etat = x.a ? "à toi" : pr ? "objet unique déjà gagné par " + gag : "à gagner, image floue tant que ce n'est pas gagné";
     const det = ouv ? '<span class="jx-odet"><small class="jx-oorig">' + esc(og.t) + "</small>" + (og.p ? '<small class="jx-op">' + esc(og.p) + "</small>" : "") + (o.qui.length ? '<small class="jx-oqui">' + (o.qui.length === noms.length ? "À tout le monde" : "À " + o.qui.map(esc).join(", ")) + "</small>" : "") + "</span>" : "";
@@ -799,7 +802,7 @@ function htmlObjetsGrille(L, moi, vit) {
       : x.a ? (porte ? '<span class="jx-oeq jx-oporte">' + (plq ? "✓ Ta plaque" : "✓ Porté") + "</span>" : '<button type="button" class="btn acc jx-oeq" data-jx-equip="' + esc(k) + '" aria-label="' + esc((plq ? "Mettre " : "Équiper ") + nom) + '">' + (plq ? "🏷️ Mettre ma plaque" : "Équiper") + "</button>")
       : "";
     return '<li class="jx-obj jx-oc' + (x.a ? " a-moi" : pr ? " pris" : " bloque") + (ouv ? " ouvert" : "") + '" data-jxb="obj-' + esc(k) + '" data-fam="' + o.f + '"><button type="button" class="jx-ocb" data-jx-obj="' + esc(k) + '" aria-expanded="' + ouv + '" aria-label="' + esc(nom + ", " + c + ", " + etat + (ouv ? "" : ". Toucher pour l'explication")) + '">' +
-      '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true">' + vg + '</span><span class="jx-ot" aria-hidden="true">' + (nv ? '<i class="jx-onew">✨ Nouveau</i>' : "") + '<b class="jx-on">' + esc(nom) + '</b><small class="jx-ok">' + esc(c) + "</small>" + (pr ? '<small class="jx-opris">🏆 ' + esc(gag) + "</small>" : o.qui.length ? pastillesPilotes(o.qui) : "") + "</span>" + det + "</button>" + badge +
+      '<span class="jx-ov' + (cache ? " cache" : "") + '" aria-hidden="true"' + (tard ? ' data-jx-vg="' + esc(k) + '"' : "") + ">" + vg + '</span><span class="jx-ot" aria-hidden="true">' + (nv ? '<i class="jx-onew">✨ Nouveau</i>' : "") + '<b class="jx-on">' + esc(nom) + '</b><small class="jx-ok">' + esc(c) + "</small>" + (pr ? '<small class="jx-opris">🏆 ' + esc(gag) + "</small>" : o.qui.length ? pastillesPilotes(o.qui) : "") + "</span>" + det + "</button>" + badge +
       (bout ? '<span class="jx-opied">' + bout + "</span>" : "") + "</li>"; };
   const vide = !l.length ? '<p class="vide jx-ovide">' + (fil && tri !== "b" ? esc(fil) + " n'a encore aucun objet ici." : tri === "b" ? (autre ? esc(fil) + " a tout ici !" : "Tout est à toi ici !") : "Rien ici pour l'instant.") + "</p>" : "";
   // 🗂️ une famille = un titre et sa grille (comme les paliers des Succès) ; une famille sans objet ici ne s'affiche pas
@@ -808,11 +811,32 @@ function htmlObjetsGrille(L, moi, vit) {
   return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux <small>' + mes + " / " + N + " à toi</small></h3>" + tab + tris + (vide || grilles) + "</section>";
 }
 /** la vignette d'une case ouverte : plus grande, toujours en 2D (la plaque émaillée, la voiture dessinée ; jamais la photo 3D) */
-function jxVignetteGrande(x, moi, eq) {
-  try { if (x.slot === "plaque" && typeof plaqueEmail === "function") { const h = plaqueEmail(x.id, { deux: true, max: 9 }); if (h) return '<span class="pq-pe">' + h + "</span>"; }
-    if (x.slot === "livree") return svgVoiture({ nom: moi, e: Object.assign({}, eq, { livree: x.id, trainee: "" }) });
-    return vignetteItem(x.slot, x.id, moi, eq); } catch (e) { return svgObjet(x.slot, x.id, 64); }
+function jxVignetteGrande(x, moi, eq) { return jxVignette(x, moi, eq, 9); }
+/** 🖼️ v23.95 (Théo, 17/12/2026 : « Hiver 2026 on a un badge jaune… c'est pas du tout ça qu'on gagne ») : la case FERMÉE montre aussi le VRAI objet, comme
+ *  l'Écurie (la vraie plaque avec son texte et son style, le vrai casque, la vraie traînée, la voiture à cette livrée…), plus l'icône générique de svgObjet.
+ *  Gardée en mémoire par objet et par tenue (⚡ ~50 cases : chaque dessin n'est fait qu'une fois, retrouvé à chaque tri, nom touché ou sous-onglet). */
+const JX_VG = new Map();
+/** ⚡ v23.95 : les 8 premières cases (le haut de l'écran) sont dessinées tout de suite ; les autres juste après la première image peinte, d'un coup, pour que
+ *  l'onglet, un tri ou un nom touché s'affichent sans attendre les ~50 dessins (le flou est en place avant qu'on ait pu faire défiler jusqu'à elles) */
+const JX_VG_TOUT_DE_SUITE = 8, JX_VG_ATT = [];
+let JX_VG_T = 0;
+function jxVgPlus() {
+  if (JX_VG_T) return; JX_VG_T = -1;
+  const pas = () => {
+    JX_VG_T = 0; let n = 0;
+    while (JX_VG_ATT.length && n < 60) { const [k, f] = JX_VG_ATT.shift(), el = document.querySelector('.jx-objets [data-jx-vg="' + (window.CSS && CSS.escape ? CSS.escape(k) : k) + '"]');
+      if (el && !el.firstChild) { try { el.innerHTML = f(); } catch (e) { } n++; } }
+    if (JX_VG_ATT.length) JX_VG_T = setTimeout(pas, 16);
+  };
+  const apres = () => { JX_VG_T = setTimeout(pas, 30); };   // juste APRÈS la première image peinte (l'onglet s'affiche d'abord)
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(apres); else apres();
 }
+function jxVignettePetite(x, moi, eq) {
+  let k; try { k = x.slot + "." + x.id + "|" + moi + "|" + (typeof STYLE_PLAQUE !== "undefined" ? STYLE_PLAQUE : "") + "|" + JSON.stringify(eq || {}); } catch (e) { return jxVignette(x, moi, eq, 8); }
+  let h = JX_VG.get(k); if (h === undefined) { if (JX_VG.size > 300) JX_VG.clear(); h = jxVignette(x, moi, eq, 8); JX_VG.set(k, h); }
+  return h;
+}
+function jxVignette(x, moi, eq, max) { return vignetteObjet(x.slot, x.id, moi, eq, max); }
 /* ---------- v22.13 (Théo, 04/12) · 🎖️ BUTIN EN SOUS-ONGLETS, comme 🏆 Trophées : 🏆 Coupe brisée (un jeu : elle quitte 🏁 Bourse › Trophées), 🗺️ Mondes, 🎁 Objets, 💎 Légendes des jeux.
    Seulement en mode admin pour l'instant (Théo valide avant les joueurs). ---------- */
 var BUTIN_ONGLETS_POUR_TOUS = true;    // 🎖️ (Théo, 05/12/2026) : les sous-onglets du Butin pour tous les joueurs ; passe à true après son OK sur captures (l'admin les voit déjà)

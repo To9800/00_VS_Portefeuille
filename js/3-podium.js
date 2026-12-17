@@ -2551,6 +2551,15 @@ function vignetteItem(slot, id, nom, e) {
   if (slot === "klaxon") return '<span class="it-emo">' + (id === "billets" && STYLES_LEGENDE.billets ? klaxonBillets(STYLES_LEGENDE.billets) : KLAXONS_DESSINES[id] || ICONES_KLAXON[id]) + "</span>";
   return id === "aucune" ? '<span class="it-emo vide">—</span>' : plaqueEmail(id) ? '<span class="pq-pe">' + plaqueEmail(id, { deux: true, max: 8 }) + "</span>" : '<span class="plaque grande' + classePlaque(id) + '">' + iconePlaque(id) + esc(ITEMS.plaque[id]) + "</span>";
 }
+/** 🖼️ v23.95 (Théo, 17/12/2026 : « c'est pas du tout ça qu'on gagne ») : le VRAI objet en petit, léger, pour montrer une récompense (Butin › Objets, objets
+ *  d'un monde, carte d'un monde) : comme l'Écurie (vignetteItem), mais toujours en 2D (la voiture dessinée, jamais la photo 3D) et la plaque émaillée sur
+ *  deux lignes ; un objet secret reste « ? » (vignetteItem) ; en cas de pépin, l'ancienne icône (svgObjet) */
+function vignetteObjet(slot, id, nom, e, max) {
+  e = e || {};
+  try { if (slot === "plaque" && typeof plaqueEmail === "function" && !objetMystere(slot, id)) { const h = plaqueEmail(id, { deux: true, max: max || 8 }); if (h) return '<span class="pq-pe">' + h + "</span>"; }
+    if (slot === "livree" && !objetMystere(slot, id)) return svgVoiture({ nom, e: Object.assign({}, e, { livree: id, trainee: "" }) });
+    return vignetteItem(slot, id, nom, e); } catch (er) { return svgObjet(slot, id, 64); }
+}
 /** v21.38 · la F1 du pilote en image (photo 3D gardée en mémoire par piste.js ; sans WebGL, le dessin 2D) : aperçu combiné et « Mes F1 » */
 function imageF1(nom, e) {
   let ph = null; try { ph = window.Piste && Piste.photo && Piste.supporte && Piste.supporte() && typeof voitureEcurie === "function" ? Piste.photo(voitureEcurie(nom, e), { zoom: 1.12 }) : null; } catch (er) { ph = null; }
@@ -3848,10 +3857,16 @@ function htmlCaseMonde(t, apercu, noms, moi) {
   return '<button type="button" class="cc cc-m ' + st + (aVenir ? " a-venir" : "") + '" data-monde="' + t.id + '" style="--ma:' + P[0] + ";--mb:" + P[1] + ";--macc:" + P[2] + ";--ma-r:" + P[0] + ";--mb-r:" + P[1] + '">' +
     '<span class="cc-in"><span class="cc-art"><svg class="cc-deco" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + decorUnivers(t.univers) + "</svg>" +
     (st === "exclusif" ? '<span class="cc-projo" aria-hidden="true"></span><span class="cc-socle" aria-hidden="true"></span>' : '<span class="cc-halo" aria-hidden="true"></span>') +
-    '<span class="cc-ecu">' + icoMonde(t) + '</span><span class="cc-mois">' + esc(MOIS[t.mois - 1]) + '</span><span class="cc-petits">' + t.gain.slice(1).map(([s, i]) => svgObjet(s, i, 20)).join("") + "</span>" + svgObjet(s0, i0, 70) +
+    '<span class="cc-ecu">' + icoMonde(t) + '</span><span class="cc-mois">' + esc(MOIS[t.mois - 1]) + '</span><span class="cc-petits">' + t.gain.slice(1).map(([s, i]) => svgObjet(s, i, 20)).join("") + "</span>" + ccVraiObjet(s0, i0, moi) +
     (st === "exclusif" ? LAURIERS : "") + "</span>" +
     '<span class="cc-ruban">' + esc(nomMonde(t)) + '</span><span class="cc-txt"><small>' + (o && o.trophee && !aVenir ? esc(o.trophee.ico + " " + o.trophee.nom) + " · objectif commun" : "Objectif commun du grand jeu " + esc(deMois(mois))) + '</small><span class="cc-pied">' + pied + "</span></span></span>" +
     (st === "moi" ? '<span class="cc-coche">✓</span>' : "") + (st === "exclusif" ? etoileCC() : "") + "</button>";
+}
+/** 🖼️ v23.95 : le grand objet d'une carte de monde = le VRAI objet (vignetteObjet), dans le cadre de l'ancienne icône (.obj : silhouette tant qu'il est à gagner,
+ *  flou s'il est à un autre, net une fois à toi) ; les petites pastilles de 20 px du coin gardent leur icône (trop petites pour un vrai dessin) */
+function ccVraiObjet(s, id, moi) {
+  let e = {}; try { e = moi ? equipDe(moi) : {}; } catch (er) { e = {}; }
+  return '<span class="obj cc-vrai cc-vrai-' + s + '" aria-hidden="true">' + vignetteObjet(s, id, moi || "", e) + "</span>";
 }
 /** ❓ (Théo, 16/12/2026 : « moins de pavés… soit réduire beaucoup, soit mettre un point d'interrogation ») : sous un titre d'onglet, une ligne courte ;
     l'explication complète derrière un petit « ? » (ouverte ou fermée le temps de l'appli). Test : outils-tests/tpaves.js */
@@ -4084,13 +4099,13 @@ function ouvrirMonde(id) {
   const j = ov.querySelector("[data-mo-jouer]"); if (j) j.addEventListener("click", () => { ov.remove(); allerCarteMJ(); });
 }
 /** 🎁 (Théo, 09/12/2026) les objets d'un monde en petites images : FLOUES tant qu'ils ne sont pas à toi (mêmes classes que l'aperçu flou du Roi de Noël,
- *  .av-rf-o / .av-rf-i, flou CSS fixe), le nom en clair, nets une fois gagnés. Un objet secret reste « ? » (svgObjet). */
+ *  .av-rf-o / .av-rf-i, flou CSS fixe), le nom en clair, nets une fois gagnés. Un objet secret reste « ? ». v23.95 : le vrai objet (vignetteObjet), plus l'icône générique. */
 function htmlGainsMonde(t, moi) {
-  let own = new Set(); try { own = moi ? debloques(moi) : own; } catch (e) { }
+  let own = new Set(), eq = {}; try { own = moi ? debloques(moi) : own; eq = moi ? equipDe(moi) : {}; } catch (e) { }
   const l = t.gain.filter(([s, id]) => typeof objetRetire !== "function" || !objetRetire(s, id));
   if (!l.length) return "";
   return '<div class="av-rf-l fa-ag mo-gains" role="group" aria-label="Objets du monde : image floue tant qu\'ils ne sont pas à toi">' + l.map(([s, id]) => { const pris = own.has(s + "." + id), nom = objetMystere(s, id) ? "secret" : ITEMS[s][id];
-    return '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + svgObjet(s, id, 40) + "</span><small>" + esc(nom) + (pris ? " ✓" : "") + "</small></span>"; }).join("") + "</div>";
+    return '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + vignetteObjet(s, id, moi || "", eq) + "</span><small>" + esc(nom) + (pris ? " ✓" : "") + "</small></span>"; }).join("") + "</div>";
 }
 function ouvrirBadge(id) { return ouvrirMonde(id); }
 function brancherVitrines(v) {

@@ -5,66 +5,69 @@
    trop dur ou trop facile.
    · Ouvert seulement par Réglages › 🛠️ Admin › Aperçus › 🌀 Décembre 2027 › « 💀 Essai de la finale » (apercuAutorise + apercuVisible("failles")) ;
      ce fichier n'est chargé qu'à ce moment-là : un joueur ne le reçoit jamais.
-   · Rien n'est envoyé au serveur ni compté (ni points, ni récompenses, ni classement). « Mes essais » (date, durée, dégâts, ceux des robots,
+   · Rien n'est envoyé au serveur ni compté (ni points, ni récompenses, ni classement) ; seule lecture : la taille de la barre (op « essai » de
+     « faillesFin », servie à l'admin SEUL), pour les % de l'objectif. « Mes essais » (date, durée, dégâts, ceux des robots,
      avis « Trop facile / Trop dur ») voyagent avec la mémoire partagée 🧠 (js/memoire.js, clé versus.essaiFinale) : relue à l'ouverture et
      juste avant chaque écriture, fusionnée par identifiant (date et heure + dégâts) ; en date simulée ou vue joueur, notés sur cet appareil
      seulement, partagés en revenant à aujourd'hui.
-   · (relecture de sécurité, 16/12/2026 : le dépôt est public) aucun code de robot, aucune partie enregistrée, ni la valeur de la barre ici : seulement le tableau
-     FAFE_TABLE, déjà calculé par l'outil privé app_scripts/outils/table-essai-fleau.js. Une ligne par graine :
-     [graine, puis pour 🐣, 🙂, 💪 : dégâts, durée (s), % de la barre d'une partie chacun (4 pilotes : toi + 3 robots)].
+   · (relecture de sécurité, 16/12/2026 puis 17/12/2026 : le dépôt est public) aucun code de robot, aucune partie enregistrée, ni la barre, ni AUCUN %
+     ici (dégâts et % ensemble redonnaient la barre par une division) : seulement le tableau FAFE_TABLE, déjà calculé par l'outil privé
+     app_scripts/outils/table-essai-fleau.js. Une ligne par graine : [graine, puis pour 🐣, 🙂, 💪 : dégâts, durée (s)]. Les % viennent du serveur.
      Test : outils-tests/tfinale-fleau.js (vérifie chaque valeur avec les robots privés). */
 "use strict";
 /* TABLE-ESSAI-DEBUT */
 const FAFE_TABLE = [
-  [833952403,343,44,2.86,660,71,5.5,962,116,8.02],
-  [2032827140,355,42,2.96,676,82,5.63,909,96,7.58],
-  [1911355033,328,44,2.73,440,55,3.67,798,93,6.65],
-  [110591730,326,41,2.72,567,67,4.73,267,28,2.23],
-  [1452583639,255,30,2.13,660,70,5.5,817,96,6.81],
-  [551429088,285,32,2.38,474,59,3.95,741,96,6.18],
-  [218555461,215,26,1.79,539,68,4.49,596,62,4.97],
-  [1981028654,328,46,2.73,506,67,4.22,767,96,6.39],
-  [1275633251,324,42,2.7,520,64,4.33,954,114,7.95],
-  [1639545844,171,19,1.43,521,67,4.34,285,28,2.38],
-  [816841529,228,28,1.9,302,36,2.52,962,114,8.02],
-  [323361578,446,60,3.72,586,70,4.88,887,104,7.39],
-  [2077638967,213,28,1.78,542,66,4.52,948,116,7.9],
-  [702932048,206,28,1.72,165,21,1.38,555,62,4.63],
-  [109869669,220,28,1.83,580,74,4.83,812,96,6.77],
-  [645677934,390,62,3.25,265,33,2.21,833,96,6.94],
-  [348886971,252,37,2.1,503,64,4.19,817,94,6.81],
-  [1992717932,341,52,2.84,509,67,4.24,992,116,8.27],
-  [1280784465,320,46,2.67,250,31,2.08,841,108,7.01],
-  [1949632746,280,32,2.33,481,59,4.01,821,96,6.84],
-  [848001039,367,42,3.06,545,70,4.54,981,106,8.18],
-  [1859391048,235,28,1.96,313,36,2.61,893,93,7.44],
-  [1586358525,270,37,2.25,259,31,2.16,859,93,7.16],
-  [811248166,253,35,2.11,676,80,5.63,989,107,8.24],
-  [907633683,308,42,2.57,494,67,4.12,811,104,6.76],
-  [1027164780,319,37,2.66,533,67,4.44,881,108,7.34],
-  [1104999905,377,46,3.14,356,36,2.97,887,104,7.39],
-  [1765744794,220,26,1.83,417,55,3.48,543,63,4.53],
-  [455454559,234,30,1.95,459,55,3.83,967,111,8.06],
-  [187597256,290,37,2.42,572,64,4.77,910,94,7.58],
-  [1464570517,207,26,1.73,266,31,2.22,817,96,6.81],
-  [643312982,222,30,1.85,531,67,4.43,998,128,8.32],
-  [1444505075,298,32,2.48,675,68,5.63,863,94,7.19],
-  [857068260,209,28,1.74,279,36,2.33,809,94,6.74],
-  [656908537,243,30,2.03,568,73,4.73,871,106,7.26],
-  [918243794,198,28,1.65,516,67,4.3,547,62,4.56],
-  [115494591,432,61,3.6,261,33,2.18,865,94,7.21],
-  [156702520,274,28,2.28,579,75,4.83,839,92,6.99],
-  [1857148069,405,54,3.38,482,59,4.02,226,26,1.88],
-  [1801040398,308,37,2.57,595,67,4.96,1089,112,9.08]
+  [833952403,343,44,660,71,962,116],
+  [2032827140,355,42,676,82,909,96],
+  [1911355033,328,44,440,55,798,93],
+  [110591730,326,41,567,67,267,28],
+  [1452583639,255,30,660,70,817,96],
+  [551429088,285,32,474,59,741,96],
+  [218555461,215,26,539,68,596,62],
+  [1981028654,328,46,506,67,767,96],
+  [1275633251,324,42,520,64,954,114],
+  [1639545844,171,19,521,67,285,28],
+  [816841529,228,28,302,36,962,114],
+  [323361578,446,60,586,70,887,104],
+  [2077638967,213,28,542,66,948,116],
+  [702932048,206,28,165,21,555,62],
+  [109869669,220,28,580,74,812,96],
+  [645677934,390,62,265,33,833,96],
+  [348886971,252,37,503,64,817,94],
+  [1992717932,341,52,509,67,992,116],
+  [1280784465,320,46,250,31,841,108],
+  [1949632746,280,32,481,59,821,96],
+  [848001039,367,42,545,70,981,106],
+  [1859391048,235,28,313,36,893,93],
+  [1586358525,270,37,259,31,859,93],
+  [811248166,253,35,676,80,989,107],
+  [907633683,308,42,494,67,811,104],
+  [1027164780,319,37,533,67,881,108],
+  [1104999905,377,46,356,36,887,104],
+  [1765744794,220,26,417,55,543,63],
+  [455454559,234,30,459,55,967,111],
+  [187597256,290,37,572,64,910,94],
+  [1464570517,207,26,266,31,817,96],
+  [643312982,222,30,531,67,998,128],
+  [1444505075,298,32,675,68,863,94],
+  [857068260,209,28,279,36,809,94],
+  [656908537,243,30,568,73,871,106],
+  [918243794,198,28,516,67,547,62],
+  [115494591,432,61,261,33,865,94],
+  [156702520,274,28,579,75,839,92],
+  [1857148069,405,54,482,59,226,26],
+  [1801040398,308,37,595,67,1089,112]
 ];
 /* TABLE-ESSAI-FIN */
 const FAFE_CLE = "versus.essaiFinale", FAFE_MAX = 10;   // 🧠 voyage avec la mémoire partagée (js/memoire.js, réglage « p ») ; les 10 derniers essais
 const FAFE_ROBOTS = [["debutant", "🐣", "Débutant"], ["moyen", "🙂", "Moyen"], ["bon", "💪", "Fort"]];
 const fafeMmss = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-/** une ligne du tableau → { g, rob: [{ dg, s, pct }] } */
-const fafeLigne = l => ({ g: l[0], rob: [0, 1, 2].map(i => ({ dg: l[1 + i * 3], s: l[2 + i * 3], pct: l[3 + i * 3] })) });
-/** % de la barre pour des dégâts, à l'échelle des robots de la même partie (le tableau ne donne que des %) */
-const fafePct = (dg, rob) => { const d = rob.reduce((a, r) => a + r.dg, 0), p = rob.reduce((a, r) => a + r.pct, 0); return d > 0 ? dg * p / d : 0; };
+/** une ligne du tableau → { g, rob: [{ dg, s }] } */
+const fafeLigne = l => ({ g: l[0], rob: [0, 1, 2].map(i => ({ dg: l[1 + i * 2], s: l[2 + i * 2] })) });
+/** la taille de la barre (pour un pilote), demandée au serveur à l'ouverture (admin seul) ; null tant qu'elle n'est pas arrivée */
+let FAFE_PV = null;
+/** % de la barre de l'essai (4 pilotes : toi + 3 robots) pour des dégâts */
+const fafePct = dg => FAFE_PV ? dg * 100 / (FAFE_PV * 4) : 0;
 /** l'essai est permis : admin en mode admin, tant que l'aperçu des Failles existe (jusqu'au 25/12/2027) */
 function fafEssaiPermis() { try { return apercuAutorise() && apercuVisible("failles"); } catch (e) { return false; } }
 /** la mémoire partagée marche-t-elle ici ? (en date simulée ou vue joueur : non, rien ne part) */
@@ -123,14 +126,14 @@ function fafEssai() {
   /** l'objectif commun de l'essai, en % de la barre : une partie chacun (toi + 3 robots) ; les robots déjà joués, toi en direct */
   function majObj(dg, x) {
     const z = b.querySelector(".fafe-obj"); if (!z) return; x = x || cur; const rob = x ? x.rob : [];
-    const moi = fafePct(dg, rob), tot = rob.reduce((s, r) => s + r.pct, 0) + moi, pct = Math.min(100, Math.floor(tot)), w = v => Math.max(0, Math.min(100, v)).toFixed(2) + "%", f = v => (Math.round(v * 10) / 10).toLocaleString("fr-FR") + " %";
+    const moi = fafePct(dg), tot = rob.reduce((s, r) => s + fafePct(r.dg), 0) + moi, pct = Math.min(100, Math.floor(tot)), w = v => Math.max(0, Math.min(100, v)).toFixed(2) + "%", f = v => (Math.round(v * 10) / 10).toLocaleString("fr-FR") + " %";
     if (!z.firstChild) z.innerHTML = '<div class="fafe-t"><b>🎯 Objectif commun de l\'essai</b><span class="fafe-p"></span></div><div class="fafe-barre" role="img"><i class="r0"></i><i class="r1"></i><i class="r2"></i><i class="moi"></i></div>' +
       '<ul class="fafe-leg">' + FAFE_ROBOTS.map((r, i) => '<li><span class="pt r' + i + '"></span>' + r[1] + " " + r[2] + ' <b class="v' + i + '"></b></li>').join("") + '<li class="moi"><span class="pt moi"></span>🦸 Toi <b class="vm"></b></li></ul>' +
       '<p class="fa-mut fafe-note">En % de la barre du Fléau : une partie chacun, 4 pilotes (toi + 3 robots).</p>';
-    z.querySelector(".fafe-p").textContent = pct + " % abattus";
+    z.querySelector(".fafe-p").textContent = FAFE_PV ? pct + " % abattus" : "⏳ la barre arrive…";
     z.querySelector(".fafe-barre").setAttribute("aria-label", "Objectif commun de l'essai : " + pct + " % abattus");
-    FAFE_ROBOTS.forEach((r, i) => { z.querySelector("i.r" + i).style.width = rob[i] ? w(rob[i].pct) : "0%"; z.querySelector(".v" + i).textContent = rob[i] ? f(rob[i].pct) : "…"; });
-    z.querySelector("i.moi").style.width = w(moi); z.querySelector(".vm").textContent = f(moi) + " · 💥 " + dg;
+    FAFE_ROBOTS.forEach((r, i) => { z.querySelector("i.r" + i).style.width = rob[i] ? w(fafePct(rob[i].dg)) : "0%"; z.querySelector(".v" + i).textContent = rob[i] && FAFE_PV ? f(fafePct(rob[i].dg)) : "…"; });
+    z.querySelector("i.moi").style.width = w(moi); z.querySelector(".vm").textContent = (FAFE_PV ? f(moi) + " · " : "") + "💥 " + dg;
   }
   /** la fin de la partie : le bilan (durée, comparaison aux 3 robots, objectif), l'avis ; l'essai est noté dans « Mes essais » */
   function bilan() {
@@ -140,12 +143,12 @@ function fafEssai() {
     fafeEcrire(L => fafeAjouter(L, x)).then(majMes);
     const tous = cur.rob.map((r, i) => ({ nom: FAFE_ROBOTS[i][1] + " " + FAFE_ROBOTS[i][2], dg: r.dg, s: r.s })).concat([{ nom: "🦸 Toi", dg, s, moi: true }]).sort((a, c) => c.dg - a.dg || (a.moi ? -1 : 1));
     const n = fafeBattus(x), mieux = cur.rob.map((r, i) => dg > r.dg ? FAFE_ROBOTS[i][2].toLowerCase() : "").filter(Boolean);
-    const pct = Math.min(100, Math.floor(cur.rob.reduce((a, r) => a + r.pct, 0) + fafePct(dg, cur.rob)));
+    const pct = Math.min(100, Math.floor(cur.rob.reduce((a, r) => a + fafePct(r.dg), 0) + fafePct(dg)));
     const z = b.querySelector(".fafe-bilan"); z.hidden = false;
     z.innerHTML = '<h4 class="fa-h4">🧪 Ton essai</h4><p class="fafe-gros">⏱️ ' + fafeMmss(s) + " · 💥 " + dg + " dégâts</p>" +
       '<ol class="fa-liste fafe-cl">' + tous.map((t, i) => '<li class="' + (t.moi ? "moi" : "") + '"><span class="r">' + (["🥇", "🥈", "🥉"][i] || "4e") + '</span><span class="nm">' + t.nom + "</span><b>⏱️ " + fafeMmss(t.s) + " · 💥 " + t.dg + "</b></li>").join("") + "</ol>" +
       '<p class="fae-etat">' + (n === 3 ? "💪 Tu fais mieux que les 3 robots." : n === 0 ? "Les 3 robots font mieux que toi sur cette partie." : "Tu fais mieux que " + n + " robot" + (n > 1 ? "s" : "") + " sur 3 (" + mieux.join(" et ") + ").") + "</p>" +
-      '<p class="fa-mut">🎯 Une partie chacun (toi + 3 robots) : ' + pct + " % de la barre du Fléau.</p>" +
+      (FAFE_PV ? '<p class="fa-mut">🎯 Une partie chacun (toi + 3 robots) : ' + pct + " % de la barre du Fléau.</p>" : "") +
       '<div class="fafe-avis" role="group" aria-label="Ton avis"><b>Ton ressenti ?</b><div class="fafe-avis-b"><button type="button" class="btn ghost" data-fafe-avis="facile" aria-pressed="false">😴 Trop facile</button>' +
       '<button type="button" class="btn ghost" data-fafe-avis="bien" aria-pressed="false">👌 Bien dosé</button><button type="button" class="btn ghost" data-fafe-avis="dur" aria-pressed="false">🥵 Trop dur</button></div><p class="fa-mut fafe-ok" aria-live="polite"></p></div>';
     z.querySelectorAll("[data-fafe-avis]").forEach(bt => bt.addEventListener("click", () => {
@@ -165,6 +168,9 @@ function fafEssai() {
     tic = setInterval(() => { if (!o.isConnected) { clearInterval(tic); return; } const e = o.jeu && o.jeu.etat(); if (e && e.S && e.S.dg !== av) { av = e.S.dg; majObj(av); } }, 250);
     return cur.g; } });
   suiv = nouvelle(); majObj(0, suiv);   // la barre tout de suite (les robots ont déjà joué cette partie)
+  // la taille de la barre : demandée au serveur (admin seul), jamais écrite dans ce fichier public
+  if (!FAFE_PV && typeof posterAdmin === "function") posterAdmin({ action: "faillesFin", op: "essai" }, 15000).then(r => {
+    if (!r || !r.ok || !(r.pvPilote > 0) || !o.isConnected) return; FAFE_PV = r.pvPilote; const e = o.jeu && o.jeu.etat(); majObj(e && e.S && e.enJeu ? e.S.dg : 0, cur || suiv); }).catch(() => { });
   // 🧠 toujours relire la mémoire partagée à l'ouverture (un autre appareil a peut-être noté un essai depuis)
   fafeRelire().then(majMes);
 }

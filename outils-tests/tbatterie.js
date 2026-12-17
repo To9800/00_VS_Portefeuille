@@ -139,7 +139,7 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
       await p.evaluate(() => BATTERIE.choisir("eco"));
       // hors de l'écran : plus aucune image, même pendant une course
       await p.evaluate(() => { const a = GP_INST.api, c = a.courant(), f = {}; Object.keys(c).forEach(k => f[k] = (c[k] || 0) + 1); a.jouer(c, f, 20000); }); await p.waitForTimeout(600);
-      await p.evaluate(() => { const cv = document.querySelector("#gp-scene canvas"); window.scrollTo(0, cv.getBoundingClientRect().bottom + scrollY + 80); }); await p.waitForTimeout(800);
+      await p.evaluate(() => { document.body.style.paddingBottom = "1400px"; const cv = document.querySelector("#gp-scene canvas"); window.scrollTo(0, cv.getBoundingClientRect().bottom + scrollY + 80); });   // 17/12/2026 : la page est devenue plus courte que l'écran + la toile : on rallonge pour pouvoir vraiment la sortir de l'écran await p.waitForTimeout(800);
       let i1 = await p.evaluate(() => GP_INST.api.images()); await p.waitForTimeout(1500); let i2 = await p.evaluate(() => GP_INST.api.images());
       const hors = await p.evaluate(() => GP_INST.api.horsEcran());
       ok(hors && i2 === i1, "3D · toile hors de l'écran : rendu arrêté (" + (i2 - i1) + " image en 1,5 s, course en cours)");

@@ -2876,7 +2876,9 @@ function bandeDebut(s) {
   const c = (k, lab, val, cls, sub) => '<button type="button" data-def="' + k + '"><span class="lab">' + lab + '</span><b class="' + cls + '">' + val + "</b><small>" + sub + "</small></button>";
   /* 17/12/2026 (check-up) : sans rien de vendu, « Latente » = « Résultat » au centime près : une seule case (3 au lieu de 4) */
   const memeLat = ok(s.gain) && ok(s.latente) && Math.round(s.gain) === Math.round(s.latente) && Math.round((s.gainPct || 0) * 1000) === Math.round((s.latentePct || 0) * 1000);   // même montant ET même % (sinon les deux disent des choses différentes)
-  return '<div class="m-debut-w"><span class="eyebrow">Depuis le début</span><div class="m-debut' + (memeLat ? " m-debut3" : "") + '">' +
+  /* 17/12/2026 (check-up) : en séance, « Résultat » et « Latente » comptent la séance en direct, mais TRI et TWR s'arrêtent au dernier relevé de l'historique : on le dit au lieu de laisser deux « depuis le début » se contredire */
+  const avance = (() => { try { const r = M.historique && M.historique.rows, f = finPer(), n = f.getFullYear() * 10000 + (f.getMonth() + 1) * 100 + f.getDate(); return !!(r && r.length && r[r.length - 1][0] < n); } catch (e) { return false; } })();
+  return '<div class="m-debut-w"><span class="eyebrow">Depuis le début' + (avance ? ' <small>· TRI et TWR : à la dernière clôture</small>' : "") + '</span><div class="m-debut' + (memeLat ? " m-debut3" : "") + '">' +
     c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) +
     (memeLat ? "" : c("latente", 'Latente<i class="qm" aria-hidden="true">?</i>', eur(s.latente, 0, true), sens(s.latente), pct(s.latentePct))) +
     celTri(c, s) +
@@ -7495,6 +7497,8 @@ function libBoutonOrdre(montant) {
 }
 /* Envoi optimiste : la feuille se ferme tout de suite, l'enregistrement continue en arrière-plan */
 async function envoyerOrdre(forcer) {
+  /* 17/12/2026 (check-up) : un ordre refusé par un fichier, rouvert après un changement de fichier, ne part jamais tout seul vers le nouveau : on demande de vérifier d'abord */
+  if (F && F._adr && F._adr !== adresse()) { F._adr = ""; toast("Tu as changé de fichier depuis cette saisie : vérifie le compte et les chiffres, puis renvoie.", { reste: true }); return; }
   const a = analyser();
   if (a.bloque) return;
   const base = { date: F.date, enveloppe: F.env };
@@ -7510,7 +7514,7 @@ async function envoyerOrdre(forcer) {
   }));
   stock.set("versus.moi.derniereEnv", F.env);
   { const m = envsParType(); m[F.type] = F.env; stock.set("versus.moi.envType", JSON.stringify(m)); }   // v16.97 : le compte de ce type, proposé la prochaine fois
-  const sauvegarde = Object.assign({}, F), vPru = pruApres();   // (préparé) : calculé AVANT l'envoi (le fichier relu contiendra déjà l'achat)
+  const sauvegarde = Object.assign({}, F, { _adr: adresse() }), vPru = pruApres();   // (préparé) : calculé AVANT l'envoi (le fichier relu contiendra déjà l'achat)
   fermerSaisieM();
   toast("Enregistrement de l'ordre…");
   const enAttente = ordres.map(o => Object.assign({ app: false, envoi: true, ligne: 0 }, o, { quantite: o.quantite === undefined ? null : o.quantite }));

@@ -137,7 +137,7 @@ const appli = p => p.evaluate(() => { MEMO_SAISON = { d: null, m: {} }; MEMO_EXC
       const cj = await cartes(p, "#vit-legendes-jeux");
       ok(cj && NOUV_J.every(id => cj.o[id] && !cj.o[id].prise && cj.o[id].flou) && cj.o.roi, "Jeux (admin, juin 2027) : 🎅 + 🎩 🕵️ 🗺️ ⭐ 🏆, personne, récompense floue" + tag, cj && cj.o);
       ok(cj && /En course : Kévin 2\/3 · Théo 1\/3/.test(cj.o.chelem.x), "🎩 la course au Grand Chelem : « Kévin 2/3 · Théo 1/3 »" + tag, cj && cj.o.chelem);
-      ok(cj && /3 fois dans l'année 2027/.test(cj.txt) && /12 enquêtes de 2027/.test(cj.txt) && /12 fouilles de 2027/.test(cj.txt) && /le meilleur score vaut 100/.test(cj.txt) && /octobre ne compte pas/.test(cj.txt), "conditions écrites en clair (Chelem, Détective, Explorateur, Perfection)" + tag);
+      ok(cj && /3 fois dans l'année 2027/.test(cj.txt) && /12 enquêtes de 2027/.test(cj.txt) && /12 fouilles de 2027/.test(cj.txt) && /le meilleur score vaut 100/.test(cj.txt) && /octobre aussi/.test(cj.txt), "conditions écrites en clair (Chelem, Détective, Explorateur, Perfection)" + tag);
       if (!sombre) for (const w of [360, 390]) { await p.setViewportSize({ width: w, height: 844 }); await ouvrirJeux(p); const dd = await deborde(p, "#vit-legendes-jeux"); ok(!dd.length, "Jeux : rien ne déborde à " + w + " px", dd); }
       await p.setViewportSize({ width: 390, height: 844 }); await ouvrirJeux(p);
       await p.locator("#vit-legendes-jeux").screenshot({ path: path.join(CAPT, "legendes-jeux-" + sfx + ".png") });

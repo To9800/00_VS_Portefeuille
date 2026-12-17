@@ -7,6 +7,8 @@
    3. le tirage est le même à chaque partie (même graine = même partie, robot compris) et propre à chaque jeu ;
    4. appli et serveur : le bloc FA-VARIANTE-MOTEUR et le bloc FAILLE-MOTEUR (demi-tour rejoué au serveur) identiques au caractère près ;
    5. fluidité, processeur ralenti ×4, préavis puis variante en cours : aucune image au-delà de 50 ms (une seule tolérée sous 100 ms, comme tavent2027) ; 0 erreur JS.
+   7. ⏸️ la pause (17/12/2026) : à l'arrivée de chaque variante, jeu figé 1,5 s (temps de jeu arrêté) + message ; toile et mondes : 0,7 s et un
+      message à chaque bascule ; robots « surpris » (ils comprennent 0,5 s après) : aucun choc ni vie perdue dans la seconde qui suit, avant/après.
    6. ⚠️ le préavis (16/12/2026) : « La faille se réveille… » + l'écran qui tremble, ~2 s avant la variante (rien avant), effacé à son arrivée ;
       aperçu admin « ⏩ » : de 0 à 2 s ; tremblement coupé avec « animations réduites » et le réglage 🔋 Animations « Aucune ».
    CAPTURES=dossier : chaque variante en jeu (390 px, clair et sombre) + l'annonce sur la case + le bouton de l'aperçu admin.
@@ -129,6 +131,51 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
     const dt = await p.evaluate(() => { const F = FAILLE_MOTEUR; return { avant: F.allure(F.VIRE[0] - .5) < F.allure(F.VIRE[0]), demi: F.allure(F.VIRE[0] + 1) < F.allure(F.VIRE[0]), apres: F.allure(F.VIRE[1] + 1) > F.allure(F.VIRE[1]) }; });
     ok(dt.avant && dt.demi && dt.apres, "🔀 Suis la faille : l'étincelle avance, fait demi-tour entre " + "12 et 14 s, puis repart (moteur commun rejoué au serveur)", dt);
     ok(!err.length, "simulations : 0 erreur JS", err); await ctx.close(); }
+
+  /* ---------- 7. ⏸️ la pause et le bouclier (Théo, 17/12/2026 : « on peut mourir juste avec la variante qui s'active ») ---------- */
+  { const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true });
+    await p.evaluate("(() => { " + installer + "\n installer(); })()");
+    await p.evaluate(() => {
+      /** une partie de robot jusqu'à la variante et la seconde qui suit chaque « coup » (arrivée, puis bascules de la toile et des mondes) ;
+       *  surpris = le robot ne comprend le changement que LAG s de jeu après (miroir : il garde l'ancien sens ; houle : il ne compense pas encore) */
+      window.chocVar = (id, profil, graine, sans, lag, ancienSurf) => {
+        let s = (graine * 2654435761) >>> 0 || 1; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+        let s2 = (graine * 40503 + 17) >>> 0 || 1; const mr = Math.random, pn = performance.now, vs = FA_VARS.surf; Math.random = () => { s2 = (s2 * 1664525 + 1013904223) >>> 0; return s2 / 4294967296; };
+        window.FA_VAR_SANS_PAUSE = sans; window.ROBOT_SURPRIS = lag; if (ancienSurf) FA_VARS.surf = { debut(G, V) { V.miroirX = true; } };   // l'ancien surf : le miroir d'avant le 17/12
+        try { const h = jeuFailles(document.createElement("div"), id, { apercu: true }); h.stop(); h.demarrer(); const G = h.etat(), M = h.M, J = FA_DEFS[id];
+          G.son = () => { }; G.finir = () => { G.fin = true; }; if (J.parcours) { G.rp = avParcours("failles·" + id + "·2027#" + graine); G.s = {}; M.init(G); }
+          G.t0 = 0; performance.now = () => G.t * 1000;
+          let cru = false, vuChg = null; const Mr = { toucher: (g, x, y, t) => { const V = g.var, m = !!(V && V.miroirX); if (m !== cru) { if (vuChg === null) vuChg = g.t; if (g.t - vuChg >= lag) { cru = m; vuChg = null; } } else vuChg = null; return M.toucher(g, cru ? 320 - x : x, y, t); } };
+          const pil = PILF[id](G, PROF[profil], rnd, Mr); let v0 = G.vies, coups = [], chocs = 0, pauses = [], garde = 0, nPause = 0, tPause = null, fige = true;
+          const fin = () => coups.length && G.t > coups[coups.length - 1] + 1.05 && (!["toile", "mondes"].includes(id) || coups.length >= 3);
+          while (!G.fin && G.t < 60 && !fin()) { const V = G.var, ev = V && V.on ? (V.nInv || 1) : 0;
+            if (!(V && V.pause > 0)) pil(); const t0 = G.t; avPas(M, G, 1 / 60);
+            if (V.pause > 0) { if (tPause === null) { tPause = t0; nPause++; pauses.push({ d: V.pause, mots: (V.mots || []).join(" ") }); } else if (Math.abs(G.t - t0) > 1e-9) fige = false; } else tPause = null;
+            const ev2 = V.on ? (V.nInv || 1) : 0; if (ev2 !== ev) coups.push(G.t);
+            const dans = coups.some(c => G.t >= c && G.t <= c + 1); if (dans && ((J.vies && G.vies < v0) || (!J.vies && G.fin))) chocs++; v0 = G.vies; }
+          return { atteint: coups.length > 0, coups: coups.length, chocs, nPause, pauses, fige, mortAvant: G.fin && !coups.length };
+        } finally { Math.random = mr; performance.now = pn; window.FA_VAR_SANS_PAUSE = false; window.ROBOT_SURPRIS = 0; FA_VARS.surf = vs; } };
+    });
+    // a. chaque variante : pause à l'arrivée (1,5 s, temps de jeu figé), message ; toile et mondes : une pause courte et un message à CHAQUE bascule
+    const malP = [], vusMots = {};
+    for (const id of AVEC) { const r = await p.evaluate(id => chocVar(id, "parfait", 3, false, 0), id);
+      const bon = r.atteint && r.nPause >= 1 && r.fige && Math.abs(r.pauses[0].d - 1.5) < .02 && r.pauses.every(x => x.mots.length > 8) && (!["toile", "mondes"].includes(id) || (r.nPause >= 3 && r.pauses.slice(1).every(x => Math.abs(x.d - .7) < .02)));
+      vusMots[id] = r.pauses.map(x => x.mots); if (!bon) malP.push({ id, r }); }
+    ok(!malP.length, "⏸️ chaque variante (17 jeux) : à son arrivée le jeu se fige 1,5 s (temps de jeu arrêté) avec son message ; toile et mondes : 0,7 s et un message à chaque bascule", malP);
+    ok(/À l'endroit/.test(vusMots.toile[0]) && /En miroir/.test(vusMots.toile[1]) && /À l'endroit/.test(vusMots.toile[2]) && /DROITE/.test(vusMots.mondes[0]) && /GAUCHE, lave à DROITE/.test(vusMots.mondes[1]) && /houle/.test(vusMots.surf[0]),
+      "⏸️ les messages disent le bon sens : toile « 🔁 À l'endroit ! » / « 🪞 En miroir ! », mondes « Glace à DROITE… » puis « Glace à GAUCHE… », surf « La houle »", { toile: vusMots.toile, mondes: vusMots.mondes, surf: vusMots.surf });
+    // b. aucun choc dans la seconde qui suit la variante (robots surpris : ils comprennent 0,5 s de jeu après), avant / après
+    const N = +(process.env.PARTIES_CHOC || 20), bilan = {}, malC = [], GARDES = await p.evaluate(() => FA_VAR_BOUCLIER.concat(["surf", "soucoupe"]));   // les jeux où le monde fait perdre (pas ceux où l'on perd en répondant)
+    for (const id of GARDES) { for (const mode of ["avant", "apres"]) { let chocs = 0, n = 0, coups = 0;
+        for (let g = 1; g <= (id === "surf" || id === "toile" ? N * 3 : N); g++) { const r = await p.evaluate(([id, g, sans]) => chocVar(id, ["surf", "soucoupe", "marteau"].includes(id) ? "bon" : "moyen", g, sans, .5, sans && id === "surf"), [id, g, mode === "avant"]);
+          if (!r.atteint) continue; n++; coups += r.coups; chocs += r.chocs; }
+        (bilan[id] = bilan[id] || {})[mode] = { parties: n, coups, chocs }; }
+      if (bilan[id].apres.chocs || !bilan[id].apres.parties) malC.push({ id, b: bilan[id] }); }
+    const tot = m => Object.values(bilan).reduce((a, x) => a + x[m].parties, 0), totC = m => Object.values(bilan).reduce((a, x) => a + x[m].chocs, 0);
+    console.log("     chocs dans la seconde après la variante (avant → après) : " + Object.entries(bilan).filter(([, x]) => x.avant.chocs || x.apres.chocs).map(([id, x]) => id + " " + x.avant.chocs + "/" + x.avant.coups + " → " + x.apres.chocs + "/" + x.apres.coups).join(" · ") + " · parties : " + tot("avant") + " → " + tot("apres"));
+    ok(!malC.length, "🛡️ robots surpris (" + tot("apres") + " parties, " + GARDES.length + " jeux où le monde fait perdre : " + GARDES.join(", ") + ") : aucun choc ni vie perdue dans la seconde qui suit l'arrivée de la variante ou une bascule (avant : " + totC("avant") + ")", malC);
+    ok(bilan.surf.avant.chocs > 0 && bilan.toile.avant.chocs > 0, "🛡️ le contrôle voit bien le problème d'avant (ancien miroir du surf, toile sans pause) : des chocs sans la pause", { surf: bilan.surf, toile: bilan.toile });
+    ok(!err.length, "pause et bouclier : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 5. fluidité (×4) et captures de chaque variante en jeu ---------- */
   for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";

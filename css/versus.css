@@ -861,7 +861,7 @@ html.anim-aucune .pr-anim { animation: none; }   /* réglage de l'appli « Anima
 .rv2 { display: grid; gap: 6px; }
 .rv2-aff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 12px; border-radius: 4px 4px 12px 12px; color: #3A2410;
   background: radial-gradient(120% 120% at 30% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; box-shadow: 0 4px 12px var(--shade), inset 0 0 0 4px rgba(122,82,30,.12); }
-.rv2-aff::before { content: ""; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #B3344F 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+/* .rv2-aff::before (punaise) retirée en v24.04 (Théo, 17/12/2026) : elle tombait sur « Recherché » */
 .rv2-cadre { width: 70px; height: 70px; display: grid; place-items: center; border-radius: 8px; border: 2.5px solid #7A5220; background: rgba(122,82,30,.15); }
 .rv2-cadre .av { width: 58px; height: 58px; }
 .rv2-cadre.rv2-q { font: italic 900 36px/1 var(--f-display); color: rgba(122,82,30,.55); border-style: dashed; }

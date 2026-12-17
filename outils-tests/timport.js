@@ -223,6 +223,6 @@ const essai = f => { try { return { r: f() }; } catch (e) { return { err: e }; }
   const V = versus([data("Théo", [[202611, vide()]]), data("Clément", [[202610, vide()], [202611, vide()]])], { F_THEO: fichierPerso("Ouvert", 1000, "À ouvrir", ""), F_CLEMENT: fc });
   V.run("vsImporterTous_")();
   const pm = V.props.PREMIER_MILLION ? JSON.parse(V.props.PREMIER_MILLION) : null;
-  ok(pm && pm.nom === "Clément" && !/\d{4,}/.test(JSON.stringify(pm).replace(/\d{4}-\d\d-\d\d/, "")), "V89 · Clément (fichier lu, rien envoyé) : badge du premier million posé, aucun montant gardé", pm);
+  ok(pm && pm.nom === "Clément" && !/\d{4,}/.test(JSON.stringify(pm).replace(/\d{4}-\d\d-\d\d(?:'?T'?\d\d:\d\d)?/g, ""))   /* 17/12/2026 : « pose » (date et heure du constat) n'est pas un montant */, "V89 · Clément (fichier lu, rien envoyé) : badge du premier million posé, aucun montant gardé", pm);
 }
 process.exit(ko.length ? 1 : 0);

@@ -9,7 +9,8 @@
    ============================================================ */
 (function () {
 "use strict";
-const K = { api: "versus.moi.api", cle: "versus.moi.cle", cache: "versus.moi.cache", cacheLe: "versus.moi.cacheLe", pref: "versus.moi.pref", refus: "versus.moi.refus" };
+const K = { api: "versus.moi.api", cle: "versus.moi.cle", cache: "versus.moi.cache", cacheLe: "versus.moi.cacheLe", pref: "versus.moi.pref", refus: "versus.moi.refus",
+  adrVue: "versus.moi.adrVue", adrMain: "versus.moi.adrMain" };   // 17/12/2026 (check-up B1) : adresse donnée par le Versus déjà vue ; adresse collée à la main
 /* v16.83 · âge de la copie affichée quand le fichier ne répond pas */
 function ageCopie() { const t = +stock.get(K.cacheLe) || 0; if (!t) return ""; const mn = Math.max(0, Math.round((Date.now() - t) / 60e3)); return mn < 1 ? "à l'instant" : mn < 60 ? "il y a " + mn + " min" : mn < 48 * 60 ? "il y a " + Math.round(mn / 60) + " h" : "il y a " + Math.round(mn / 1440) + " j"; }
 function majuscule(t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); }
@@ -284,7 +285,7 @@ function injecterStyle() {
 .moi .m-recs .rc-ap { position: relative; height: 22px; width: 100%; display: grid; place-items: center; overflow: hidden; }
 .moi .m-recs .rc-c b { max-width: 100%; font: 700 11.5px/1.2 var(--f-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moi .m-recs .rc-c b em { font-style: normal; color: var(--ink-3); font-weight: 600; }
-.moi .m-recs .rc-c small { font-size: 10.5px; line-height: 1.2; color: var(--ink-3); }
+.moi .m-recs .rc-c small { font-size: 12px; line-height: 1.2; color: var(--ink-3); }
 .moi .m-recs .rc-c.av small { color: var(--ink-2); }
 .moi .rc-ap .m-flaps { --fh: 15px; gap: 1px; flex-wrap: nowrap; }
 .moi .rc-ap .m-flap { width: 11px; height: 16px; font-size: 10.5px; border-radius: 2px; box-shadow: none; } .moi .rc-ap .m-flap::after { height: 1px; }
@@ -423,7 +424,7 @@ function injecterStyle() {
 .moi .m-rappel .t { flex: 1; display: grid; font-size: 14px; line-height: 1.25; }
 .moi .m-rappel .t small { font-size: 12px; color: var(--ink-2); }
 .moi .m-rappel .lien { white-space: nowrap; }
-.moi .av-tu > div:nth-child(2) .sub { font-size: 11px; }
+.moi .av-tu > div:nth-child(2) .sub { font-size: 12px; }
 .moi .pret-an { padding: 10px; } .moi .pret-an .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-2); margin-bottom: 6px; }
 .moi .pret-an .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 5px solid; margin-right: 5px; vertical-align: -1px; box-sizing: border-box; }
 .moi .pret-an .legend .pa { color: var(--ink-3); } .moi .pret-an-t { margin: 6px 2px 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
@@ -443,8 +444,12 @@ function injecterStyle() {
 /* lot 58 (Théo : « les jours, les réduire comme sur les Marchés ; Face aux marchés à côté, juste une icône ») : la rangée de périodes reprend
    les petites pastilles des Marchés (.chips.m-filtre, ~30 px), l'icône 📈 à sa droite (zone tactile 40×40, marges négatives : la rangée garde ~30 px) */
 .moi .m-hero-t { display: flex; align-items: center; gap: 6px; min-width: 0; }   /* lot 62 : titre de la carte + 📈 sur la même ligne */
-.moi .m-hero-t .eyebrow { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; white-space: pre; overflow: hidden; }   /* 11/12/2026 (Théo) : toujours sur UNE ligne… */
-.moi .m-hero-t .m-titre-h { min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }   /* …c'est le titre (« Investisseur ») qui se raccourcit d'abord, jamais « 🔒 Fermée · ven. 11/12 » */
+.moi .m-hero-t .eyebrow { flex: 1 1 auto; min-width: 0; }
+.moi .eyebrow:has(> .m-ebw) { display: block; overflow: hidden; }
+.moi .m-ebw { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-left: -1.2em; }
+.moi .m-eb1, .moi .m-eb2 { margin-left: 1.2em; white-space: nowrap; } .moi .m-eb2 { position: relative; }
+.moi .m-eb2::before { content: "·"; position: absolute; left: -.8em; }   /* en fin de 1re ligne : « Investisseur · Fermée » ; passé à la ligne, le « · » tombe hors du cadre (caché) */   /* 17/12/2026 (check-up) : rien n'est jamais coupé ; s'il manque de place, la fin passe à la ligne */
+.moi .m-hero-t .m-titre-h { white-space: nowrap; }   /* « Investisseur » entier (plus de « I… ») ; « Fermée · 14/12 » (plus de 🔒, qui voulait aussi dire « verrouillé ») */
 .moi .m-vsmk { all: unset; box-sizing: border-box; flex: none; margin: -5px -5px -5px auto; min-width: 40px; height: 40px; padding: 0 5px; display: grid; place-items: center; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .moi .m-vsmk span { height: 30px; padding: 0 10px; display: grid; place-items: center; border-radius: 15px; white-space: nowrap; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--rule-2); font-size: 15px; line-height: 1; box-sizing: border-box; }
 .moi .m-vsmk:active span { background: var(--panel); }
@@ -516,7 +521,6 @@ function injecterStyle() {
 .moi .m-b-p.up { color: var(--up); } .moi .m-b-p.down { color: var(--down); }
 .moi .m-barre small { font: 500 11px/1 var(--f-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; white-space: nowrap; overflow: hidden; color: var(--ink-3); }
 .moi .m-per-bas { margin: 0 0 6px; }
-.moi .m-ferme { justify-self: start; align-self: start; display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule-2); font: 600 11.5px/1.2 var(--f-text); color: var(--ink-2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .moi .m-carte-l { margin: -6px 2px 0; font-size: 11px; line-height: 1.3; color: var(--ink-3); }
 .moi .m-tri { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
 .moi .m-tri .m-coche { padding-bottom: 0; }
@@ -536,7 +540,11 @@ function injecterStyle() {
 .moi .m-debut button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .moi .m-debut .lab { font: 700 10px/1.1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .moi .m-debut b { font: 600 13.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.moi .m-debut small { font: 400 10.5px/1.2 var(--f-num); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moi .m-debut small { font: 400 12px/1.2 var(--f-num); color: var(--ink-3); overflow-wrap: anywhere; }   /* 17/12/2026 (check-up) : 12 px au moins, passe à la ligne au lieu d'être coupé (« S&P … » à 360 px) */
+.moi .m-debut.m-debut3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.moi .m-debut .lab { white-space: nowrap; } .moi .m-debut .lab .qm { width: 12px; height: 12px; margin-left: 3px; font-size: 8px; vertical-align: 1px; }   /* 17/12/2026 (check-up) : « ? » plus petit, collé au titre */
+.moi .m-debut .m-nw, .moi .m-debut .m-dates { white-space: nowrap; }   /* « S&P +14,8 % » et « 📅 −2,6 pts » d'un seul bloc, jamais coupés */
+@media (max-width: 480px) { .moi .m-debut.m-debut-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* profil simple au téléphone : 2 × 2, chaque case sur une ligne */
 .moi .m-def-l { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); padding: 8px 10px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 0 8px 8px 0; }
 @media (max-width: 359px) { .moi .m-debut { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .moi .m-env-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 14px 0 6px; border-bottom: 2px solid var(--ce, var(--rule)); }
@@ -574,7 +582,7 @@ function injecterStyle() {
 .moi .nv-n .nv-v { font: 500 12px/1.1 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
 .moi .nv-n .nv-j { height: 4px; border-radius: 2px; background: var(--rule-2); overflow: hidden; }
 .moi .nv-n .nv-j i { display: block; height: 100%; border-radius: 2px; background: var(--ce); }
-.moi .nv-n em { font: 600 10.5px/1 var(--f-num); font-style: normal; color: var(--ink-3); }
+.moi .nv-n em { font: 600 12px/1 var(--f-num); font-style: normal; color: var(--ink-3); }
 .moi .nv-c { display: grid; gap: 2px; justify-items: end; min-width: 0; }
 .moi .nv-c b { font: 600 13.5px/1.1 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .moi .nv-c small { font: 500 11.5px/1.1 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; opacity: .85; }
@@ -614,8 +622,8 @@ function injecterStyle() {
 .moi .nv-ln b { font: 700 13.5px/1.2 var(--f-num); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moi .nv-ln b small { margin-left: 6px; font: 400 11px/1 var(--f-text); letter-spacing: 0; color: var(--ink-3); }
 .moi .nv-ln .nv-v { font: 600 12.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.moi .nv-ln .nv-vo { font: 500 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
-.moi .nv-tot .nv-n .nv-vo { grid-column: 1 / -1; font: 500 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.moi .nv-ln .nv-vo { font: 500 12px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.moi .nv-tot .nv-n .nv-vo { grid-column: 1 / -1; font: 500 12px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
 .moi .nv-vo i { font-style: normal; font-size: 9px; margin-right: 1px; }
 .moi .nv-vo.fort { color: var(--down); } .moi .nv-vo.agite { color: var(--gold); }
 .moi .nv-vo-aide { margin: 0; padding: 6px 12px 8px 15px; font-size: 11px; line-height: 1.35; color: var(--ink-3); background: var(--panel-2); }
@@ -651,6 +659,7 @@ function injecterStyle() {
 .acc-pin { all: unset; cursor: pointer; grid-column: 2; grid-row: 1; width: 34px; height: 34px; margin: -8px 0; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; filter: grayscale(1); opacity: .35; transform: rotate(35deg); transition: opacity .15s, transform .15s, filter .15s; }
 .acc-pin[aria-pressed="true"] { filter: none; opacity: 1; transform: none; } .acc-pin:hover { opacity: .8; } .acc-pin:focus-visible { outline: 2px solid var(--accent); }
 .moi .m-hero-p { position: relative; } .moi .m-hero-p > [data-mi-patri] { position: absolute; top: 0; right: 0; }   /* v21.38 · 👑 en haut à droite de Patrimoine */
+.moi .m-hero-p > .eyebrow { display: block; padding-right: 108px; min-height: 30px; }   /* 17/12/2026 (check-up) : le titre passe à la ligne au lieu d'aller sous la 👑 */
 .moi .m-mk-cw { position: relative; }   /* v21.34 : courbe interactive */
 .moi .m-mk-svg[data-cmk] { touch-action: pan-y; cursor: crosshair; }
 /* v21.43 · le curseur commun des petits graphiques (Risque, Prêt, Projection, supports d'assurance-vie) */
@@ -695,7 +704,7 @@ function injecterStyle() {
 .moi .m-mk-chips .chip.m-mk-moi { grid-column: 1 / -1; }   /* lot 63 : « Mon portefeuille » en tête, sur toute la largeur */
 /* 25/11/2026 (Théo) : volatilité 1 an de chaque marché, la même pastille que les lignes du portefeuille (sous le nom dans la case, à côté du nom dans « un marché seul ») */
 .moi .m-mk-chips .chip.avec-vo { flex-wrap: wrap; row-gap: 1px; align-content: center; }
-.moi .m-mk-chips .chip span.nv-vo, .moi .m-mk-res .nv-vo { flex: none; overflow: visible; font: 500 10.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.moi .m-mk-chips .chip span.nv-vo, .moi .m-mk-res .nv-vo { flex: none; overflow: visible; font: 500 12px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
 .moi .m-mk-chips .chip span.nv-vo { flex: 1 0 100%; padding-left: 13px; text-align: left; }
 .moi .m-mk-chips .chip .nv-vo i, .moi .m-mk-chips .chip[aria-pressed="false"] .nv-vo i { width: auto; height: auto; border: 0; border-radius: 0; background: none; display: inline; }
 .moi .m-mk-chips .chip span.nv-vo.fort, .moi .m-mk-res .nv-vo.fort { color: var(--down); } .moi .m-mk-chips .chip span.nv-vo.agite, .moi .m-mk-res .nv-vo.agite { color: var(--gold); }
@@ -752,7 +761,7 @@ function injecterStyle() {
 .moi .m-rep-barre { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; margin: 4px 0 2px; }
 .moi .m-rep-barre i { display: block; min-width: 3px; }
 .moi .m-ec.m-ec3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .moi .m-ec.m-ec1 { grid-template-columns: minmax(0, 1fr); }
-.moi .m-ec3 .m-ec-t { padding: 9px 9px; } .moi .m-ec3 .m-ec-t .k { font-size: 10px; letter-spacing: .04em; } .moi .m-ec3 .m-ec-t b { font-size: 17px; } .moi .m-ec3 .m-ec-t small { font-size: 11px; }
+.moi .m-ec3 .m-ec-t { padding: 9px 9px; } .moi .m-ec3 .m-ec-t .k { font-size: 10px; letter-spacing: .04em; } .moi .m-ec3 .m-ec-t b { font-size: 17px; } .moi .m-ec3 .m-ec-t small { font-size: 12px; }
 .moi .m-ec-t b.up { color: var(--up); } .moi .m-ec-t b.down { color: var(--down); } .moi .m-ec-t.ok { border-color: color-mix(in srgb, var(--up) 45%, var(--rule)); }
 .moi .m-seg3 button { padding: 9px 4px; font-size: 12.5px; line-height: 1.15; }
 /* lot 35 : un seul choix de compte en haut de Stats */
@@ -788,7 +797,7 @@ function injecterStyle() {
 .moi .legend .m-trx-mk { display: inline-flex; align-items: center; min-width: 0; max-width: 60%; } .moi .legend .m-trx-mk .f-mini { flex: 0 1 auto; min-width: 110px; }
 .moi .m-trx-aide { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--rule); font-size: 13px; line-height: 1.45; color: var(--ink); } .moi .m-trx-aide p { margin: 0; } .moi .m-trx-aide .m-trx-ex { color: var(--ink-2); }
 .moi .tuiles.m-t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .moi .tuiles.m-t3 > div { padding: 8px 8px; min-width: 0; }
-.moi .tuiles.m-t3 .lab { font-size: 11px; } .moi .tuiles.m-t3 .val { font-size: 15px; white-space: nowrap; } .moi .tuiles.m-t3 .sub { font-size: 11px; overflow-wrap: anywhere; }
+.moi .tuiles.m-t3 .lab { font-size: 11px; } .moi .tuiles.m-t3 .val { font-size: 15px; white-space: nowrap; } .moi .tuiles.m-t3 .sub { font-size: 12px; overflow-wrap: anywhere; }
 .moi .m-perf4 { width: 100%; table-layout: fixed; } .moi .m-perf4 th:first-child, .moi .m-perf4 td:first-child { width: 34%; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moi .m-perf4 th, .moi .m-perf4 td { text-align: right; padding-left: 4px; padding-right: 4px; }
 .moi .m-perf4 tr.m-pf-r { cursor: pointer; } .moi .m-pf-v { font-style: normal; color: var(--ink-3); font-size: 10px; } .moi .m-pf-r.ouvert .m-pf-v { display: inline-block; transform: rotate(180deg); }
@@ -810,7 +819,7 @@ function injecterStyle() {
 .moi .mpm-g.sans-e .mpm-c { height: 46px; }
 .moi .mpm-c i { font: 700 9.5px/1 var(--f-display); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
 .moi .mpm-c b { font: 700 13.5px/1.1 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.moi .mpm-c small { font: 500 10.5px/1.1 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.moi .mpm-c small { font: 500 12px/1.1 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .moi .mpm-c .mpm-sp { position: absolute; top: 3px; right: 5px; font: 700 9px/1 var(--f-num); color: var(--gold); pointer-events: none; }
 .moi .mpm-leg b { color: var(--gold); }
 .moi .mpm-c.vide { cursor: default; background: none; box-shadow: inset 0 0 0 1px var(--rule-2); opacity: .6; }
@@ -848,7 +857,7 @@ function injecterStyle() {
 .moi .m-jc-p i { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 700 10px/1.2 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); font-style: normal; }
 .moi .m-jc-p b { font: 700 16px/1.1 var(--f-num); }
 .moi .m-jc-p.up b { color: var(--up); } .moi .m-jc-p.down b { color: var(--down); }
-.moi .m-jc-p small { font: 500 11px/1.2 var(--f-num); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moi .m-jc-p small { font: 500 12px/1.2 var(--f-num); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moi .m-h4 { margin: 10px 0 0; font: italic 800 14px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .moi .m-vide { display: grid; gap: 14px; justify-items: start; padding: 26px 0 10px; }
 .moi .m-vide p { margin: 0; font-size: 14px; color: var(--ink-2); }
@@ -1263,7 +1272,7 @@ function injecterStyle() {
 .moi .pl-r.fait { cursor: pointer; }
 .moi .pl-r .pl-t { font-size: 13px; line-height: 1.3; display: grid; gap: 4px; min-width: 0; }
 .moi .pl-r .pl-t .jauge { height: 4px; }
-.moi .pl-r .pl-t small { font-size: 11px; color: var(--ink-3); }
+.moi .pl-r .pl-t small { font-size: 12px; color: var(--ink-3); }
 .moi .pl-r:not(.fait) .pl-t { color: var(--ink-2); }
 .moi .pl-r .pl-s { font: 500 12px/1 var(--f-num); color: var(--ink-3); white-space: nowrap; }
 .moi .pl-r.fait .pl-s { color: var(--up); }
@@ -1446,14 +1455,22 @@ function cleRefusee(msg) { stock.set(K.refus, "1"); erreur = "Ton fichier a refu
    une réponse d'une génération (ou d'une adresse) périmée est jetée, puis on relit le bon fichier */
 let generation = 0, ctrlLecture = null;
 /** v20.34 (Théo, 24/11) · le Versus peut donner à un joueur la NOUVELLE adresse de son fichier Moi (ex. Kévin passe au profil complet) :
- *  l'appli s'y range toute seule, avec la même clé ; l'ancienne copie locale est oubliée. Jamais en simulation, jamais pour un autre joueur. */
+ *  l'appli s'y range toute seule, avec la même clé ; l'ancienne copie locale est oubliée. Jamais en simulation, jamais pour un autre joueur.
+ *  17/12/2026 (check-up B1) : une adresse donnée par le Versus n'est adoptée qu'UNE fois (K.adrVue) ; une adresse collée
+ *  à la main dans Réglages n'est plus remplacée par l'adresse que le Versus donnait à ce moment-là (avant : l'ancienne adresse revenait toute seule
+ *  à chaque ouverture). « À la main » = une adresse DIFFÉRENTE de celle en place (retaper la clé avec la même adresse ne compte pas) ;
+ *  une adresse que le Versus donne plus tard, différente de celle déjà vue, est adoptée (K.adrVue n'est noté qu'après une adoption réussie). */
 function adopterNouvelleAdresse() {
   try {
     const Dv = dVersus(), na = Dv && Dv.moiAdresse;
     if (!na || !configure() || (typeof simulationM === "function" && simulationM())) return false;
-    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(na) || adresse() === na) return false;
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(na)) return false;
+    const vue = stock.get(K.adrVue);
+    if (adresse() === na || vue === na) return false;   // déjà la bonne, ou déjà proposée une fois (et quittée à la main)
+    if (!vue && stock.get(K.adrMain)) { stock.set(K.adrVue, na); return false; }   // collée à la main avant que le Versus ne la donne : la sienne reste
     suivreAdresseVerifsPru(adresse(), na);
     stock.set(K.api, na); stock.del(K.cache); stock.del(K.cacheLe); stock.del(K.refus); RAW = null; M = null; generation++;
+    stock.set(K.adrVue, na); stock.del(K.adrMain);   // notée seulement une fois adoptée ; une adresse donnée plus tard (différente) passera aussi
     return true;
   } catch (e) { return false; }
 }
@@ -1476,7 +1493,7 @@ async function charger(frais) {
     }
     const txt = JSON.stringify(json), pareil = SRC === "cache" && !erreurAvant && stock.get(K.cache) === txt;   // 02/12 (Théo) : rien de neuf → pas de 2e dessin (la page ne « saute » plus)
     if (!pareil) recevoir(json); SRC = "api"; dernierAppel = Date.now(); inchange = pareil;
-    stock.set(K.cache, txt); stock.set(K.cacheLe, String(Date.now()));
+    if (stock.set(K.cache, txt) !== false) stock.set(K.cacheLe, String(Date.now()));   // 17/12/2026 (check-up) : stockage plein → l'ancienne copie garde son heure
     setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); departArtemaAuto(); }, 0);
   } catch (e) {
     if (perime()) return;
@@ -1541,10 +1558,10 @@ function rendre() {
   const bandeauAncien = SRC === "cache" ? '<div class="demo-band">' + (enCours ? "Mise à jour de ton fichier…" : erreur ? "Ton fichier n'a pas répondu (" + esc(String(erreur).replace(/\.$/, "")) + ") · chiffres de la dernière ouverture" + (ageCopie() ? " (" + ageCopie() + ")" : "") + "." : "Chiffres de la dernière ouverture · mise à jour…") + " <small>" + esc(M.majTexte || "") + "</small></div>" : "";
   v.innerHTML =
     '<div class="seg m-onglets" role="tablist" aria-label="Moi">' + ONGLETS.map(([k, l]) => '<button type="button" role="tab" data-m-ong="' + k + '" aria-pressed="' + (o === k) + '" aria-selected="' + (o === k) + '">' + l + "</button>").join("") + "</div>" +
-    bandeau + (o === "jour" ? htmlCoursSecours() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
-    ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
+    bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
+    ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: M.simple ? () => sansSigles(htmlStats()) : htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
-  brancherAFaire(v); brancherEcheances(v);
+  brancherAFaire(v);
   brancherPunaises(v);
   if (window.MoiRecap) MoiRecap.brancher(v, M);   // 📒 récap annuel : bandeau et bouton des bilans
   v.querySelectorAll("details.acc[data-acc]").forEach(d => d.addEventListener("toggle", () => { PREF.acc[d.dataset.acc] = d.open; garderPref(); if (d.open && d.dataset.acc === "m-courbe") dessinerCourbe(); if (d.open && d.dataset.acc === "m-ep-temps") dessinerEpargne(); if (d.open && d.dataset.acc === "m-pret") dessinerPret(); if (d.open && d.dataset.acc === "m-ptemps") dessinerPatrimoine(); }));
@@ -1566,7 +1583,7 @@ function acc(id, titre, sous, contenu, defaut) {
   const ep = PREF.epingle || {}, pin = ep[id] !== undefined ? !!ep[id] : !!defaut;
   const ouvert = PREF.acc[id] === undefined ? pin : PREF.acc[id];
   return '<details class="acc" data-acc="' + id + '"' + (ouvert ? " open" : "") + '><summary class="a-pin"><span class="t">' + titre + (sous ? " <small>" + sous + "</small>" : "") + "</span>" +
-    '<button type="button" class="acc-pin" data-pin="' + id + '" aria-pressed="' + pin + '" title="' + (pin ? "Épinglé : s'ouvre toujours déplié (toucher pour désépingler)" : "Épingler : s'ouvrira toujours déplié") + '" aria-label="Épingler cet onglet">📌</button>' +
+    '<button type="button" class="acc-pin" data-pin="' + id + '" aria-pressed="' + pin + '" title="' + (pin ? "Épinglé : s'ouvre toujours déplié (toucher pour désépingler)" : "Épingler : s'ouvrira toujours déplié") + '" aria-label="Épingler cette rubrique">📌</button>' +
     "</summary><div>" + contenu + "</div></details>";
 }
 /* v21.40 : un toucher sur la punaise épingle ou désépingle l'onglet (sans l'ouvrir ni le fermer, sauf épingler qui l'ouvre) */
@@ -1576,7 +1593,7 @@ function brancherPunaises(v) {
     PREF.epingle = Object.assign({}, PREF.epingle || {}, { [id]: on }); garderPref();
     b.setAttribute("aria-pressed", String(on)); b.title = on ? "Épinglé : s'ouvre toujours déplié (toucher pour désépingler)" : "Épingler : s'ouvrira toujours déplié";
     const d = b.closest("details"); if (on && d && !d.open) d.open = true;
-    try { if (typeof toast === "function") toast(on ? "📌 Épinglé : cet onglet s'ouvrira toujours déplié" : "Désépinglé : cet onglet s'ouvrira replié"); } catch (e) { /* rien */ } }));
+    try { if (typeof toast === "function") toast(on ? "📌 Épinglé : cette rubrique s'ouvrira toujours dépliée" : "Désépinglé : cette rubrique s'ouvrira repliée"); } catch (e) { /* rien */ } }));
 }
 
 function ecranConnexion() {
@@ -1689,7 +1706,7 @@ function enAttenteLignes() {
    encore lancées exprès. Il revient tout seul dès que des lignes existent. Les autres anomalies restent toujours visibles. */
 function anomaliesVues() {
   const a = M && M.anomalies; if (!a || /^\s*✓/.test(a)) return "";
-  if (!enAttenteLignes()) return a;
+  if (!enAttenteLignes() && !photoArretee()) return a;   // 17/12/2026 : bandeau « photo du soir » affiché → pas une 2e alerte pour la même panne
   const parts = a.replace(/^[⚠\s]+/u, "").split(/\s+▸\s+/).filter(p => !/^Relevé automatique en retard/.test(p.trim()));
   return parts.length ? "⚠ " + parts.join("     ▸ ") : "";
 }
@@ -1710,6 +1727,27 @@ function htmlCoursSecours() {
   if (!l.length) return "";
   const Dv = dVersus(), admin = !!(Dv && Dv.session && Dv.session.role === "admin");   // Théo, même en mode admin coupé ou en vue joueur
   return '<div class="m-secours" role="status">' + l.map(a => "<p>" + esc(texteCoursSecours(a, admin)) + "</p>").join("") + "</div>";
+}
+/* 17/12/2026 (check-up) · 📷 photo du soir arrêtée : le fichier envoie la date de sa dernière photo (« dernierePhoto », facultatif : un fichier
+   plus ancien ne l'envoie pas, rien ne s'affiche). Au-delà de 3 séances de bourse de Paris sans photo (celle du jour compte après 19 h),
+   un bandeau sobre dit quoi faire. Jamais en simulation, ni pour un profil simple, ni en attendant les premières lignes. */
+const PHOTO_RETARD = 3;
+function photoArretee(maintenant) {
+  if (!M || M.simple || simulationM() || enAttenteLignes()) return null;
+  const d = String(M.dernierePhoto || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  const now = maintenant || new Date(), auj = isoJour(now), x = new Date(d + "T12:00:00"); let n = 0;
+  for (let i = 0; i < 400 && n < PHOTO_RETARD; i++) {
+    x.setDate(x.getDate() + 1); const iso = isoJour(x);
+    if (iso > auj || (iso === auj && now.getHours() < 19)) break;
+    if (x.getDay() % 6 && !ferie(iso, "paris")) n++;
+  }
+  return n >= PHOTO_RETARD ? d : null;
+}
+function htmlPhotoArretee() {
+  const d = photoArretee(); if (!d) return "";
+  const Dv = dVersus(), admin = !!(Dv && Dv.session && Dv.session.role === "admin"), jj = d.slice(8, 10) + "/" + d.slice(5, 7);   // comme les cours : le joueur prévient Théo, Théo sait quoi faire
+  return '<div class="m-secours m-photo-ko" role="status"><p>📷 ' + (admin ? "Plus de photo du soir depuis le " + jj + " : ouvre le fichier, menu « Mon patrimoine » › « Mettre en route »."
+    : "Ton fichier ne prend plus sa photo du soir (ton patrimoine à 18 h) depuis le " + jj + " : préviens Théo.") + "</p></div>";
 }
 function lignesTenues() {
   const out = [];
@@ -1732,7 +1770,6 @@ function seanceProposee() {
 function modeSeance() { return seanceProposee(); }
 const PERIODES_J = { "5j": ["s1", "5 j", "5 séances"], "1m": ["m1", "1 M", "1 mois"], "6m": ["m6", "6 M", "6 mois"], "ytd": ["ytd", "YTD", "depuis janvier"], "1a": ["a1", "1 an", "1 an"], "tout": ["tout", "Tout", "depuis le début"] };   // lot 63 (Théo) : + « Tout » = depuis la 1re ligne de l'historique   // v17.23 (Conseil) : Jour | 5 j | 1 M | 6 M | Janv. | 1 an
 function periodeJ() { const p = PREF.varP || (PREF.var5 === true ? "5j" : null); return p && PERIODES_J[p] && seanceDu() ? p : null; }
-function mode5j() { return periodeJ() === "5j"; }
 const JOURS_C = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
 /** lot 50 (Théo) : bourse de Paris fermée ? (avant 9 h, après 17 h 30, week-end, ou jour sans séance = férié : la dernière séance n'est pas
     aujourd'hui et aucune ligne ne bouge, cf. seanceProposee). → { ferme, lib : « jeu. 19/11 » = la séance dont viennent les chiffres } */
@@ -1742,8 +1779,6 @@ function bourseFermee() {
   const d = sansSeance ? seanceDu() : !we && mn >= 9 * 60 ? isoJour(n) : seanceDu();
   return { ferme, lib: d ? JOURS_C[new Date(d + "T12:00:00").getDay()] + " " + frDate(d).slice(0, 5) : "" };
 }
-function badgeFerme(bf) { return '<span class="m-ferme" title="Les chiffres sont ceux de la dernière séance">🔒 Bourse fermée' + (bf.lib ? " · séance du " + esc(bf.lib) : "") + "</span>"; }
-function libSeance() { const d = seanceDu(); if (!d) return ""; const x = new Date(d + "T12:00:00"); return JOURS_C[x.getDay()] + " " + frDate(d).slice(0, 5); }
 /** les 5 dernières séances (jours ouvrés, fériés non retirés) : la dernière = aujourd'hui si la bourse bouge, sinon la dernière séance connue */
 function seances5() {
   { const r = fen5j(); if (r) return r.seances.map(n => isoN(n)); }   // v21.15 : les mêmes 5 séances que les marchés (jours fériés retirés)
@@ -1795,7 +1830,8 @@ function proxyPer(code, per) {
     const r = varMk(x, per); return typeof r.v === "number" && isFinite(r.v) ? r.v : null; } catch (e) { return null; }
 }
 function mSeance(m, cinq) {
-  const perf = m.perfLignes || {}, c = JSON.parse(JSON.stringify(m)), dSeance = seanceDu(); c.__seance = true; let tot = 0;
+  /* 17/12/2026 (check-up) : l'historique (des milliers de relevés, jamais modifié ici) n'est plus recopié à chaque fois : la copie ne prend que le reste */
+  const perf = m.perfLignes || {}, c = JSON.parse(JSON.stringify(Object.assign({}, m, { historique: null }))), dSeance = seanceDu(); c.historique = m.historique; c.__seance = true; let tot = 0;
   (c.groupes || []).forEach(g => {
     let j = 0;
     g.lignes.forEach(l => { if (l.especes) return; const p = perf[g.env + "|" + l.code];
@@ -2277,7 +2313,6 @@ function evenementsListe() {
 }
 /** lot 62 c (Théo) : ✕ = masquer (pas supprimer) : l'événement reste dans Vestiaire › Ambiances, où « Oui » le remet, jusqu'à la fin de sa fenêtre */
 function evenementsTous() { return evenementsListe(); }
-function evenementActif() { return evenementsActifs()[0] || null; }
 /** Théo (26/11) · un événement du jour D est visible jusqu'au lendemain (D+1) à 9 h, heure de Paris, puis disparaît ; sans exception pour le week-end
     (la crypto tourne tout le temps), sans rattrapage. → le plus ancien jour d'événement encore visible : hier avant 9 h, sinon aujourd'hui. */
 function jourEv() {
@@ -2337,7 +2372,6 @@ function verifierEvenement() {
   if (typeof window.ereApres === "function") window.ereApres(go, "folleMoi"); else go();
 }
 function evMasques() { try { const l = JSON.parse(stock.get(cleStock("evMasques")) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-function evMasque(x) { return evMasques().includes(x.cle); }
 /** Vestiaire › Ambiances : un interrupteur général, puis une ligne par événement déjà vécu (grisée une fois passée) */
 function derniereEv(k) { try { const l = JSON.parse(stock.get(cleStock("evNes")) || "[]"); const x = (Array.isArray(l) ? l : []).filter(y => y.k === k).sort((a, b) => a.d < b.d ? 1 : -1)[0]; return x ? x.d : null; } catch (e) { return null; } }   // lot 62 d : seulement les événements nés sur cet appareil
 function htmlAmbFolles() {
@@ -2431,10 +2465,10 @@ function htmlJourBase() {
   /* v20.37 (Théo, 24/11) : fichier avec un historique mais aucune ligne de bourse encore saisie (nouveau joueur, Kévin avant sa photo de départ) :
      pas de gros « 0 € » inquiétant, un encadré qui explique. */
   const attente = enAttenteLignes();
-  const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero() + "Bourse</span></div>" +
+  const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero("Bourse") + "</span></div>" +
     '<div class="m-attente" role="status"><b>⏳ Tes lignes arrivent bientôt.</b><span>Ta bourse s\'affichera ici, au cours du jour, dès que tes lignes (PEA, assurance-vie…) seront saisies dans ton fichier. En attendant, tes statistiques et ton « Mois par mois » viennent de tes relevés du Versus.</span></div></div>';
   return (attente ? ATT : '<div class="m-hero">' +
-      '<div class="m-hero-t"><span class="eyebrow">' + embHero() + (fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance">🔒 Fermée' + (bf.lib ? " · " + esc(bf.lib) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
+      '<div class="m-hero-t"><span class="eyebrow">' + embHero(fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance">Fermée' + (bf.lib ? " · " + esc(bf.lib.slice(-5)) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
       /* v17.75 (Théo) : « Bourse fermée » passe dans la ligne du titre (plus de badge à part, −30 px) */
       /* Théo, 19/11 : pastille Jour | 5 j ; v17.23 : rangée de 6 périodes sous le titre (un toucher bascule, le choix reste sur l'appareil) */
       /* lot 62 (Théo, Conseil) : la rangée des périodes descend au pouce (barre flottante, comme Classement et Mois) ; la carte garde le rappel
@@ -2828,21 +2862,25 @@ const DEFS = {
   twr: "TWR (rendement pondéré par le temps) : la performance de tes placements seuls, sans l'effet de tes versements ; c'est elle qu'on compare au S&P 500."
 };
 /** la case TRI de la bande « Depuis le début » (calcul triDebut, le même que Stats) */
-function celTri(c, s) {
+function celTri(c, s, lab) {   // lab : l'étiquette (17/12/2026 : « Ton argent » en profil simple, sans jargon)
   const T = triDebut(null), bon = T && !T.pourquoi;   // le même calcul que la courbe « Contre le marché » sur « Tout » : TRI cumulé depuis le début
   const val = !T ? s.mwr : bon ? T.fin.tri : null;
   // relecture Claude (01/12) : case courte (2 lignes) ; le « par an » est dans le verdict de la courbe Stats › Contre le marché (période Tout)
-  return c("tri", 'TRI<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? '<span class="m-dates" title="Effet de tes dates de versement">📅 ' + points(ecartAffiche(T.fin.tri, T.fin.twr)).replace(/\s?points?$/, "\u00a0pts") + "</span>" : "📅 —");   // 02/12 (Théo) : sur une seule ligne
+  return c("tri", (lab || "TRI") + '<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? '<span class="m-dates" title="Effet de tes dates de versement">📅 ' + points(ecartAffiche(T.fin.tri, T.fin.twr)).replace(/\s?points?$/, "\u00a0pts") + "</span>" : "📅 —");   // 02/12 (Théo) : sur une seule ligne
 }
 /** TWR de la bande : celui du MÊME calcul que le TRI (dernier relevé de l'historique), pour que « effet des dates » = TRI − TWR affichés, exactement */
+/** 17/12/2026 (check-up) · profil simple : pas de sigles « (TWR) » / « (TRI) » (les mots « tes placements » et « ton argent » suffisent) */
+function sansSigles(t) { return M && M.simple ? String(t).replace(/ ?\((?:TWR|TRI)\)/g, "") : t; }
 function twrBande(s) { const T = triDebut(null); return T && !T.pourquoi ? T.fin.twr : s.twr; }
 function bandeDebut(s) {
   const c = (k, lab, val, cls, sub) => '<button type="button" data-def="' + k + '"><span class="lab">' + lab + '</span><b class="' + cls + '">' + val + "</b><small>" + sub + "</small></button>";
-  return '<div class="m-debut-w"><span class="eyebrow">Depuis le début</span><div class="m-debut">' +
+  /* 17/12/2026 (check-up) : sans rien de vendu, « Latente » = « Résultat » au centime près : une seule case (3 au lieu de 4) */
+  const memeLat = ok(s.gain) && ok(s.latente) && Math.round(s.gain) === Math.round(s.latente) && Math.round((s.gainPct || 0) * 1000) === Math.round((s.latentePct || 0) * 1000);   // même montant ET même % (sinon les deux disent des choses différentes)
+  return '<div class="m-debut-w"><span class="eyebrow">Depuis le début</span><div class="m-debut' + (memeLat ? " m-debut3" : "") + '">' +
     c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) +
-    c("latente", 'Latente<i class="qm" aria-hidden="true">?</i>', eur(s.latente, 0, true), sens(s.latente), pct(s.latentePct)) +
+    (memeLat ? "" : c("latente", 'Latente<i class="qm" aria-hidden="true">?</i>', eur(s.latente, 0, true), sens(s.latente), pct(s.latentePct))) +
     celTri(c, s) +
-    c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), "S&amp;P " + pct(s.sp500)) +
+    c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), '<span class="m-nw">S&amp;P ' + pct(s.sp500) + "</span>") +
     '</div><p class="m-def-l" hidden></p></div>';
 }
 function basculerLigne(el) {
@@ -3125,6 +3163,13 @@ function noteCourte(n, k) {
   const m = n.match(/^(Prochaine échéance le [^:]+?)\s*:\s*[^=]*assurance[^=]*=\s*(.+?)\s*\.?$/i);
   return m ? m[1] + " : " + m[2] + " assurance comprise" : n;
 }
+/** part en fonds euros de l'assurance-vie : le poids donné par le fichier, sinon (17/12/2026, check-up : « Garanti 0 % » sans poids) valeur ÷ total */
+function partGarantie(rows, tot) {
+  const fe = rows.filter(r => cleSupport(r.nom) === "fe");
+  if (fe.length && fe.every(r => ok(r.poids))) return fe.reduce((a, r) => a + r.poids, 0);   // les poids du fichier seulement si chaque ligne fonds euros en a un
+  const t = ok(tot.valeur) && tot.valeur > 0 ? tot.valeur : rows.reduce((a, r) => a + Math.max(0, r.valeur || 0), 0);
+  return t > 0 ? fe.reduce((a, r) => a + Math.max(0, r.valeur || 0), 0) / t : null;
+}
 function htmlAV(sup) {
   const tot = sup.find(r => /^Total/.test(r.nom)) || {}, rows = sup.filter(r => !/^Total/.test(r.nom)), p = (M.parametres || {});
   const S = seriesAV(sup), fe = p.fondsEuros || {}, ar = p.artema || {};
@@ -3142,7 +3187,7 @@ function htmlAV(sup) {
   const long = [tot.valeur, tot.investi].some(v => Math.abs(v || 0) >= 1e5);   // à partir de 100 000 € : 2 × 2, sinon les montants seraient coupés
   return '<div class="tuiles m-petit av-tu' + (long ? " av-tu2" : "") + '">' +   /* av-tu (et plus av-t, pris par le calendrier de l'Avent) */
       tuile("Valeur", eur(tot.valeur), "", "", "aujourd'hui") + tuile("Versé", eur(tot.investi), "", "", "à ce jour") +
-      tuile("Gain", eur(tot.pv, 0, true), sens(tot.pv), "", pct(tot.pvPct, 2) + " depuis l'ouverture") + tuile("Garanti", pct(rows.filter(r => cleSupport(r.nom) === "fe").reduce((a, r) => a + (r.poids || 0), 0), 0, false), "", "", "part en fonds euros") +
+      tuile("Gain", eur(tot.pv, 0, true), sens(tot.pv), "", pct(tot.pvPct, 2) + " depuis l'ouverture") + tuile("Garanti", pct(partGarantie(rows, tot), 0, false), "", "", "part en fonds euros") +
     "</div>" +
     '<div class="stack av-stack" role="img" aria-label="Répartition">' + rows.map(r => '<i style="flex:' + Math.max(0, r.valeur || 0) + ";background:" + (COUL_AV[cleSupport(r.nom)] || "var(--ink-3)") + '"></i>').join("") + "</div>" +
     '<div class="av-sups">' + rows.map(r => { const k = cleSupport(r.nom);
@@ -3485,7 +3530,7 @@ function journalArtema(E) {
       : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
-    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Valorisation</th></tr>' + L.map(ligne).join("") + "</table>" +
+    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Valeur totale</th></tr>' + L.map(ligne).join("") + "</table>" +
     '<p class="art-gris art-jaide art-note1"' + (artN1 ? "" : " hidden") + '>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3574,17 +3619,8 @@ function bilanMoisArtema(E, m) {
   const n = d => h.find(x => x[0] === d)[1];
   return { de: rl ? rm[rl[1]] - rm[rl[0]] : null, dp: ri ? (n(ri[1]) - n(ri[0])) / E.ini : null, depuis: rl && rl[2] ? rl[0] : !rl && ri && ri[2] ? ri[0] : null, dep };
 }
-const moisArtTxt = m => { const t = MOIS_RV[+m.slice(5, 7) - 1]; return t.charAt(0).toUpperCase() + t.slice(1); };
 const deArtTxt = de => '<b class="' + sens(de) + '">' + eur(de, 0, true) + "</b>";
 const dpArtTxt = dp => '<b class="' + sens(dp) + '">' + (dp >= 0 ? "+" : "−") + pc1(Math.abs(dp)) + NBS + "%</b>";
-function depuisArtema(E) {
-  // 12/12/2026 (Théo : « ce qui sert, c'est le mois en cours, combien j'ai perdu ») : le bilan du mois en cours
-  const m = E.auj.slice(0, 7), B = bilanMoisArtema(E, m), h = E.histo;
-  if (!B && h.length === 1) return '<p class="art-depuis art-gris">Niveau saisi le ' + frDate(h[0][0]).slice(0, 5) + " : l'évolution s'affichera au prochain point.</p>";
-  if (!B) return "";
-  const bouts = []; if (B.de !== null) bouts.push("ligne " + deArtTxt(B.de)); if (B.dp !== null) bouts.push("indice " + dpArtTxt(B.dp));
-  return '<p class="art-depuis">📈 ' + moisArtTxt(m) + (B.depuis && B.depuis !== B.dep ? " (dès le " + frDate(B.depuis).slice(0, 5) + ")" : "") + " : " + bouts.join(" · ") + "</p>";   // une seule ligne (Théo)
-}
 /** 12/12/2026 (Théo) · 📅 mois par mois (replié, dans « Mes points ») : le bilan de chaque mois, le plus récent en haut */
 function moisParMoisArtema(E) {
   const ds = Object.keys(E.relMont || {}).concat(E.histo.map(x => x[0]), E.ini ? [ARTEMA.emission] : []).filter(d => d <= E.auj).sort(); if (!ds.length) return "";
@@ -3852,7 +3888,7 @@ function htmlMarches() {
   const vs = m.jour.map(x => varMk(x, per)), dus = vs.map(r => r.du).filter(Boolean).sort(), duMax = dus[dus.length - 1], tousSeance = vs.every((r, i) => r.du || r.v === null || CRYPTO_MK.includes(m.jour[i].nom));   // v19.0 : la crypto cote en continu, elle ne change pas « bourse fermée »
   const jc = iso => { const d = new Date(iso + "T12:00:00"); return JOURS_C[d.getDay()] + " " + frDate(iso).slice(0, 5); };
   const sous = per ? PERIODES_J[per][2] + (vs.some(r => r.hebdo) ? " (≈ d'après les cours de la semaine)" : "")
-    : tousSeance && duMax ? (bourseFermee().ferme ? "🔒 bourse fermée · " : "") + "dernière séance · " + jc(duMax) : (h ? "cours du " + esc(h.replace(" ", " à ").replace(":", " h ")) : "");
+    : tousSeance && duMax ? (bourseFermee().ferme ? "Fermée · séance du " + frDate(duMax).slice(0, 5) : "dernière séance · " + jc(duMax))   /* 17/12/2026 : comme le haut de Moi (« Fermée · 14/12 ») */ : (h ? "cours du " + esc(h.replace(" ", " à ").replace(":", " h ")) : "");
   const marque = r => r.du && (!tousSeance || r.du !== duMax) ? "<small>" + frDate(r.du).slice(0, 5) + "</small>" : "";   // marché en retard sur les autres (ex. ×3 avant l'ouverture de New York)
   /* lot 62 c (Théo) : plus de grille de 12 cases (doublon) : une pastille par marché = son % sur la période de la barre du bas ET l'interrupteur de sa courbe
      (pleine = affichée, pointillée = masquée) ; un toucher long = la courbe de ce marché seul */
@@ -4130,7 +4166,7 @@ function cleFenetre(rows, per) {
 const TRI_DIETZ_J = 30, TRI_ECART_NUL = 0.003;
 /** XIRR robuste : flux [{ t: ms, v: montant }] (versement < 0, ce que tu récupères > 0) → { r: taux annuel } ou { r: null, pourquoi }
  *  Newton (rapide) ; s'il s'égare (dérivée nulle, taux hors de ]−100 %, +100 000 %[), bissection sur un intervalle qui encadre la solution. */
-function triXirr(flux) {
+function triXirr(flux, r0) {   // r0 : point de départ de Newton (17/12/2026 : le taux du relevé d'avant, pour converger en 3-4 pas)
   const F = (flux || []).filter(x => x && isFinite(x.t) && isFinite(x.v) && Math.abs(x.v) > 1e-9).sort((a, b) => a.t - b.t);
   if (F.length < 2 || !F.some(x => x.v < 0) || !F.some(x => x.v > 0)) return { r: null, pourquoi: "pas assez de mouvements" };
   const t0 = F[0].t, ans = F.map(x => (x.t - t0) / 864e5 / 365);
@@ -4139,11 +4175,11 @@ function triXirr(flux) {
   if (!(mise >= 1)) return { r: null, pourquoi: "montants trop petits pour un taux fiable" };
   const v = F.map(x => x.v / mise);   // montants ramenés à 1 : même précision pour 50 € ou 500 000 €
   const f = r => { let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * Math.pow(1 + r, -ans[i]); return s; };
-  const df = r => { let s = 0; for (let i = 0; i < v.length; i++) s -= ans[i] * v[i] * Math.pow(1 + r, -ans[i] - 1); return s; };
+  const fdf = r => { const l = Math.log1p(r); let s = 0, d = 0; for (let i = 0; i < v.length; i++) { const q = v[i] * Math.exp(-ans[i] * l); s += q; d -= ans[i] * q; } return [s, d / (1 + r)]; };   // valeur et dérivée en un seul passage
   const gain = F.reduce((a, x) => a + x.v, 0) / mise, moy = Math.max(1 / 365, ans[ans.length - 1] / 2);
-  let r = Math.min(5, Math.max(-0.9, Math.pow(Math.max(0.01, 1 + gain), 1 / moy) - 1));   // départ : le gain total étalé sur la durée moyenne
+  let r = typeof r0 === "number" && isFinite(r0) && r0 > -0.9 && r0 < 5 ? r0 : Math.min(5, Math.max(-0.9, Math.pow(Math.max(0.01, 1 + gain), 1 / moy) - 1));   // départ : le gain total étalé sur la durée moyenne
   for (let k = 0; k < 60; k++) {
-    const fr = f(r), d = df(r); if (!isFinite(fr) || !isFinite(d) || d === 0) break;
+    const [fr, d] = fdf(r); if (!isFinite(fr) || !isFinite(d) || d === 0) break;
     const nr = r - fr / d; if (!isFinite(nr) || nr <= -0.999999 || nr > 1e3) break;
     if (Math.abs(nr - r) < 1e-11) { r = nr; if (Math.abs(f(r)) < 1e-8) return { r }; break; }
     r = nr;
@@ -4186,16 +4222,39 @@ function triSerie(rows, K) {
   tri[i0] = 0; twr[i0] = 0;
   const tDeb = V0 > 0 || !flux.length ? t(i0) : flux[0].t;   // durée comptée depuis le premier euro placé
   let methode = "";
-  for (let j = i0 + 1; j < rows.length; j++) {
-    if (!bon[j]) continue;
-    const F = flux.filter(x => x.i <= j), dj = (t(j) - tDeb) / 864e5, Vj = rows[j][K.v];
+  /* 17/12/2026 (check-up : Stats mettait ~7 s à s'ouvrir avec 24 ans de relevés quotidiens) : le TRI EXACT à chaque relevé, sans tout
+     recalculer. Les versements sont résumés par leurs « moments » autour d'un taux pivot l (Σ v·e^(−y·l)·y^k) : la somme actualisée et sa
+     dérivée à un taux voisin se lisent alors en KM opérations (série de Taylor), quel que soit le nombre de versements. On repart du taux du
+     relevé d'avant (Newton) ; le pivot est recalé s'il s'éloigne trop (série exacte à 1e-12 près). Si ça ne converge pas : le calcul complet
+     (triXirr), puis Dietz. Aucun relevé n'est sauté ni deviné. */
+  const idx = []; for (let j = i0 + 1; j < rows.length; j++) if (bon[j]) idx.push(j);
+  const KM = 24, Y0 = t(i0), enAns = x => (x - Y0) / 864e5 / 365, pts = [{ y: 0, v: -V0 }], Mk = new Array(KM + 2).fill(0);
+  let lP = null, nF = 0, yMax = 0, mise0 = Math.max(1, V0), rPrec;
+  const cumuler = (p, sgn) => { const q = sgn * p.v * Math.exp(-p.y * lP); let yk = 1; for (let k = 0; k <= KM + 1; k++) { Mk[k] += q * yk; yk *= p.y; } };
+  const ancrer = l => { lP = l; Mk.fill(0); pts.forEach(p => cumuler(p, 1)); };
+  const fdf = (l, yj, Vj) => { const d = l - lP; let s = 0, ds = 0, c = 1; for (let k = 0; k <= KM; k++) { s += Mk[k] * c; ds -= Mk[k + 1] * c; c *= -d / (k + 1); } const e = Vj * Math.exp(-yj * l); return [s + e, ds - yj * e]; };   // somme actualisée et sa dérivée en l
+  const loin = (l, yj) => lP === null || Math.abs(l - lP) * Math.max(yMax, yj) > 1;
+  for (const j of idx) {
     twr[j] = rows[j][K.i] / I0 - 1;
+    while (nF < flux.length && flux[nF].i <= j) { const p = { y: enAns(flux[nF].t), v: -flux[nF].a }; pts.push(p); yMax = Math.max(yMax, p.y); mise0 += Math.max(0, flux[nF].a); if (lP !== null) cumuler(p, 1); nF++; }
+    const dj = (t(j) - tDeb) / 864e5, Vj = rows[j][K.v], yj = enAns(t(j));
     let R = null;
     if (dj >= TRI_DIETZ_J) {
-      const X = triXirr([{ t: t(i0), v: -V0 }].concat(F.map(x => ({ t: x.t, v: -x.a })), [{ t: t(j), v: Vj }]));
-      if (X.r !== null) { R = Math.pow(1 + X.r, dj / 365) - 1; if (j === rows.length - 1) methode = "xirr"; }
+      let r = null;
+      if (typeof rPrec === "number" && rPrec > -0.999) {
+        let l = Math.log1p(rPrec); if (loin(l, yj)) ancrer(l);
+        for (let it = 0; it < 40; it++) {
+          const [f, d] = fdf(l, yj, Vj); if (!isFinite(f) || !d) break;
+          const nl = l - f / d; if (!isFinite(nl)) break;
+          if (loin(nl, yj)) ancrer(nl);
+          if (Math.abs(nl - l) < 1e-12) { if (Math.abs(fdf(nl, yj, Vj)[0]) / mise0 < 1e-8) r = Math.expm1(nl); break; }
+          l = nl;
+        }
+      }
+      if (r === null) { const X = triXirr(pts.map(p => ({ t: Y0 + p.y * 365 * 864e5, v: p.v })).concat([{ t: t(j), v: Vj }]), rPrec); r = X.r; }
+      if (r !== null && isFinite(r)) { rPrec = r; R = Math.pow(1 + r, dj / 365) - 1; if (j === rows.length - 1) methode = "xirr"; }
     }
-    if (R === null || !isFinite(R)) { R = dj > 0 ? triDietz(V0, F, Vj, tDeb, t(j)) : null; if (j === rows.length - 1) methode = "dietz"; }
+    if (R === null || !isFinite(R)) { R = dj > 0 ? triDietz(V0, flux.slice(0, nF), Vj, tDeb, t(j)) : null; if (j === rows.length - 1) methode = "dietz"; }
     tri[j] = R !== null && isFinite(R) ? R : null;
   }
   let jf = rows.length - 1; while (jf > i0 && (!bon[jf] || tri[jf] === null)) jf--;
@@ -4233,6 +4292,11 @@ const AIDE_TRI = "<p><b>TWR</b> = ce que tes placements ont fait, comme si tu av
   "<p>La zone verte (ou rouge) entre les deux courbes, c'est ce que les dates de tes versements t'ont fait gagner (ou perdre). Le TWR est sans l'effet de tes versements, le TRI avec.</p>" +
   "<p class=\"m-trx-ex\"><b>Exemple</b> : tu places une petite somme, la bourse monte de 10 %. Puis tu verses 9 fois plus juste avant une baisse de 10 %. " +
   "Tes placements (TWR) : +10 % puis −10 %, soit −1 %. Ton argent (TRI) : presque tout a vécu la baisse, il perd environ 9 %. Le TRI passe sous le TWR : le gros versement est mal tombé.</p>";
+/* 17/12/2026 (check-up) : la même aide sans sigles, pour le profil simple */
+const AIDE_TRI_S = "<p><b>Tes placements</b> = ce qu'ils ont fait, comme si tu avais tout versé au départ.</p>" +
+  "<p><b>Ton argent</b> = ce que TON argent a réellement fait, avec tes vraies dates et tes vrais montants de versement.</p>" +
+  "<p>Si « ton argent » est au-dessus, tes versements sont bien tombés (tu as versé avant les hausses) ; en dessous, ils sont tombés avant des baisses.</p>" +
+  "<p>La zone verte (ou rouge) entre les deux courbes, c'est ce que les dates de tes versements t'ont fait gagner (ou perdre).</p>";
 /* lot 27 (Conseil validé par Théo) : Stats = « ma bourse en profondeur ». Ordre : bandeau du mois, courbe « Contre le marché »,
    Mois par mois (€ par défaut), Risque (ouvert, courbe des baisses), records perso, Répartition, Performances et Frais repliés.
    Le patrimoine dans le temps, la Projection 2034, l'épargne livret par livret et le prêt sont dans Patrimoine. */
@@ -4258,6 +4322,8 @@ function triEnv(e) {
   const T = e.type === "total" || c ? triDebut(c || null) : null;
   return !T ? e.mwr : T.pourquoi ? null : T.fin.tri;   // sans historique : le chiffre du fichier ; compte sans versements datés : « — » (rien d'inventé)
 }
+let PERF_ENVS = [];   // les lignes du tableau Performances affiché (le TRI d'une ligne se calcule à son ouverture)
+function remplirTriEnv(el) { const e = PERF_ENVS[+el.dataset.triEnv]; if (!e || el.dataset.fait) return; const t = triEnv(e); el.className = sens(t); el.textContent = pct(t); el.dataset.fait = "1"; }
 function blocPerformances(envs) {
   if (!envs.some(e => ["m1", "ytd", "a1", "twr"].some(k => ok(e[k])))) return "";   // rien à montrer (profil simple sans bourse)
   const cS = compteS(); if (cS) envs = [cS.env].concat(envs.filter(e => e.type === "indice"));   // lot 35 : le compte choisi face aux indices
@@ -4266,10 +4332,11 @@ function blocPerformances(envs) {
   const c = (e, k) => '<td class="' + (e.type === "indice" ? "" : sens(e[k])) + '">' + pct(e[k]) + "</td>";
   const ligne = (e, i) => '<tr class="m-pf-r' + (e.type === "indice" ? " indice" : "") + '" tabindex="0" role="button" aria-expanded="false" data-pf="' + i + '"><td>' + esc(e.nom) + ' <i class="m-pf-v" aria-hidden="true">▾</i></td>' + ["m1", "ytd", "a1", "twr"].map(k => c(e, k)).join("") + "</tr>" +
     '<tr class="m-pf-d" data-pf-d="' + i + '" hidden><td colspan="5">1 sem. <b class="' + sens(e.s1) + '">' + pct(e.s1) + "</b> · 6 mois <b class=\"" + sens(e.m6) + '">' + pct(e.m6) + "</b>" +
-      (e.type === "indice" ? "" : (() => { const t = triEnv(e); return ' · TRI <b class="' + sens(t) + '">' + pct(t) + "</b>"; })()) + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";
+      (e.type === "indice" ? "" : ' · ' + (M.simple ? "ton argent" : "TRI") + ' <b data-tri-env="' + i + '">…</b>') + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";   // 17/12/2026 (check-up) : le TRI se calcule quand on ouvre la ligne
+  PERF_ENVS = envs;
   return '<details class="acc m-compact" data-acc="m-perf"' + (PREF.acc["m-perf"] ? " open" : "") + '><summary><span class="t">Performances</span><span class="m-cp-r">' + resume + "</span></summary>" +
     '<div><table class="tab m-perf-t m-perf4"><thead><tr><th>Enveloppe</th><th>1 mois</th><th>YTD</th><th>1 an</th><th>Début</th></tr></thead><tbody>' + envs.map(ligne).join("") + "</tbody></table>" +
-    savoir("<p>Touche une ligne pour la semaine, les 6 mois, le TRI (ton argent, versements compris, en % depuis le début) et la volatilité.</p>") + "</div></details>";   // ✂️ 15/12/2026
+    savoir("<p>Touche une ligne pour la semaine, les 6 mois, " + (M.simple ? "ton argent (versements compris" : "le TRI (ton argent, versements compris") + ", en % depuis le début) et la volatilité.</p>") + "</div></details>";   // ✂️ 15/12/2026
 }
 /** 01/12/2026 (Théo) · les marchés qu'on peut mettre face à toi sur « Contre le marché », alignés sur les relevés de la période et rebasés à 0 % :
  *  S&P 500 et Nasdaq-100 de ton historique (ETF en €), puis les autres marchés suivis par Moi (clôtures du Versus, le dernier cours connu ≤ 6 jours avant chaque relevé).
@@ -4308,9 +4375,9 @@ function dessinerCourbe() {
   } else {
     /* 01/12/2026 (Théo) : 3 courbes seulement : tes placements (TWR), ton argent (TRI) et UN marché choisi dans la liste (S&P 500 par défaut, choix gardé : PREF.idxCourbe) */
     mks = marchesCourbe(rows); choix = mks.find(x => x.nom === PREF.idxCourbe) || mks.find(x => /^S&P/.test(x.nom)) || mks[0] || null;
-    series = [{ nom: "Tes placements (TWR)", k: C(cS ? cS.k : "ip"), c: cb[2] || mc, w: 2.2, base: true, fx: cb[3], twr: true }];
+    series = [{ nom: sansSigles("Tes placements (TWR)"), k: C(cS ? cS.k : "ip"), c: cb[2] || mc, w: 2.2, base: true, fx: cb[3], twr: true }];
     try { T = PREF.per === "tout" ? triDebut(cS) : triSerie(rows, kS); } catch (e) { T = { pourquoi: "calcul impossible" }; }
-    if (T && !T.pourquoi && !PREF.triCache) series.push({ nom: "💶 Ton argent (TRI)", k: -2, v: T.tri, c: "var(--gold)", w: 2.2, tri: true });
+    if (T && !T.pourquoi && !PREF.triCache) series.push({ nom: sansSigles("💶 Ton argent (TRI)"), k: -2, v: T.tri, c: "var(--gold)", w: 2.2, tri: true });
     if (choix) series.push({ nom: choix.nom, k: -2, v: choix.v, c: "var(--idx)", w: 1.6, dash: "5 4", idx: true });
   }
   series = series.filter(s => s.k >= 0 || s.k === -2);
@@ -4323,16 +4390,16 @@ function dessinerCourbe() {
   const base = mode === "base", gain = mode === "gain", iTri = series.findIndex(s => s.tri), iTwr = series.findIndex(s => s.twr);
   zone.innerHTML = boiteGraphe("g-moi", series.filter(s => !s.tri).map(s => ({ nom: s.nom, c: s.c, dash: s.dash === "1.5 3.5" ? "dot" : !!s.dash }))) +
     (base ? '<div class="m-trx">' + (T && !T.pourquoi ? '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
-      (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + AIDE_TRI + "</div>" : "") + "</div>" : "");
+      (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + (M.simple ? AIDE_TRI_S : AIDE_TRI) + "</div>" : "") + "</div>" : "");
   if (base) {
     const lg = zone.querySelector(".legend");
     if (lg) {
-      const triB = T && !T.pourquoi ? '<button type="button" class="m-trx-leg" data-trx-leg aria-pressed="' + !PREF.triCache + '" title="Afficher ou cacher la courbe de ton argent (TRI)"><i style="border-color:var(--gold)"></i>💶 Ton argent (TRI)</button>' : "";
+      const triB = T && !T.pourquoi ? '<button type="button" class="m-trx-leg" data-trx-leg aria-pressed="' + !PREF.triCache + '" title="Afficher ou cacher la courbe de ton argent"><i style="border-color:var(--gold)"></i>' + sansSigles("💶 Ton argent (TRI)") + "</button>" : "";
       const sel = mks.length > 1 ? '<span class="m-trx-mk"><i class="dash" style="border-color:var(--idx)"></i><label class="f-mini m-trx-idx"><span class="sr">Marché comparé</span><select id="m-idx-courbe" aria-label="Marché comparé">' + mks.map(x => '<option value="' + esc(x.nom) + '"' + (choix && x.nom === choix.nom ? " selected" : "") + ">" + esc(x.nom) + "</option>").join("") + "</select></label></span>" : "";
       const spans = lg.querySelectorAll(":scope > span");   // [TWR, marché]
       if (spans[0]) spans[0].insertAdjacentHTML("afterend", triB);
       if (sel && spans[1]) spans[1].outerHTML = sel;
-      if (triB) lg.insertAdjacentHTML("beforeend", '<button type="button" class="m-trx-q" data-trx-q aria-expanded="false" aria-controls="m-trx-aide" aria-label="Comprendre TRI et TWR">?</button>');
+      if (triB) lg.insertAdjacentHTML("beforeend", '<button type="button" class="m-trx-q" data-trx-q aria-expanded="false" aria-controls="m-trx-aide" aria-label="' + (M.simple ? "Comprendre ces deux courbes" : "Comprendre TRI et TWR") + '">?</button>');
       const bl = lg.querySelector("[data-trx-leg]"); if (bl) bl.addEventListener("click", () => { PREF.triCache = !PREF.triCache; if (!PREF.triCache) delete PREF.triCache; garderPref(); dessinerCourbe(); });
       const bq = lg.querySelector("[data-trx-q]"), ai = zone.querySelector("#m-trx-aide");
       if (ai) lg.insertAdjacentElement("afterend", ai);   // 02/12 (Théo) : l'explication s'ouvre juste sous le « ? », comme les autres
@@ -4368,7 +4435,7 @@ function dessinerCourbe() {
   } else {
     const p = dernierOk(series[0].v), si = series.find(s => s.idx), sp = si ? dernierOk(si.v) : null, nomI = si ? si.nom : "";
     const triF = T && !T.pourquoi ? T.fin.tri : null;
-    if (ok(p) && ok(sp)) grand(points(ecartAffiche(p, sp)), sens(p - sp), (p - sp >= 0 ? "d'avance" : "de retard") + " sur " + surMarche(nomI), "Placements (TWR) " + pct(p) + (ok(triF) ? " · ton argent (TRI) " + pct(triF) : "") + " · " + esc(nomI) + " " + pct(sp));
+    if (ok(p) && ok(sp)) grand(points(ecartAffiche(p, sp)), sens(p - sp), (p - sp >= 0 ? "d'avance" : "de retard") + " sur " + surMarche(nomI), sansSigles("Placements (TWR) ") + pct(p) + (ok(triF) ? sansSigles(" · ton argent (TRI) ") + pct(triF) : "") + " · " + esc(nomI) + " " + pct(sp));
     r.innerHTML = "Du " + dateLongue(d0) + " au " + dateLongue(d1) + ", en % cumulés depuis le début de la période.";
   }
 }
@@ -4452,12 +4519,11 @@ function risqueAn(rows, k) {
   const rf = ((dVersus() || {}).marche || {}).tauxSansRisque || 0;
   return { vol: et, sharpe: et > 0 ? (moy * 252 - rf) / et : null };
 }
-/** Part des séances en hausse sur la dernière année (indice de performance du compte : sans l'effet des versements) */
-function hausseAn(rows, k) {
-  if (!rows.length) return null;
-  const deb = rows[rows.length - 1][0] - 10000; let n = 0, up = 0;
-  for (let i = 1; i < rows.length; i++) if (rows[i - 1][0] >= deb && rows[i - 1][k] > 0 && rows[i][k] > 0) { n++; if (rows[i][k] > rows[i - 1][k]) up++; }
-  return n >= 20 ? up / n : null;
+/** Part des séances en hausse sur les relevés donnés (la période choisie ; indice de performance du compte : sans l'effet des versements) ; null sous 10 séances */
+function hausseSur(rows, k) {
+  let n = 0, up = 0;
+  for (let i = 1; i < (rows || []).length; i++) if (rows[i - 1][k] > 0 && rows[i][k] > 0) { n++; if (rows[i][k] > rows[i - 1][k]) up++; }
+  return n >= 10 ? up / n : null;
 }
 /* 25/11/2026 (Théo) · VOLATILITÉ de chaque ligne et du portefeuille : écart type des variations quotidiennes sur un an glissant,
    ramené à l'année (× √252), comme « Volatilité 1 an » de Stats › Risque. Moins d'un an de cours : depuis le premier (on le dit).
@@ -4619,7 +4685,8 @@ function blocRisque() {
   const pv = VOL_PER[X.per], laPer = { "1a": "la même année", "1m": "le même mois", "3m": "les mêmes 3 mois", "6m": "les mêmes 6 mois" }[X.per] || "la même période";
   const depuis = !X.an && X.deb ? "depuis le " + dc(R.findIndex(r => r[0] === X.deb)) + " · " : "", indic = X.court ? " (court : indicatif)" : "";
   const manque = !ok(moiVol) && X.per !== "1a" ? "pas assez de cours (" + X.n + " séance" + (X.n > 1 ? "s" : "") + ")" : "";
-  const hausse = cS && !ok(pf.hausse) ? hausseAn(R, k) : pf.hausse;
+  /* 17/12/2026 (check-up) : « Jours en hausse » suit la période choisie, comme les autres cases (avant : toujours 12 mois, et « — » sans le chiffre du fichier) */
+  const hausse = X.per === "1a" && !cS && ok(pf.hausse) ? pf.hausse : hausseSur(Rw, k), surPer = X.per === "1a" ? "sur 12 mois" : PREF.per === "tout" ? "depuis le début" : PREF.per === "ytd" ? "depuis janvier" : "sur " + perLib;
   const auHaut = B.actuel > -0.0005;
   const retour = B.iCreux < 0 ? null : B.iRetour >= 0 ? duree(Rw[B.iCreux][0], Rw[B.iRetour][0]) : null;
   return acc("m-risque", "Risque", (M.simple ? "fin de mois" : "au jour le jour") + (perLib ? " · " + perLib : ""), '<div class="m-dd-w">' + svgBaisses(Rw, B) + "</div>" +   // ✂️ 15/12/2026 (Théo : moins de texte) : plus de phrase, les 3 cases juste dessous disent la même chose
@@ -4633,7 +4700,7 @@ function blocRisque() {
         "La volatilité mesure l'ampleur des secousses : plus elle est haute, plus ta valeur monte et descend fort d'un jour à l'autre. Elle suit la période choisie en haut (" + pv[0] + ") et se lit en comparaison avec le S&P 500 sur " + laPer + ". Sur une période courte (moins de 60 séances), le chiffre change vite : il est seulement indicatif. Dans Aujourd'hui, les pastilles (lignes, total, marchés) suivent la période choisie là-bas.") +
       tuile("Sharpe " + pv[1].slice(5), ok(moiSh) ? F2.format(moiSh) : "—", "", manque || (ok(spSh) ? "S&amp;P 500 : " + F2.format(spSh) + (X.per === "1a" ? " sur la même année" : "") : "rendement pour le risque pris") + indic,
         "Sharpe : ce que tu as gagné au-dessus d'un placement sans risque, pour chaque unité de secousse, sur la période choisie (" + pv[0] + "). Il se lit en comparaison : au-dessus du S&P 500, tu as été mieux payé que le marché pour le risque pris." + (calc ? " Ici, les deux sont recalculés sur tes relevés de la période." : "")) +
-      tuile("Jours en hausse", pct(hausse, 0, false), "", "sur 12 mois") +
+      tuile("Jours en hausse", ok(hausse) ? pct(hausse, 0, false) : "—", "", ok(hausse) ? surPer : "pas assez de séances") +
     "</div>", true);
 }
 function joursRecords(c) {
@@ -4813,7 +4880,8 @@ function brancherStats(v) {
   }));
   v.querySelectorAll("details.mpm-y").forEach(d => d.addEventListener("toggle", () => { if (d.open) return; const c = d.querySelector(".mpm-c.on"); if (c) { c.classList.remove("on"); const t = d.querySelector(".mpm-t"); t.innerHTML = t.dataset.mpmAn; } }));
   v.querySelectorAll("tr.m-pf-r").forEach(tr => {
-    const f = () => { const d = v.querySelector('tr[data-pf-d="' + tr.dataset.pf + '"]'); if (!d) return; d.hidden = !d.hidden; tr.setAttribute("aria-expanded", String(!d.hidden)); tr.classList.toggle("ouvert", !d.hidden); };
+    const f = () => { const d = v.querySelector('tr[data-pf-d="' + tr.dataset.pf + '"]'); if (!d) return; d.hidden = !d.hidden; tr.setAttribute("aria-expanded", String(!d.hidden)); tr.classList.toggle("ouvert", !d.hidden);
+      if (!d.hidden) d.querySelectorAll("[data-tri-env]").forEach(remplirTriEnv); };
     tr.addEventListener("click", f); tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f(); } });
   });
   const g = v.querySelector(".grille"); if (g) { const sx = g.closest(".scroll-x"); if (sx) sx.scrollLeft = sx.scrollWidth; }
@@ -5248,23 +5316,16 @@ function boiteEmpile(id, leg) {
   return '<div class="chart-box" id="' + id + '"><div class="legend">' + leg.map(l => '<span><i class="carre" style="background:' + l.c + (l.op ? ";opacity:" + l.op : "") + '"></i>' + esc(l.nom) + "</span>").join("") +
     '</div><svg class="chart" role="img" aria-label="Graphique empilé"></svg><div class="tip" hidden></div></div>';
 }
-/* lot 46 (Théo, 20/11) : point de départ des graphiques de patrimoine (« Patrimoine dans le temps » dans ses 3 vues, « Livret par livret »)
-   et des phrases « depuis … », par profil. Avant l'achat de l'appartement, une partie du patrimoine était en route vers l'immobilier :
-   les courbes et « depuis fin déc. 2025 » n'avaient pas de sens. Décision de Théo : « le graphique commence au niveau du trou ».
-   Le trou = le relevé de fin de mois le plus bas du fichier de Théo : fin juillet 2026 (achat de l'appartement le 06/07/2026 ; l'argent
-   revient sur les comptes en août). Même date pour Clément. Absent = depuis le début, comme avant (Devlin, Kévin…).
-   Seulement l'affichage : performance, paliers, Versus gardent tout l'historique. Valeur = premier relevé de fin de mois montré, « aaaa-mm ». */
-const DEPART_GRAPHES = { "Théo": "2026-07", "Clément": "2026-07" };
-function departGraphes() {
-  const qui = (M && M.personne) || (typeof moiVrai === "function" ? moiVrai() : null) || ETAT.moi || "";
-  const n = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-  const k = Object.keys(DEPART_GRAPHES).find(x => n(x) === n(qui));
-  return k ? DEPART_GRAPHES[k] : null;
-}
+/* Point de départ des graphiques de patrimoine (« Patrimoine dans le temps » dans ses 3 vues, « Livret par livret ») et des phrases
+   « depuis … » : un fichier peut demander que ses courbes commencent à un mois donné (par exemple après un achat immobilier, quand une
+   partie du patrimoine était en route vers l'immobilier et que les courbes d'avant n'avaient pas de sens). Le fichier l'envoie lui-même
+   (« departGraphes », « aaaa-mm » = premier relevé de fin de mois montré) ; absent = depuis le début. Seulement l'affichage :
+   performance, paliers et Versus gardent tout l'historique. */
+function departGraphes() { const d = M && M.departGraphes; return typeof d === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : null; }
 function departK() { const d = departGraphes(); return d ? +d.slice(0, 4) * 100 + +d.slice(5, 7) : null; }
-/** « depuis fin juil. 2026 » ; au point de départ d'un profil : « depuis l'achat (juil. 2026) », en version longue « depuis l'achat de l'appartement (juillet 2026) ».
-   lot 50 (Théo, 20/11 : « l'appartement, je l'ai depuis début juillet ») : on ne dit plus « fin juillet ». Le premier point reste le relevé réel de fin
-   juillet (le plancher : fin juin, l'argent n'était pas encore parti, la courbe aurait commencé en haut) ; l'axe vertical part toujours de 0 (`empile`). */
+/** « depuis fin <mois> » ; au point de départ choisi par le fichier : « depuis l'achat (<mois>) », en version longue « depuis l'achat de
+   l'appartement (<mois en toutes lettres>) » (on ne dit pas « fin <mois> » : le premier point est le relevé de fin de ce mois, l'achat a eu
+   lieu pendant). L'axe vertical part toujours de 0 (`empile`). */
 function txtDepuis(k, long) { return k === departK() ? (long ? "depuis l'achat de l'appartement (" + MOIS_L[k % 100 - 1] + " " + Math.floor(k / 100) + ")" : "depuis l'achat (" + libMoisK(k) + ")") : "depuis fin " + libMoisK(k); }
 /** garde les points à partir du mois de départ du profil (k = aaaamm) ; s'il en resterait moins de 2, on garde tout */
 function depuisDepart(liste, cle) {
@@ -5289,7 +5350,6 @@ function donneesPatrimoine() {
 }
 /* Détail du patrimoine : une couche par enveloppe de bourse (si le fichier garde leur valeur mois par mois)
    et une par livret (soldes de fin de mois) ; ce qui ne se répartit pas reste dans une couche « autres » */
-const MIX_DET = [0, .3, .5, .66, .78, .86];
 /* teinte d'une même famille, en couleur pleine (lisible aussi dans la légende et l'info-bulle) : var(--s1) mélangée au fond du graphique */
 function nuance(v, t) {
   if (!t) return "var(" + v + ")";
@@ -5354,7 +5414,7 @@ function blocPatrimoineTemps() {
       esc(majuscule(txtDepuis(prem.k, true))) + " : <b class=\"" + sens(net(der) - net(prem)) + "\">" + eur(net(der) - net(prem), 0, true) + "</b>." + parAn.slice(-3).join("") + "</p>", false);   // v17.38 (Théo) : replié par défaut
 }
 function dessinerPatrimoine() {
-  const box = document.getElementById("g-patri"); if (!box) return;
+  const box = document.getElementById("g-patri"); if (!box || !box.offsetParent) return;   // 17/12/2026 (check-up) : rubrique fermée = rien à dessiner (dessiné à l'ouverture)
   const d = donneesPatrimoine(); if (!d) return;
   const aImmo0 = d.some(x => x.prix > 0), mp = modePatri(aImmo0), brut = mp === "brut", aImmo = aImmo0 && mp !== "fin";
   const det0 = detailPatrimoine(d), det = det0.utile && PREF.patriDet === "1" ? det0 : null;
@@ -5389,7 +5449,7 @@ function blocPret() {
 }
 /* V15.15 · le prêt année par année : barres « capital remboursé » + « intérêts payés » (passé plein, à venir pâle, année en cours entourée) */
 function dessinerPret() {
-  const box = document.getElementById("g-pret"); if (!box) return;
+  const box = document.getElementById("g-pret"); if (!box || !box.offsetParent) return;   // 17/12/2026 : idem
   const discret = ETAT.discret === "oui";   // lot 27 : aucun montant en mode discret (ni axe, ni bulle)
   const mens = M.prets.mensuel || []; if (mens.length < 2) { box.innerHTML = ""; return; }
   const avecInt = mens.some(r => r[2] > 0), parAn = {};
@@ -5425,7 +5485,6 @@ function valeurMillion() { return (M.synthese || {}).financier; }
    sur les 12 derniers mois terminés (un mois sans versement compte pour 0 ; la médiane ignore les gros transferts ponctuels).
    Profil simple : pas de « net » dans le fichier, on prend les versements. Sans parcours : repli sur les apports en bourse (relevés du Versus). */
 function medianeMois(vals) { const v = vals.slice().sort((x, y) => x - y); return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2; }
-function effortMensuel() { const r = rythmeMillion(); return r ? r.c : null; }
 function rythmeMillion() {
   const p = ((M && M.ref) || {}).parcours || {}, liste = p.mois || [];
   if (liste.length || p.premier) {
@@ -5444,7 +5503,6 @@ function rythmeMillion() {
   const der = d.slice(-12); if (!der.length) return null;
   return { c: Math.max(0, Math.round(medianeMois(der) / 10) * 10), n: der.length, source: "apports médians en bourse sur 12 mois (pas encore de parcours dans ton fichier)" };
 }
-function moisPourMillion(v0, c, rAn) { return moisPourCible(v0, c, rAn, CIBLE); }
 /** v21.45 (Kévin, via Théo) : le nombre de mois pour atteindre une somme (le million, ou l'objectif choisi), ou null au-delà de 80 ans */
 function moisPourCible(v0, c, rAn, cible, infl) {   // infl : euros d'aujourd'hui (la somme courante est ramenée au pouvoir d'achat actuel, comme la courbe)
   if (v0 >= cible) return 0;
@@ -5458,12 +5516,12 @@ function moisPourCible(v0, c, rAn, cible, infl) {   // infl : euros d'aujourd'hu
    lot 41 (Théo) : elle SUIT les réglages de la Projection (versement en plus, rendement), mémorisés sur l'appareil ; regle = ils diffèrent du fichier. */
 function millionEstime() {
   const g = M ? reglagesProj() : null, P = g ? calculProjection(g.plus, g.r, g.h, g) : null; if (!P) return null;   // v21.46 : mêmes réglages que la Projection (euros d'aujourd'hui compris) : une seule date du million
-  return { v: P.v, c: P.cp, r: P.r, n: P.nMp, quand: P.nMp === null ? null : dateDansMois(P.nMp), source: P.source, regle: P.regle, cF: P.c, rF: P.rF };
+  return { v: P.v, c: P.cp, r: P.r, n: P.nMp, quand: P.nMp === null ? null : dateDansMois(P.nMp), source: P.source, regle: P.regle, cF: P.c, rF: P.rF, reel: P.reel };
 }
 function textesMillion(E, v) {
   const discret = ETAT.discret === "oui", n = E ? E.n : null, quand = E ? E.quand : null;
   const prochain = JALONS.concat([CIBLE]).find(j => j > v);
-  const nProchain = E && prochain ? moisPourMillion(v * CIBLE / prochain, E.c * CIBLE / prochain, E.r) : null;   // même calcul, mis à l'échelle du jalon
+  const nProchain = E && prochain ? moisPourCible(v, E.c, E.r, prochain, E.reel ? INFLATION_PROJ : 0) : null;   // même calcul que la date du million (17/12/2026 : en euros d'aujourd'hui aussi, comme elle)
   const eta = !E ? "Pas encore assez de chiffres pour estimer la date."
     : quand ? (E.regle ? "Selon tes réglages" : "À ton rythme") + ', <b>millionnaire en ' + MOIS_L[quand.getMonth()] + " " + quand.getFullYear() + "</b>" + (n > 0 ? " · dans " + (n >= 24 ? Math.floor(n / 12) + " ans" + (n % 12 ? " et " + (n % 12) + " mois" : "") : n + " mois") : "") + "."
     : "À ton rythme actuel, le million reste hors de portée : la projection montre l'effet d'un effort en plus.";
@@ -5544,20 +5602,29 @@ function afficherMillion(el) {
 const TAUX_REPLI = { livretA: .017, ldds: .017, lep: .027, livretJeune: .02, pel: .0175, cel: .01, autreLivret: .01, fondsEuros: .025, uc: .04, bourse: .06 };
 const PLAFONDS_LIVRETS = [[/livret\s*a\b/i, 22950, "livretA", "Livret A"], [/ldds|d[ée]veloppement durable/i, 12000, "ldds", "LDDS"], [/\blep\b|populaire/i, 10000, "lep", "LEP"],
   [/livret\s*jeune/i, 1600, "livretJeune", "Livret jeune"], [/\bpel\b|plan d'[ée]pargne logement/i, 61200, "pel", "PEL"], [/\bcel\b|compte d'[ée]pargne logement/i, 15300, "cel", "CEL"]];
-const PLAFOND_PEA = 150000, ECART_SCENARIO = .02, FIN_PROJ = "2034-12-31";
+const PLAFOND_PEA = 150000, ECART_SCENARIO = .02;
 const PLUS_MAX = 2000, PLUS_PAS = 10, PLUS_PROPOSE = 100, INFLATION_PROJ = .02;   // v21.45 (Kévin) : jusqu'à 2 000 € par mois, au pas de 10 € ; euros d'aujourd'hui = inflation 2 %/an
 /* lot 41 (Théo) : réglages de la Projection mémorisés sur l'appareil (PREF.proj) : versement en plus, rendement central choisi
    (null = celui du fichier), horizon. Ils pilotent aussi la date du million de Missions (millionEstime). */
-const HORIZONS_PROJ = [2030, 2034, 2040, 2050], HORIZON_DEF = 2034, HORIZON_MAX = 2080, REND_MAX = .10, REND_PAS = .005;   // v21.45 (Kévin) : n'importe quelle année jusqu'en 2080 (raccourcis + curseur)
-function horizonValide(h) { const a = new Date().getFullYear(); return Number.isInteger(h) && h > a && h <= HORIZON_MAX; }
+const REND_MAX = .10, REND_PAS = .005;   // v21.45 (Kévin) : n'importe quelle année jusqu'en 2080 (raccourcis + curseur)
+/* 17/12/2026 (check-up) : la projection ne casse plus le 1/1/2035 (l'horizon 2034 n'était plus dans le futur). Les raccourcis et l'horizon par défaut
+   avancent avec le temps : 2034 tant qu'il reste au moins 5 ans, puis la dizaine suivante (2040, 2050…) ; le curseur va jusqu'à 2080, ou 30 ans plus loin. */
+const HORIZONS_BASE = [2030, 2034, 2040, 2050];
+function horizonMax() { return Math.max(2080, new Date().getFullYear() + 30); }
+function horizonValide(h) { const a = new Date().getFullYear(); return Number.isInteger(h) && h > a && h <= horizonMax(); }
+function horizonsProj() {
+  const l = HORIZONS_BASE.slice(); for (let y = 2060; y <= horizonMax(); y += 10) l.push(y);
+  return l.filter(horizonValide).slice(0, 4);
+}
+function horizonDef() { const a = new Date().getFullYear(); return HORIZONS_BASE.concat([2060, 2070, 2080]).find(y => y >= a + 5) || a + 10; }
 function reglagesProj() {
   const g = PREF.proj || {}, plus = Math.max(0, Math.min(PLUS_MAX, Math.round((+g.plus || 0) / PLUS_PAS) * PLUS_PAS));
   const r = typeof g.r === "number" && isFinite(g.r) ? Math.max(0, Math.min(REND_MAX, g.r)) : null;
   const obj = +g.obj >= 1000 && +g.obj <= 1e9 ? Math.round(+g.obj) : null;   // v21.45 (Kévin) : mon objectif (ex. 100 000 €)
-  return { plus, r, h: horizonValide(+g.h) ? +g.h : HORIZON_DEF, obj, reel: !!g.reel };
+  return { plus, r, h: horizonValide(+g.h) ? +g.h : horizonDef(), obj, reel: !!g.reel };
 }
 function garderReglagesProj(o) { PREF.proj = Object.assign(reglagesProj(), o); garderPref(); }
-function razReglagesProj() { const g = reglagesProj(), k = {}; if (g.h !== HORIZON_DEF) k.h = g.h; if (g.obj) k.obj = g.obj; if (g.reel) k.reel = true; PREF.proj = Object.keys(k).length ? k : undefined; if (!PREF.proj) delete PREF.proj; garderPref(); }   // ↺ fichier : versement et rendement seulement (l'horizon, l'objectif et les euros d'aujourd'hui restent)
+function razReglagesProj() { const g = reglagesProj(), k = {}; if (g.h !== horizonDef()) k.h = g.h; if (g.obj) k.obj = g.obj; if (g.reel) k.reel = true; PREF.proj = Object.keys(k).length ? k : undefined; if (!PREF.proj) delete PREF.proj; garderPref(); }   // ↺ fichier : versement et rendement seulement (l'horizon, l'objectif et les euros d'aujourd'hui restent)
 function genreLivret(r) { const t = (r.nom || "") + " " + (r.type || ""); return PLAFONDS_LIVRETS.find(p => p[0].test(t)) || null; }
 function tauxLivret(r) { if (ok(r.taux) && r.taux > 0) return { r: r.taux, repli: false }; const g = genreLivret(r); return { r: TAUX_REPLI[g ? g[2] : "autreLivret"], repli: true }; }
 function tauxFondsEuros() { const fe = (M.parametres || {}).fondsEuros || {}; return ok(fe.taux) && fe.taux > 0 ? { r: fe.taux, repli: false, fe } : { r: TAUX_REPLI.fondsEuros, repli: true, fe }; }
@@ -5578,12 +5645,12 @@ function mixFinancier() {
 function moisJusquA(iso) { const a = new Date(), f = new Date(iso + "T12:00:00"); return Math.max(1, (f.getFullYear() - a.getFullYear()) * 12 + f.getMonth() - a.getMonth()); }
 function serieProj(v, c, rAn, n) { const i = Math.pow(1 + Math.max(-.5, rAn), 1 / 12) - 1, out = [v]; let x = v; for (let k = 1; k <= n; k++) { x = x * (1 + i) + c; out.push(x); } return out; }
 /** tout le calcul de la projection (sans effet de bord) ; plus = euros ajoutés chaque mois par le curseur ;
-    rCentral = rendement central choisi (absent/null = moyenne pondérée du fichier) ; h = année de fin (absente = 2034).
+    rCentral = rendement central choisi (absent/null = moyenne pondérée du fichier) ; h = année de fin (absente = horizonDef(), 2034 jusqu'en 2029).
     nM = mois jusqu'au million selon le fichier seul ; nMp = selon les réglages (versement + rendement choisis). */
 function calculProjection(plus, rCentral, h, o) {
   if (!M) return null;
   const mix = mixFinancier(); if (!mix) return null;
-  h = horizonValide(h) ? h : HORIZON_DEF; plus = plus || 0; o = o || {};
+  h = horizonValide(h) ? h : horizonDef(); plus = plus || 0; o = o || {};
   const fin = h + "-12-31", choisi = typeof rCentral === "number" && isFinite(rCentral), r = choisi ? rCentral : mix.r;
   const ry = rythmeMillion(), c = ry ? ry.c : 0, n = moisJusquA(fin), cp = c + plus;
   const sc = [["prudent", Math.max(0, r - ECART_SCENARIO)], ["central", r], ["optimiste", r + ECART_SCENARIO]].map(([k, rr]) => ({ k, r: rr, s: serieProj(mix.total, cp, rr, n) }));
@@ -5597,7 +5664,7 @@ function calculProjection(plus, rCentral, h, o) {
 }
 function dateDansMois(n) { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + n, 1); }
 function jalonsProjection(fin) {
-  fin = fin || FIN_PROJ; const l = [], auj = isoJour(new Date());
+  fin = fin || horizonDef() + "-12-31"; const l = [], auj = isoJour(new Date());
   // v23.44 (Théo, 14/12 : « ce n'est pas l'objectif de voir Artema là ») : plus de jalons Artema sur la courbe de projection (seule la fin du prêt reste)
   const p = M.prets; if (p && p.fin && p.fin >= auj && p.fin <= fin) l.push({ d: p.fin, k: "pret", t: "Fin du prêt" });
   return l;
@@ -5682,10 +5749,10 @@ function htmlProjection() {
   const rVal = Math.round(P.r / REND_PAS) * REND_PAS * 100;
   const corps = '<div class="m-proj">' +
     '<p class="pj-mil" id="pj-mil">' + phraseMil(P) + "</p>" +
-    '<div class="chips m-filtre" role="group" aria-label="Horizon de la projection">' + HORIZONS_PROJ.filter(horizonValide).map(h => '<button class="chip" type="button" data-pj-h="' + h + '" aria-pressed="' + (h === P.h) + '">' + h + "</button>").join("") +
+    '<div class="chips m-filtre" role="group" aria-label="Horizon de la projection">' + horizonsProj().map(h => '<button class="chip" type="button" data-pj-h="' + h + '" aria-pressed="' + (h === P.h) + '">' + h + "</button>").join("") +
       '<button class="chip" type="button" data-pj-reel aria-pressed="' + P.reel + '" title="Ramène chaque montant au pouvoir d\'achat d\'aujourd\'hui (inflation 2 % par an)">€ d\'aujourd\'hui</button></div>' +
     /* v21.45 (Kévin) : n'importe quelle année, jusqu'en 2080 */
-    '<label class="pj-an" for="pj-h"><span>Jusqu\'en</span><b id="pj-h-v">' + P.h + '</b></label><input type="range" id="pj-h" min="' + (new Date().getFullYear() + 1) + '" max="' + HORIZON_MAX + '" step="1" value="' + P.h + '">' +
+    '<label class="pj-an" for="pj-h"><span>Jusqu\'en</span><b id="pj-h-v">' + P.h + '</b></label><input type="range" id="pj-h" min="' + (new Date().getFullYear() + 1) + '" max="' + horizonMax() + '" step="1" value="' + P.h + '">' +
     '<div class="pj-tuiles">' + tuile(pr, "Prudent") + tuile(ce, "Central") + tuile(op, "Optimiste") + "</div>" +
     '<div class="pj-graph" id="pj-graph">' + svgProjection(P) + "</div>" + legProj(P) +
     '<div class="pj-plus">' +
@@ -5859,42 +5926,6 @@ function htmlEcheancesNotif() {
   return '<h4 class="m-h4">Mes échéances</h4><div class="m-ech">' + vis.map(ligne).join("") +
     (reste.length ? '<details class="ec-plus"><summary>Voir les ' + reste.length + " suivantes</summary>" + reste.map(ligne).join("") + "</details>" : "") + "</div>";
 }
-function htmlEcheances() {
-  const l = echeancesMoi(); if (!l.length) return "";
-  const auj = isoJour(new Date());
-  const ligne = x => '<div class="ec-r' + (x.du ? " du" : "") + '"><span class="ec-d">' + (x.du && x.d <= auj ? "à faire" : jourCourt(x.d, x.d.slice(0, 4) === auj.slice(0, 4))) + '</span><span class="ec-i" aria-hidden="true">' + x.ico + '</span><span class="ec-t"><b>' + esc(x.t) + "</b><small>" + esc(x.s) + "</small></span></div>";
-  const vis = l.slice(0, 5), reste = l.slice(5), pro = l.find(x => !x.du) || l[0];
-  return acc("m-echeances", "Mes échéances", (l.some(x => x.du) ? l.filter(x => x.du).length + " à faire · " : "") + "prochaine : " + esc(pro.t) + (pro.du ? "" : " · " + jourCourt(pro.d, pro.d.slice(0, 4) === auj.slice(0, 4))),
-    '<div class="m-ech">' + vis.map(ligne).join("") +
-    (reste.length ? '<details class="ec-plus"><summary>Voir les ' + reste.length + " suivantes</summary>" + reste.map(ligne).join("") + "</details>" : "") +
-    "</div>", false);
-}
-/** le texte du fichier .ics (iCalendar) : journées entières, sans montant, identifiants stables pour ne pas créer de doublons */
-function icsEcheances(l) {
-  const esc2 = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-  const plie = s => { const out = []; let cur = "", n = 0; for (const ch of s) { const b = new TextEncoder().encode(ch).length; if (n + b > 74) { out.push(cur); cur = " "; n = 1; } cur += ch; n += b; } out.push(cur); return out.join("\r\n"); };
-  const jd = iso => iso.replace(/-/g, ""), lend = iso => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + 1); return jd(isoJour(d)); };
-  const st = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z"), qui = String((M && M.personne) || ETAT.moi || "moi").normalize("NFD").replace(/[^\w]/g, "").toLowerCase() || "moi";
-  const sansMontant = t => String(t).replace(/(?:[−-]?[\d\s\u202F\u00A0.,]+|•••)\s?€[^·]*·?\s*/g, "").trim();
-  const ev = l.map(x => {
-    const lignes = ["BEGIN:VEVENT", "UID:versus-" + qui + "-" + String(x.k).normalize("NFD").replace(/[^\w-]/g, "").toLowerCase() + (x.rrule ? "" : "-" + jd(x.d)) + "@versus-moi", "DTSTAMP:" + st,
-      "DTSTART;VALUE=DATE:" + jd(x.d), "DTEND;VALUE=DATE:" + lend(x.d), "SUMMARY:" + esc2(x.t), "DESCRIPTION:" + esc2((sansMontant(x.s) || x.s.replace(/€/g, "")) + " · Versus › Moi"), "TRANSP:TRANSPARENT"];
-    if (x.rrule) lignes.push("RRULE:" + x.rrule);
-    lignes.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + esc2(x.t), "TRIGGER:PT9H", "END:VALARM", "END:VEVENT");
-    return lignes.map(plie).join("\r\n");
-  });
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Versus//Moi echeances//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Mes échéances (Versus)"].map(plie).join("\r\n") + "\r\n" + ev.join("\r\n") + "\r\nEND:VCALENDAR\r\n";
-}
-function telechargerIcs() {
-  const l = echeancesMoi().map(x => x.du && x.d < isoJour(new Date()) ? Object.assign({}, x, { d: isoJour(new Date()) }) : x);
-  if (!l.length) return;
-  const blob = new Blob([icsEcheances(l)], { type: "text/calendar;charset=utf-8" }), url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = "mes-echeances-versus.ics"; a.rel = "noopener"; a.style.display = "none";
-  document.body.appendChild(a); a.click();
-  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);   // pas trop tôt : Firefox Android et iPhone lisent le fichier après le clic
-  if (typeof toast === "function") toast("📅 " + l.length + " échéances prêtes : ouvre le fichier téléchargé pour les ajouter à ton agenda.");
-}
-function brancherEcheances(v) { const b = v.querySelector("#ec-ics"); if (b) b.addEventListener("click", telechargerIcs); }
 
 /* ---- « Où mettre le prochain euro ? » : comparateur indicatif de TES enveloppes ---- */
 const HORIZONS = [["court", "moins de 2 ans", 1], ["moyen", "2 à 5 ans", 3], ["long", "5 ans et plus", 8]];
@@ -5978,7 +6009,6 @@ function brancherComparateur(v) {
 const AVEC_ACTIF = ["Achat", "Vente", "Frais en parts", "Relevé"];
 const AVEC_QTE = ["Achat", "Vente", "Frais en parts"];
 const AVEC_FRAIS = ["Achat", "Vente"];
-const PRINCIPAUX = ["Achat", "Vente", "Apport", "Retrait"];
 /* v16.97 · types rangés par fréquence : 3 boutons (Achat, Versement, Relevé si assurance-vie, sinon Vente), le reste sous « Autres ».
    Seuls les libellés changent : le nom enregistré dans le fichier reste celui du type (« Apport », « Intérêts »…) */
 const LIB_TYPE = { "Apport": "Versement", "Intérêts": "Dividende / intérêts", "Relevé": "Valeur AV", "Ajustement espèces": "Correction d'espèces", "Solde initial": "Solde de départ", "Frais en parts": "Frais en parts" };
@@ -6028,13 +6058,12 @@ function typeInfo(nom) { return refData().types.find(t => t.nom === nom) || { tr
 function qteBrute(v) { return !ok(v) ? "—" : nf(0, 6).format(v); }   // quantités de la saisie : jamais masquées
 
 /** Dernière enveloppe utilisée si elle existe encore dans le fichier, sinon la première */
-/* v17.70 (Théo) : compte favori de la saisie, par personne (évite de le choisir à chaque fois) ; AV = l'assurance-vie des versements (pas Quintessa/Artema) si possible */
-const FAVORI_ENV = { "Théo": "PEA", "Clément": "AV", "Devlin": "PEA" };
+/* v17.70 (Théo) : compte favori de la saisie, par personne (évite de le choisir à chaque fois) ; AV = l'assurance-vie des versements (pas Quintessa/Artema) si possible
+   17/12/2026 (check-up) : le favori vient du fichier de chacun (« favoriEnv » : un régime comme « PEA » ou « AV », ou le nom exact d'un compte) ;
+   absent (fichier plus ancien) = pas de favori (le dernier compte utilisé, comme pour tout le monde). */
 function envFavori() {
-  const qui = (M && M.personne) || (typeof moiVrai === "function" ? moiVrai() : null) || ETAT.moi || "";
-  const n = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-  const k = Object.keys(FAVORI_ENV).find(x => n(x) === n(qui)); if (!k) return "";
-  const ouv = (refData().enveloppes || []).filter(e => typeof e !== "string" && e.regime === FAVORI_ENV[k] && (!e.statut || e.statut === "Ouvert" || e.statut === "À ouvrir"));
+  const fav = M && typeof M.favoriEnv === "string" ? M.favoriEnv.trim() : ""; if (!fav) return "";
+  const ouv = (refData().enveloppes || []).filter(e => typeof e !== "string" && (e.regime === fav || e.nom === fav) && (!e.statut || e.statut === "Ouvert" || e.statut === "À ouvrir"));
   const e = ouv.find(x => !/quintessa|artema/i.test(x.nom || "")) || ouv[0]; return e ? e.nom : "";
 }
 function envParDefaut() {
@@ -6146,7 +6175,7 @@ function ouvrirSaisieM(partiel, onglet) {
 function fermerSaisieM(garder) {
   const s = $f("m-saisie");
   /* v17.78 (lot60) : ✕, Échap ou retour = ce qui est tapé reste gardé pendant la visite (jamais après un envoi : envoyerOrdre ferme sans garder) */
-  if (garder === true && s && !s.hidden && F && paneCourant === "ordre" && etape > 1 && entame()) brouillons[F.type] = { F: Object.assign({}, F), IMP: IMP };
+  if (garder === true && s && !s.hidden && F && paneCourant === "ordre" && etape > 1 && entame()) garderBrouillon(F, IMP);
   if (s) s.hidden = true; confirmeSuppr = null; gererRaccourcis = false; cibleJournal = null;
 }
 function paneSaisie(o) {
@@ -6168,7 +6197,6 @@ function netOrdre() {
    - quantité tapée, montant vide (ou déjà estimé) : montant ≈ quantité × cours (+ frais à l'achat, − frais à la vente) ;
    - montant tapé, quantité vide : quantité = montant hors frais ÷ cours, en parts entières sur un PEA (ou une ligne déjà en parts entières)
      quand le calcul tombe à moins de 2 % d'un nombre entier (3,04 → 3) : le prix par part est alors recalculé */
-function coursActif() { const c = F && F.actif ? refData().cours[F.actif] : null; return c > 0 ? c : null; }
 function partsEntieres() {
   const e = (refData().enveloppes || []).find(x => x.nom === F.env) || {}, tenu = quantiteTenue(F.env, F.actif);
   return e.regime !== "AV" && e.regime !== "Crypto" && (/^PEA/.test(e.regime || "") || (tenu > 0 && Math.abs(tenu - Math.round(tenu)) < 1e-9));
@@ -6263,7 +6291,19 @@ let plusTypes = false, menuOuvert = false;
    les données envoyées ne changent pas (même F, même envoyerOrdre) ; seul l'affichage est découpé.
    Bouton retour du téléphone = étape précédente (depuis l'étape 1 : ferme « + ») ; ce qui est tapé reste gardé pendant la visite (brouillons). */
 let etape = 1, paneCourant = "ordre";
+/* 17/12/2026 (check-up) : plusieurs brouillons par type (les plus récents à la fin, 3 au plus) : une 2e saisie entamée pendant l'échec d'un 1er envoi
+   est rangée ici au lieu d'être écrasée ; vidés quand on change de fichier ou qu'on l'oublie (jamais le brouillon d'un fichier dans un autre). */
 const brouillons = {};
+let nBrouillon = 0;
+function garderBrouillon(f, imp) {
+  if (!f || !f.type) return;
+  if (!f._bid) f._bid = ++nBrouillon;
+  const l = (brouillons[f.type] || []).filter(b => b.F._bid !== f._bid); l.push({ F: Object.assign({}, f), IMP: imp });
+  brouillons[f.type] = l.slice(-3);
+}
+function reprendreBrouillon(t) { const l = brouillons[t]; if (!l || !l.length) return null; const b = l.pop(); if (!l.length) delete brouillons[t]; return b; }
+function oublierBrouillon(f) { const l = f && brouillons[f.type]; if (!l || !f._bid) return; const r = l.filter(b => b.F._bid !== f._bid); if (r.length) brouillons[f.type] = r; else delete brouillons[f.type]; }
+function viderBrouillons() { Object.keys(brouillons).forEach(k => delete brouillons[k]); }
 /* v17.79 (Théo) : « ↻ Même achat que la dernière fois » sur « Quoi ? » : compte + actif du dernier achat, droit aux chiffres (les chiffres viennent toujours de l'avis) */
 function dernierAchat() {
   const l = ((M && M.ref && M.ref.journal) || []).filter(o => o.type === "Achat" && o.enveloppe && o.actif && !o.envoi).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -6309,7 +6349,7 @@ function importPret() {
 }
 function allerEtape(n) {
   if (n === 1) {
-    if (entame()) brouillons[F.type] = { F: Object.assign({}, F), IMP: IMP };   // rien n'est perdu : revenir au même type le retrouve
+    if (entame()) garderBrouillon(F, IMP);   // rien n'est perdu : revenir au même type le retrouve
     F = formulaire(null); IMP = null; plusTypes = false;
   }
   etape = n; menuOuvert = false; nommerRaccourci = false; rendreFormulaire();
@@ -6357,11 +6397,6 @@ function aidesCalcul() {
   if (AVEC_QTE.includes(F.type) && F.pilote === "prix" && !F.qteTape && lireNombre(F.qte) > 0) out.qte = "Calculé avec le cours : recopie plutôt la quantité de ton avis d'opéré.";
   if (F.fraisAuto && AVEC_FRAIS.includes(F.type)) out.frais = "Repris de ta dernière opération : à vérifier sur l'avis.";
   return out;
-}
-/** la ligne « soit … €/part », toujours affichée pour un achat ou une vente (contrôle de lecture de l'avis) */
-function lignePrixPart() {
-  if (!AVEC_QTE.includes(F.type) || F.type === "Frais en parts") return "";
-  return controleAvis().t;
 }
 /* v17.73 (lot57, Conseil) · calcul croisé quantité × cours ± courtage = montant net : 2 des 3 suffisent, le 3e se calcule ;
    les 3 tapés : contrôle au centime (✓ ou écart dit en clair ; au-delà de 1 % / 1 €, analyser() demande de confirmer) */
@@ -6424,8 +6459,11 @@ function ouvrirReleveVersus(journal) {
 }
 /* ---- v17.76 (lot59, Théo) · « 📄 Importer mon avis d'opéré » : le PDF (ou son texte collé) est lu DANS le téléphone, rien n'est envoyé ;
    chaque opération de l'avis pré-remplit la saisie habituelle (mêmes champs, même envoi), l'utilisateur relit et valide toujours.
-   Jamais de valeur inventée : un champ absent de l'avis reste vide et est signalé. pdf.js est chargé à la demande depuis cdnjs. ---- */
-const PDFJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+   Jamais de valeur inventée : un champ absent de l'avis reste vide et est signalé. pdf.js (rangé dans lib/) est chargé à la demande. ---- */
+/* 17/12/2026 (check-up) : la bibliothèque PDF (pdf.js 3.11.174, Mozilla, licence Apache-2.0 : lib/pdfjs-3.11.174/LICENSE) est rangée dans l'appli
+   au lieu d'être chargée d'un site extérieur sans empreinte : rien d'autre que ce dépôt ne peut s'exécuter, et elle marche jusqu'en 2050 sans ce site.
+   Chargée seulement au premier import d'un PDF ; ensuite gardée hors connexion comme le reste de l'appli (sw.js : fichiers .js du site). */
+const PDFJS_URL = "lib/pdfjs-3.11.174/";
 /* ETF et supports courants (ISIN → code habituel, ticker Google Finance ; "" = ticker à vérifier) : seulement pour PROPOSER l'actif, jamais l'imposer.
    v20.54 : supports de Théo + ETF courants du PEA/CTO Fortuneo et de Linxea Spirit 2. Les supports PROPRES à un joueur ne sont PAS ici
    (dépôt public) : son fichier les donne à SON appli (colonne « ISIN » de Paramètres › Mes actifs, fonction listerMesIsin du script). */
@@ -6456,7 +6494,7 @@ function chargerPdfJs() {
   pdfjsP = new Promise((ok, ko) => {
     const s = document.createElement("script"), fin = setTimeout(() => echec(), 20000);
     function echec() { clearTimeout(fin); pdfjsP = null; s.remove(); ko(new Error("pdfjs")); }
-    s.src = PDFJS_URL + "pdf.min.js"; s.crossOrigin = "anonymous"; s.referrerPolicy = "no-referrer";
+    s.src = PDFJS_URL + "pdf.min.js";
     s.onload = () => { clearTimeout(fin); if (!window.pdfjsLib) { echec(); return; } window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_URL + "pdf.worker.min.js"; ok(window.pdfjsLib); };
     s.onerror = echec;
     document.head.appendChild(s);
@@ -7127,8 +7165,8 @@ function rendreFormulaire() {
   form.querySelectorAll("[data-type]").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.type;
     if (etape === 1) {   // v17.78 (lot60) : « Quoi ? » → les chiffres ; une saisie laissée par « retour » est reprise telle quelle
-      const br = brouillons[t];
-      if (br) { delete brouillons[t]; F = br.F; IMP = br.IMP; toast("Ta saisie est reprise."); allerEtape(2); return; }
+      const br = reprendreBrouillon(t);
+      if (br) { F = br.F; IMP = br.IMP; toast("Ta saisie est reprise."); allerEtape(2); return; }
       if (t === F.type) { allerEtape(2); setTimeout(premierChamp, 30); return; }
       etape = 2; setTimeout(premierChamp, 30);
     }
@@ -7163,6 +7201,7 @@ function rendreFormulaire() {
     if (id === "f-date") el.addEventListener("change", () => { if (el.value !== F.date) el.dispatchEvent(new Event("input")); });   // (10/12/2026, signalement de Devlin) iPhone : certains Safari ne signalent le choix d'une date que par « change »
     el.addEventListener("input", () => {
       F[k] = el.value; F.forcer = null; F.erreur = ""; F.okCoherence = false; F.okDoublon = false; F.okEspeces = false;
+      if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.apport = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // 17/12/2026 : saisie modifiée après un « partiel » : le versement déjà écrit ne repart pas
       if (k === "date") { F.dateChoisie = true; form.querySelectorAll("[data-date]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.date === F.date))); }
       if (k === "qte" || k === "prix") F.pilote = k;
       if (k === "qte") F.qteTape = !!el.value.trim();
@@ -7201,7 +7240,7 @@ function rendreFormulaire() {
   });
   if ($f("f-vider")) $f("f-vider").addEventListener("click", () => { F = formulaire({ type: F.type, env: F.env, envChoisi: F.envChoisi, auto: false }); nommerRaccourci = false; menuOuvert = false; rendreFormulaire(); });
   brancherImport();
-  form.addEventListener("submit", e => { e.preventDefault(); if (etapeFinale()) envoyerOrdre(false); else etapeSuivante(); });
+  form.addEventListener("submit", e => { e.preventDefault(); if (etapeFinale()) envoyerOrdre(!!F.forcer); else etapeSuivante(); });   // 17/12/2026 : le fichier demande une confirmation → le gros bouton est « Enregistrer quand même »
   /* v17.73 (lot57) · touche Entrée / « Suivant » du clavier : champ suivant de l'avis ; après le dernier, le clavier se ferme et le bouton se montre
      (jamais d'envoi depuis le clavier : on relit la phrase, puis on touche le bouton) */
   form.addEventListener("keydown", e => {
@@ -7425,15 +7464,15 @@ function majRecap() {
   (a.doutes || []).forEach(([k]) => { const t = String(F[k]).trim(), l = lectureMilliers(t);
     al += '<div class="alerte warn">« ' + esc(t) + ' » veut dire ' + esc((+l.milliers).toLocaleString("fr-FR")) + NB + '€ ?<br><button class="btn" type="button" data-millier="' + k + '" data-mv="' + esc(l.milliers) + '">Oui, ' + esc((+l.milliers).toLocaleString("fr-FR")) + NB + "€</button>" +
       (l.virgule ? ' <button class="btn ghost" type="button" data-millier="' + k + '" data-mv="' + esc(l.virgule) + '">Non, ' + esc(l.virgule) + NB + "€</button>" : "") + "</div>"; });
+  if (F.versDejaEcrit && F.type === "Achat" && !F.apport) al += '<div class="alerte">💶 Le versement est déjà enregistré dans ton fichier : seul l\'achat partira.</div>';
   if (F.erreur) al += '<div class="alerte err">' + esc(F.erreur) + "</div>";
-  if (F.forcer) al += '<div class="alerte warn">' + esc(F.forcer) + '<br><button class="btn" type="button" id="forcer">Enregistrer quand même</button></div>';
+  if (F.forcer) al += '<div class="alerte warn">' + esc(F.forcer) + "</div>";
   $f("m-alertes").innerHTML = al;
   const btn = $f("f-envoyer");
   btn.disabled = a.bloque;
-  btn.textContent = a.bloque ? a.manque : fin ? libBoutonOrdre(true) : "Suivant ›";
+  btn.textContent = a.bloque ? a.manque : fin ? (F.forcer ? "Enregistrer quand même" : F.renvoyer ? "Renvoyer ce qui manque" : libBoutonOrdre(true)) : "Suivant ›";
   btn.classList.toggle("manque", !!a.bloque);
   if ($f("tout-vendre")) $f("tout-vendre").addEventListener("click", () => { F.qte = saisieNombre(quantiteTenue(F.env, F.actif), 8); F.pilote = "qte"; F.qteTape = true; synchroniser(); $f("f-qte").value = F.qte; majRecap(); });
-  if ($f("forcer")) $f("forcer").addEventListener("click", () => envoyerOrdre(true));
   $f("m-alertes").querySelectorAll("[data-conf]").forEach(b => b.addEventListener("click", () => { if (b.dataset.conf === "doublon") F.okDoublon = true; else if (b.dataset.conf === "especes") F.okEspeces = true; else F.okCoherence = true; majRecap(); }));
   $f("m-alertes").querySelectorAll("[data-corr]").forEach(b => b.addEventListener("click", () => { const el = $f(b.dataset.corr === "doublon" ? "f-date" : "f-montant"); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } }));
   $f("m-alertes").querySelectorAll("[data-millier]").forEach(b => b.addEventListener("click", () => {
@@ -7475,16 +7514,37 @@ async function envoyerOrdre(forcer) {
   const rep = await posterFichier({ action: "ordre", ordres: ordres, forcer: !!forcer });
   if (M && M.ref) M.ref.journal = (M.ref.journal || []).filter(o => !o.envoi);
   if (rep.ok) { ordresEnregistres = ordresEnregistres.concat(enAttente.map(o => Object.assign({}, o, { envoi: false }))); if (ordres.some(o => o.type === "Frais en parts" && /Linxea/i.test(o.enveloppe || ""))) stock.set(cleStock("fraisLx"), isoJour(new Date()));   // v17.77 : rappel des frais Linxea fait
-    delete brouillons[sauvegarde.type];
+    oublierBrouillon(sauvegarde);
     if (vPru) { memoriserVerifPru(vPru, ordres[ordres.length - 1]); signalerCloche(); }
     if (window.SONS) SONS.succes(); toast(rep.message || "Ordre enregistré."); charger(true); suiteImport(sauvegarde); return; }
   if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
   if (rep.erreur === "incertain") { ordresIncertains = ordresIncertains.concat(enAttente.map(o => Object.assign({}, o, { envoi: true }))); toast("L'ordre a peut-être été enregistré : vérifie l'Historique avant de renvoyer."); charger(true); return; }   // v16.83 : jamais rouvert rempli (doublon)
-  toast(rep.erreur === "avertissement" ? "Ordre à confirmer." : "Ordre non enregistré.");
+  /* 17/12/2026 (check-up) : une 2e saisie entamée pendant l'envoi n'est plus écrasée : elle reste à l'écran, et l'ordre refusé est rangé
+     en brouillon avec son explication (« ✎ ta saisie est gardée » sur son type, dans « Quoi ? ») */
+  const msgErr = rep.erreur === "partiel" ? textePartiel(ordres, rep) : rep.message || "Erreur inattendue.";
+  if (rep.erreur === "partiel") { sauvegarde.renvoyer = true; sauvegarde.okDoublon = true; sauvegarde.versEcrit = sauvegarde.type === "Achat" && !!sauvegarde.apport && ordres.length === 2 && ((rep.details || {}).ecrites || []).includes(0); charger(true); }   // versement + achat coupé par une panne : ce qui est passé, ce qui manque, « Renvoyer »
+  if (rep.erreur === "avertissement") sauvegarde.forcer = rep.message; else sauvegarde.erreur = msgErr;   // « structure » (colonnes d'Ordres déplacées) : le message du fichier tel quel
+  const s2 = $f("m-saisie"), autre = s2 && !s2.hidden && F && F !== sauvegarde && paneCourant === "ordre" && entame();
+  if (autre) {
+    garderBrouillon(sauvegarde, null); if (etape === 1) rendreFormulaire();
+    toast((rep.erreur === "avertissement" ? "Ton ordre précédent est à confirmer" : rep.erreur === "partiel" ? "Ton ordre précédent n'est enregistré qu'en partie" : "Ton ordre précédent n'est pas enregistré") +
+      " : il est gardé (✎ sur « " + libType(sauvegarde.type) + " » dans « Quoi ? »). Ta saisie en cours ne bouge pas.", { reste: true });
+    return;
+  }
+  if (rep.erreur !== "partiel") toast(rep.erreur === "avertissement" ? libType(sauvegarde.type) + " à confirmer." : nonEnregistre(sauvegarde.type));
+  else { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // « partiel » : tout est dit dans la feuille, aucune bulle par-dessus (à 360 px elle cachait le message rouge)
   F = sauvegarde;
-  if (rep.erreur === "avertissement") F.forcer = rep.message; else F.erreur = rep.message || "Erreur inattendue.";
   $f("m-saisie").hidden = false;
   paneSaisie("ordre");
+}
+/** « Versement non enregistré. », « Vente non enregistrée. »… (la bulle d'un envoi refusé) */
+function nonEnregistre(t) { const n = libType(t), pl = /^(Frais|Dividende)/.test(n), fe = /^(Vente|Valeur|Correction)/.test(n); return n + " non enregistré" + (fe ? "e" : "") + (pl ? "s" : "") + "."; }
+/** 17/12/2026 (check-up) · erreur « partiel » du fichier : details.ecrites / details.manquantes = rangs des ordres envoyés */
+function textePartiel(ordres, rep) {
+  const d = rep.details || {}, nom = i => { const o = ordres[i]; return o ? libType(o.type) + (o.actif ? " " + o.actif : "") + " du " + frDate(o.date).slice(0, 5) : ""; };
+  const ok = (d.ecrites || []).map(nom).filter(Boolean), ko = (d.manquantes || []).map(nom).filter(Boolean);
+  if (!ok.length || !ko.length) return rep.message || "Ton fichier n'a enregistré qu'une partie : renvoie tel quel, ce qui est déjà écrit ne le sera pas une 2e fois.";
+  return "Ton fichier est tombé en panne au milieu. ✅ Déjà enregistré : " + ok.join(", ") + ". ⏳ Pas encore : " + ko.join(", ") + ". Appuie sur « Renvoyer » : seul ce qui manque sera écrit.";
 }
 /** le versement saisi avec un achat (même date, même compte, saisi dans l'appli) : supprimer l'achat ne le supprime pas */
 function versementJumeau(j, i) {
@@ -8019,11 +8079,6 @@ function paliers56(ajoute, out) {
   });
 }
 function L56(X) { try { return serieVersements().liste.length > 0; } catch (e) { return false; } }
-/* le plus haut palier franchi et le suivant, par famille */
-function paliersCles(liste, familles) {
-  return liste.filter((x, i) => familles.includes(x.groupe) &&
-    (x.atteint ? !liste.slice(i + 1).some(y => y.groupe === x.groupe && y.atteint) : !liste.slice(0, i).some(y => y.groupe === x.groupe && !y.atteint)));
-}
 /* fête d'un palier franchi : une seule fois par palier et par appareil (au premier lancement, on note sans fêter) */
 /* ================= Récompenses de Moi (privées : calculées et gardées sur cet appareil) =================
    Une récompense tous les deux paliers de chaque famille, et toujours une sur le dernier palier.
@@ -8242,6 +8297,16 @@ function secretsFolles(ok) {
 }
 const cleObj = (t, id) => t + "." + id;
 const cleStock = k => "versus.moi." + k + "." + ((M && M.personne) || ETAT.moi || "moi");   // une liste par personne (l'admin peut ouvrir le fichier d'un autre)
+/** 17/12/2026 (check-up) · « Oublier ce fichier » efface aussi ce que l'appareil a retenu de ce fichier : paliers franchis (ils laissent deviner
+ *  le patrimoine), clôtures, rappels, objets gagnés, noms des comptes… (clés « versus.moi.<quoi>.<personne> » et anciennes clés sans personne).
+ *  Ce qui n'est pas lié au fichier reste (réglages d'affichage, jours de visite, badge du million déjà annoncé). Rien n'est vu une 2e fois en fête :
+ *  une liste absente est notée sans fête (comme sur un nouveau téléphone). */
+function oublierClesPersonne() {
+  const suf = "." + ((M && M.personne) || ETAT.moi || "moi"), cles = [];
+  try { for (let i = 0; i < localStorage.length; i++) cles.push(localStorage.key(i)); } catch (e) { /* stockage indisponible */ }
+  cles.filter(k => k && /^versus\.moi\.[A-Za-z0-9]+\./.test(k) && k.endsWith(suf) && k.split(".").length === 4).forEach(k => stock.del(k));
+  ["versus.moi.paliers", "versus.moi.afficheurs", "versus.moi.derniereEnv", "versus.moi.envType", K.adrVue].forEach(k => stock.del(k));
+}
 /** On sait à qui est le fichier : son propriétaire (profil simple) ou, pour le profil complet, dès que le Versus a répondu (ETAT.moi est alors fiable) */
 function identiteSure() { return !!(M && (M.personne || dVersus())); }
 const defObj = (t, id) => (CATALOGUE[t] || []).find(x => x[0] === id);
@@ -8452,7 +8517,7 @@ function htmlDetailObj() {
     '<div class="vs-da">' + (o && !actif ? '<button class="btn" type="button" data-vs-eq="' + vsSel + '">Équiper</button>' : o ? '<span class="vs-eq">✓ Équipé</span>' : "") +
       (t === "fete" && !cache ? '<button class="btn ghost" type="button" data-vs-essai="' + id + '">Essayer</button>' : "") + "</div>";
 }
-function embHero() { return '<i class="m-emb" title="' + esc(nomObj("emb", actifM("emb"))) + '">' + apercuEmb(actifM("emb")) + "</i>" + '<span class="m-titre-h">' + esc(nomObj("titre", actifM("titre"))) + "</span> · "; }   // v17.63 (Théo) : le titre équipé est visible en haut de Moi
+function embHero(suite) { return '<span class="m-ebw"><span class="m-eb1"><i class="m-emb" title="' + esc(nomObj("emb", actifM("emb"))) + '">' + apercuEmb(actifM("emb")) + "</i>" + '<span class="m-titre-h">' + esc(nomObj("titre", actifM("titre"))) + '</span></span><span class="m-eb2">' + suite + "</span></span>"; }   // 17/12/2026 : le « · » disparaît quand la fin passe à la ligne (css .m-ebw)   // v17.63 (Théo) : le titre équipé est visible en haut de Moi
 /* v17.63 (Théo) : à quoi sert chaque sorte d'objet */
 const EXPL_SORTE = { aff: "change le style des chiffres de ton total, en haut de Moi", theme: "change les couleurs de la carte du haut de Moi", courbe: "change le style de ta courbe dans Stats", fete: "change l'animation quand tu franchis un palier", emb: "la petite icône en haut de Moi, devant ton titre", titre: "ton surnom, affiché en haut de Moi à côté de l'emblème" };
 function lancerFete(id) { const d = defObj("fete", id || actifM("fete")); if (typeof confettis === "function" && !reduit) confettis(d && d[3] ? d[3] : undefined); }
@@ -8658,10 +8723,13 @@ function feterRecap(file) {
 }
 const palOuverts = new Set();
 function htmlBilansMoi() {
-  const k = moisPrecedentK(), i = k % 100 - 1, ans = anneesPrivees().slice(0, 2);
+  /* 17/12/2026 (check-up) : une année déjà résumée par « 📒 Mon récap » n'a plus aussi son « Mon patrimoine » (bilans en double) ; 🎞️ au lieu de 🔒
+     (le cadenas veut dire « pas encore gagné » dans les Récompenses ; le titre dit déjà « privés ») */
+  const recaps = window.MoiRecap ? (() => { try { return MoiRecap.annees(M); } catch (e) { return []; } })() : [];
+  const k = moisPrecedentK(), i = k % 100 - 1, ans = anneesPrivees().filter(an => !recaps.includes(an)).slice(0, 2);
   return '<div><h2 class="sec">Mes bilans <small>privés</small></h2></div><div class="m-bilans">' +
-    (diaposCloture(k).length > 1 ? '<button class="bilan-b prive" type="button" data-m-cloture="' + k + '">🔒 Revoir la clôture ' + deMois(i) + esc(MOIS_L[i]) + " " + Math.floor(k / 100) + "</button>" : "") +
-    ans.map(an => '<button class="bilan-b prive" type="button" data-m-bilan="' + an + '">🔒 Mon patrimoine ' + an + "</button>").join("") + (window.MoiRecap ? MoiRecap.boutons(M) : "") + "</div>";
+    (diaposCloture(k).length > 1 ? '<button class="bilan-b prive" type="button" data-m-cloture="' + k + '">🎞️ Revoir la clôture ' + deMois(i) + esc(MOIS_L[i]) + " " + Math.floor(k / 100) + "</button>" : "") +
+    ans.map(an => '<button class="bilan-b prive" type="button" data-m-bilan="' + an + '">🎞️ Mon patrimoine ' + an + "</button>").join("") + (window.MoiRecap ? MoiRecap.boutons(M) : "") + "</div>";
 }
 /* D (v16.93) : en mode discret, les paliers en euros ne montrent ni le seuil, ni la jauge, ni le % (ils laisseraient deviner le montant) */
 const FAM_EUR = ["pat", "bourse", "verse", "gains", "gainsAn"];
@@ -8707,7 +8775,7 @@ let milOuvertM = false;
 function puceMillionP() { return puceMillion().replace('data-mi-cour', 'data-mi-patri').replace('aria-controls="m-million-z"', ""); }
 function puceMillion() {
   let t = "•••";
-  if (ETAT.discret !== "oui") { const E = millionEstime(), v = E ? E.v : (valeurMillion() || 0); t = F1.format(Math.max(0, Math.min(1, v / CIBLE)) * 100) + NB + "%"; }
+  if (ETAT.discret !== "oui") { const v = valeurMillion() || 0; t = F1.format(Math.max(0, Math.min(1, v / CIBLE)) * 100) + NB + "%"; }   // 17/12/2026 : le patrimoine financier seul (la projection n'est plus recalculée pour la couronne : même chiffre)
   return '<button type="button" class="mi-cour" data-mi-cour aria-expanded="' + milOuvertM + '" aria-controls="m-million-z" aria-label="' + esc("Cap sur le million : " + (t === "•••" ? "masqué" : t) + (milOuvertM ? ", replier" : ", voir le détail")) + '">' +
     '<span class="mi-c" aria-hidden="true">👑</span><b>' + t + '</b><i aria-hidden="true">' + (milOuvertM ? "▴" : "▾") + "</i></button>";
 }
@@ -9045,9 +9113,6 @@ function rangerLxSans(dateRappel, maintenant) {
   return jusqu;
 }
 function remettreLxSans() { stock.del(cleStock("lxSans")); }
-/* v16.87 : l'ancien bandeau est remplacé par la boîte unique « À faire » (gardé pour compatibilité) */
-function htmlBandeauRappel(o) { return htmlAFaire(o === "artema" ? "artema" : undefined); }
-function brancherBandeauRappel(v) { brancherAFaire(v); }
 /* ================= v16.87 · Phrase-bilan, boîte unique « À faire », Point Artema =================
    - phraseBilan : UNE ligne en tête d'Aujourd'hui (total, variation depuis la fin du mois dernier, LA chose à faire) ;
    - tachesAFaire / htmlAFaire : tous les rappels dus du fichier au même endroit (remplace le bandeau), « Faire » et « Plus tard » (2 jours) ;
@@ -9062,11 +9127,18 @@ function reporte(k) { return (plusTard()[k] || 0) > Date.now(); }
 /* v17.77 (Théo) : rappel des frais de gestion Linxea, prélevés en parts vers le 20 de mars, juin, septembre et décembre.
    Dû à partir du 20 du dernier mois de trimestre passé, tant qu'aucun « Frais en parts » n'a été saisi sur le contrat Linxea depuis. */
 function envLinxea() { const r = refData(); return ((r.enveloppes || []).find(e => typeof e !== "string" && /Linxea/i.test(e.nom || "") && (!e.statut || e.statut === "Ouvert")) || {}).nom || ""; }
+/** 17/12/2026 (check-up) · frais de gestion déjà retirés tout seuls par le fichier (FraisAV.js) : le fichier
+ *  le dit dans « fraisAuto » (nom de l'enveloppe, ou liste de noms). Sans ce champ (ancien fichier) : rien ne change, le rappel reste. */
+function fraisAVAuto(env) {
+  const f = M && M.fraisAuto, l = Array.isArray(f) ? f : typeof f === "string" ? [f] : [];
+  return l.some(x => typeof x === "string" && x.trim() === env);
+}
 function fraisLxDu() {
   const lx = envLinxea(); if (!lx) return null;
   const auj = isoJour(new Date()), y = +auj.slice(0, 4), m = +auj.slice(5, 7);
   let due = null; for (let k = 0; k < 5 && !due; k++) { const mm = m - k, yy = y + Math.floor((mm - 1) / 12), m2 = ((mm - 1) % 12 + 12) % 12 + 1; if (m2 % 3 === 0) { const d = yy + "-" + String(m2).padStart(2, "0") + "-20"; if (d <= auj) due = d; } }
   if (!due || due < "2026-09-20") return null;   // premier rappel : les frais de septembre 2026
+  if (fraisAVAuto(lx)) return null;   // 17/12/2026 (check-up) : le fichier les déduit déjà lui-même chaque mois (FraisAV) → pas de 2e saisie, pas de double compte
   const faits = ((M && M.ref && M.ref.journal) || []).filter(o => o.type === "Frais en parts" && o.enveloppe === lx).map(o => String(o.date || "").slice(0, 10));
   const local = stock.get(cleStock("fraisLx")) || ""; if (local) faits.push(local);
   return faits.some(d => d >= due.slice(0, 8) + "01") ? null : due;
@@ -9192,7 +9264,6 @@ function reportesAFaire() {
   if (!M || M.simple) return [];
   return rappelsFichier().filter(x => /À faire|mettre à jour|retard|⚠|✏/i.test(x.statut || "") && rappelReporte(x));
 }
-function prochainRappel() { return M && !M.simple ? rappelsFichier().filter(x => !rappelDu(x) && x.prochaine && /^\d{4}-/.test(x.prochaine) && !/À faire/i.test(x.statut || "")).sort((a, b) => a.prochaine.localeCompare(b.prochaine))[0] : null; }
 /** la boîte unique « À faire (N) » (Aujourd'hui ; filtrée sur l'écran Artema) */
 function htmlAFaire(o) {
   if (!M) return "";
@@ -9281,12 +9352,6 @@ let PA = null;
 /** valeur d'une part au dernier relevé (relevé ÷ parts à cette date), pour l'exemple du champ */
 function partPA(E) { if (!E.valeur || !E.parts) return null; const p = E.partsA(E.releve || E.auj); return p > 0 ? Math.round(E.valeur / p * 100) / 100 : null; }
 function envQuintessa() { return (refData().enveloppes.map(e => typeof e === "string" ? { nom: e } : e).find(e => /Quintessa/.test(e.nom)) || {}).nom || ""; }
-/** valeur de référence d'une ligne d'assurance-vie (dernier relevé, achats − ventes ensuite) : sert au garde-fou « prix d'une part ? » (v16.78) */
-function refLigneAV(code) {
-  let ref = 0; ((M && M.histoAV && M.histoAV.ordres) || []).forEach(o => { if (o[2] !== code) return; if (o[1] === "Relevé" && o[3] > ref * .2) ref = o[3]; else if (o[1] === "Achat") ref += o[3]; else if (o[1] === "Vente") ref -= o[3]; });
-  if (!(ref > 0)) { const r = (M && M.supports || []).find(x => /artema/i.test(x.nom || "")); if (code === "ARTEMA" && r) ref = r.valeur || r.investi || 0; }
-  return ref;
-}
 function ouvrirPointArtema(k, dMod) {
   injecterStyle(); lireCache();
   if (!M) { toast("Lecture de ton fichier en cours, réessaie dans un instant."); charger(false); return; }
@@ -9356,11 +9421,10 @@ function rendrePA() {
   $f("pa-form").addEventListener("submit", e => { e.preventDefault(); envoyerPA(); });
   majPA();
 }
-/** v22.89 : case « Ta ligne » d'abord pour l'admin seul (Théo la voit en vrai avant de l'ouvrir à tous) */
-function ligneVisible() { return true; }   // ouvert à tous (Théo, 10/12/2026)
 /** 12/12/2026 (Théo) : la date « au … » du niveau (proposée : la séance d'avant le jour de la saisie ; à corriger si Natixis écrit autre chose) */
 /** 12/12/2026 : le nombre de parts tapé (« Quantité » de la banque), sinon null */
-function partsTapees() { const t = String((PA && PA.parts) || "").trim(); if (!t) return null; const n = lireNombre(t.replace(/\./g, ",")); return n > 0 ? n : NaN; }
+/* 17/12/2026 (check-up) : « 1.234,5678 » (point des milliers ET virgule) est lu tel quel ; un point seul reste une virgule (« 150.12345 ») */
+function partsTapees() { const t = String((PA && PA.parts) || "").trim(); if (!t) return null; const n = lireNombre(/,/.test(t) ? t : t.replace(/\./g, ",")); return n > 0 ? n : NaN; }
 function partsPA(E, d) { const q = partsTapees(); return q > 0 ? q : E.partsA(d); }
 function seancePA() { if (PA.seanceMain) return PA.seance || ""; return /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? valeurIdxDu(PA.date) : ""; }
 /** v22.89 : le total de ta ligne affiché dans la case (ton chiffre s'il est corrigé, sinon part × parts) */
@@ -9835,12 +9899,12 @@ function htmlJourSimple() {
   const apercu = !M.personne ? '<div class="m-note warn"><span class="ic">!</span><span>Ce fichier ne sait pas encore à qui il est, donc la bourse n\'est pas affichée. ' +
       (estAdmin() && Dv ? "Choisis son propriétaire :</span></div>" + '<div class="chips ms-proprio">' + Dv.personnes.map(x => '<button class="chip" type="button" data-ms-proprio="' + esc(x.nom) + '">' + esc(x.nom) + "</button>").join("") + "</div>"
         : "Il le saura dès que son propriétaire l'ouvrira avec son code.</span></div>") : "";
-  return apercu + '<div class="m-hero"><span class="eyebrow">' + embHero() + 'Patrimoine financier</span>' +
+  return apercu + '<div class="m-hero"><span class="eyebrow">' + embHero("Patrimoine financier") + '</span>' +
       '<div class="m-flaps" role="img" aria-label="' + esc(texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
       '<div class="m-jour"><span class="badge big-b flat">' + (M.personne ? esc(M.personne) + " · " : "") + 'Bourse ' + eur(s.valeur) + " · épargne " + eur(s.epargne) + "</span><span>" + (rel ? "relevé de " + esc(rel) : "pas encore de relevé") + "</span></div></div>" +
-    (envs.length ? '<div class="m-debut-w"><span class="eyebrow">Bourse depuis le début</span><div class="m-debut">' +
+    (envs.length ? '<div class="m-debut-w"><span class="eyebrow">Bourse depuis le début</span><div class="m-debut m-debut-s">' +
       c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) + c("verse", "Versé", eur(s.apports), "", "au total") +
-      c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), "S&amp;P " + pct(s.sp500)) + celTri(c, s) +
+      c("twr", 'Placements<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), '<span class="m-nw">S&amp;P ' + pct(s.sp500) + "</span>") + celTri(c, s, "Ton argent") +   // 17/12/2026 (check-up) : pas de « TWR/TRI » en profil simple
       '</div><p class="m-def-l" hidden></p></div>' : "") +
     "<div>" + '<div class="m-tri"><h2 class="sec">Mes comptes</h2></div>' +
       (envs.length ? '<div class="m-env" style="--ce:var(--e1)"><div class="m-env-h"><b>Bourse</b><span class="v">' + eur(s.valeur) + '</span><span class="pv">relevé Versus de ' + esc(rel || "—") + '</span><span class="j"></span></div>' +
@@ -9854,7 +9918,9 @@ function htmlJourSimple() {
 }
 function brancherJourSimple(v) {
   const def = v.querySelector(".m-def-l");
-  const TXT = Object.assign({}, DEFS, { verse: "Versé : total de ce que tu as mis en bourse (PEA, assurance-vie), d'après tes relevés du Versus." });
+  const TXT = Object.assign({}, DEFS, { verse: "Versé : total de ce que tu as mis en bourse (PEA, assurance-vie), d'après tes relevés du Versus.",
+    twr: "Placements : ce que tes placements ont fait seuls, comme si tout avait été versé au départ (sans l'effet de tes versements) ; c'est ce chiffre qu'on compare au S&P 500.",   // 17/12/2026 (check-up) : sans jargon
+    tri: "Ton argent : ce que TON argent a vraiment fait, avec les vraies dates et les vrais montants de tes versements. 📅 = l'écart avec « Placements » : ce que les dates de tes versements t'ont fait gagner ou perdre, en points." });
   v.querySelectorAll("[data-def]").forEach(b => b.addEventListener("click", () => {
     const on = b.getAttribute("aria-pressed") !== "true";
     v.querySelectorAll("[data-def]").forEach(x => x.setAttribute("aria-pressed", "false"));
@@ -9893,7 +9959,7 @@ async function envoyerSimple(corps, btn) {
   if (btn) { btn.disabled = true; btn.dataset.lib = btn.textContent; btn.textContent = "Envoi…"; }
   const rep = await posterFichier(corps);
   if (btn) { btn.disabled = false; btn.textContent = btn.dataset.lib; }
-  if (!rep.ok) { toast(rep.message || "Enregistrement impossible."); return false; }
+  if (!rep.ok) { toast(rep.message || "Enregistrement impossible.", rep.erreur === "doublon" ? { reste: true } : undefined); if (rep.erreur === "doublon" || rep.erreur === "incertain") charger(true); return false; }   // 17/12/2026 : « doublon » = déjà dans le fichier, on le relit pour le montrer
   recevoir(Object.assign({ profil: "simple" }, rep)); SRC = "api"; dernierAppel = Date.now();
   stock.set(K.cache, JSON.stringify(RAW));
   toast(rep.message || "Enregistré.");
@@ -10066,11 +10132,21 @@ window.Moi = {
   },
   connecter(url, k) {
     url = String(url || "").trim();
-    if (url && url !== adresse()) effacerVerifsPru();   // un autre fichier : aucun rappel PRU de l'ancien
+    if (url && url !== adresse()) { effacerVerifsPru(); viderBrouillons(); }   // un autre fichier : aucun rappel PRU ni brouillon de l'ancien
+    if (url && url !== adresse()) {   // 17/12/2026 (check-up B1) : une AUTRE adresse collée à la main n'est plus remplacée par celle que donne le Versus
+      const Dv = dVersus(), na = Dv && Dv.moiAdresse;   // (seule une adresse que le Versus donnerait ensuite, différente, passera) ; la même adresse retapée ne change rien
+      if (url === na) { stock.del(K.adrMain); stock.set(K.adrVue, na); }
+      else { stock.set(K.adrMain, "1"); if (na) stock.set(K.adrVue, na); else stock.del(K.adrVue); }
+    }
     if (url) stock.set(K.api, url);
     if (k) stock.set(K.cle, k);
     if (url || k) { couperLecture(); ordresEnregistres = []; ordresIncertains = []; M = null; SRC = ""; erreur = ""; dernierAppel = 0; stock.del(K.cache); stock.del(K.cacheLe); stock.del(K.refus); }
   },
-  oublier() { couperLecture(); ordresEnregistres = []; ordresIncertains = []; effacerVerifsPru(); [K.api, K.cle, K.cache, K.cacheLe, K.refus].forEach(k => stock.del(k)); M = null; SRC = ""; erreur = ""; signalerCloche(); },
+  oublier() {
+    couperLecture(); ordresEnregistres = []; ordresIncertains = []; effacerVerifsPru(); viderBrouillons(); oublierClesPersonne();
+    [K.api, K.cle, K.cache, K.cacheLe, K.refus, K.adrMain, K.adrVue].forEach(k => stock.del(k));   // (même liste que le secours de Réglages, js/7-bilan.js)
+    delete PREF.proj; delete PREF.compte; delete PREF.mkVis; garderPref();   // objectif et versements de la projection, compte et marchés choisis : propres au fichier
+    M = null; RAW = null; SRC = ""; erreur = ""; signalerCloche();
+  },
 };
 })();

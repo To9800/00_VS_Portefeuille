@@ -7,8 +7,12 @@ const fichiers = [].concat(
   fs.readdirSync(path.join(R, "js/pj")).filter(f => f.endsWith(".js")).map(f => "js/pj/" + f),
   ["version.js", "piste.js"].filter(f => fs.existsSync(path.join(R, f))));
 const vu = {}; let ko = 0;
-for (const f of fichiers) for (const l of fs.readFileSync(path.join(R, f), "utf8").split("\n")) {
+/* 17/12/2026 (check-up de Moi) : ce qui est déclaré dans une fonction fermée « (function () { … })(); » écrite sans retrait (ex. js/moi-recap.js)
+   n'est pas global : on ne le compte pas (fausses alertes « finMois », « jjmm ») */
+for (const f of fichiers) { let ferme = false; for (const l of fs.readFileSync(path.join(R, f), "utf8").split("\n")) {
+  if (/^\((?:async\s+)?(?:function\b|\(\)\s*=>)/.test(l) && !/\}\)\(\);?\s*$/.test(l)) { ferme = true; continue; }
+  if (ferme) { if (/^\}\)\(\);?\s*$/.test(l)) ferme = false; continue; }
   const m = /^(?:const|let|class|function\*?|async function)\s+([A-Za-z_$][\w$]*)/.exec(l); if (!m) continue;
   if (vu[m[1]] && vu[m[1]] !== f) { console.log("NON « " + m[1] + " » déclaré dans " + vu[m[1]] + " ET " + f); ko++; } else vu[m[1]] = f;
-}
+} }
 console.log(ko ? ko + " NON" : "Tout est OUI (" + fichiers.length + " fichiers, " + Object.keys(vu).length + " noms globaux)"); process.exit(ko ? 1 : 0);

@@ -1467,7 +1467,7 @@ function adopterNouvelleAdresse() {
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(na)) return false;
     const vue = stock.get(K.adrVue);
     if (adresse() === na || vue === na) return false;   // déjà la bonne, ou déjà proposée une fois (et quittée à la main)
-    if (!vue && stock.get(K.adrMain)) { stock.set(K.adrVue, na); return false; }   // collée à la main avant que le Versus ne la donne : la sienne reste
+    // (contre-relecture 17/12) plus de verrou quand le Versus ne donnait AUCUNE adresse au moment du collage : celle qu'il donne ensuite est forcément plus récente (transfert)
     suivreAdresseVerifsPru(adresse(), na);
     stock.set(K.api, na); stock.del(K.cache); stock.del(K.cacheLe); stock.del(K.refus); RAW = null; M = null; generation++;
     stock.set(K.adrVue, na); stock.del(K.adrMain);   // notée seulement une fois adoptée ; une adresse donnée plus tard (différente) passera aussi
@@ -7191,7 +7191,9 @@ function rendreFormulaire() {
   form.querySelectorAll("[data-etape]").forEach(b => b.addEventListener("click", () => allerEtape(+b.dataset.etape)));
   if ($f("f-hab")) $f("f-hab").addEventListener("click", () => { F.montant = saisieNombre(hab, 2); F.montantHab = true; rendreFormulaire(); });
   if ($f("f-prix-voir")) $f("f-prix-voir").addEventListener("click", () => { F.prixVu = true; rendreFormulaire(); setTimeout(() => { const el = $f("f-prix"); if (el) el.focus(); }, 30); });
-  form.querySelectorAll("[data-date]").forEach(b => b.addEventListener("click", () => { F.date = b.dataset.date; F.dateChoisie = true; F.forcer = null; F.erreur = ""; rendreFormulaire(); }));
+  form.querySelectorAll("[data-date]").forEach(b => b.addEventListener("click", () => { F.date = b.dataset.date; F.dateChoisie = true; F.forcer = null; F.erreur = "";
+    if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.apport = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // même remise à zéro qu'à la frappe, après un « partiel »
+    rendreFormulaire(); }));
   // 14.5 : le nouvel actif se crée ici même, sans quitter la saisie d'ordre
   if ($f("f-nouvel-actif")) $f("f-nouvel-actif").addEventListener("click", () => { F.na = nouvelNA(F.env); rendreFormulaire(); setTimeout(() => { const el = $f("fn-code"); if (el) el.focus(); }, 30); });
   if (F.na) brancherNouvelActif(F.na, a => { if (F.imp && IMP && IMP.ops) { retenirIsin(cleOp(IMP.ops[F.imp.i]), a.code); IMP.ops[F.imp.i].choix.actif = a.code; F = formulaireImport(F.imp.i); toast("Actif " + a.code + " créé : relis l'opération."); if (importPret()) etape = 4; rendreFormulaire(); return; } F.actif = a.code; F.na = null; toast("Actif " + a.code + " créé : tu peux saisir ton ordre."); rendreFormulaire(); }, () => { F.na = null; rendreFormulaire(); });

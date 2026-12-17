@@ -288,6 +288,11 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
     for (let i = 0; i < 2; i++) { await p.reload(); await attendre(p); }
     ok(await p.evaluate(() => localStorage.getItem("versus.moi.api")) === URL_("C"), "M · adresse C collée à la main alors que le Versus redonne l'ancienne A : C n'est jamais écrasée", await p.evaluate(() => localStorage.getItem("versus.moi.api")));
     ok(!err.length, "M · 0 erreur JS (b)", err.slice(0, 3)); await ctx.close(); }
+  { const o = { moiAdresse: null }, { p, err, ctx } = await page(b, o);   // contre-relecture 17/12 : téléphone vide, Versus sans adresse, A collée, puis transfert (le Versus donne B)
+    await p.evaluate(a => Moi.connecter(a, "cle-de-test"), URL_("A")); await p.waitForTimeout(300);
+    o.moiAdresse = URL_("B"); for (let i = 0; i < 2; i++) { await p.reload(); await attendre(p); }
+    ok(await p.evaluate(() => localStorage.getItem("versus.moi.api")) === URL_("B"), "M · A collée quand le Versus ne donnait aucune adresse, puis le Versus donne B (transfert) : B est adoptée", await p.evaluate(() => localStorage.getItem("versus.moi.api")));
+    ok(!err.length, "M · 0 erreur JS (c)", err.slice(0, 3)); await ctx.close(); }
 
   /* N · « Oublier ce fichier » : tout ce qui est propre au fichier part, même sans le module Moi (secours) */
   for (const sansModule of [false, true]) {

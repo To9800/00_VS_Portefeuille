@@ -607,9 +607,12 @@ function finVisible(fin) { const k = moisSousRideau(); return k && fin >= k ? cl
 function noteRideau() { const k = moisSousRideau(); return k ? '<p class="note-rideau">🏁 <b>' + esc(moisLong(k)) + "</b> se découvre en course ; ici, arrêt fin " + esc(moisLong(cleMoins(k, 1)).replace(/ \d{4}$/, "")) + ".</p>" : ""; }
 function cadre() {
   const fin = finVisible(finGlobale(D, ETAT.env));
-  const deb = debutPeriode(D, ETAT.per, fin);
+  const deb = debutPeriode(D, perEff(fin), fin);
   return { fin, deb };
 }
+/* v24.02 (check-up 17/12/2026) : « 2027+ » tant qu'aucun mois de 2027 n'est visible (janvier avant la course de janvier) = « Tout », pour ne jamais montrer un classement vide */
+function perEff(fin) { return ETAT.per === "d27" && fin && fin <= 202612 ? "tout" : ETAT.per; }
+function noteD27(fin) { return ETAT.per === "d27" && fin && fin <= 202612 ? '<p class="note-rideau">🏁 Le classement <b>2027+</b> démarre après la course de janvier ; en attendant, tout depuis le début.</p>' : ""; }
 function textePeriode(deb, fin, n) {
   const c = k => finMois(k).replace(/\/(\d{2})(\d{2})$/, "/$2");   // v18.9 (Théo) : une seule ligne, dates courtes (31/10/25)
   return (deb ? c(deb) : "1er relevé") + " → " + c(fin) + " · " + n + " mois";
@@ -920,7 +923,7 @@ function rendreClassement() {
     (anomalies.length ? '<div style="display:grid;gap:6px">' + anomalies.map(t => '<div class="alerte warn">' + t + "</div>").join("") + "</div>" : "") +
     '<div><h2 class="sec">Classement <span class="h-boutons"><button class="million-b' + (premierMillionVrai() ? " pris" : "") + '" type="button" id="info-million" aria-label="Premier millionnaire">👑</button><button class="vers-fiches" type="button" id="vers-fiches" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button></span></h2>' + (typeof aideVitrines === "function" ? aideVitrines() : "") + "</div>" +   // Théo, 26/11 : le raccourci vers les vitrines (ma fiche d'abord, les pastilles des noms pour passer aux autres)
     (typeof plaqueMillion === "function" ? plaqueMillion() : "") + filtres(true) +
-    noteRideau() + '<div class="periode" title="Performance (TWR), versements neutralisés' + (deb && st.some(s => s.n < nMois) ? " ; chaque courbe démarre au premier relevé de la personne" : "") + '">' + esc(textePeriode(deb, fin, nMois)) + " · TWR, versements neutralisés</div>" +
+    noteRideau() + noteD27(fin) + '<div class="periode" title="Performance (TWR), versements neutralisés' + (deb && st.some(s => s.n < nMois) ? " ; chaque courbe démarre au premier relevé de la personne" : "") + '">' + esc(textePeriode(deb, fin, nMois)) + " · TWR, versements neutralisés</div>" +
     '<div class="tour' + (animer ? " entree" : "") + '"><div class="tour-h"><span>Pos.</span><span>Portefeuille</span><span>TWR<span class="h-long"> · écart</span></span></div>' + tour + "</div>" +
     (saisonJouee() ? '<p class="leg-bdg"><b>Sur les lignes</b> tête cerclée d\'or = en tête du championnat · 🏆 champion de saison · ⚡💥… exclusifs (un seul exemplaire) · « +N » = les autres, dans la vitrine. <span>Touche un badge pour savoir ce qu\'il veut dire.</span></p>' : "") +
     "<div>" + '<h2 class="sec">La course <small>performance cumulée</small></h2></div>' +

@@ -261,7 +261,7 @@ function rendreMois() {
   const fin = typeof finVisible === "function" ? finVisible(finGlobale(D, env)) : finGlobale(D, env);   // v21.44 : le mois pas encore couru reste caché
   const v = $("#v-mois");
   if (!fin) { v.innerHTML = filtres(true) + '<div class="vide">Aucun relevé pour cette enveloppe.</div>'; brancherFiltres("mois"); return; }
-  const deb = debutPeriode(D, ETAT.per, fin) || 0;
+  const deb = debutPeriode(D, typeof perEff === "function" ? perEff(fin) : ETAT.per, fin) || 0;
   const ks = [...new Set(D.personnes.flatMap(p => serieJeu(p, env).filter(x => typeof x.r === "number" && x.k <= fin && x.k > deb).map(x => x.k)))].sort((a, b) => a - b).reverse();
   // v20.25 : le mois d'ouverture d'un compte (avant le premier mois complet) est grisé, hors jeu, et ne peut pas être « meilleur du mois »
   const lignes = D.personnes.map(p => { const s = serie(p, env); return { nom: p.nom, r: ks.map(k => rJeu(p, env, k)),
@@ -275,7 +275,7 @@ function rendreMois() {
   const gagnees = {}; D.personnes.forEach(p => gagnees[p.nom] = 0); pal.forEach(l => { if (l.vainqueur) gagnees[l.vainqueur]++; });
 
   v.innerHTML = filtres(true) +   // v18.5 (Théo) : bilans et récaps tout en bas (on les revoit quand on veut)
-    (typeof noteRideau === "function" ? noteRideau() : "") + '<div class="periode">' + esc(textePeriode(deb || null, fin, ks.length)) + "</div>" +
+    (typeof noteRideau === "function" ? noteRideau() : "") + (typeof noteD27 === "function" ? noteD27(fin) : "") + '<div class="periode">' + esc(textePeriode(deb || null, fin, ks.length)) + "</div>" +
     palmaresMois(env, deb, fin, ks) +
     htmlHistoires(env, deb, fin, ks) +   // v21.47 (Théo) : les histoires de la saison (records, duels)
     blocDuel(env, deb, fin) +
@@ -378,7 +378,7 @@ function rendreFiche() {
   if (!finP) {
     v.innerHTML = haut + chiffres(filtres(true, true, false) + '<div class="vide">Pas encore de relevé pour ' + esc(p.nom) + " dans " + esc(ENVELOPPES[env]) + ".</div>");
   } else {
-    const deb = debutPeriode(D, ETAT.per, finP);
+    const deb = debutPeriode(D, typeof perEff === "function" ? perEff(finP) : ETAT.per, finP);
     const s = stats(D, p, env, deb, finP, i1, null);
     const tuile = (lab, val, cls, sub) => '<div><span class="lab">' + lab + '</span><span class="val ' + (cls || "") + '">' + val + '</span><span class="sub">' + (sub || "&nbsp;") + "</span></div>";
     const pli = (id, titre, petit, corps) => '<details class="pts-det f-pli" data-fpli="' + id + '"' + (FICHE_OUVERTS.has(id) ? " open" : "") + "><summary>" + titre + " <small>" + petit + "</small></summary>" + corps + "</details>";   // lot69 : fermé par défaut

@@ -44,6 +44,12 @@ function moiPilote() { return moiVrai(); }
 function txtLesN(maj) { const n = typeof D !== "undefined" && D && Array.isArray(D.personnes) && D.personnes.length > 1 ? D.personnes.length : 0; return (maj ? "L" : "l") + (n ? "es " + n : "es pilotes"); }
 function devoile5(y, k, quoi) {
   if (!k || typeof D === "undefined" || !D || !D.personnes || D.personnes.length < 2 || apercuSaison() || aujNum() >= k * 100 + jourLimite(k)) return false;
+  // le serveur a DÉJÀ dévoilé (sa note VS_DEVOILE5) : avant le 1er, la carte ou le pronostic d'un autre pilote arrive sans « cache » → on suit le serveur
+  // au lieu de recompter seul (un 6e pilote arrivé après le 5/5 ne déverrouille rien). Le vrai admin reçoit tout en clair : pour lui, on compte.
+  if (!(typeof vraiAdmin === "function" && vraiAdmin())) {
+    const t = ((quoi === "pronos" ? D.pronos : D.cartes) || {})[y] || {}, moi = moiPilote();
+    if (Object.keys(t).some(n => { if (n === moi) return false; const e = (t[n] || {})[k]; return !!(e && !e.cache && (quoi === "pronos" ? e.v : basePosee(e))); })) return quoi !== "pronos" || pronoCompte(k);
+  }
   if (quoi === "pronos") return pronoCompte(k) && D.personnes.every(p => { const pr = pronoDe(y, p.nom, k); return !!pr && !pr.cache && pronoFait(y, p.nom, k); });
   return D.personnes.every(p => { const c = ((((D.cartes || {})[y] || {})[p.nom]) || {})[k] || (p.nom === moiPilote() ? carteDe(y, p.nom, k) : null); return !!(c && !c.cache && basePosee(c)); });
 }

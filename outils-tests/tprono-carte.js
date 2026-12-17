@@ -21,7 +21,7 @@ const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4
 function moisFinis(j) { const l = []; for (let k = 202611; ; k = k % 100 === 12 ? k + 89 : k + 1) { if (k >= Math.floor(j / 100)) break; l.push(k); } return l; }
 function donnees(o) { const ks = moisFinis(num(o.quand));
   return { ok: true, version: 188, genere: o.quand, majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie"],
-    personnes: NOMS.map((n, i) => { let v = 1000 + 10 * i; return { nom: n, rows: ks.map(k => { const r = PERF(k, i, o.inverse); v = Math.round(v * (1 + r)); return ligne(k, v, r); }) }; }),
+    personnes: (o.noms || NOMS).map((n, i) => { let v = 1000 + 10 * i; return { nom: n, rows: ks.map(k => { const r = PERF(k, i, o.inverse); v = Math.round(v * (1 + r)); return ligne(k, v, r); }) }; }),
     marche: { indices: ["S&P 500"], mois: ks.map(k => [k, SP(k)]), resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
     marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: o.cartes || {}, duels: {}, pronos: o.pronos || {}, votes: {}, rivaux: {}, etapes: {},
     liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session: { role: "perso", nom: "Théo" }, monRappel: null, rappelsReleve: {}, mesCartes: o.mesCartes || {}, mesDuels: {},
@@ -328,6 +328,13 @@ async function capture(p, re, nom) {
       await p.evaluate(() => envoyerProno(2027, 202703, "Théo", "h", 1.8)); await p.waitForTimeout(1500); await nettoyer(p);
       const r = await p.evaluate(() => ({ sceau: (document.querySelector(".pr-sceau") || {}).textContent, modif: !!document.querySelector("#prono-modif"), pdv: document.querySelectorAll(".pdv .pdv-l").length }));
       ok(av && r.sceau === "🔒 Dévoilée" && !r.modif && r.pdv === 5, "refus « verrou » sur un pronostic : relecture, puis « 🔒 Dévoilée », plus de « Modifier », les 5 pronostics affichés " + JSON.stringify(r));
+      errs.push(...err); await ctx.close(); }
+    // 8d. 5/5 déjà dévoilé par le serveur, puis un 6e pilote apparaît (sans carte ni pronostic) : l'appli suit le serveur, tout reste verrouillé
+    { const PRS6 = { Théo: ["Kévin", "h", 1.8], Kévin: ["Théo", "b", -0.4], Clément: ["Clément", "h", 2.0], Devlin: ["Devlin", "b", 0.3], Nicolas: ["Kévin", "h", 0.9] }, pr = {}; NOMS.forEach(n => { pr[n] = { 202703: { v: PRS6[n][0], i: PRS6[n][1], p: PRS6[n][2] } }; });
+      const o = { quand: "2027-02-25T10:00:00", noms: NOMS.concat(["Zoé"]), cartes: cartesM(5), pronos: { 2027: pr }, mesCartes: { 2027: { 202703: { c: "turbo", date: "2027-02-22" } } }, mesPronos: { 2027: { 202703: { v: "Kévin", i: "h", p: 1.8 } } } };
+      const { ctx, p, err } = await page(b, o); await auStand(p, 2027);
+      const r = Object.assign(await etat(p), await p.evaluate(() => ({ n: D.personnes.length, dc: devoile5(2027, 202703, "cartes"), dp: devoile5(2027, 202703, "pronos"), sceau: (document.querySelector(".pr-sceau") || {}).textContent, modif: !!document.querySelector("#prono-modif") })));
+      ok(r.n === 6 && r.dc && r.dp && r.tuiles && !r.reprendre && r.sceau === "🔒 Dévoilée" && !r.modif, "6e pilote apparu après un 5/5 déjà dévoilé par le serveur : tuiles et pronostic restent verrouillés " + JSON.stringify(r));
       errs.push(...err); await ctx.close(); }
     // 8c. le retournement, animations NORMALES : après 1 s, la face est bien posée (opacité 1, aucune transformation) ; réglage « Aucune » : pas d'animation du tout
     for (const mode of ["complet", "aucune"]) {

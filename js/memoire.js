@@ -16,7 +16,7 @@ const MEM_VU = /^versus\.(?:[A-Za-z0-9]*(?:Vu|Vue|Vus|Vues|Teaser|Bandeau|Masque
 const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref|joyPortrait|joyPaysage|essaiFinale)$/;   // (relecture) animations et vibrations restent propres à chaque appareil (puissance, téléphone)
 // 🧪 16/12/2026 · essaiFinale : les 10 derniers essais de la finale du Fléau par l'admin (date, durée, dégâts, ceux des 3 robots, avis « trop facile / trop dur ») ; ni point, ni montant (js/41-fleau-essai.js)
 // 🕹️ 15/12/2026 · joyPortrait / joyPaysage : place du joystick et des flèches de la 3D (piste.js), une par sens de l'écran ; jamais un montant
-const MEM_JAMAIS = /^versus\.(?:api|cle|cache|etat|vue|nom|memSync|mouchard|mesure|diag|adminOn|adm[A-Z]\w*|apercu\w*|\w*Apercu|dateSim|vueJoueur|vraiJoueur|verrous\w*|demNon|q3dAffichette|pleinSens|ordi\.[\w.]*|moi\.(?!pref$|recapVu$)[\w.]*)$/;
+const MEM_JAMAIS = /^versus\.(?:api|cle|cache|etat|vue|nom|memSync|mouchard|mesure|diag|adminOn|adm[A-Z]\w*|apercu\w*|\w*Apercu|dateSim|vueJoueur|vraiJoueur|verrous\w*|demNon|q3dAffichette|pleinSens|ordi\.\S*|moi\.(?!pref$|recapVu$)\S*)$/;   // 17/12/2026 (check-up) : \S* et non [\w.]* : « versus.moi.paliers.Théo » (prénom accentué) est bien reconnu
 /* les réglages de Moi qui voyagent (affichage seulement) : JAMAIS « proj » (objectif et versements en euros), ni les noms d'actifs épinglés */
 const MEM_MOI_CHAMPS = ["aides", "artDec", "mode", "moisMode", "patri", "patriDet", "per", "serie", "tri", "triInv", "triCache", "vueL", "heroFin", "pointLx", "pointPea", "rep", "idxCourbe", "ambOff", "millionReduit", "vest", "euroH"];
 const MEM_MAX_VAL = 2000, MEM_MAX_CLES = 400;

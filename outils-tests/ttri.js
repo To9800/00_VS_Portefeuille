@@ -162,7 +162,7 @@ const concorde = e => { const m = e.ecart.replace(/\s/g, " ").match(/Placements 
     const T = await p.evaluate(() => { const t = Moi.__ix.triDebut(null); return t && (t.pourquoi ? t : t.fin); });
     ok(T && Math.abs(T.tri - 0.10) < 0.001 && Math.abs(T.twr - (1.1 * 1100 / 1050 - 1)) < 0.001, "profil simple : 1 000 € mi-janvier, 1 050 € fin janvier, 1 100 € fin février : TRI +10,0 % (avant : +4,8 %), TWR compte aussi janvier", T);
     const bd = await p.evaluate(() => { const c = document.querySelector('.m-debut [data-def="tri"]'); return c ? c.innerText.replace(/\s+/g, " ") : ""; });
-    ok(/TRI/.test(bd) && /\+10,0 %/.test(bd) && /📅/.test(bd), "profil simple : la bande montre TRI +10,0 % et l'effet des dates (« " + bd + " »)", bd);
+    ok(/TON ARGENT/i.test(bd) && !/TRI|TWR/.test(bd) && /\+10,0 %/.test(bd) && /📅/.test(bd), "profil simple : la bande montre « Ton argent » +10,0 % (sans le sigle TRI, check-up 17/12/2026) et l'effet des dates (« " + bd + " »)", bd);
     ok(!err.length, "profil simple : 0 erreur JS", err); await ctx.close();
   }
   /* ---------- 3. périodes, légende, aide, marché choisi, comptes, bulle, captures ---------- */

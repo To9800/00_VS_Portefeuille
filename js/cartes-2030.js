@@ -1,5 +1,5 @@
 /* Versus · 🗺️ LES CARTES 2D DE 2030 (09/12/2026 ; plan de Théo : de 2028 à 2030, chaque mois = la bourse + la carte 2D d'un nouvel univers).
-   Même méthode que js/cartes-2028.js (le modèle validé par Théo). Ce fichier n'est PAS chargé au démarrage : seul l'aperçu admin
+   Même méthode que js/cartes-2028.js (le modèle validé par Théo). Avant 2030, seul l'aperçu admin (dès le 1/1/2030 : js/44-annees.js, pour tous)
    (ouvrirCartes2030, js/4-grandprix.js) le charge, après sa double sécurité. Aucun joueur ne le télécharge, et rien ici ne touche
    aux circuits, au championnat ni au serveur.
 

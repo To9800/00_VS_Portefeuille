@@ -15,7 +15,8 @@ function rJeu(p, env, k) { const r = serieJeuIdx(p, env).r[k]; return typeof r =
  *  la série de chaque pilote est lue une seule fois (index mois → rendement) ; rien n'est gardé au-delà (les relevés peuvent changer entre deux dessins) */
 let JEU_MEMO = null;
 function serieJeuIdx(p, env) {
-  if (!JEU_MEMO) { JEU_MEMO = new Map(); setTimeout(() => { JEU_MEMO = null; }, 0); }
+  if (!JEU_MEMO) { if (typeof setTimeout !== "function") { const s = serie(p, env), r = {}; s.forEach(z => { if (typeof z.r === "number" && !(z.k in r)) r[z.k] = z.r; }); return { s, r }; }   // serveur (Apps Script n'a pas setTimeout, PodiumCommun.js) : pas de mémoire
+    JEU_MEMO = new Map(); setTimeout(() => { JEU_MEMO = null; }, 0); }
   let m = JEU_MEMO.get(p); if (!m) JEU_MEMO.set(p, m = {});
   if (!m[env]) { const s = serie(p, env), r = {}; s.forEach(z => { if (typeof z.r === "number" && !(z.k in r)) r[z.k] = z.r; }); m[env] = { s, r }; }
   return m[env];

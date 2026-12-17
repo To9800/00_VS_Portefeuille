@@ -162,6 +162,7 @@ function jxHtmlJouer() {
     if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim) ori27Charger(); }   // 🧭 la course d'orientation des mois pairs (du 22 au dernier jour, 10/12/2026)
     // 📣 les annonces du 20 déjà parues : déplacées dans 🏆 Classement, juste au-dessus de 📜 Mois passés (v23.10, Théo 12/12/2026)
     if (jxApercuTout()) h += jxHtmlApercu();
+    if (!h && typeof htmlSouvenirs27 === "function" && !(typeof MJ !== "undefined" && MJ && MJ.courant)) h = htmlSouvenirs27();   // 🔗 2028 (décision 3) : rien d'ouvert → « Souvenirs 2027 » (js/44-annees.js)
     return h;
   } catch (e) { return ""; }
 }
@@ -718,7 +719,7 @@ function htmlObjetsJeux() { return typeof avecDebloquesMemo === "function" ? ave
 function htmlObjetsJeuxCalc() {
   const tete = jxTete("🎖️ Ton butin", "objets et trophées des grands jeux, du calendrier et des trésors")   // 🗜️ v23.95 : une seule ligne (Théo, 17/12 : « plus compact »);
   const vit = typeof vitOn === "function" && vitOn();
-  const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + " En 2027, chaque grand jeu apportera les siens ici.</p>";
+  const pied = '<p class="jx-onote" data-jxb="obj-note">' + (vit ? "🗄️ Tout ce que tu as gagné, jeux et Bourse, est réuni dans 🗄️ Vitrine (en haut)." : "🏁 Les objets gagnés à la Bourse sont dans 🏁 Bourse › Écurie.") + (aujNum() < 20280101 ? " En 2027, chaque grand jeu apportera les siens ici." : " Ceux des jeux de 2027 restent ici pour toujours.") + "</p>";   // 🔗 2028
   if (JX_OBJ.nouv === null) { JX_OBJ.nouv = jxNouvJeux(); JX_OBJ.vus = false; }   // ✨ montrés pendant cette visite…
   if (!JX_OBJ.vus && JX_OBJ.nouv.length && (!(vit && jxButinOnglets()) || JX_OBJ.sous === "objets")) { JX_OBJ.vus = true; marquerVus(jxNom(), JX_OBJ.nouv); }   // … et vus seulement une fois 🎁 Objets ouvert (Théo, 16/12/2026)
   let X; try { X = jxObjets(); } catch (e) { return tete + '<p class="jx-vide" data-jxb="obj-err">Les objets n\'ont pas pu s\'afficher.</p>' + pied; }

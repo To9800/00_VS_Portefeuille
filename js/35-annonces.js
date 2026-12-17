@@ -154,8 +154,8 @@ function annHtmlListe() {
   try {
     if (!annVisible() || (typeof apercuSaison === "function" && apercuSaison())) return "";
     const L = annParues(); if (!L.length) return "";
-    const li = L.map((k, i) => { const g = GPS[circuitDe(k)] || { drap: "📣" }, vu = k === 202701 || !!stock.get("versus.annonceVue." + k) || !!stock.get("versus.annonce." + k), d = annDate(k);   // janvier : vue dans la case 20 de l'Avent (11/12/2026)
-      return '<li><span class="jxf-i" aria-hidden="true">' + g.drap + '</span><span class="jxf-t"><b>' + esc(annMaj(annMois(k))) + " " + Math.floor(k / 100) + (i === 0 ? ' <em class="ann-new">nouvelle</em>' : "") + "</b><small>parue le 20 " + esc(MOIS_L[Math.floor(d / 100) % 100 - 1]) + (vu ? "" : " · pas encore vue") + "</small></span>" +
+    const li = L.map((k, i) => { const g = GPS[circuitDe(k)] || { drap: "📣" }, vu = k === 202701 || !!stock.get("versus.annonceVue." + k) || !!stock.get("versus.annonce." + k), d = annDate(k), recent = Math.floor(aujNum() / 100) <= k;   // 🔗 2028 : une annonce de 2027 n'est plus « nouvelle » des années après   // janvier : vue dans la case 20 de l'Avent (11/12/2026)
+      return '<li><span class="jxf-i" aria-hidden="true">' + g.drap + '</span><span class="jxf-t"><b>' + esc(annMaj(annMois(k))) + " " + Math.floor(k / 100) + (i === 0 && recent ? ' <em class="ann-new">nouvelle</em>' : "") + "</b><small>parue le 20 " + esc(MOIS_L[Math.floor(d / 100) % 100 - 1]) + (vu || !recent ? "" : " · pas encore vue") + "</small></span>" +
         '<button type="button" class="btn ' + (i === 0 ? "acc" : "ghost") + ' jxf-b" data-ann-voir="' + k + '" aria-label="Voir l\'annonce ' + esc(annDu(k)) + '">👀 Voir</button></li>'; }).join("");
     // v23.10 (Théo, 12/12 : « plus compactes, pour éviter que ça prenne trop de place ») : la dernière parue, les autres repliées sous « Voir les N précédentes »
     const lis = li.split("</li>").filter(Boolean).map(x => x + "</li>");

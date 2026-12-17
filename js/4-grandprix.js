@@ -273,11 +273,39 @@ const GPS = {
   monaco: { gp: "Grand Prix du Plateau maudit", ville: "Plateau maudit", drap: "🎲", fx: "des", piege: "turbo", txt: "Un jeu de société géant : chaque case peut te faire avancer… ou reculer. Les dés sont pipés." }
 };
 const CAL_GP = ["silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];   // V16.55 (Théo) : Dune en janvier (sortie du film), Ratatouille en juillet, l'Odyssée en septembre, la guerre des Failles en finale (décembre)
+/* 🔗 BRANCHER 2028 (Théo, 17/12/2026, décision 1) · à partir de janvier 2028, chaque mois = une CARTE 2D d'un nouvel univers (js/cartes-2028.js,
+   -2029, -2030 : le dessin, chargé seulement à partir de 2028 par chargerCartesSaison, js/44-annees.js) ; après 2030, les 36 cartes tournent en boucle
+   jusqu'en 2050 (2031 = les cartes de 2028, 2032 = 2029, 2033 = 2030, 2034 = 2028…), chaque carte gardant son mois. 2026 et 2027 : CAL_GP, inchangé.
+   L'id de la carte est aussi celui de son accessoire de tête (accessoireDeMoisK, js/5-plateau.js) : mêmes listes au serveur (versus/API.js, PodiumCommun). */
+const CARTES_DES = 202801, CARTES_ANS_CAL = { 2028: ["royaume28", "egypte28", "monstres28", "dinos28", "japon28", "foot28", "velo28", "pirates28", "rock28", "fantomes28", "poche28", "vikings28"],
+  2029: ["cubes29", "jouets29", "labyrinthe29", "savane29", "olympie29", "herisson29", "lune29", "ocean29", "disco29", "cirque29", "londres29", "dragons29"],
+  2030: ["graffiti30", "casse30", "epee30", "gaulois30", "animaux30", "survie30", "farwest30", "temps30", "neon30", "labo30", "jaune30", "briques30"] };
+/** l'année des cartes jouées l'année y (2028 → 2030, puis la boucle) ; 0 avant 2028 */
+function anDesCartes(y) { return y < 2028 ? 0 : 2028 + (y - 2028) % 3; }
+/** la carte 2D du mois k (aaaamm ≥ 202801), sinon "" */
+function carteDuMoisK(k) { const a = anDesCartes(Math.floor(k / 100)), l = CARTES_ANS_CAL[a]; return k >= CARTES_DES && l ? l[(k % 100) - 1] || "" : ""; }
 /** Circuit d'un mois : le Garage des rêves pour la chauffe, sinon le calendrier (V16.14 : le mois du Côté obscur garde son circuit, la règle s'y ajoute) */
 function circuitDe(k) {
   if (!k || (k === CHAUFFE_K && !apercuSaison())) return "abudhabi";   // v16.84 : en saison simulée (admin), décembre = la Finale du Multivers
+  if (k >= CARTES_DES) return carteDuMoisK(k) || CAL_GP[((k % 100) - 1 + 12) % 12];   // 🔗 2028 → 2050 : la carte 2D du mois
   return CAL_GP[((k % 100) - 1 + 12) % 12];
 }
+/* 🔗 2028 · le nom et l'emblème de chaque carte 2D (les mêmes que CAL_2028/2029/2030 des fichiers de dessin) : la phrase d'ambiance (txt) arrive avec le dessin.
+   Ajoutés à GPS (gp = ville = nom de l'univers) pour que tout l'écran du mois (titre, calendrier, Ce mois-ci) les lise comme les circuits de 2027. */
+const CARTES_NOMS = { royaume28: ["Le royaume des champignons", "🍄"], egypte28: ["L'Égypte des pharaons", "🏺"], monstres28: ["La fabrique de monstres", "🧪"], dinos28: ["L'île aux dinosaures", "🦕"],
+  japon28: ["Le Japon des samouraïs", "🏯"], foot28: ["La Coupe du monde de foot", "⚽"], velo28: ["Le Tour de France", "🚴"], pirates28: ["Les pirates des Caraïbes", "🏴‍☠️"], rock28: ["Le festival rock", "🎸"],
+  fantomes28: ["Les chasseurs de fantômes à New York", "👻"], poche28: ["Les monstres de poche", "🐾"], vikings28: ["Les Vikings", "🛡️"],
+  cubes29: ["Le monde en cubes", "🧱"], jouets29: ["La chambre des jouets", "🧸"], labyrinthe29: ["Le labyrinthe des fantômes gloutons", "🐡"], savane29: ["La savane du roi", "🦁"],
+  olympie29: ["Les Jeux olympiques de la Grèce antique", "🏛️"], herisson29: ["Le hérisson supersonique", "🦔"], lune29: ["Le premier pas sur la Lune", "🌕"], ocean29: ["Les profondeurs de l'océan", "🐠"],
+  disco29: ["La piste de disco des années 70", "🪩"], cirque29: ["La fête foraine et le cirque", "🎪"], londres29: ["Londres dans le brouillard", "🔍"], dragons29: ["Le royaume des dragons et du mur de glace", "🐉"],
+  graffiti30: ["La ville graffiti du rap", "🎤"], casse30: ["Le grand casse de la banque", "💰"], epee30: ["La forêt du héros vert", "🗡️"], gaulois30: ["Le village gaulois", "🛡️"],
+  animaux30: ["L'île des animaux", "🍃"], survie30: ["L'île du dernier survivant", "🪂"], farwest30: ["Le Far West", "🤠"], temps30: ["La machine à remonter le temps", "⏱️"],
+  neon30: ["Les années 80 au néon", "🌆"], labo30: ["Le labo du génie du mal", "🍌"], jaune30: ["La ville jaune", "🍩"], briques30: ["Le monde en briques", "🧩"] };
+Object.keys(CARTES_NOMS).forEach(id => { if (!GPS[id]) GPS[id] = { gp: CARTES_NOMS[id][0], ville: CARTES_NOMS[id][0], drap: CARTES_NOMS[id][1], txt: "", carte2d: true }; });
+/** une carte 2D de 2028 → 2050 (pas de 3D, pas de Visite ni d'Hélico) */
+function carte2D(ci) { return !!(GPS[ci] && GPS[ci].carte2d); }
+/** 🔒 le circuit du mois k peut-il être montré ? (à partir de 2028 : jamais une carte d'un mois à venir, sauf à l'admin en aperçu « Tout afficher ») */
+function circuitMontrable(k) { if (!k || k < CARTES_DES || apercuSaison()) return true; const d = new Date(); return k <= d.getFullYear() * 100 + d.getMonth() + 1; }
 /** Les cartes d'un mois : secrètes jusqu'à leur révélation (le 1er du mois à 0 h, chauffe comprise) */
 function circuitRevele(k) {
   if (!k || apercuSaison()) return true;
@@ -297,10 +325,11 @@ const VUES_V2 = ["abudhabi"];
 const VUES_TXT = { "2d": ["🗺️", "Carte"], visite: ["📺", "Visite"], poursuite: ["🚁", "Hélico"] };
 function vuesV2(ci) { return true; }   // v17.33 (Théo) : les nouvelles vues et le plein écran partout (aperçu « Tout afficher » compris), comme au tour de chauffe
 /** la vue choisie sur un circuit « V2 » : "2d", "visite" ou "poursuite" (null sur les autres circuits) */
-function vueGP(ci) { if (!vuesV2(ci)) return null; return ETAT.gp2d !== "0" || !piste3D() ? "2d" : ETAT.gpVue3 === "poursuite" ? "poursuite" : "visite"; }
+function vueGP(ci) { if (!vuesV2(ci)) return null; return ETAT.gp2d !== "0" || !piste3D() || carte2D(ci) ? "2d" : ETAT.gpVue3 === "poursuite" ? "poursuite" : "visite"; }
 /** la voiture suivie en 🚁 Hélico : la sienne par défaut, sinon la 1re */
 function suiviGP() { const ok = n => n && D.personnes.some(p => p.nom === n); return ok(ETAT.gpSuivi) ? ETAT.gpSuivi : ok(moiPilote()) ? moiPilote() : D.personnes[0].nom; }
-function selVuesGP(vue, cls, survol) {
+function selVuesGP(vue, cls, survol, ci) {
+  if (ci && carte2D(ci)) return "";   // 🔗 2028 : une carte 2D seule, pas de choix de vue
   return '<div class="gp-sel ' + cls + '" role="group" aria-label="Choisir la vue">' + Object.entries(VUES_TXT).filter(([k]) => k === "2d" || piste3D()).map(([k, [ico, t]]) =>
     '<button type="button" data-gpv="' + k + '" aria-pressed="' + (k === vue) + '"><span aria-hidden="true">' + ico + "</span> " + t + "</button>").join("") +
     (survol && piste3D() ? '<button type="button" data-gpv-survol aria-pressed="false" title="Survol guidé"><span aria-hidden="true">🛸</span> Survol</button>' : "") + "</div>";   // Théo, 19/11 : le survol est un segment du sélecteur en plein écran
@@ -566,7 +595,7 @@ function htmlClassementCourse(y, etapes, i, ordre) {
     return '<li class="gp-l cs-l' + (moi ? " ici" : "") + (ouv ? " ouvert" : "") + '" style="--c:' + couleur(n) + ";--s:" + (maxP > 0 ? Math.max(0, et.pts[n] || 0) / maxP : 0).toFixed(3) + '">' +
       (ouvrable ? '<button type="button" class="cs-lg" data-cs="' + esc(n) + '" aria-expanded="' + ouv + '" aria-controls="cs-d-' + r + '" aria-label="' + esc(n + ", " + (r + 1) + (r ? "e" : "er") + ", " + ptsTxt(et.pts[n] || 0) + ". Toucher pour le détail de ses points.") + '">'
         : '<button type="button" class="cs-lg" data-gp-fiche="' + esc(n) + '" aria-label="' + esc("Vitrine de " + n) + '">') +   // pas encore de mois révélé : la ligne ouvre la vitrine
-      '<span class="rk">' + (r < 3 && (et.pts[n] || 0) > 0 ? ["🥇", "🥈", "🥉"][r] : r + 1 + "e") + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
+      '<span class="rk">' + (r < 3 && (et.pts[n] || 0) > 0 ? ["🥇", "🥈", "🥉"][r] : r === 0 ? "1er" : r + 1 + "e") + "</span>" + avatar(n) + '<span class="nm"><b><span class="gp-nom">' + nomLivree(n) + "</span>" + (moi ? '<span class="sr"> (toi)</span>' : "") + (typeof pastillePlaque === "function" ? pastillePlaque(n) : "") + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</span>" +
       '<span class="pt"><b>' + (et.pts[n] || 0) + "</b><small>pts</small></span>" + '<span class="cs-foz">' + fo + "</span></button>" +
       (ouvrable ? '<div class="cs-det" id="cs-d-' + r + '">' + htmlDetailLigne(y, c, n, moisOk, B, ouv ? CS_MOIS : 0) + "</div>" : "") + "</li>";   // le détail est déjà là, caché : toucher la ligne ne fait que l'afficher (fluide)
   }).join("");
@@ -623,12 +652,12 @@ function htmlGrandPrix(y) {
   const spe = et.k ? moisSpecial(y, et.k) : null, pgm = et.m && et.m.piege ? et.m.piege : null;
   const mc0 = !et.m ? mancheGP(etapes, i, kGP) : null, ordre = mc0 && mc0.grilleDe ? mc0.grille : Object.keys(et.pts).sort((a, b) => et.pts[b] - et.pts[a] || (c.tot[b] ? c.tot[b].v : 0) - (c.tot[a] ? c.tot[a].v : 0));   // v17.10 : sur la grille, l'ordre de départ (novembre pour la chauffe, tirage en janvier)
   const tete = ordre[0], tourTete = Math.floor((et.pts[tete] || 0) / TOUR_GP) + 1;
-  const deux = ETAT.gp2d !== "0" || !piste3D(), cam = camGP();   // V16.58 : la 2D par défaut
+  const deux = ETAT.gp2d !== "0" || !piste3D() || carte2D(ci), cam = camGP();   // V16.58 : la 2D par défaut ; 🔗 2028 : les cartes 2D, toujours en 2D
   const v2 = vuesV2(ci), vue = vueGP(ci), suivi = v2 ? suiviGP() : null;   // v17.6
   const dir = courseDirect(etapes, i, kGP), demoOk = demoPossible(et, dir), demo = demoOk && GP_DEMO ? GP_DEMO : null;   // v20.52 : 🎬 démo avant le 1er décembre
   const stH = v2 ? bandeauST(y, et, i, kGP, dir, mc0, demo) : "";   // v20.47 : course en direct + sous-titres sous le dessin
   // v17.6 · la piste « V2 » ne garde AUCUN bouton sur l'image : vue, plein écran et « ⋯ » (bande-annonce, arrivée, survol) passent juste en dessous
-  const menuV2 = '<div class="gp-outils"><button class="gp-son-b" type="button" data-son aria-label="Couper le son">🔊</button>' + '<details class="gp-plus"><summary aria-label="Plus d\'options">⋯</summary><div class="gp-plus-m">' + (piste3D() ? '<button type="button" class="gp-survol-b" id="gp-survol">🛸 Survol guidé</button>' : "") +   // v17.10 : toujours utilisable (passe tout seul en 📺 Visite)
+  const menuV2 = '<div class="gp-outils"><button class="gp-son-b" type="button" data-son aria-label="Couper le son">🔊</button>' + '<details class="gp-plus"><summary aria-label="Plus d\'options">⋯</summary><div class="gp-plus-m">' + (piste3D() && !carte2D(ci) ? '<button type="button" class="gp-survol-b" id="gp-survol">🛸 Survol guidé</button>' : "") +   // v17.10 : toujours utilisable (passe tout seul en 📺 Visite)
     '<button type="button" id="gp-fin">⏭ Aller à l\'arrivée</button><button type="button" id="gp-photo">📷 Mode photo</button></div></details></div>';   // v17.48 : le petit 🔊/🔇 à côté de « ⋯ »
   const suiviH = v2 && !deux ? '<div class="gp-suivi" role="group" aria-label="Voiture suivie">' + ordre.map(n => '<button type="button" data-suivre="' + esc(n) + '" style="--c:' + couleur(n) + '" aria-pressed="' + (n === suivi) + '" aria-label="Suivre ' + esc(n) + '">' + avatarCourse(n) + "</button>").join("") + "</div>" : "";
   const fondCuit = (() => { try { const k = (Piste.TRACES[ci] || {}).peint, c = self.CARTES_CUITES; if (!k || !c || !c[k]) return ""; const u = "img/cartes/" + k + ".webp?v=" + c[k];
@@ -660,7 +689,7 @@ function htmlGrandPrix(y) {
   const annonces = att + versStand;
   // 🧹 Théo, 12/12/2026 : la ligne bleue tient sur une ligne à 390 px (« En direct · déc. 2026 » : le titre de la page dit déjà « La chauffe »)
   return '<div class="gp-h"><div><span class="s-k">' + (demo ? "🎬 Démo · rien ne compte" : c.chauffe ? (dir ? (dir.dv.fini ? "Tour 1 terminé" : "En direct") : "Tour de chauffe") : et.avenir ? "Manche " + nM + (dir ? (dir.dv.fini ? " · tour 1 fini" : " · en direct") : " · sur la grille") : et.k ? "Manche " + nM : "Départ") + " · " + esc(MOIS[kGP % 100 - 1] + " " + anAff(kGP)) + '</span><h3 class="gp-titre">' + G.drap + " " + esc(G.gp) + '</h3><p class="gp-met">' + [villeGP(G) && !spe && !pgm ? esc(villeGP(G)) : "", spe ? spe.ico + " <b>" + esc(spe.nom) + "</b> : " + esc(regleCourte(spe)) : vuesV2(ci) && pgm ? '<span data-bdg="' + esc("Piège du circuit · " + pgm.nom + " : " + pgm.txt) + '">' + pgm.ico + " <b>" + esc(pgm.nom) + "</b></span>" : ""].filter(Boolean).join(" · ") + '</p></div><div class="gp-hb"><button class="btn ghost gp-pause" type="button" id="gp-pause" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button>' + (demoOk ? '<button class="btn ghost gp-rejouer gp-demo" type="button" id="gp-demo" aria-label="Course de démonstration : une course pour de faux, rien ne compte">🎬 Course de<br>démonstration</button>' : '<button class="btn ghost gp-rejouer" type="button" id="gp-rejouer">' + (rideauGP(y, et) ? "▶ Regarder" : "↻ Revoir") + '</button>') + "</div></div>" +
-    piste + (v2 ? '<div class="gp-vues2">' + selVuesGP(vue, "") + menuV2 + '<button class="gp-plein-gros" type="button" id="gp-plein-gros"><span aria-hidden="true">⛶</span> Plein écran</button></div>' : "") + chips +
+    piste + (v2 ? '<div class="gp-vues2">' + selVuesGP(vue, "", false, ci) + menuV2 + '<button class="gp-plein-gros" type="button" id="gp-plein-gros"><span aria-hidden="true">⛶</span> Plein écran</button></div>' : "") + chips +
     // ★ (Théo, 15/12/2026) : 🏆 le classement compact (le détail des points dans la ligne touchée), 📈 la courbe, puis 📊 Mois par mois et 📅 Calendrier repliés.
     // Retirés : « Touche un pilote pour voir sa vitrine », le paragraphe de règles du bas (tout est dans 📖 Règles), le barème et le tableau des bonus de tout le monde.
     '<section class="cs-bloc cs-bloc-cl"><div class="gp-lh cs-bh"><b>🏆 Le classement</b>' + (D.personnes.some(p => p.nom === moiPilote()) ? '<button class="vers-fiches" type="button" data-gp-fiche="' + esc(ordre.find(n => n !== moiPilote()) || moiPilote()) + '" aria-label="La vitrine du premier (puis celles des autres pilotes)">🏆 Vitrines</button>' : "") + "</div>" +
@@ -681,6 +710,7 @@ function htmlCalendrierGP(y, kIci) {
   const ch = estChauffe(y), ks = ch ? [CHAUFFE_K] : Array.from({ length: 12 }, (_, i) => y * 100 + i + 1), auj = new Date(), kAuj = auj.getFullYear() * 100 + auj.getMonth() + 1;
   const lignes = ks.map(k => {
     const ci = circuitDe(k), g = GPS[ci], spe = moisSpecial(y, k), pg = regleVisible("pieges") ? piegeMois(y, k) : null;
+    if (!circuitMontrable(k)) return '<div class="gp-cal-l avenir"><span class="mo">' + esc(moisCourt(k).replace(/\.$/, "")) + '</span><span class="p2-vign"></span><span><b>🔒 À découvrir</b><small>le 1<sup>er</sup> ' + esc(MOIS_L[k % 100 - 1]) + "</small></span><span class=\"ap\"></span></div>";   // 🔗 2028 : une carte se dévoile le 1er de son mois
     return '<div class="gp-cal-l' + (k === kIci ? " ici" : "") + (k < kAuj && !apercuSaison() ? " passe" : "") + '"><span class="mo">' + esc(moisCourt(k).replace(/\.$/, "")) + "</span>" + (window.Piste ? Piste.vignette(ci) : "") +
       "<span><b>" + g.drap + " " + esc(g.ville) + (spe && spe.ico !== g.drap ? " " + spe.ico : "") + "</b><small>" + esc(g.gp) + (spe ? " · " + esc(spe.nom) : pg ? " · " + pg.ico + " " + esc(pg.nom) : "") + "</small></span>" +
       '<span class="ap"></span></div>';
@@ -1475,7 +1505,9 @@ function htmlAGagnerTresor(saison) {
   return '<div class="av-roi-flou tr-agagner" role="group" aria-label="À gagner à la chasse au trésor : image floue tant que ce n\'est pas gagné"><b>🎁 À gagner</b><div class="av-rf-l fa-ag">' + h + "</div></div>";
 }
 /** la règle dans 📖 Règles (section Course) */
+const FIN_JEUX_2027 = 20280101;   // 🔗 2028 (décision 3) : dès le 1/1/2028, les règles ne promettent plus de trésor, de grand jeu ni de ticket (il n'y en a plus)
 function regleTresor() {
+  if (aujNum() >= FIN_JEUX_2027 && !apercuSaison()) return "";
   // Théo, 26/11 : aussi dans l'aperçu admin « Tout afficher » (avant le 1er décembre) ; la règle seule, jamais une énigme
   if (!(typeof aujNum === "function" && aujNum() >= TRESOR_DEBUT) && !(typeof apercuSaison === "function" && apercuSaison())) return "";
   return '<li id="rg-tresor" class="rg-tresor"><b>🗝️ Chasse au trésor</b> : chaque mois, un objet caché dans le décor de la Visite 3D.' + htmlRegleTresor() + "</li>";
@@ -2308,6 +2340,9 @@ function brancherGP0(v, y) {
   const pi = v.querySelector("#gp-piste"), scene = v.querySelector("#gp-scene"); if (!pi || !scene) return;
   if (!window.Piste) { scene.innerHTML = '<p class="gp-nopiste">Circuit indisponible : recharge l\'appli.</p>'; return; }
   const c = championnat(y), kGP = et.k || (c.chauffe ? CHAUFFE_K : y * 100 + 1), ci = circuitDe(kGP), deux = pi.classList.contains("en2d"), qui = quiEcurie();
+  if (carte2D(ci) && !Piste.TRACES[ci]) {   // 🔗 2028 : le dessin de la carte n'est pas encore là (js/cartes-<an>.js, js/44-annees.js) : on l'attend, puis on redessine
+    scene.innerHTML = '<p class="gp-nopiste">🗺️ La carte arrive…</p>';
+    if (typeof chargerCartesSaison === "function") chargerCartesSaison(true); return; }
   const DM = GP_DEMO && demoPossible(et, courseDirect(etapes, i, kGP)) ? GP_DEMO : null;   // v20.52 : 🎬 course de démonstration
   const amb = (equipDe(qui) || {}).circuit || "classique", vs = voituresGP(), vue = vueGP(ci);
   const cle = [ci, amb, deux ? "2d" : "3d", JSON.stringify(vs), "", couleurAccent()].join("|");
@@ -2427,7 +2462,7 @@ function ouvrirPleinGP(y) {
 function pleinV2(o, y) {
   const P = GP_PLEIN; P.v2 = true; o.classList.add("v2");
   /* Théo, 19/11 : [Carte | Visite | Hélico | Survol] puis ▶ ⏭ ✕, ronds et en icônes seules */
-  o.insertAdjacentHTML("beforeend", '<div class="gpp-bar">' + selVuesGP(vueGP(document.getElementById("gp-piste").dataset.circuit), "mini", true) +
+  o.insertAdjacentHTML("beforeend", '<div class="gpp-bar">' + selVuesGP(vueGP(document.getElementById("gp-piste").dataset.circuit), "mini", true, document.getElementById("gp-piste").dataset.circuit) +
     '<button class="gpp-b gpp-son" type="button" data-son aria-label="Couper le son">🔊</button><button class="gpp-b gpp-sens gpp-texte" type="button" hidden></button><button class="gpp-b gpp-pause" type="button" aria-label="Mettre la course en pause" hidden>⏸\uFE0F Pause</button><button class="gpp-b gpp-play gpp-texte" type="button" aria-label="Revoir la course" title="Revoir">↻ Revoir</button><button class="gpp-b gpp-fin" type="button" aria-label="Aller à l\'arrivée" title="Aller à l\'arrivée" hidden>⏭</button><button class="gpp-b gpp-photo" type="button" aria-label="Mode photo : cacher toute l\'interface" title="Mode photo">📷</button><button class="gpp-b gpp-fermer" type="button" aria-label="Fermer le plein écran">✕</button></div>' +
     '<div class="gpp-tourne" hidden><b>📱↻</b> Tourne ton téléphone<br><small>pour voir le circuit en grand</small></div>' +
     '<div class="gpp-mini" aria-label="Commandes de la course"><button class="gpp-mb gpp-mpause" type="button" aria-label="Mettre la course en pause">⏸\uFE0F</button><button class="gpp-mb gpp-mrevoir" type="button" aria-label="Revoir la course depuis le départ">↻</button><button class="gpp-mb gpp-mfermer" type="button" aria-label="Fermer le plein écran">✕</button></div>');
@@ -2781,6 +2816,7 @@ function apercuTicket() {
 }
 /** règles : l'empreinte du tirage (dès le 1/1/2027), le tirage dévoilé après le 31 octobre */
 function regleTicket() {
+  if (aujNum() >= FIN_JEUX_2027 && !apercuSaison()) return "";   // 🔗 2028
   if (Date.now() < TICKET_MOIS.regles.getTime()) return "";
   const T = TICKETS, emp = T && T.empreinte ? '<code class="tk-emp">' + esc(T.empreinte) + "</code>" : '<span class="tk-emp attente">(empreinte en chargement…)</span>';
   const rev = T && T.revele ? " Tirage dévoilé : le ticket est apparu le " + (T.revele.jour % 100) + " octobre chez " + esc((T.revele.porteurs || []).join(", puis ")) + " (graine <code class=\"tk-emp\">" + esc(T.revele.graine) + "</code>)." : " Le tirage sera dévoilé le 1<sup>er</sup> novembre 2027 : chacun pourra vérifier que personne n'y a touché.";

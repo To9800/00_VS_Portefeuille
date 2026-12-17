@@ -1398,12 +1398,13 @@ function poserAventEntree() {
 }
 /** la ligne de rappel du Classement (une seule ligne) : ce qui attend, et où */
 function poserRappelAvent() {
-  try { const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope > .av-rappel");
-    if (!aventPeriode() || typeof D === "undefined" || !D) { if (r) r.remove(); return; }
+  try { const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope .afaire > .av-rappel");
+    if (!aventPeriode() || typeof D === "undefined" || !D) { if (r) r.remove(); if (typeof majZoneAFaire === "function") majZoneAFaire(v); return; }
     const ou = typeof jxActif === "function" && jxActif() ? "🎮 Jeux" : "le Podium";   // 08/12 (Théo) : le calendrier vit dans 🎮 Jeux (Podium) quand l'onglet existe ; court, sur une ligne à 390 px
     const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans " + ou : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans " + ou;
-    if (!r) { v.insertAdjacentHTML("afterbegin", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope > .av-rappel"); r.addEventListener("click", () => { try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); } catch (e) { } }); }   // v22.03 (Théo, 04/12) : tout droit sur 🎮 Jeux › Jouer (là où est le calendrier), quand l'onglet Jeux existe
+    if (!r) { zoneAFaire(v, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope .afaire > .av-rappel"); r.addEventListener("click", () => { try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); } catch (e) { } }); }   // v22.03 (Théo, 04/12) : tout droit sur 🎮 Jeux › Jouer (là où est le calendrier),
     const h = esc(t) + ' <span aria-hidden="true">›</span>'; if (r.innerHTML !== h) r.innerHTML = h; r.setAttribute("aria-label", t + " : aller au Podium");
+    majZoneAFaire(v);
   } catch (e) { /* jamais bloquant */ }
 }
 /* ---------- Avent 26/11 (Théo, 26/11) · du 1er au 24/12 : le calendrier s'ouvre tout seul une fois par jour, et une pastille 🎁 tant que la case du jour attend ---------- */

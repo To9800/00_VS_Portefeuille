@@ -75,7 +75,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
     const tag = sombre ? " (sombre)" : " (clair)", o = { quand: "2026-12-05T09:00:00", session: CLEMENT, sombre, ouvertes: [1, 2, 5] };
     const { ctx, p, err } = await page(b, o);
     await p.waitForTimeout(2600);   // la 1re lecture du serveur part 2,5 s après l'affichage
-    if (!sombre) { const rc = await p.evaluate(async () => { allerA("classement"); await new Promise(z => setTimeout(z, 300)); const r = document.querySelector("#v-classement > .av-rappel"), e = document.querySelector("#v-classement > .av-entree, #v-classement > .av-roicarte, #v-classement .av-bloc");
+    if (!sombre) { const rc = await p.evaluate(async () => { allerA("classement"); await new Promise(z => setTimeout(z, 300)); const r = document.querySelector("#v-classement .afaire > .av-rappel"), e = document.querySelector("#v-classement > .av-entree, #v-classement > .av-roicarte, #v-classement .av-bloc");
         const t = r ? r.innerText : "", h = r ? r.getBoundingClientRect().height : 0; if (r) r.click(); await new Promise(z => setTimeout(z, 400)); return { t, h, e: !!e, vue: typeof vueActive === "function" ? vueActive() : "" }; });
       ok(rc.t && /dans (le )?Podium/.test(rc.t) && rc.h < 44 && !rc.e && rc.vue === "trophees", "Classement : une seule petite ligne de rappel (ni entrée ni carte), qui mène au Podium " + JSON.stringify(rc)); }
     const pl = await p.evaluate(() => { const b = document.querySelector("#v-trophees > .av-bloc"); return b ? { replie: !b.querySelector(".av-roicarte"), l: b.querySelector(".av-roiligne").innerText, fine: b.classList.contains("fine"), h: b.getBoundingClientRect().height } : null; });

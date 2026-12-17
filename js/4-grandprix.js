@@ -816,34 +816,47 @@ function allerAuStand() {
   ETAT.podium = "stand"; garder();
   if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees");
 }
+/* v24.09 (Théo, 17/12/2026) : tous les rappels du haut de l'accueil (carte et pronostic, portrait, case de l'Avent) vivent dans UN seul bloc « 📌 À faire »,
+   une ligne par rappel ; le bloc disparaît quand il n'y a plus rien à faire. */
+function zoneAFaire(vue, creer) {
+  let z = vue.querySelector(":scope > .afaire");
+  if (!z && creer) { vue.insertAdjacentHTML("afterbegin", '<div class="afaire" role="status"><div class="af-t"></div></div>'); z = vue.querySelector(":scope > .afaire"); }
+  return z;
+}
+function majZoneAFaire(vue) {
+  const z = zoneAFaire(vue, false); if (!z) return;
+  const n = z.querySelectorAll(":scope > .rappel, :scope > .av-rappel").length;
+  if (!n) { z.remove(); return; }
+  const t = z.querySelector(":scope > .af-t"), h = "📌 À faire" + (n > 1 ? " · " + n : ""); if (t && t.textContent !== h) t.textContent = h;
+}
 /* v20.2 (Théo) : petite ligne « Fais ton portrait » sous le rappel de carte, dans tous les onglets, tant que le joueur n'a pas de portrait */
 function assurerRappelPortrait(vue) {
   try {
-    const ici = vue.querySelector(":scope > .rappel-portrait");
+    const ici = vue.querySelector(":scope .afaire > .rappel-portrait");
     const qui = typeof quiEcurie === "function" ? quiEcurie() : null, eq = qui && D && D.ecurie && D.ecurie[qui] && D.ecurie[qui].equip || {};
     const voir = qui && !podiumCache() && !eq.tete && SOURCE === "api";
-    if (!voir) { if (ici) ici.remove(); return; }
-    if (ici) return;
-    const apres = vue.querySelector(":scope > .rappel");
-    const html = '<button type="button" class="rappel rp-court rappel-portrait"><span class="rp-i">👤</span><span class="rp-t"><b>Fais ton portrait</b> · choisis ta tête (Réglages › Mon portrait)</span><span class="rp-f" aria-hidden="true">›</span></button>';
-    if (apres) apres.insertAdjacentHTML("afterend", html); else vue.insertAdjacentHTML("afterbegin", html);
-    vue.querySelector(":scope > .rappel-portrait").addEventListener("click", () => { if (typeof ouvrirPortrait === "function") ouvrirPortrait(); });
+    if (!voir) { if (ici) ici.remove(); majZoneAFaire(vue); return; }
+    if (ici) { majZoneAFaire(vue); return; }
+    const html = '<button type="button" class="rappel rp-court rappel-portrait"><span class="rp-i">👤</span><span class="rp-t"><b>Fais ton portrait</b> · choisis ta tête</span><span class="rp-f" aria-hidden="true">›</span></button>';
+    zoneAFaire(vue, true).insertAdjacentHTML("beforeend", html);
+    vue.querySelector(".afaire > .rappel-portrait").addEventListener("click", () => { if (typeof ouvrirPortrait === "function") ouvrirPortrait(); });
+    majZoneAFaire(vue);
   } catch (e) { }
 }
 function assurerRappel(vue) {
   if (!vue || !VUES_RAPPEL.includes(vue.id)) return;
   setTimeout(() => assurerRappelPortrait(vue), 0);
-  if (podiumCache()) { const ici0 = vue.querySelector(":scope > .rappel:not(.rappel-portrait)"); if (ici0) ici0.remove(); return; }
+  if (podiumCache()) { const ici0 = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait)"); if (ici0) ici0.remove(); majZoneAFaire(vue); return; }
   const r = rappelCartes(), masque = false;   // V15.1 : plus de « rappelle-moi demain » : le rappel reste tant que ce n'est pas fait
-  const ici = vue.querySelector(":scope > .rappel:not(.rappel-portrait)");
-  if (!r || masque) { if (ici) ici.remove(); return; }
-  const cle = r.k + "-" + r.j; if (ici && ici.dataset.cle === cle) return;
+  const ici = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait)");
+  if (!r || masque) { if (ici) ici.remove(); majZoneAFaire(vue); return; }
+  const cle = r.k + "-" + r.j; if (ici && ici.dataset.cle === cle) { majZoneAFaire(vue); return; }
   if (ici) ici.remove();
   // v19.9 (Théo) : rappel réduit à une seule ligne compacte, toute la ligne mène au Stand
-  vue.insertAdjacentHTML("afterbegin", '<button type="button" class="rappel rp-court' + (r.j <= 1 ? " urgent" : "") + '" data-cle="' + cle + '" role="status"><span class="rp-i">🃏</span><span class="rp-t"><b>' + (r.carte && r.prono ? "Carte et pronostic" : r.carte ? "Ta carte" : "Ton pronostic") + " " + esc(deMois(moisLong(r.k))) + "</b> · " +
+  zoneAFaire(vue, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="rappel rp-court' + (r.j <= 1 ? " urgent" : "") + '" data-cle="' + cle + '" role="status"><span class="rp-i">🃏</span><span class="rp-t"><b>' + (r.carte && r.prono ? "Carte et pronostic" : r.carte ? "Ta carte" : "Ton pronostic") + " " + esc(deMois(moisLong(r.k))) + "</b> · " +
     (r.j <= 1 ? "dernier jour" : r.j + " j restants") + '</span><span class="rp-f" aria-hidden="true">›</span></button>');
-  const el = vue.querySelector(":scope > .rappel:not(.rappel-portrait)");
-  el.addEventListener("click", allerAuStand);
+  const el = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait)");
+  el.addEventListener("click", allerAuStand); majZoneAFaire(vue);
   const x = el.querySelector(".rp-x"); if (x) x.addEventListener("click", () => { stock.set("versus.rappelMasque", String(aujNum())); majRappels(); toast("D'accord, je te le rappelle demain."); });
 }
 /** V15.1 : avant l'annonce du 21 novembre 2026, rien du Podium dans les onglets Classement, Mois et Moi (pas de spoil) ; l'onglet Podium garde son teaser */

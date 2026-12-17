@@ -154,10 +154,15 @@
   ["pointerdown", "touchstart"].forEach(t => document.addEventListener(t, toucherPiste, { capture: true, passive: true }));
   // Théo, 02/12 (nuit) : « on ne peut pas défiler le Podium » → pendant qu'on fait défiler, TOUT le décor animé se met en pause (rien ne se redessine
   // sous le doigt) ; 0,3 s après le dernier défilement, il reprend s'il est éveillé. Le défilement ne réveille plus le décor à lui seul.
-  let finDefile = 0, DEFILE = false;   // (une classe sur body forçait un recalcul de style de toute la page à chaque défilement : on ne touche qu'aux pistes)
+  let finDefile = 0, DEFILE = false;
+  // v24.05 (Théo, 17/12/2026 : « fluide comme une vraie appli ») : pendant le défilement, les animations CSS décoratives (têtes qui bougent, clignements,
+  // étincelles, icônes) se mettent aussi en pause, une par une (sans classe sur la page : aucun recalcul de style global), et reprennent au lâcher.
+  let figeesD = [];
+  const figerCss = () => { try { figeesD = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("main") && !a.effect.target.closest("canvas, .mj-plein, .gp-plein, .av-ov")); figeesD.forEach(a => a.pause()); } catch (e) { figeesD = []; } };
+  const relancerCss = () => { const l = figeesD; figeesD = []; l.forEach(a => { try { if (a.playState === "paused") a.play(); } catch (e) { } }); };   // (une classe sur body forçait un recalcul de style de toute la page à chaque défilement : on ne touche qu'aux pistes)
   document.addEventListener("scroll", () => {
-    try { DEFILE = true; svgs().forEach(sv => { try { if (!sv.animationsPaused()) sv.pauseAnimations(); } catch (e) { } });
-      clearTimeout(finDefile); finDefile = setTimeout(() => { DEFILE = false; dernier = Date.now(); majPistes(); }, 300); } catch (e) { }
+    try { if (!DEFILE && !enJeu()) figerCss(); DEFILE = true; svgs().forEach(sv => { try { if (!sv.animationsPaused()) sv.pauseAnimations(); } catch (e) { } });
+      clearTimeout(finDefile); finDefile = setTimeout(() => { DEFILE = false; dernier = Date.now(); relancerCss(); majPistes(); }, 300); } catch (e) { }
   }, { capture: true, passive: true });
   document.addEventListener("scroll", () => { if (!majPistes.f) majPistes.f = setTimeout(() => { majPistes.f = 0; majPistes(); }, 250); }, { capture: true, passive: true });   // une piste qui sort de l'écran s'arrête vite
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { reveiller(); majPistes(); } });

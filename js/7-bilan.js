@@ -786,10 +786,14 @@ function restaurerDefil(vue) {
     if (b.right > r.right || b.left < r.left) el.scrollLeft += (b.left - r.left) - (r.width - b.width) / 2;
   });
 }
+const VUES_A_REVOIR = new Set();
 (function () {
   const m = document.querySelector("main"); if (!m || !window.MutationObserver) return;
   new MutationObserver(l => { const vues = new Set(); l.forEach(x => { if (x.target.closest && x.target.closest("svg, .gp-scene, #gp-piste, .gp-plein")) return;   // v22.18 : ni la piste ni son plein écran (commentaire, tour) : la course ne saccade plus à chaque phrase   // v20.53 : les dessins qui bougent (carte, course) ne relancent plus ces lectures de mise en page
-    const v = x.target.closest && x.target.closest("[data-vue]"); if (v) vues.add(v); }); vues.forEach(v => { restaurerDefil(v); if (typeof assurerRappel === "function") assurerRappel(v); assurerBandeauReleve(v); }); })
+    const v = x.target.closest && x.target.closest("[data-vue]"); if (v) vues.add(v); });
+    // v24.05 (fluidité) : une seule passe par image, même quand l'écran se redessine en plusieurs fois (avant : des mesures à chaque petit changement)
+    vues.forEach(v => VUES_A_REVOIR.add(v)); if (!VUES_A_REVOIR.f) VUES_A_REVOIR.f = requestAnimationFrame(() => { VUES_A_REVOIR.f = 0; const l = [...VUES_A_REVOIR]; VUES_A_REVOIR.clear();
+      l.forEach(v => { try { restaurerDefil(v); if (typeof assurerRappel === "function") assurerRappel(v); assurerBandeauReleve(v); } catch (e) { } }); }); })
     .observe(m, { childList: true, subtree: true });
 })();
 function toast(t, o) {   // v16.29 : une croix pour fermer tout de suite (il se ferme toujours tout seul après quelques secondes)

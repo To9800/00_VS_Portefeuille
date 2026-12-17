@@ -147,6 +147,9 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
       await p.evaluate(() => document.querySelector('.faf-case [data-fafj="go"]').click()); await p.waitForTimeout(300);
       await p.evaluate(() => document.querySelector(".faf-case").jeu.avancer(20000)); await p.waitForTimeout(400);
       ok(/Aperçu admin/.test(await texte(p, ".faf-case .avj-voile")) && !req.slice(n0).some(c => /^failles/.test(c.action || "")), "aperçu : une partie entière jouée, l'écran de fin, rien d'envoyé au serveur");
+      { const t = await p.evaluate(() => [4, 22].map(n => { const d = document.createElement("div"); d.innerHTML = fafHtmlMoi({ mes: { degats: 0, parties: 0 }, essais: n }); return d.textContent; }));
+        ok(/Prochain combat : n° 5, le même parcours pour tous, un peu plus dur à chaque fois/.test(t[0]) && /n° 23 · parcours des plus durs/.test(t[1]) && !/sur 20|au plus|limite/.test(t.join(" ")),
+          "🎯 le prochain combat : « n° 5, le même parcours pour tous… » ; au-delà de 20 : « n° 23 · parcours des plus durs » ; aucun texte de limite", t); }
       ok(!err.length, "aperçu : 0 erreur JS", err); await ctx.close(); }
     { // « vue joueur » à la date simulée du 22/12/2027 : le combat se voit et se joue, rien ne part
       const { ctx, p, err, req } = await page(b, { quand: "2026-12-16T15:00:00Z", session: { role: "admin", nom: "Théo" }, admin: true, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-22" } });

@@ -10,8 +10,8 @@
      d'éclats avec un seul passage) · 100 s le déchaînement. 3 vies (4 avec le 🔮 bouclier de la Prophétie du 16). 3 minutes au plus.
    · Tes dégâts = chaque jour, tes 3 meilleures parties du jour (Théo, 17/12/2026 : très forts, on l'abat le 21 ; sinon on revient le 22 et le 23) ;
      la barre de vie commune du Fléau baisse des dégâts de tous (montrée en % seulement).
-   · 🎯 Le même parcours pour tous (Théo, 17/12/2026) : ton k-ième combat est celui de tout le monde, un peu plus dur à chaque fois ; 20 combats au plus
-     (les parcours sont tirés d'avance au SERVEUR seulement : l'appli reçoit la graine au départ).
+   · 🎯 Le même parcours pour tous (Théo, 17/12/2026) : ton k-ième combat est celui de tout le monde, un peu plus dur à chaque fois jusqu'au 20e,
+     puis les 10 plus durs en boucle ; aucune limite de combats (les parcours sont tirés d'avance au SERVEUR seulement : l'appli reçoit la graine au départ).
    · Le 24 : la case 24 montre le DÉNOUEMENT (on ne joue pas) : la chute du Fléau (cérémonie, une fois par joueur) ou son échec, le classement des
      dégâts, et si le Fléau est tombé, les 3 objets du monde de décembre pour tous (js/3-podium.js : faFinaleReussie, serveur RoiFailles.js).
    · Le moteur (bloc FINALE-MOTEUR) est le même, au caractère près, qu'au serveur (app_scripts/versus/FaillesFinale.js) qui REJOUE chaque partie.
@@ -188,7 +188,7 @@ const FINALE_MOTEUR = (function () {
     phase: phase, nouveau: nouveau, pas: pas, viser: viser, coder: coder, decoder: decoder, rejouer: rejouer };
 })();
 /* FINALE-MOTEUR-FIN */
-const FAF = { debut: 20271221, fin: 20271223, jour: 24, meilleures: 3 };
+const FAF = { debut: 20271221, fin: 20271223, jour: 24, meilleures: 3, parcours: 20 };
 let FAF_SRV = null, FAF_AP = "combat";   // l'état du serveur (action « faillesFin ») ; aperçu : « combat » | « tombe » | « debout »
 const FAF_PHASES = [null, null, { ico: "⚡", t: "Les éclats arrivent par deux !" }, { ico: "👁️", t: "Le regard du Fléau : sors de la bande rouge !" }, { ico: "🌧️", t: "La colère : trouve le passage !" }, { ico: "💀", t: "Le déchaînement !" }];
 
@@ -201,7 +201,7 @@ function fafApercuEtat() {
   if (!tombe && fini) cl.forEach(x => { x.degats = Math.round(x.degats * .52); });
   return { ouvert: true, apercu: true, phase: fini ? "fini" : "combat", abattu: tombe ? 100 : fini ? 71 : 64, tombe, resultat: fini ? tombe : null, classement: cl,
     mes: { degats: cl[1].degats, parties: cl[1].parties, meilleures: [512, 344, 300], jours: { 20271221: 984, 20271222: 1156 } }, bouclier: true, vies: 4, pari: autres[0], meilleures: FAF.meilleures,
-    essais: 4, essaisMax: 20 };
+    essais: 4 };
 }
 function fafEtat() { return faApercu() ? fafApercuEtat() : FAF_SRV; }
 /** le combat est-il ouvert aujourd'hui ? le dénouement (case 24) peut-il s'ouvrir ? (aperçu : selon l'interrupteur) */
@@ -280,11 +280,11 @@ function fafHtmlClassement(E, court) {
 }
 function fafHtmlMoi(E) {
   if (!E) return "";
-  const m = E.mes || { degats: 0, parties: 0, meilleures: [] }, J = Object.keys(m.jours || {}).sort(), n = Number(E.essais) || 0, nx = Number(E.essaisMax) || 20;
+  const m = E.mes || { degats: 0, parties: 0, meilleures: [] }, J = Object.keys(m.jours || {}).sort(), n = Number(E.essais) || 0;
   const jours = J.length > 1 ? "<br><small>Par jour : " + J.map(j => "le " + (j % 100) + " 💥 " + m.jours[j]).join(" · ") + "</small>" : "";
   return '<p class="fae-etat faf-moi"><span aria-hidden="true">🦸</span> Ta part : <b>💥 ' + m.degats + "</b>" + (m.parties ? " · " + m.parties + " partie" + (m.parties > 1 ? "s" : "") + jours : " · pas encore de partie") +
     (m.meilleures && m.meilleures.length > 1 ? "<br><small>Aujourd'hui, tes 3 meilleures : " + m.meilleures.join(" + ") + "</small>" : "") + "</p>" +
-    (E.essaisMax ? '<p class="fae-mut">🎯 ' + (n < nx ? "Prochain combat : <b>n° " + (n + 1) + " sur " + nx + "</b>, le même parcours pour tous, un peu plus dur à chaque fois." : "Tes " + nx + " combats sont joués : bravo !") + "</p>" : "") +
+    (typeof E.essais === "number" ? '<p class="fae-mut">🎯 Prochain combat : <b>n° ' + (n + 1) + "</b>" + (n < FAF.parcours ? ", le même parcours pour tous, un peu plus dur à chaque fois." : " · parcours des plus durs, le même pour tous.") + "</p>" : "") +
     (E.bouclier ? '<p class="fae-mut">🔮 Ta prophétie du 16 te donne le <b>bouclier de la Prophétie</b> : 4 vies au lieu de 3.</p>' : "");
 }
 

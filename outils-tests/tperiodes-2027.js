@@ -81,6 +81,24 @@ const mur = (p, per) => p.evaluate(async per => { document.querySelectorAll(".ti
     OK(err.length === 0, j + " : 0 erreur JS", err.slice(0, 3));
     if (CAPT && c.def === "d27" && j.startsWith("2027")) await p.screenshot({ path: CAPT + "/periodes-2027.png" });
     await ctx.close(); }
+  // v24.02 (check-up 17/12/2026) : janvier 2027 avant la course de janvier → « 2027+ » montre tout depuis le début (jamais vide) + une ligne d'explication
+  for (const c of [{ quand: "2027-01-02T10:00:00Z", jusqua: 202612, t: "2/1/2027 (pas encore de relevé de janvier)" }]) {
+    const { ctx, p, err } = await page(b, c);
+    const r = await p.evaluate(async () => { const o = {}; allerA("classement"); rendreClassement(); await new Promise(r => setTimeout(r, 300)); const v = document.querySelector("#v-classement") || document.body;
+      o.per = ETAT.per; o.cl = (v.querySelector(".periode") || {}).textContent || ""; o.noteC = /démarre après la course de janvier/.test(v.textContent);
+      allerA("mois"); rendreMois(); await new Promise(r => setTimeout(r, 300)); const m = document.querySelector("#v-mois"); o.mo = (m.querySelector(".periode") || {}).textContent || ""; o.noteM = /démarre après la course de janvier/.test(m.textContent); o.vide = /Pas encore de mois en commun/.test(m.textContent); return o; });
+    OK(r.per === "d27", c.t + " : la période choisie reste « 2027+ »", r.per);
+    OK(!/· 0 mois/.test(r.cl) && /· [1-9]\d* mois/.test(r.cl), c.t + " : Classement pas vide (" + r.cl + ")", r.cl);
+    OK(!/· 0 mois/.test(r.mo) && !r.vide, c.t + " : Mois pas vide (" + r.mo + ")", r.mo);
+    OK(r.noteC && r.noteM, c.t + " : la ligne « Le classement 2027+ démarre après la course de janvier » est là", r);
+    OK(err.length === 0, c.t + " : 0 erreur JS", err.slice(0, 3));
+    if (CAPT) await p.screenshot({ path: CAPT + "/janvier-2027-" + c.jusqua + ".png" });
+    await ctx.close(); }
+  // et après la course de janvier regardée : « 2027+ » repart bien de janvier 2027, sans la ligne
+  { const c = { quand: "2027-02-03T10:00:00Z", jusqua: 202701 }; const { ctx, p, err } = await page(b, c);
+    const r = await p.evaluate(async () => { allerA("classement"); rendreClassement(); await new Promise(r => setTimeout(r, 300)); const v = document.querySelector("#v-classement") || document.body; return { cl: (v.querySelector(".periode") || {}).textContent || "", note: /démarre après la course de janvier/.test(v.textContent) }; });
+    OK(/· 1 mois/.test(r.cl) && !r.note, "3/2/2027, course de janvier vue : « 2027+ » = 1 mois, sans la ligne", r);
+    OK(err.length === 0, "3/2/2027 : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // une période gardée en mémoire qui n'existe plus (1 M) revient à la période par défaut
   { const c = cas[1]; const { ctx, p, err } = await page(b, c);
     const per = await p.evaluate(async () => { localStorage.setItem("versus.etat", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("versus.etat") || "{}"), { per: "mois" }))); return null; });

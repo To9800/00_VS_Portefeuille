@@ -27,7 +27,7 @@ function mesCartes() {
 function carteDe(y, nom, k) {
   if (apercuSaison()) { const c = (((cartesApercu()[y] || {})[nom]) || {})[k]; return c && (c.c || c.b) ? c : null; }
   const c = ((((D.cartes || {})[y] || {})[nom]) || {})[k];
-  if (c && (c.c || c.b) && vraiAdmin() && !adminActif() && nom !== moiPilote() && !circuitRevele(k)) return basePosee(c) ? { cache: true } : null;   // une carte bonus seule ne se devine pas
+  if (c && (c.c || c.b) && vraiAdmin() && !adminActif() && nom !== moiPilote() && !circuitRevele(k) && !devoile5(y, k, "cartes")) return basePosee(c) ? { cache: true } : null;   // une carte bonus seule ne se devine pas
   if (c && (c.c || c.b)) return c;
   // ma propre carte, gardée sur l'appareil, même avant que le Versus la renvoie (face cachée)
   const m = nom === moiPilote() ? ((mesCartes()[Math.floor(k / 100)] || {})[k] || (mesCartes()[y] || {})[k]) : null;
@@ -37,6 +37,14 @@ function carteDe(y, nom, k) {
 function moiPilote() { return moiVrai(); }
 /* Théo, 26/11 · la carte bonus (rattrapage) se joue EN PLUS de la carte du mois : un mois = { c: carte de base, cible, b: carte bonus }.
    Ancien format (une seule carte) : une carte bonus rangée dans c compte comme la carte bonus du mois. Jamais deux cartes bonus le même mois. */
+/** 🔓 (Théo, 17/12/2026 : « je dévoilerais les deux, cartes et pronostics ») tous les pilotes ont-ils joué le mois k, avant le 1er ?
+    « cartes » : chacun a posé sa carte du mois ; « pronos » : chacun a un pronostic complet. Alors c'est dévoilé à tous et VERROUILLÉ (plus de changement).
+    Même règle que le serveur (vsCartesToutes_ / vsPronosTous_, versus/API.js), lue sur les données reçues : pour un joueur, le serveur ne dévoile qu'à 5/5. */
+function devoile5(y, k, quoi) {
+  if (!k || typeof D === "undefined" || !D || !D.personnes || D.personnes.length < 2 || apercuSaison() || aujNum() >= k * 100 + jourLimite(k)) return false;
+  if (quoi === "pronos") return pronoCompte(k) && D.personnes.every(p => { const pr = pronoDe(y, p.nom, k); return !!pr && !pr.cache && pronoFait(y, p.nom, k); });
+  return D.personnes.every(p => { const c = ((((D.cartes || {})[y] || {})[p.nom]) || {})[k] || (p.nom === moiPilote() ? carteDe(y, p.nom, k) : null); return !!(c && !c.cache && basePosee(c)); });
+}
 function basePosee(c) { const d = c && c.c ? carteDef(c.c) : null; return d && !d.bonus ? c.c : null; }
 function bonusPosee(c) { if (!c) return null; if (c.b) return c.b; const d = c.c ? carteDef(c.c) : null; return d && d.bonus ? c.c : null; }
 /** les cartes jouées par un pilote sur un mois calculé : carte du mois, puis carte bonus */
@@ -706,7 +714,8 @@ function htmlCartes(y) {
   const joues = {}; Object.entries(src).forEach(([k, c]) => { [basePosee(c), bonusPosee(c)].forEach(id => { if (id) (joues[id] = joues[id] || []).push(+k); }); });
   const utilisees = {}; Object.entries(joues).forEach(([id, ks]) => { utilisees[id] = Math.max(...ks); });
   const kOuvert = kCartes(y), j = jeuDe(qui, y), up = kOuvert ? amelioAu(y, qui, kOuvert, j.niv) : { m: 0, a: 0, p: 0 };
-  const dejaMois = kOuvert ? basePosee(src[kOuvert]) : null, dejaBonus = kOuvert ? bonusPosee(src[kOuvert]) : null;   // Théo, 26/11 : carte du mois + carte bonus en plus
+  const dejaMois = kOuvert ? basePosee(src[kOuvert]) : null, dejaBonus = kOuvert ? bonusPosee(src[kOuvert]) : null;
+  const verrou = !!kOuvert && devoile5(y, kOuvert, "cartes");   // 🔒 Théo, 17/12/2026 : tout le monde a joué → dévoilé et verrouillé   // Théo, 26/11 : carte du mois + carte bonus en plus
   const pioche = regleVisible("pioche") ? j.pioche.map(z => Object.assign({ tire: z.k }, carteDef(z.c))) : [];
   const main = CARTES.concat(pioche);
   const tuile = cd => {
@@ -718,7 +727,7 @@ function htmlCartes(y) {
     // v16.95 : Aspiration grisée quand il n'y a pas encore de classement (tour de chauffe, janvier)
     if (cd.bonus && kOuvert && dejaBonus && dejaBonus !== cd.id && !jouee) return '<button type="button" class="carte bonus jouee" disabled data-carte="' + cd.id + '"><span class="c-ico">' + icoOu(cd.id, cd.ico) + "</span><b>" + esc(cd.nom) + "</b><small>" + esc(cd.court) + "</small><em>une bonus par mois</em></button>";
     if (cd.id === "aspiration" && kOuvert && (kOuvert === CHAUFFE_K || kOuvert % 100 === 1)) return '<button type="button" class="carte jouee" disabled data-carte="aspiration"><span class="c-ico">' + icoOu(cd.id, cd.ico) + "</span><b>" + esc(cd.nom) + "</b><small>" + esc(cd.court) + "</small><em>⏳ s'active en février</em></button>";
-    return '<button type="button" class="carte' + (cd.bonus ? " bonus" : "") + (jouee && !ici ? " jouee" : "") + (ici ? " posee" : "") + (CARTE_CHOIX === cd.id ? " choix" : "") + '" data-carte="' + cd.id + '"' + (jouee && !ici || !kOuvert ? " disabled" : "") + ">" +
+    return '<button type="button" class="carte' + (cd.bonus ? " bonus" : "") + (jouee && !ici ? " jouee" : "") + (ici ? " posee" : "") + (CARTE_CHOIX === cd.id ? " choix" : "") + '" data-carte="' + cd.id + '"' + (jouee && !ici || !kOuvert || verrou ? " disabled" : "") + ">" +
       '<span class="c-ico">' + icoOu(cd.id, cd.ico) + "</span><b>" + esc(cd.nom) + "</b><small>" + esc(cd.court) + "</small>" + (n ? '<span class="c-up">+' + n + "</span>" : "") +
       (jouee ? "<em>" + (ici ? "posée" : cd.bonus ? "jouée · " + esc(moisCourt(k)) : "repos · jouée en " + esc(moisCourt(k))) + "</em>" : cd.tire ? "<em>🎴 " + esc(moisCourt(cd.tire)) + "</em>" : "") + "</button>";
   };
@@ -734,6 +743,7 @@ function htmlCartes(y) {
     action = '<div class="c-action">' + (dc ? "<p>" + dc.ico + " <b>" + esc(dc.nom) + "</b> posée face cachée sur " + esc(moisLong(kOuvert)) + (src[kOuvert].cible ? " contre " + esc(src[kOuvert].cible) : "") + ". Révélée le 1<sup>er</sup> " + esc(moisLong(kOuvert).replace(/ \d{4}$/, "")) + '.</p><button class="lien" type="button" id="c-reprendre">Reprendre ma carte</button>' : "<p>🃏 Ta carte du mois n'est pas encore posée.</p>") +
       (db ? "<p>+ " + db.ico + " <b>" + esc(db.nom) + "</b> : ta carte bonus, posée en plus, face cachée.</p>" + '<button class="lien" type="button" id="c-reprendre-b">Reprendre ma carte bonus</button>' : dc && aBonus ? "<p><small>+ Tu peux aussi poser ta carte bonus, en plus.</small></p>" : "") + "</div>";
   }
+  if (verrou) action = '<div class="c-action dv-verrou"><p>🔒 <b>Tout le monde a joué</b> : les cartes ' + esc(deMois(MOIS_L[kOuvert % 100 - 1])) + " sont dévoilées, plus de changement.</p></div>";
   const kPr = kOuvert ? cleMoins(kOuvert, 1) : null;
   const reste = CARTES.filter(c => !(kPr && (joues[c.id] || []).includes(kPr))).length + pioche.filter(c => !joues[c.id]).length, aVenir = j.deck.length - j.i;
   const pf = prochaineFenetre();
@@ -838,10 +848,11 @@ function ouvrirRevelation(r) {
   o.querySelector('[data-rv="course"]').addEventListener("click", () => { fermer(); allerVoirCourse(r.y); });   // (05/12) par 🏁 Bourse, jamais 🎮 Jeux
 }
 function verifierRevelation() {
-  if (typeof f1Actif === "function" && f1Actif()) { f1Calculer(); return; }   // 📬 2027 : la file du 1er (js/26-file-du-1er.js) ; les cartes révélées restent dans le Podium
+  if (typeof f1Actif === "function" && f1Actif()) { const dv = devoileAVoir(); if (dv) f1Inscrire("devoile-" + dv.k + (dv.c ? "c" : "") + (dv.p ? "p" : ""), 46, () => { const w = devoileAVoir(); return w ? ouvrirDevoile(w) : false; }); f1Calculer(); return; }   // 🔓 17/12/2026   // 📬 2027 : la file du 1er (js/26-file-du-1er.js) ; les cartes révélées restent dans le Podium
   if (document.querySelector(".tuto, .revel, .regles")) return;
   if (typeof roiNoelAttendu === "function" && roiNoelAttendu() && (verifierRevelation.n = (verifierRevelation.n || 0) + 1) < 10) { setTimeout(verifierRevelation, 1500); return; }   // au 10e essai (~15 s), la suite passe quand même (relecture du 16/12)   // 👑 25-31/12/2026 : la cérémonie du Roi de Noël passe d'abord (js/43-roi-noel.js)
   const r = revelationAVoir(); if (r) { ouvrirRevelation(r); return; }
+  const dv = devoileAVoir(); if (dv) { ouvrirDevoile(dv); return; }   // 🔓 Théo, 17/12/2026 : tout le monde a joué (avant 2027 ; ensuite par la file, ci-dessus)
   const n = nouveautesAVoir(); if (n.length && stock.get("versus.tuto1") && ouvrirNouveautes(n)) return;
   const c = typeof piegeDuMoisAVoir === "function" ? piegeDuMoisAVoir() : null; if (c) ouvrirPiegeDuMois(c);   // v20.62 : l'affichette du mois, puis le mini-jeu
 }
@@ -886,12 +897,13 @@ function htmlPeloton(y, k, qui) {
   if (!k || !D || !D.personnes || D.personnes.length < 2) return "";
   const mo = moisLong(k).replace(/ \d{4}$/, "");
   const l = D.personnes.map(p => { const c = carteDe(y, p.nom, k); return { nom: p.nom, ok: !!(c && (basePosee(c) || c.cache && !c.c && !c.b)) }; });   // la carte du mois (une carte bonus seule ne compte pas)
-  const cartes = lignePeloton("", tout => tout ? "Tout le monde a posé sa carte" : "Cartes posées", l, qui,
+  const dvC = devoile5(y, k, "cartes"), dvP = devoile5(y, k, "pronos");   // 🔓 Théo, 17/12/2026
+  const cartes = lignePeloton("", tout => dvC ? "🔓 Tout le monde a joué : dévoilé et verrouillé" : tout ? "Tout le monde a posé sa carte" : "Cartes posées", l, qui,
     x => x.nom + (x.ok ? " : carte posée, face cachée jusqu'à la révélation du 1er " + mo + "." : " : pas encore de carte."));
   if (!pronoCompte(k)) return cartes;
   // v22.37 (Théo, 08/12) : 2e ligne, le pronostic (avec la pole quand elle compte) : ✓ seulement s'il est complet
   const avecPole = regleActive("pole", k), lp = D.personnes.map(p => ({ nom: p.nom, ok: pronoFait(y, p.nom, k) }));
-  return cartes + lignePeloton(" st-pel-pr", tout => tout ? "🔮 Tout le monde a fait son pronostic" : "🔮 Pronostics faits", lp, qui,
+  return cartes + lignePeloton(" st-pel-pr", tout => dvP ? "🔮 Tout le monde a joué : dévoilé et verrouillé" : tout ? "🔮 Tout le monde a fait son pronostic" : "🔮 Pronostics faits", lp, qui,
     x => x.nom + (x.ok ? " : pronostic fait" + (avecPole ? " (avec la pole)" : "") + ", secret jusqu'à la révélation du 1er " + mo + "."
       : x.nom === qui && pronoDe(y, qui, k) ? " : pronostic pas complet" + (avecPole ? " (vainqueur, +1 % et pole)" : " (vainqueur et +1 %)") + "." : " : pas encore de pronostic."));
 }
@@ -940,6 +952,74 @@ function htmlCartesProno(y, kc, l, noms, ini) {
     '<p class="cm-pr-leg">🔮 qui gagne le mois · 📈 / 📉 le S&P passe-t-il +1 % ? · 🅿️ son chiffre (pole)</p>';
   return '<div class="cm-bloc"><h3 class="s-h3">' + esc(moisLong(kc)) + " <small>cartes et pronostics de chacun</small></h3>" + lignes + htmlHistCartes(y, kc, noms, ini) + "</div>";
 }
+/* ---------- 🔓 « Tout le monde a joué » (Théo, 17/12/2026) : cartes et pronostics dévoilés avant le 1er, puis les pronostics avec ✓ / ✗ une fois le mois compté ---------- */
+/** le détail d'un pronostic compté : relu dans le calcul du championnat (m = le mois calculé), rien n'est recalculé : { v, i, p } = points de chaque question */
+function detailProno(y, m, pr) {
+  const b = baremeProno(y, m.k), gagnants = m.l.filter(z => z.rg === 1).map(z => z.nom), v = pr.v ? (gagnants.includes(pr.v) ? b.juste : b.faux) : 0, p = pr.pole || 0;
+  return { v, i: pr.pts - v - p, p, gagnants };
+}
+/** une ligne par pilote : sa carte de pronostic retournée (🏆 · 📈/📉 · 🅿️), et ses points quand le mois est compté (m) */
+function htmlPronosChacun(y, k, m) {
+  const avecPole = regleActive("pole", k), l = D.personnes.map(p => { const x = m ? m.l.find(z => z.nom === p.nom) : null, pr = m ? x && x.prono : pronoDe(y, p.nom, k);
+    return { nom: p.nom, pr: pr && !pr.cache && (pr.v || pr.i || typeof pr.p === "number") ? pr : null, d: m && x && x.prono ? detailProno(y, m, x.prono) : null }; });
+  const pas = (t, n) => "<i" + (n === undefined ? "" : n > 0 ? ' class="ok"' : ' class="ko"') + ">" + t + (n === undefined ? "" : " " + (n > 0 ? "✓" : "✗")) + "</i>";
+  const lignes = l.map(x => '<li class="pdv-l' + (x.nom === moiPilote() ? " ici" : "") + '">' + avatar(x.nom) + '<div class="pdv-d"><b class="pdv-n">' + esc(x.nom) + "</b>" +
+    (x.pr ? '<span class="pdv-c" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, x.d ? x.pr.pts : null)) + '">' + pas("🏆 " + esc(x.pr.v || "—"), x.d ? x.d.v : undefined) + pas(x.pr.i === "b" ? "📉 non" : x.pr.i === "h" ? "📈 oui" : "📈 —", x.d ? x.d.i : undefined) +
+      (avecPole ? pas("🅿️ " + (typeof x.pr.p === "number" ? txtPole(x.pr.p) : "—"), x.d ? x.d.p : undefined) : "") + "</span>" : '<span class="pdv-c pdv-sans">pas de pronostic</span>') + "</div>" +
+    (x.d ? '<b class="pdv-pts' + (x.pr.pts > 0 ? " gagne" : "") + '">' + sgnPts(x.pr.pts) + "</b>" : "") + "</li>").join("");
+  const mo = MOIS_L[k % 100 - 1];
+  return '<div class="pdv"><h3 class="s-h3">🔮 Pronostics ' + esc(deMois(mo)) + " <small>" + (m ? "posés par chacun · points comptés" : "posés par chacun · tout le monde a joué") + "</small></h3>" +
+    (m ? "" : '<p class="pdv-info">🔒 Dévoilés avant le 1<sup>er</sup> : tout le monde a joué, plus de changement.</p>') + '<ul class="pdv-ul">' + lignes + "</ul></div>";
+}
+/** pendant la fenêtre : les cartes et/ou les pronostics du mois k, si tout le monde a joué */
+function htmlDevoile5(y, k) {
+  try {
+    let h = "";
+    if (devoile5(y, k, "cartes")) { const l = D.personnes.map(p => Object.assign({ nom: p.nom }, tuileCarteMois(y, p.nom, k)));
+      h += '<div class="cm-bloc"><h3 class="s-h3">Cartes ' + esc(deMois(MOIS_L[k % 100 - 1])) + ' <small>posées par chacun · tout le monde a joué</small></h3><p class="pdv-info">🔒 Dévoilées avant le 1<sup>er</sup> : tout le monde a joué, plus de changement.</p><ul class="cm-g">' + l.map(x => "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" +
+        (x.cd ? '<span class="cm-ico" aria-hidden="true">' + x.cd.ico + '</span><span class="cm-nc">' + esc(x.cd.nom) + (x.cible ? "<small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">—</span>') +
+        (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + "</li>").join("") + "</ul></div>"; }
+    if (devoile5(y, k, "pronos")) h += htmlPronosChacun(y, k, null);
+    return h;
+  } catch (e) { return ""; }
+}
+/** du 1er au 19 : les pronostics du mois qui vient d'être compté, avec ✓ / ✗ et les points de chacun */
+function htmlPronosFinis(y) {
+  try {
+    if (apercuSaison() || kCartes(y)) return "";
+    const d = new Date(), kv = cleMoins(d.getFullYear() * 100 + d.getMonth() + 1, 1);
+    if (Math.floor(kv / 100) !== y || !pronoCompte(kv)) return "";
+    const m = championnat(y).mois.find(z => z.k === kv); if (!m || !m.l.some(z => z.prono)) return "";
+    return htmlPronosChacun(y, kv, m);
+  } catch (e) { return ""; }
+}
+/** l'annonce : une fois par mois et par sorte (cartes, pronostics), quand tout le monde a joué */
+function devoileAVoir() {
+  try {
+    if (typeof D === "undefined" || !D || !D.personnes || apercuSaison() || !saisonVisible() || !moiPilote()) return null;
+    const k = moisCarteOuvert(); if (!k) return null;
+    const y = k === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(k / 100);
+    const c = devoile5(y, k, "cartes") && !stock.get("versus.devoile.c." + k), p = devoile5(y, k, "pronos") && !stock.get("versus.devoile.p." + k);
+    return c || p ? { k, y, c, p } : null;
+  } catch (e) { return null; }
+}
+function ouvrirDevoile(r) {
+  if (document.querySelector(".revel")) return false;
+  if (r.c) stock.set("versus.devoile.c." + r.k, "1"); if (r.p) stock.set("versus.devoile.p." + r.k, "1");
+  const mo = MOIS_L[r.k % 100 - 1], quoi = r.c && r.p ? "Cartes et pronostics dévoilés" : r.c ? "Les cartes sont dévoilées" : "Les pronostics sont dévoilés";
+  const o = document.createElement("div"); o.className = "revel dv-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+  o.innerHTML = '<div class="rv-c"><span class="tuto-k">Tout le monde a joué · ' + esc(moisLong(r.k)) + "</span><h3>" + quoi + "</h3>" +
+    '<div class="rv-l">' + D.personnes.map((p, i) => { const c = r.c ? carteDe(r.y, p.nom, r.k) : null, cd = c && basePosee(c) ? carteDef(basePosee(c)) : null, pr = r.p ? pronoDe(r.y, p.nom, r.k) : null;
+      return '<div class="rv-p" style="--i:' + i + '">' + avatar(p.nom) + '<div class="rv-n"><b>' + esc(p.nom) + "</b>" + (pr && !pr.cache ? '<small class="dv-pr">' + textePronoCourt(pr).map(esc).join(" · ") + "</small>" : "") + "</div>" +
+        (cd ? '<div class="rv-carte"><div class="rv-in"><div class="rv-dos">🂠</div><div class="rv-face"><span>' + cd.ico + "</span><b>" + esc(cd.nom) + "</b>" + (c.cible ? "<small>→ " + esc(c.cible) + "</small>" : "") + "</div></div></div>" : "") + "</div>"; }).join("") + "</div>" +
+    "<p>Les 5 ont joué avant le 1<sup>er</sup> " + esc(mo) + " : tout est dévoilé et verrouillé, plus de changement. Les points se comptent à la fin du mois.</p>" +
+    '<div class="btn-row"><button class="btn ghost" type="button" data-dv="fermer">Fermer</button><button class="btn acc" type="button" data-dv="stand">Voir au Stand</button></div></div>';
+  document.body.appendChild(o);
+  const fermer = () => { o.remove(); setTimeout(() => { if (typeof verifierRevelation === "function" && !(typeof f1Actif === "function" && f1Actif())) verifierRevelation(); }, 400); };
+  o.querySelector('[data-dv="fermer"]').addEventListener("click", fermer);
+  o.querySelector('[data-dv="stand"]').addEventListener("click", () => { fermer(); try { jxChoisir("bourse"); ETAT.podium = "stand"; garder(); if (typeof choisirSaison === "function") choisirSaison(r.y); allerA("trophees"); rendreTrophees(); } catch (e) { } });
+  return true;
+}
 /** l'historique replié des mois déjà joués de la saison (cartes et, v22.37, points du pronostic) */
 function htmlHistCartes(y, kc, noms, ini) {
     // l'historique : les mois déjà joués de la saison (avant le mois en cours), du plus récent au plus ancien
@@ -963,7 +1043,7 @@ function htmlStand(y) {
     const fin = finFenetreCourt(k), pel = ap ? "" : htmlPeloton(y, k, qui);
     const check = '<div class="st-check"><span class="' + (pose ? "ok" : "") + '">' + (pose ? "✓ Carte posée" : "🃏 Carte à poser") + "</span>" + (bonusPosee(c) ? '<span class="ok">✓ + carte bonus</span>' : regleVisible("pioche") && bonusDispo(y, qui, k) ? "<span>🎴 + ta carte bonus (en plus)</span>" : "") + (regleVisible("duels") && regleActive("duels", k) ? '<span class="' + (d && d.cible ? "ok" : "") + '">' + (d && d.cible ? "✓ Duel lancé" : "⚔️ Duel (facultatif)") + "</span>" : "") + "</div>";
     etat = '<details class="st-etat ouvert st-ligne" id="st-fenetre"' + (ST_FEN_OUVERT ? " open" : "") + '><summary class="st-lh" aria-label="' + esc((pose ? "Carte posée" : "Cartes à poser") + " jusqu'au " + finFenetre(k) + " inclus, révélation le 1er " + moisLong(k).replace(/ \d{4}$/, "") + ". Toucher pour voir qui a posé.") + '"><span class="st-feu"></span><span class="st-lt">' +
-      (pose ? "✓ Carte posée" : "🃏 Cartes à poser" + (j !== null && j <= 1 ? " · dernier jour" : " jusqu'au " + fin)) + " · révélation le 1<sup>er</sup></span>" + (ap ? "<em>aperçu</em>" : "") + '<i class="st-lv" aria-hidden="true">›</i></summary>' +
+      (pose && !ap && devoile5(y, k, "cartes") ? "🔓 Tout le monde a joué · cartes dévoilées" : (pose ? "✓ Carte posée" : "🃏 Cartes à poser" + (j !== null && j <= 1 ? " · dernier jour" : " jusqu'au " + fin)) + " · révélation le 1<sup>er</sup>") + "</span>" + (ap ? "<em>aperçu</em>" : "") + '<i class="st-lv" aria-hidden="true">›</i></summary>' +
       '<div class="st-ld">' + check + pel + "</div></details>";
   } else {
     const autre = moisCarteOuvert();
@@ -981,7 +1061,7 @@ function htmlStand(y) {
       (paris.length ? '<p class="duel-recu">🎲 ' + paris.map(esc).join(" et ") + " t'" + (paris.length > 1 ? "ont" : "a") + " lancé un Pari pour " + esc(moisLong(kc)) + " : finis devant et " + (paris.length > 1 ? "ils perdent" : "il perd") + " 1 point ; sinon, +2 pour " + (paris.length > 1 ? "eux" : "lui") + ".</p>" : "") + "</div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
-  return (typeof htmlAwards === "function" ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+  return (typeof htmlAwards === "function" ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + (k && !ap ? htmlDevoile5(y, k) : "") + htmlPronosFinis(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
     '<p class="info">Le Stand : tout ce qui se joue · <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {
@@ -994,16 +1074,31 @@ function brancherStand(v, y) {
   v.querySelectorAll("[data-duel]").forEach(b => b.addEventListener("click", () => { DUEL_RIVAL = DUEL_RIVAL === b.dataset.duel ? null : b.dataset.duel; rendreTrophees(); }));
   const dl = v.querySelector("#duel-lancer"); if (dl) dl.addEventListener("click", () => { const r = DUEL_RIVAL; DUEL_RIVAL = null; if (r) lancerDuel(y, kOuvert(), r); });
   const dr = v.querySelector("#duel-retirer"); if (dr) dr.addEventListener("click", () => lancerDuel(y, kOuvert(), null));
-  v.querySelectorAll("[data-pv]").forEach(b => b.addEventListener("click", () => { PRONO_V = b.dataset.pv; rendreTrophees(); }));
-  v.querySelectorAll("[data-pi]").forEach(b => b.addEventListener("click", () => { PRONO_I = b.dataset.pi; rendreTrophees(); }));
-  const pp = v.querySelector("#prono-pole"); if (pp) pp.addEventListener("change", () => { const t = pp.value.trim().replace(",", ".").replace("%", ""); PRONO_P = t === "" ? null : (isFinite(+t) ? +t : null); });
+  // 🔮 la carte du pronostic (maquette A, 17/12/2026) : retourner, choisir, − / + sur la pole (sans tout redessiner), poser face cachée, modifier, annuler
+  const rt = v.querySelector("#prono-retourner"); if (rt) rt.addEventListener("click", () => { PRONO_FACE = true; PRONO_ANIM = true; rendreTrophees(); });
+  const pm = v.querySelector("#prono-modif"); if (pm) pm.addEventListener("click", () => { PRONO_FACE = true; PRONO_ANIM = true; rendreTrophees(); });
+  const pa = v.querySelector("#prono-annuler"); if (pa) pa.addEventListener("click", () => { PRONO_FACE = false; PRONO_V = null; PRONO_I = null; PRONO_P = null; rendreTrophees(); });
+  v.querySelectorAll("[data-pv]").forEach(b => b.addEventListener("click", () => { PRONO_FACE = true; PRONO_V = b.dataset.pv; rendreTrophees(); }));
+  v.querySelectorAll("[data-pi]").forEach(b => b.addEventListener("click", () => { PRONO_FACE = true; PRONO_I = b.dataset.pi; rendreTrophees(); }));
+  const pp = v.querySelector("#prono-pole");
+  const lirePole = () => { const t = pp.value.trim().replace(",", ".").replace("%", "").replace("−", "-"); return t === "" ? null : (isFinite(+t) ? +t : null); };
+  const majCompte = () => { const c = v.querySelector(".pr-compte"), ok = v.querySelector("#prono-ok"); if (!c) return; const tot = +c.textContent.split("/")[1], n = v.querySelectorAll('.pr-pil [aria-pressed="true"], .pr-oui [aria-pressed="true"]').length + (pp && pp.value.trim() !== "" ? 1 : 0);
+    c.textContent = n + "/" + tot; c.setAttribute("aria-label", n + " réponse" + (n > 1 ? "s" : "") + " sur " + tot); if (ok) ok.disabled = !n; };
+  if (pp) { const maj = () => { PRONO_FACE = true; PRONO_P = lirePole(); majCompte(); }; pp.addEventListener("change", maj); pp.addEventListener("input", maj); }
+  v.querySelectorAll("[data-pp]").forEach(b => b.addEventListener("click", () => { if (!pp) return;
+    const p = pronoDe(y, moiPilote(), kOuvert()) || {}, base = lirePole() !== null ? lirePole() : (typeof p.p === "number" ? p.p : 0), n = Math.max(-50, Math.min(50, Math.round((base + (+b.dataset.pp) * 0.1) * 10) / 10));
+    pp.value = (n > 0 ? "+" : "") + String(n).replace(".", ","); PRONO_FACE = true; PRONO_P = n; majCompte(); }));
   const pk = v.querySelector("#prono-ok"); if (pk) pk.addEventListener("click", () => {
     const p = pronoDe(y, moiPilote(), kOuvert()) || {}, vv = PRONO_V || p.v || null, ii = PRONO_I || p.i || null;
-    const champ = v.querySelector("#prono-pole"), t = champ ? champ.value.trim().replace(",", ".").replace("%", "") : "", pole = t !== "" && isFinite(+t) && Math.abs(+t) <= 50 ? +t : (champ && t !== "" ? NaN : (typeof p.p === "number" ? p.p : null));
+    const t = pp ? pp.value.trim().replace(",", ".").replace("%", "").replace("−", "-") : "", pole = t !== "" && isFinite(+t) && Math.abs(+t) <= 50 ? +t : (pp && t !== "" ? NaN : (typeof p.p === "number" ? p.p : null));
     if (Number.isNaN(pole)) { toast("Pole position : saisis un nombre entre −50 et +50 (ex. 1,8)."); return; }
-    PRONO_V = null; PRONO_I = null; PRONO_P = null; envoyerProno(y, kOuvert(), vv, ii, pole); });
+    PRONO_FACE = false; PRONO_V = null; PRONO_I = null; PRONO_P = null; envoyerProno(y, kOuvert(), vv, ii, pole); });
+  // 😈 l'avis de recherche (maquette R2) : choisir un visage, puis « Choisir » ; « Changer » tant que la fenêtre est ouverte
   v.querySelectorAll("[data-rs]").forEach(b => b.addEventListener("click", () => { RIVAL_CHOIX = b.dataset.rs; rendreTrophees(); }));
-  const rk = v.querySelector("#rival-ok"); if (rk) rk.addEventListener("click", () => { const r = RIVAL_CHOIX; RIVAL_CHOIX = null; if (r) choisirRival(y, r); });
+  const rk = v.querySelector("#rival-ok"); if (rk) rk.addEventListener("click", () => { const av = rivalDe(y, moiPilote()), r = RIVAL_CHOIX || (av && !av.cache && av.r) || null; RIVAL_CHOIX = null; RIVAL_EDIT = false;
+    if (r && !(av && av.r === r)) choisirRival(y, r); else rendreTrophees(); });
+  const rc = v.querySelector("#rival-changer"); if (rc) rc.addEventListener("click", () => { RIVAL_EDIT = true; rendreTrophees(); });
+  const ra = v.querySelector("#rival-annuler"); if (ra) ra.addEventListener("click", () => { RIVAL_EDIT = false; RIVAL_CHOIX = null; rendreTrophees(); });
   const an = v.querySelector("#c-annuler"); if (an) an.addEventListener("click", () => { CARTE_CHOIX = null; GP_RIVAL = null; rendreTrophees(); });
   const re = v.querySelector("#c-reprendre"); if (re) re.addEventListener("click", () => poserCarte(y, kOuvert(), null, null, "base"));
   const rb = v.querySelector("#c-reprendre-b"); if (rb) rb.addEventListener("click", () => poserCarte(y, kOuvert(), null, null, "bonus"));

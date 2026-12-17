@@ -435,26 +435,100 @@ function htmlDefi(y, kOuvert) {
   return '<div><h3 class="s-h3">🏁 Défi du mois <small>' + esc(moisLong(kOuvert)) + "</small></h3></div>" +
     '<div class="c-action duel"><p style="font-size:1.05em">' + d.ico + " <b>" + esc(d.txt) + "</b></p><p class=\"info\">Rien à faire : à la fin du mois, chaque pilote qui l'a réussi marque <b>+1</b>.</p></div>";
 }
+/* ---------- 🔮 Pronostic « la carte à retourner » et 😈 rival « l'avis de recherche » (maquettes A et R2 validées par Théo, 17/12/2026) ----------
+   Seulement le dessin : mêmes données, mêmes envois (envoyerProno, choisirRival), mêmes règles. Le verdict relit les points déjà calculés (championnat). */
+let PRONO_FACE = false, PRONO_ANIM = false, RIVAL_EDIT = false;
+/** le barème du pronostic du mois k, lu dans les règles actives (même lecture que le calcul du championnat : le piège du mois, la pole) */
+function baremeProno(y, k) {
+  const pg = !k || k === CHAUFFE_K || estChauffe(y) ? null : piegeMois(y, k), the = !!(pg && pg.id === "chaos");
+  return { juste: the ? 2 : 1, faux: the ? -1 : 0, pg: the ? pg : null, pole: !!k && regleActive("pole", k) };
+}
+function sgnPts(n) { return n > 0 ? "+" + n : n < 0 ? "−" + -n : "0"; }
+function txtPole(p) { return (p > 0 ? "+" : p < 0 ? "−" : "") + Math.abs(p).toFixed(1).replace(".", ",") + " %"; }
+/** la règle du mois en une phrase (jamais en dur : mars et son 🫖 thé du Chapelier compris) */
+function txtBaremeProno(b) { return b.faux ? b.pg.ico + " Qui gagne : +" + b.juste + " si juste, −" + -b.faux + " si faux · le reste : +1" : "+1 par bonne réponse"; }
 function htmlProno(y, kOuvert) {
-  const qui = moiPilote(); if (!qui || !kOuvert || estChauffe(y) || !regleVisible("prono") || !regleActive("prono", kOuvert)) return "";
-  const p = pronoDe(y, qui, kOuvert), v = PRONO_V || (p && p.v) || null, i = PRONO_I || (p && p.i) || null, change = PRONO_V || PRONO_I || PRONO_P !== null;
-  const avecPole = regleActive("pole", kOuvert), pv = PRONO_P !== null ? PRONO_P : (p && typeof p.p === "number" ? p.p : null);
-  return '<div><h3 class="s-h3">🔮 Pronostic <small>' + esc(moisLong(kOuvert)) + "</small></h3></div>" +
-    '<div class="c-action duel"><p>🤫 Secret jusqu\'au 1<sup>er</sup> · <b>+1</b> par bonne réponse.</p>' +
-    "<p><b>Qui gagne le mois ?</b></p>" + '<div class="chips" role="group" aria-label="Vainqueur du mois">' + D.personnes.map(x => '<button class="chip" type="button" data-pv="' + esc(x.nom) + '" aria-pressed="' + (v === x.nom) + '">' + esc(x.nom) + "</button>").join("") + "</div>" +
-    "<p><b>Le " + esc(D.marche.indices[iRef()]) + " fera-t-il plus de +1 % ce mois ?</b></p>" + '<div class="chips" role="group" aria-label="Sens de l\'indice"><button class="chip" type="button" data-pi="h" aria-pressed="' + (i === "h") + '">📈 oui, plus de +1 %</button><button class="chip" type="button" data-pi="b" aria-pressed="' + (i === "b") + '">📉 non</button></div>' +
-    (avecPole ? "<p><b>🅿️ Pole position : ton chiffre pour le " + esc(D.marche.indices[iRef()]) + " du mois</b></p>" + '<div class="ligne-champ"><input id="prono-pole" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. +1,8" value="' + (pv !== null ? String(pv).replace(".", ",") : "") + '" style="max-width:120px"> <span>%</span></div><p class="info prono-pole-aide">+1 au plus proche du vrai chiffre (partagé si égalité)</p>' : "") +   // v20.84 (Théo)
-    (p && !change ? '<p>✓ Pronostic enregistré' + (p.v ? " : <b>" + esc(p.v) + "</b>" : "") + (p.i ? ", " + (p.i === "h" ? "📈 plus de +1 %" : "📉 pas plus de +1 %") : "") + (typeof p.p === "number" ? ", pole " + (p.p > 0 ? "+" : "") + String(p.p).replace(".", ",") + " %" : "") + '.</p>' : '<button class="btn acc" type="button" id="prono-ok"' + (v || i || pv !== null || avecPole ? "" : " disabled") + ">Valider mon pronostic</button>") + "</div>";
+  const qui = moiPilote(); if (!qui || estChauffe(y) || !regleVisible("prono")) return "";
+  if (!kOuvert || !regleActive("prono", kOuvert)) return htmlPronoVerdict(y, qui);
+  const k = kOuvert, b = baremeProno(y, k), idx = esc(D.marche.indices[iRef()]), mo = MOIS_L[k % 100 - 1], titre = "Pronostic " + deMois(mo);
+  const verrou = devoile5(y, k, "pronos");   // 🔒 Théo, 17/12/2026 : tout le monde a joué → dévoilé et verrouillé
+  if (verrou) { PRONO_FACE = false; PRONO_V = null; PRONO_I = null; PRONO_P = null; }
+  const p = pronoDe(y, qui, k), edit = PRONO_FACE || !!PRONO_V || !!PRONO_I || PRONO_P !== null;
+  const v = PRONO_V || (p && p.v) || null, i = PRONO_I || (p && p.i) || null, pv = PRONO_P !== null ? PRONO_P : (p && typeof p.p === "number" ? p.p : null);
+  const tot = b.pole ? 3 : 2, n = (v ? 1 : 0) + (i ? 1 : 0) + (b.pole && pv !== null ? 1 : 0);
+  const h = '<div><h3 class="s-h3">🔮 Pronostic <small>' + esc(moisLong(k)) + "</small></h3></div>";
+  const pips = (ok) => '<span class="pr-pips" aria-hidden="true"><i' + (ok[0] ? ' class="ok"' : "") + ">🏆</i><i" + (ok[1] ? ' class="ok"' : "") + ">📈</i>" + (b.pole ? "<i" + (ok[2] ? ' class="ok"' : "") + ">🅿️</i>" : "") + "</span>";
+  const bar = '<span class="pr-bar' + (b.faux ? " the" : "") + '">' + esc(txtBaremeProno(b)) + "</span>";
+  if (!edit && !p) return h + '<button type="button" class="pr-carte pr-dos" id="prono-retourner" aria-label="' + esc(titre + " : " + tot + " questions, secret jusqu'au 1er " + mo + ". " + txtBaremeProno(b) + ". Retourner la carte") + '">' +
+    '<span class="pr-orbe" aria-hidden="true">🔮</span><b>' + esc(titre) + "</b><small>" + tot + " questions · secret jusqu'au 1<sup>er</sup> " + esc(mo) + "</small>" + bar + pips([0, 0, 0]) + '<span class="pr-toque">Retourner la carte</span></button>';
+  if (!edit) {
+    const fait = !!(p.v && p.i && (!b.pole || typeof p.p === "number"));
+    const chips = (p.v ? "<i>" + avatar(p.v) + esc(p.v) + "</i>" : "") + (p.i ? "<i>" + (p.i === "h" ? "📈 plus de +1 %" : "📉 pas plus de +1 %") + "</i>" : "") + (b.pole && typeof p.p === "number" ? '<i class="pr-n">🅿️ ' + txtPole(p.p) + "</i>" : "");
+    return h + '<div class="pr-pose"><div class="pr-carte pr-dos posee' + (fait ? "" : " partiel") + '"><span class="pr-sceau">' + (verrou ? "🔒 Dévoilée" : fait ? "✓ Posée" : "À compléter") + '</span><span class="pr-orbe" aria-hidden="true">🔮</span>' +
+      "<b>" + esc(titre) + "</b><small>" + (verrou ? "Tout le monde a joué : dévoilée, plus de changement" : "Face cachée · révélée le 1<sup>er</sup> " + esc(mo)) + "</small>" + pips([p.v, p.i, typeof p.p === "number"]) + "</div>" +
+      '<div class="pr-recap"><div><span class="pr-sec">' + (verrou ? "Tes choix :" : "Tes choix, toi seul les vois :") + '</span><span class="pr-chips">' + chips + "</span></div>" + (verrou ? "" : '<button type="button" class="pr-lien" id="prono-modif">' + (fait ? "Modifier" : "Compléter") + "</button>") + "</div></div>";
+  }
+  const anim = PRONO_ANIM; PRONO_ANIM = false;
+  const qh = (t, pts) => '<div class="pr-qh"><span class="pr-k">' + t + "</span>" + pts + "</div>";
+  const ptsV = b.faux ? '<span class="pr-the">' + b.pg.ico + " juste +" + b.juste + " · faux −" + -b.faux + "</span>" : "<em>+1</em>";
+  return h + '<div class="pr-carte pr-face' + (anim ? " pr-anim" : "") + '">' +
+    '<p class="pr-secret">🤫 Secret jusqu\'au 1<sup>er</sup> ' + esc(mo) + " · " + esc(txtBaremeProno(b)) + "</p>" +
+    '<div class="pr-q">' + qh("🏆 Qui gagne " + esc(mo) + " ?", ptsV) + '<div class="pr-pil" role="group" aria-label="Vainqueur du mois" style="--n:' + D.personnes.length + '">' +
+      D.personnes.map(x => '<button type="button" data-pv="' + esc(x.nom) + '" aria-pressed="' + (v === x.nom) + '">' + avatar(x.nom) + "<span>" + esc(x.nom) + "</span></button>").join("") + "</div></div>" +
+    '<div class="pr-q">' + qh("📈 Le " + idx + " : plus de +1 % ?", "<em>+1</em>") + '<div class="pr-oui" role="group" aria-label="Le ' + idx + ' fera-t-il plus de +1 % ?"><button type="button" data-pi="h" aria-pressed="' + (i === "h") + '">📈 Oui</button><button type="button" data-pi="b" aria-pressed="' + (i === "b") + '">📉 Non</button></div></div>' +
+    (b.pole ? '<div class="pr-q">' + qh("🅿️ Ton chiffre du " + idx, "<em>+1</em>") + '<div class="pr-pas"><button type="button" data-pp="-1" aria-label="moins 0,1">−</button>' +
+      '<label class="pr-champ"><input id="prono-pole" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. +1,8" aria-label="Pole position : ton chiffre pour le ' + idx + ' du mois, en %" value="' + (pv !== null ? (pv > 0 ? "+" : "") + String(pv).replace(".", ",") : "") + '"><span>%</span></label>' +
+      '<button type="button" data-pp="1" aria-label="plus 0,1">+</button></div><span class="pr-sec prono-pole-aide">Le plus proche du vrai chiffre gagne (partagé si égalité).</span></div>' : "") +
+    '<div class="pr-pied"><span class="pr-compte" aria-label="' + n + " réponse" + (n > 1 ? "s" : "") + " sur " + tot + '">' + n + "/" + tot + '</span><button class="btn pr-btn" type="button" id="prono-ok"' + (n ? "" : " disabled") + ">Poser face cachée</button></div>" +
+    (p ? '<button type="button" class="pr-lien pr-annuler" id="prono-annuler">Annuler</button>' : "") + "</div>";
+}
+/** le verdict du mois fini (du 1er au 19 du mois suivant) : relit les points DÉJÀ calculés par le championnat, rien n'est recalculé */
+function htmlPronoVerdict(y, qui) {
+  if (apercuSaison()) return "";
+  const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, kv = cleMoins(kc, 1);
+  if (Math.floor(kv / 100) !== y || !pronoCompte(kv)) return "";
+  let m = null; try { m = championnat(y).mois.find(z => z.k === kv); } catch (e) { return ""; }
+  const x = m && m.l.find(z => z.nom === qui), pr = x && x.prono; if (!pr) return "";
+  const b = baremeProno(y, kv), mo = MOIS_L[kv % 100 - 1], idx = esc(D.marche.indices[iRef()]), gagnants = m.l.filter(z => z.rg === 1).map(z => z.nom);
+  const okV = pr.v ? (gagnants.includes(pr.v) ? b.juste : b.faux) : 0, okP = pr.pole || 0, okI = pr.pts - okV - okP;
+  const pts = n => '<span class="pr-pts ' + (n > 0 ? "ok" : "ko") + '">' + (n > 0 ? "✓ " : "✗ ") + sgnPts(n) + "</span>";
+  const ligne = (ico, t, s, n) => '<div class="pr-res"><i aria-hidden="true">' + ico + "</i><span><b>" + t + "</b><small>" + s + "</small></span>" + pts(n) + "</div>";
+  const proches = m.l.filter(z => z.prono && z.prono.pole && typeof z.prono.p === "number");
+  return '<div><h3 class="s-h3">🔮 Pronostic <small>' + esc(moisLong(kv)) + "</small></h3></div>" + '<div class="pr-carte pr-face pr-verdict">' +
+    '<div class="pr-vt"><b>' + esc(mo.replace(/^./, c => c.toUpperCase())) + " : verdict</b>" + (m.iR !== null ? '<span class="pr-sec">' + idx + ' : <b class="pr-n">' + pct(m.iR) + "</b></span>" : "") + "</div>" +
+    ligne("🏆", pr.v ? esc(pr.v) : "Pas de choix", pr.v ? (gagnants.includes(pr.v) ? "Juste !" : "Gagnant : " + esc(gagnants.join(" et ") || "—")) + (b.pg ? " · " + b.pg.ico + " juste +" + b.juste + ", faux −" + -b.faux : "") : "pas répondu", okV) +
+    ligne(pr.i === "b" ? "📉" : "📈", pr.i ? (pr.i === "h" ? "Plus de +1 %" : "Pas plus de +1 %") : "Pas de choix", m.iR !== null ? "Il a fait " + pct(m.iR) : idx + " inconnu", okI) +
+    (b.pole && m.iR !== null ? ligne("🅿️", typeof pr.p === "number" ? '<span class="pr-n">' + txtPole(pr.p) + "</span>" : "Pas de chiffre", okP ? "Le plus proche !" : proches.length ? "Le plus proche : " + proches.map(z => esc(z.nom) + " (" + txtPole(z.prono.p) + ")").join(", ") : "pas de pole ce mois", okP) : "") +
+    '<div class="pr-tot"><span class="pr-k">Au championnat</span><b class="' + (pr.pts > 0 ? "" : "ko") + '">' + sgnPts(pr.pts) + "</b></div></div>";
+}
+/** 😈 l'affiche « Recherché » (papier ancien, lisible en clair et en sombre) */
+function afficheRival(y, r, tampon) {
+  return '<div class="rv2-aff"><span class="rv2-t">Recherché</span><span class="rv2-st">😈 Rival de la saison ' + y + "</span>" +
+    (r ? '<span class="rv2-cadre">' + avatar(r) + '</span><span class="rv2-nom">' + esc(r) + "</span>" : '<span class="rv2-cadre rv2-q" aria-hidden="true">?</span><span class="rv2-nom rv2-q">???</span>') +
+    '<span class="rv2-prime">Prime : +3</span><span class="rv2-pt">si tu finis devant lui au championnat en décembre</span>' + (tampon || "") + "</div>";
 }
 function htmlRival(y, kOuvert) {
   const qui = moiPilote(); if (!qui || estChauffe(y) || !regleVisible("rival") || !regleActive("rival", y * 100 + 1)) return "";
-  const r = rivalDe(y, qui), fenetre = kOuvert === y * 100 + 1, autres = D.personnes.map(p => p.nom).filter(n => n !== qui);
-  if (!fenetre) return r && r.r ? '<p class="info">😈 Ton rival secret de ' + y + " : <b>" + esc(r.r) + "</b>. +3 en fin de saison si tu finis devant lui au championnat.</p>" : "";
-  const c = RIVAL_CHOIX || (r && r.r) || null;
-  return '<div><h3 class="s-h3">😈 Rival de la saison <small>' + y + "</small></h3></div>" +
-    '<div class="c-action duel"><p>Choisis un rival <b>secret</b> pour toute la saison : si tu finis devant lui au championnat en fin de saison (décembre), <b>+3</b>. Modifiable jusqu\'au 31 décembre, révélé en décembre.</p>' +
-    '<div class="chips" role="group" aria-label="Rival de la saison">' + autres.map(n => '<button class="chip" type="button" data-rs="' + esc(n) + '" aria-pressed="' + (c === n) + '">' + esc(n) + "</button>").join("") + "</div>" +
-    (r && r.r && !RIVAL_CHOIX ? "<p>✓ Rival choisi : <b>" + esc(r.r) + "</b>.</p>" : '<button class="btn acc" type="button" id="rival-ok"' + (c ? "" : " disabled") + ">Choisir " + (c ? esc(c) : "mon rival") + "</button>") + "</div>";
+  const r = rivalDe(y, qui), rr = r && !r.cache && r.r || null, fenetre = kOuvert === y * 100 + 1, autres = D.personnes.map(p => p.nom).filter(n => n !== qui);
+  const h = '<div><h3 class="s-h3">😈 Rival de la saison <small>' + y + "</small></h3></div>";
+  if (!fenetre) {
+    if (!rr) return "";
+    let c = null, B = null; try { c = championnat(y); B = typeof etatBonusSaison === "function" ? etatBonusSaison(c, y) : null; } catch (e) { B = null; }
+    const riv = B && B.riv && B.riv.r === rr ? B.riv : null;
+    if (riv && riv.fin) return h + '<div class="rv2">' + afficheRival(y, rr, riv.gagne ? '<span class="rv2-tampon vert">+3 ✓</span>' : '<span class="rv2-tampon gris">Raté</span>') +
+      '<p class="rv2-fin">' + (riv.gagne ? "Tu as fini devant " + esc(rr) + " : <b>+3</b> au championnat." : "Tu as fini derrière " + esc(rr) + " : pas de prime cette saison.") + "</p></div>";
+    const pl = c && c.mois.length ? c.mois[c.mois.length - 1].places || {} : {}, ord = n => n === 1 ? "1<sup>er</sup>" : n + "<sup>e</sup>";
+    const rang = riv && riv.classe && pl[qui] && pl[rr];
+    return '<div class="rv2-mini">' + avatar(rr) + "<span><b>Recherché : " + esc(rr) + "</b><small>" + (rang ? "Toi " + ord(pl[qui]) + " · lui " + ord(pl[rr]) + " au championnat · prime +3 en décembre" : "Ton rival secret · prime +3 si tu finis devant lui en décembre") + "</small></span>" +
+      (rang ? "<em" + (riv.devant ? "" : ' class="der"') + ">" + (riv.devant ? "devant ✓" : "derrière") + "</em>" : "") + "</div>";
+  }
+  const lim = "modifiable jusqu'au " + finFenetre(kOuvert);
+  if (rr && !RIVAL_CHOIX && !RIVAL_EDIT) return h + '<div class="rv2">' + afficheRival(y, rr, '<span class="rv2-tampon">Secret</span>') +
+    '<div class="rv2-etat"><span aria-hidden="true">🤫</span><span>Secret jusqu\'en décembre · ' + esc(lim) + '.</span><button type="button" class="pr-lien" id="rival-changer">Changer</button></div></div>';
+  const sel = RIVAL_CHOIX || rr;
+  return h + '<div class="rv2">' + afficheRival(y, sel) + '<div class="rv2-grille" role="group" aria-label="Rival de la saison" style="--n:' + autres.length + '">' + autres.map(n => '<button type="button" data-rs="' + esc(n) + '" aria-pressed="' + (sel === n) + '">' + avatar(n) + "<span>" + esc(n) + "</span></button>").join("") + "</div>" +
+    '<div class="rv2-pied"><button class="btn rv2-btn" type="button" id="rival-ok"' + (sel ? "" : " disabled") + ">" + (sel ? "Choisir " + esc(sel) : "Choisis ton rival") + "</button>" + (rr ? '<button type="button" class="pr-lien" id="rival-annuler">Garder ' + esc(rr) + "</button>" : "") + "</div>" +
+    '<p class="pr-sec rv2-aide">Secret : lui ne le saura pas avant décembre · ' + esc(lim) + ".</p></div>";
 }
 function duelsApercu() { try { return JSON.parse(stock.get("versus.duelsApercu") || "{}"); } catch (e) { return {}; } }
 function mesDuels() {

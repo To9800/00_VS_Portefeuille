@@ -137,7 +137,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     const { ctx, p, err } = await page(b, { quand, jusqua });
     await podium(p, "stand", y);
     const s = await p.evaluate(() => { const v = document.querySelector("#v-trophees"), h = [...v.querySelectorAll("h3.s-h3")].find(x => /^Mes cartes/.test(x.textContent));
-      const apresH = h && h.parentElement.nextElementSibling, pole = v.querySelector("#prono-pole"), bt = v.querySelector(".bientot-det"), st = v.querySelector(".st-gp small");
+      const apresH = h && h.parentElement.nextElementSibling, pole = v.querySelector("#prono-pole, #prono-retourner, .pr-pose, .pr-face"),   /* 🔮 17/12/2026 : le pronostic est une carte (dos, posée ou face) */ bt = v.querySelector(".bientot-det"), st = v.querySelector(".st-gp small");
       return { fen: (v.querySelector(".st-etat .st-lh") || {}).textContent || "", pel: !!v.querySelector(".st-ligne .st-pel"), rm: (v.querySelector(".regles-mois") || {}).textContent || "", pg: !!v.querySelector(".regles-mois .rm-pg"), df: /Défi du mois/.test((v.querySelector(".regles-mois") || {}).textContent || ""),
         stgp: st ? st.textContent : "", apresH: apresH ? apresH.className : "", qr: !!(h && h.querySelector(".qr")), cartes: v.querySelectorAll(".main-cartes .carte").length, prono: !!v.querySelector(".prono, #prono-pole, [id^=prono]"),
         poleBas: pole ? Math.round(pole.getBoundingClientRect().bottom + scrollY) : null, bientot: bt ? { ouvert: bt.open } : null, vieuxBientot: !!v.querySelector(":scope .s-corps > .bientot") }; });
@@ -146,8 +146,8 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
       ok(s.pg && s.df && /Février 2027|février 2027/i.test(s.rm), tag + " : la carte du mois de février : piège et défi");
       ok(!s.stgp && !/escaliers|couloirs se referment/.test(s.stgp), tag + " : plus de bloc du circuit dans la fenêtre (il est dans « Le mois prochain »), ni de phrase d'ambiance");
       ok(s.apresH === "main-cartes" && s.qr && s.cartes >= 4, tag + " : « Mes cartes » sans paragraphe d'explication, le « ? » est là (" + s.apresH + ")");
-      ok(s.prono && s.poleBas !== null, tag + " : pronostic et pole gardés (bas de la pole à " + s.poleBas + " px)");
-      ok(s.poleBas !== null && s.poleBas < 844 * 3.2, tag + " : tout l'utile (fenêtre → pole) tient en ~3 écrans de 390 × 844 (" + s.poleBas + " px)");
+      ok(s.prono && s.poleBas !== null, tag + " : la carte du pronostic (et sa pole) gardée (bas de la carte à " + s.poleBas + " px)");
+      ok(s.poleBas !== null && s.poleBas < 844 * 3.2, tag + " : tout l'utile (fenêtre → carte du pronostic) tient en ~3 écrans de 390 × 844 (" + s.poleBas + " px)");
       await p.evaluate(() => { const q = [...document.querySelectorAll("#v-trophees h3.s-h3")].find(x => /^Mes cartes/.test(x.textContent)).querySelector(".qr"); q.scrollIntoView({ block: "center" }); q.click(); }); await w(p, 300);
       const f = await p.evaluate(() => { const o = document.querySelector(".regles"), x = o && [...o.querySelectorAll(".rgt-f")].find(z => !z.hidden); return x ? x.dataset.fiche : ""; });
       ok(f === "cartes", tag + " : le « ? » de « Mes cartes » ouvre la fiche « Les cartes » (" + f + ")"); await nettoie(p);

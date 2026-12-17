@@ -4782,7 +4782,8 @@ function moisParMois(c) {
   let prec = null;
   return fins.map(r => {
     const twr = prec ? r[ki] / prec[ki] - 1 : r[ki] / R[0][ki] - 1;
-    const eurM = sansEur ? null : prec ? (r[kv] - prec[kv]) - (r[ka] - prec[ka]) : r[kv] - r[ka];
+    // v24.03 (check-up 17/12/2026) : fichier qui démarre par une photo de départ (valeur ≠ versé dès la 1re ligne) → le 1er mois part de cette photo, pas de zéro
+    const eurM = sansEur ? null : prec ? (r[kv] - prec[kv]) - (r[ka] - prec[ka]) : photoDepart(R[0][kv], R[0][ka]) ? (r[kv] - R[0][kv]) - (r[ka] - R[0][ka]) : r[kv] - r[ka];
     const a = prec || R[0];
     const sp = kM >= 0 ? (prec && typeof r[kM] === "number" && isFinite(r[kM]) ? r[kM] : null) : kS >= 0 && pos(r[kS]) && pos(a[kS]) && a !== r ? r[kS] / a[kS] - 1 : null;
     prec = r;
@@ -4792,10 +4793,11 @@ function moisParMois(c) {
 /* Mois par mois (lot 43, Conseil) : un calendrier par année, 4 colonnes × 3 rangées, % en gros ET € en petit dans chaque case
    (plus de bascule), teinte selon le signe et l'ampleur du %. Toucher une case = son détail (mois, %, résultat, versé) à la place du total
    de l'année, au même endroit et à la même hauteur : rien ne bouge. Mode discret : seulement des %. Calculs : moisParMois (inchangée). */
+function photoDepart(v, a) { return typeof v === "number" && typeof a === "number" && v > 0 && Math.abs(v - a) > Math.max(1, v * 0.01); }   // v24.03 : 1re ligne = photo d'un portefeuille déjà là
 function versesMois(c) {   // versé de chaque mois (fins de mois, comme moisParMois) ; null sans la colonne du versé
   const K = colsS(c), R = rowsS(c); if (K.a < 0 || R.length < 2) return null;
   const out = {}; let prec = null;
-  R.forEach((r, i) => { const s = R[i + 1]; if (s && Math.floor(s[0] / 100) === Math.floor(r[0] / 100)) return; out[Math.floor(r[0] / 100)] = r[K.a] - (prec ? prec[K.a] : 0); prec = r; });
+  R.forEach((r, i) => { const s = R[i + 1]; if (s && Math.floor(s[0] / 100) === Math.floor(r[0] / 100)) return; out[Math.floor(r[0] / 100)] = r[K.a] - (prec ? prec[K.a] : K.v >= 0 && photoDepart(R[0][K.v], R[0][K.a]) ? R[0][K.a] : 0); prec = r; });
   return out;
 }
 function mieuxSp(x) { return ok(x.sp) && ok(x.twr) && x.twr > x.sp; }   // lot 46 : % du mois hors versements, strictement au-dessus
@@ -9057,6 +9059,7 @@ let liaisonFaite = false;
 async function lierVersus() {
   try {
     if (liaisonFaite || !M || M.simple || M.versusLie !== false || SRC !== "api" || simulationM()) return;
+    if (typeof VRAI_JOUEUR !== "undefined" && VRAI_JOUEUR || typeof SESSION !== "undefined" && SESSION && SESSION.vraiJoueur) return;   // v24.03 (check-up 17/12/2026) : « Voir comme un joueur » = toujours l'admin, jamais de liaison
     if (typeof vraiAdmin !== "function" || vraiAdmin() || typeof SESSION === "undefined" || !SESSION || !SESSION.nom || typeof apiUrl !== "function" || !apiUrl() || !stock.get(CLES.cle)) return;
     liaisonFaite = true;
     const rep = await posterFichier({ action: "liaisonVersus", url: apiUrl(), code: stock.get(CLES.cle), nom: SESSION.nom });
@@ -10134,7 +10137,7 @@ window.Moi = {
   },
   connecter(url, k) {
     url = String(url || "").trim();
-    if (url && url !== adresse()) { effacerVerifsPru(); viderBrouillons(); }   // un autre fichier : aucun rappel PRU ni brouillon de l'ancien
+    if (url && url !== adresse()) { effacerVerifsPru(); viderBrouillons(); stock.del("versus.moi.derniereEnv"); stock.del("versus.moi.envType"); delete PREF.euroM; garderPref(); }   // un autre fichier : aucun rappel PRU ni brouillon de l'ancien
     if (url && url !== adresse()) {   // 17/12/2026 (check-up B1) : une AUTRE adresse collée à la main n'est plus remplacée par celle que donne le Versus
       const Dv = dVersus(), na = Dv && Dv.moiAdresse;   // (seule une adresse que le Versus donnerait ensuite, différente, passera) ; la même adresse retapée ne change rien
       if (url === na) { stock.del(K.adrMain); stock.set(K.adrVue, na); }
@@ -10147,7 +10150,7 @@ window.Moi = {
   oublier() {
     couperLecture(); ordresEnregistres = []; ordresIncertains = []; effacerVerifsPru(); viderBrouillons(); oublierClesPersonne();
     [K.api, K.cle, K.cache, K.cacheLe, K.refus, K.adrMain, K.adrVue].forEach(k => stock.del(k));   // (même liste que le secours de Réglages, js/7-bilan.js)
-    delete PREF.proj; delete PREF.compte; delete PREF.mkVis; garderPref();   // objectif et versements de la projection, compte et marchés choisis : propres au fichier
+    delete PREF.proj; delete PREF.compte; delete PREF.mkVis; delete PREF.euroM; garderPref();   // objectif et versements de la projection, compte et marchés choisis : propres au fichier
     M = null; RAW = null; SRC = ""; erreur = ""; signalerCloche();
   },
 };

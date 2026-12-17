@@ -917,8 +917,9 @@ function rendreClassement() {
   const pv = D.personnes.map(p => stats(D, p, env, 0, fin, null, null)).filter(s => ok(s.valeur)).sort((a, b) => (b.pvLatentePct ?? -Infinity) - (a.pvLatentePct ?? -Infinity));
   const maxPv = Math.max(...pv.map(s => Math.abs(s.pvLatentePct || 0)), .01);
 
- v.innerHTML = (punchy && typeof bandeauNouvelleManche === "function" ? bandeauNouvelleManche() : "") + (punchy && typeof htmlReglesMois === "function" && moisAMettreEnAvant() ? htmlReglesMois(Math.floor(moisAMettreEnAvant() / 100), moisAMettreEnAvant(), true) : "") + banniereBilan() +
-    '<div id="boite-verdict"' + (animer ? "" : ' class="calme"') + ">" + (rideauV ? htmlRideauVerdict(rideauV) : carteVerdict(verdict)) + "</div>" +
+ const bnm = punchy && typeof bandeauNouvelleManche === "function" ? bandeauNouvelleManche() : "";   // v24.03 (check-up) : avec « Nouvelle manche », pas de 2e bloc « le résultat se découvre en course »
+  v.innerHTML = bnm + (punchy && typeof htmlReglesMois === "function" && moisAMettreEnAvant() ? htmlReglesMois(Math.floor(moisAMettreEnAvant() / 100), moisAMettreEnAvant(), true) : "") + banniereBilan() +
+    '<div id="boite-verdict"' + (animer ? "" : ' class="calme"') + ">" + (rideauV ? (bnm ? "" : htmlRideauVerdict(rideauV)) : carteVerdict(verdict)) + "</div>" +
     (bref && !rideauV ? '<div class="bref">' + bref + "</div>" : "") +   // v21.44 : le résumé du mois attend aussi la course
     (anomalies.length ? '<div style="display:grid;gap:6px">' + anomalies.map(t => '<div class="alerte warn">' + t + "</div>").join("") + "</div>" : "") +
     '<div><h2 class="sec">Classement <span class="h-boutons"><button class="million-b' + (premierMillionVrai() ? " pris" : "") + '" type="button" id="info-million" aria-label="Premier millionnaire">👑</button><button class="vers-fiches" type="button" id="vers-fiches" aria-label="Ma vitrine (puis celles des autres pilotes)">🏆 Vitrines</button></span></h2>' + (typeof aideVitrines === "function" ? aideVitrines() : "") + "</div>" +   // Théo, 26/11 : le raccourci vers les vitrines (ma fiche d'abord, les pastilles des noms pour passer aux autres)

@@ -1125,7 +1125,11 @@ $("#moi-enregistrer").addEventListener("click", () => {
   if (!adresseFichierValide(a)) { $("#moi-etat").textContent = "L'adresse doit commencer par https://script.google.com/ et finir par /exec."; return; }
   if (!k && !stock.get(MOI_CLES.cle)) { $("#moi-etat").textContent = "Saisis la clé de ton fichier."; return; }
   if (window.Moi) window.Moi.connecter(a, k);
-  else { stock.set(MOI_CLES.api, a); if (k) stock.set(MOI_CLES.cle, k); stock.del("versus.moi.cache"); }
+  else {   // v24.03 (check-up 17/12/2026) : même règle que Moi.connecter, l'adresse collée à la main n'est plus remplacée par l'ancienne que donne le Versus
+    if (a !== stock.get(MOI_CLES.api)) { const Dv = typeof D_BRUT !== "undefined" && D_BRUT ? D_BRUT : typeof D !== "undefined" ? D : null, na = Dv && Dv.moiAdresse;
+      if (a === na) { stock.del("versus.moi.adrMain"); stock.set("versus.moi.adrVue", na); } else { stock.set("versus.moi.adrMain", "1"); if (na) stock.set("versus.moi.adrVue", na); else stock.del("versus.moi.adrVue"); }
+      ["versus.moi.derniereEnv", "versus.moi.envType", "versus.moi.cacheLe", "versus.moi.refus"].forEach(x => stock.del(x)); }
+    stock.set(MOI_CLES.api, a); if (k) stock.set(MOI_CLES.cle, k); stock.del("versus.moi.cache"); }
   majMoiReglages("Enregistré. Ouvre l'onglet Moi pour voir ton fichier.");
   prechaufferMoi();
   if (vueActive() === "moi") { $("#reglages").hidden = true; rendreMoi(); }
@@ -1185,7 +1189,7 @@ $("#moi-oublier").addEventListener("click", () => {
   /* 17/12/2026 (check-up de Moi) : toujours le vrai « oublier » de Moi (module chargé au besoin) ; sans réseau, le même ménage ici :
      tout ce qui est propre au fichier part, seuls restent les réglages d'affichage et les jours de visite */
   const secours = () => { try { Object.keys(localStorage).filter(k => /^versus\.moi\./.test(k) && !/^versus\.moi\.(pref|jours|nuit|million|levier\.plie|recapVu)$/.test(k)).forEach(k => stock.del(k));
-    const p = JSON.parse(stock.get("versus.moi.pref") || "{}"); delete p.proj; delete p.compte; delete p.mkVis; stock.set("versus.moi.pref", JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } fini(); };
+    const p = JSON.parse(stock.get("versus.moi.pref") || "{}"); delete p.proj; delete p.compte; delete p.mkVis; delete p.euroM; stock.set("versus.moi.pref", JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } fini(); };
   chargerModuleMoi(() => { try { window.Moi.oublier(); } catch (e) { secours(); return; } fini(); }, secours);
 });
 $("#fermer-reglages").addEventListener("click", () => { $("#reglages").hidden = true; });

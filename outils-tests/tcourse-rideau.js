@@ -97,7 +97,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
   { const { ctx, p, err } = await ouvrir(b, "2027-02-10T10:00:00", { role: "perso", nom: "Kévin" }, true, false, true);
     await p.evaluate(() => allerA("classement")); await p.waitForTimeout(900); await nettoyer(p);
     const c = await p.evaluate(() => { const v = document.querySelector("#v-classement"), nv = v.querySelector(".nv-manche"); return { rideau: !!v.querySelector(".rideau-v"), badges: v.querySelectorAll(".pos .bdg, .pos [data-bdg]").length, nv: nv ? nv.innerText : "", recap: !!v.querySelector(".bandeau-bilan, .bilan-pret") }; });
-    ok(c.rideau && !c.badges && !/pt/.test(c.nv) && !c.recap, "février : rideau sur janvier, aucun badge sur les lignes, bandeau sans points, pas de récap de janvier", c);
+    ok((c.rideau !== !!c.nv) && !c.badges && !/pt/.test(c.nv) && !c.recap, "février : un seul bloc pour janvier (bandeau « Nouvelle manche » ou rideau, plus les deux, v24.03), aucun badge sur les lignes, bandeau sans points, pas de récap de janvier", c);
     await p.evaluate(() => { ETAT.fiche = "Clément"; garder(); allerA("fiche"); }); await p.waitForTimeout(800);
     const vt = await p.evaluate(() => { const v = document.querySelector("#v-fiche"); return v ? { rideau: !!v.querySelector(".rideau-v"), palm: !!v.querySelector(".vt-palm") } : null; });
     ok(!vt || (vt.rideau && !vt.palm) || !vt.palm, "février : la vitrine attend la course (pas de palmarès du mois)", vt);

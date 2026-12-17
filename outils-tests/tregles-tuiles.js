@@ -95,6 +95,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     ok(h.pas.every(Boolean), cas.tag + " : chaque pastille (bonus, mois spéciaux) garde son explication (" + h.pas.length + ")");
     if (h.pioche) ok(/si tu finis dernier/.test(h.pioche) && !/\?/.test(h.pioche), cas.tag + " : tuile Rattrapage « si tu finis dernier »");
     ok(!/\d\s?€/.test(s.tout), cas.tag + " : aucun montant dans les règles");
+    ok(!/typeof|legNouvVisible|\(\) \?/.test(s.tout), cas.tag + " : aucun bout de code dans les règles " + ((s.tout.match(/.{30}(typeof|Grand Chelem|Remontada).{10}/) || [""])[0]));
     ok(!/atout du circuit/i.test(s.tuiles), cas.tag + " : pas de tuile pour l'atout du circuit");
     if (cas.tag === "15/1/2027") { await w(p, 200); await p.screenshot({ path: DOSSIER + "/sommaire-janvier-clair.png" }); await p.emulateMedia({ colorScheme: "dark" }); await w(p, 200); await p.screenshot({ path: DOSSIER + "/sommaire-janvier-sombre.png" }); await p.emulateMedia({ colorScheme: "light" }); }
     // chaque tuile : sa fiche, courte, avec « Tout le détail » qui déplie le texte complet
@@ -138,7 +139,7 @@ const SECRET_2027 = /Mer de dunes|Chevaucheur|Nasdaq|Mini-jeu|mini-jeu|Trophées
     const st = () => podium(p, "stand"), tag = "22/1/2027 (fenêtre ouverte)";
     await essaiQ(p, tag, "Mes cartes", st, '#v-trophees h3.s-h3 .qr[data-qr="cartes"]', "cartes");
     await essaiQ(p, tag, "pronostic", st, '.qr[data-qr="bonus#prono"]', "bonus", "prono");
-    await essaiQ(p, tag, "pole", st, '.qr[data-qr="bonus#pole"]', "bonus", "pole");
+    await essaiQ(p, tag, "pole (carte du pronostic retournée)", async () => { await st(); if (await p.$("#prono-retourner")) { await p.click("#prono-retourner"); await w(p, 600); } }, '.qr[data-qr="bonus#pole"]', "bonus", "pole");   // 17/12 : la pole est au dos de la carte
     // 🧹 12/12/2026 (Théo) : la fenêtre ouverte tient sur une ligne, sans « ? » (celui de la carte « Le mois prochain », juste en dessous, ouvre la même fiche)
     await essaiQ(p, tag, "Ce mois-ci à … (après le 20 : le mois suivant)", st, '.regles-mois .rm-h .qr[data-qr="mois#prochain"]', "mois", "prochain");
     await essaiQ(p, tag, "piège du mois", st, '.regles-mois .qr[data-qr="pieges"]', "pieges");

@@ -8,7 +8,10 @@
      Nouveautés au fil de la partie : 0 s le réveil (un éclat à la fois) · 8 s les éclats de monde à attraper (5 = « Frappe des héros » : 3 s de tir
      rapide, dégâts ×2) · 15 s les éclats par deux · 35 s le regard du Fléau (une bande rouge prévient, puis brûle) · 60 s la colère (des rangées
      d'éclats avec un seul passage) · 100 s le déchaînement. 3 vies (4 avec le 🔮 bouclier de la Prophétie du 16). 3 minutes au plus.
-   · Tes dégâts = tes 3 meilleures parties ; la barre de vie commune du Fléau baisse des dégâts de tous (montrée en % seulement).
+   · Tes dégâts = chaque jour, tes 3 meilleures parties du jour (Théo, 17/12/2026 : très forts, on l'abat le 21 ; sinon on revient le 22 et le 23) ;
+     la barre de vie commune du Fléau baisse des dégâts de tous (montrée en % seulement).
+   · 🎯 Le même parcours pour tous (Théo, 17/12/2026) : ton k-ième combat est celui de tout le monde, un peu plus dur à chaque fois jusqu'au 20e,
+     puis un nouveau parcours à chaque combat (tiré d'un secret du serveur) ; aucune limite de combats (les parcours sont tirés d'avance au SERVEUR seulement : l'appli reçoit la graine au départ).
    · Le 24 : la case 24 montre le DÉNOUEMENT (on ne joue pas) : la chute du Fléau (cérémonie, une fois par joueur) ou son échec, le classement des
      dégâts, et si le Fléau est tombé, les 3 objets du monde de décembre pour tous (js/3-podium.js : faFinaleReussie, serveur RoiFailles.js).
    · Le moteur (bloc FINALE-MOTEUR) est le même, au caractère près, qu'au serveur (app_scripts/versus/FaillesFinale.js) qui REJOUE chaque partie.
@@ -24,11 +27,12 @@
  *  5 éclats de monde attrapés = « Frappe des héros » (3 s de tir rapide, dégâts doublés).
  *  ✅ Toujours faisable jusqu'à 150 s (comme la pluie de blocs) : une menace n'est lâchée que si l'« humain parfait » (0,25 s pour voir) peut encore
  *  tout esquiver de PARTOUT où il le pouvait sans elle (grille de 40 unités, pas de 3 pas, calcul à rebours). Fin : plus de vies, ou 3 minutes
- *  (le Fléau recule dans sa faille). Phases : 0 s le réveil · 15 s les éclats · 35 s le regard · 60 s la colère · 100 s le déchaînement. */
+ *  (le Fléau recule dans sa faille). 💠 Un éclat de monde s'attrape toujours sans être touché : aucun éclat rouge ni bande ne passe près de lui
+ *  quand il arrive à hauteur du héros (Théo, 17/12/2026). Phases : 0 s le réveil · 15 s les éclats · 35 s le regard · 60 s la colère · 100 s le déchaînement. */
 const FINALE_MOTEUR = (function () {
   const HZ = 60, W = 3200, HY = 3480, HR = 110, HH = 150, VH = 80, XMIN = 200, XMAX = 3000, BYB = 1640, BW = 560, WK = 130, Y0 = 1760;
   const TMAX = 180 * HZ, SUR = 150 * HZ, TIR = 9, TIR_S = 4, VB = 170, FRAG = 5, SUPER = 180, PAS_ENTREE = 3, NMAX = 6000;
-  const CEL = 40, NC = ((XMAX - XMIN) / CEL | 0) + 1, PT = 3, REA = 15, SAUT = (VH * PT / CEL / 2) | 0, MG = 40;
+  const CEL = 40, NC = ((XMAX - XMIN) / CEL | 0) + 1, PT = 3, REA = 15, SAUT = (VH * PT / CEL / 2) | 0, MG = 40, FY = 200, FL = 150;
   const PHASES = [0, 15 * HZ, 35 * HZ, 60 * HZ, 100 * HZ];
   function hasard(S, n) { S.g = (Math.imul(S.g, 1103515245) + 12345) >>> 0; return (S.g >>> 8) % n; }
   function phase(t) { let p = 0; for (let i = 0; i < PHASES.length; i++) if (t >= PHASES[i]) p = i; return p + 1; }
@@ -72,29 +76,55 @@ const FINALE_MOTEUR = (function () {
     for (let c = 0; c < NC; c++) if (VA[c] && !ap[c]) return false;
     return true;
   }
+  /** 💠 l'éclat de monde f et la menace o (éclat rouge ou bande du regard) se croisent-ils ? Oui si o est à hauteur du héros pendant que f y
+   *  passe (|y - HY| < FY, le moment où on l'attrape), à moins de FL (+ la marge) de sa colonne : un héros à 210 unités au plus de l'éclat de monde
+   *  (sa zone de capture est de 220) n'est alors jamais touché en l'attrapant. Calcul direct sur les pas (chute en ligne droite), entiers. */
+  function heurte(S, f, o) {
+    const fa = (HY - FY - f.y) / f.vy | 0, fb = ((HY + FY - f.y) / f.vy | 0) + 1;
+    let a = o.a - 1 - S.t, b = o.z - S.t, w = o.w;
+    if (o.vy) { const h = o.r + HH + MG; a = (HY - h - o.y) / o.vy | 0; b = ((HY + h - o.y) / o.vy | 0) + 1; w = o.r; }
+    return a <= fb && fa <= b && Math.abs(o.x - f.x) < w + HR + MG + FL;
+  }
+  /** les nouvelles menaces l croisent-elles un éclat de monde encore en chute ? → son x (0 sinon) */
+  function croise(S, l) {
+    for (let i = 0; i < S.f.length; i++) for (let j = 0; j < l.length; j++) if (heurte(S, S.f[i], l[j])) return S.f[i].x;
+    return 0;
+  }
   function orbe(x, r, vy) { return { x: x, y: Y0, r: r, vy: vy }; }
   function lacher(S) {
     const t = S.t, p = phase(t), vy = vChute(t);
-    if (p >= 4 && t >= S.pp) {   // 🌧️ une rangée d'éclats avec un seul passage
+    if (p >= 4 && t >= S.pp) {   // 🌧️ une rangée d'éclats avec un seul passage (s'il croise un éclat de monde : le passage juste dessous)
       S.pp = t + Math.max(240, 480 - ((t - PHASES[3]) / 20 | 0)) + hasard(S, 120);
-      for (let e = 0; e < 6; e++) { const g = 500 + hasard(S, 2201), l = [];
+      let sous = 0;
+      for (let e = 0; e < 6; e++) { const g = sous > 0 ? borne(sous, 500, 2700) : 500 + hasard(S, 2201), l = [];
         for (let x = 260; x <= 2940; x += 330) if (Math.abs(x - g) > 420) l.push(orbe(x, 120, vy));
-        if (faisable(S, l)) { for (let i = 0; i < l.length; i++) S.o.push(l[i]); S.vt = -1; return; } }
+        const c = croise(S, l); sous = sous ? -1 : c;
+        if (!c && faisable(S, l)) { for (let i = 0; i < l.length; i++) S.o.push(l[i]); S.vt = -1; return; } }
       return;
     }
     const n = p === 1 ? 1 : p <= 3 ? 1 + hasard(S, 2) : 2 + hasard(S, 2);
     for (let i = 0; i < n; i++) {
       const r = 110 + hasard(S, 50);
       for (let e = 0; e < 6; e++) {
-        const x = p <= 2 ? borne(S.bx - 1000 + hasard(S, 2001), XMIN, XMAX) : XMIN + hasard(S, XMAX - XMIN + 1), o = orbe(x, r, vy + hasard(S, 5));
-        if (faisable(S, [o])) { S.o.push(o); S.vt = -1; break; }
+        const x = p <= 2 ? borne(S.bx - 1000 + hasard(S, 2001), XMIN, XMAX) : XMIN + hasard(S, XMAX - XMIN + 1), o = orbe(x, r, vy + hasard(S, 5)), l = [o];
+        if (!croise(S, l) && faisable(S, l)) { S.o.push(o); S.vt = -1; break; }
       }
     }
   }
   function regard(S) {   // 👁️ un rayon des yeux : 0,8 s d'avertissement, puis 0,6 s brûlant
     const t = S.t, p = phase(t), w = 170 + hasard(S, 90) + (p >= 5 ? 60 : 0), av = p >= 5 ? 40 : 50, ac = 36;
-    for (let e = 0; e < 6; e++) { const b = { x: XMIN + hasard(S, XMAX - XMIN + 1), w: w, a: t + av, z: t + av + ac };
-      if (faisable(S, [b])) { S.b.push(b); S.vt = -1; return; } }
+    for (let e = 0; e < 6; e++) { const b = { x: XMIN + hasard(S, XMAX - XMIN + 1), w: w, a: t + av, z: t + av + ac }, l = [b];
+      if (!croise(S, l) && faisable(S, l)) { S.b.push(b); S.vt = -1; return; } }
+  }
+  /** 💠 un éclat de monde : un x (6 essais au plus) qui ne croise aucun éclat rouge ni bande déjà lâchés ; sinon le 1er tiré */
+  function eclatMonde(S) {
+    const f = { x: 0, y: Y0, vy: 14 }; let x0 = 0;
+    for (let e = 0; e < 6; e++) { f.x = XMIN + hasard(S, XMAX - XMIN + 1); if (!e) x0 = f.x;
+      let k = false;
+      for (let i = 0; i < S.o.length && !k; i++) k = heurte(S, f, S.o[i]);
+      for (let i = 0; i < S.b.length && !k; i++) k = heurte(S, f, S.b[i]);
+      if (!k) { S.f.push(f); return; } }
+    f.x = x0; S.f.push(f);
   }
   /** un pas de jeu (1/60 s) */
   function pas(S) {
@@ -115,7 +145,7 @@ const FINALE_MOTEUR = (function () {
     // les lâchers du Fléau
     if (--S.po <= 0) { lacher(S); S.po = ecart(t); }
     if (p >= 3 && t >= S.pb) { regard(S); S.pb = t + Math.max(80, 260 - ((t - PHASES[2]) / 18 | 0)) + hasard(S, 90); }
-    if (t >= S.pf) { S.f.push({ x: XMIN + hasard(S, XMAX - XMIN + 1), y: Y0, vy: 14 }); S.pf = t + 200 + hasard(S, 140); }
+    if (t >= S.pf) { eclatMonde(S); S.pf = t + 200 + hasard(S, 140); }
     if (S.inv > 0) S.inv--;
     const touche = () => { if (S.inv > 0) return; S.v--; S.inv = 60; S.eff.push({ k: -1, x: S.hx, t: t }); if (S.v <= 0) S.fin = 1; };
     for (let i = S.o.length - 1; i >= 0; i--) { const o = S.o[i]; o.y += o.vy;
@@ -158,7 +188,7 @@ const FINALE_MOTEUR = (function () {
     phase: phase, nouveau: nouveau, pas: pas, viser: viser, coder: coder, decoder: decoder, rejouer: rejouer };
 })();
 /* FINALE-MOTEUR-FIN */
-const FAF = { debut: 20271221, fin: 20271223, jour: 24, meilleures: 3 };
+const FAF = { debut: 20271221, fin: 20271223, jour: 24, meilleures: 3, parcours: 20 };
 let FAF_SRV = null, FAF_AP = "combat";   // l'état du serveur (action « faillesFin ») ; aperçu : « combat » | « tombe » | « debout »
 const FAF_PHASES = [null, null, { ico: "⚡", t: "Les éclats arrivent par deux !" }, { ico: "👁️", t: "Le regard du Fléau : sors de la bande rouge !" }, { ico: "🌧️", t: "La colère : trouve le passage !" }, { ico: "💀", t: "Le déchaînement !" }];
 
@@ -170,7 +200,8 @@ function fafApercuEtat() {
   const cl = [{ nom: autres[0], degats: 2875, parties: 6 }, { nom: moi, degats: 2140, parties: 4 }, { nom: autres[1], degats: 1610, parties: 3 }, { nom: autres[2], degats: 905, parties: 2 }];
   if (!tombe && fini) cl.forEach(x => { x.degats = Math.round(x.degats * .52); });
   return { ouvert: true, apercu: true, phase: fini ? "fini" : "combat", abattu: tombe ? 100 : fini ? 71 : 64, tombe, resultat: fini ? tombe : null, classement: cl,
-    mes: { degats: cl[1].degats, parties: cl[1].parties, meilleures: [912, 744, 484] }, bouclier: true, vies: 4, pari: autres[0], meilleures: FAF.meilleures };
+    mes: { degats: cl[1].degats, parties: cl[1].parties, meilleures: [512, 344, 300], jours: { 20271221: 984, 20271222: 1156 } }, bouclier: true, vies: 4, pari: autres[0], meilleures: FAF.meilleures,
+    essais: 4 };
 }
 function fafEtat() { return faApercu() ? fafApercuEtat() : FAF_SRV; }
 /** le combat est-il ouvert aujourd'hui ? le dénouement (case 24) peut-il s'ouvrir ? (aperçu : selon l'interrupteur) */
@@ -235,7 +266,7 @@ function fafHtmlAGagner(E) {
   const pris = !faApercu() ? (typeof faFinaleReussie === "function" && faFinaleReussie() === true) || (E && E.resultat === true) : FAF_AP === "tombe";
   const vg = (sl, id) => { try { return vignetteItem(sl, id, n, e); } catch (er) { return ""; } };
   const bout = (x, lib) => '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + (pris ? " ✓" : "") + "</small></span>";
-  return '<div class="av-roi-flou fa-agagner faf-ag" role="group" aria-label="À gagner : aperçu flou tant que ce n\'est pas gagné"><b>🎁 À gagner, pour tous</b>' +
+  return '<div class="av-roi-flou fa-agagner faf-ag" role="group" aria-label="À gagner : aperçu flou tant que ce n\'est pas gagné"><b>🎁 À gagner, pour chaque pilote qui le combat</b>' +
     '<div class="fa-ag-g"><small>' + (pris ? "Gagné tous ensemble : le Fléau est tombé !" : "si la barre du Fléau est vide le 23 décembre à 23 h 59") + "</small>" +
     '<div class="av-rf-l fa-ag">' + bout('<img src="img/failles/fleau.webp" alt="" width="92" height="58" loading="lazy">', "trophée « Le Fléau vaincu »") +
     bout(vg("casque", "fracture"), "casque « " + ITEMS.casque.fracture + " »") + bout(vg("trainee", "glitch"), "traînée « " + ITEMS.trainee.glitch + " »") + bout(vg("fond", "portails"), "fond « " + ITEMS.fond.portails + " »") + "</div></div>" +
@@ -249,8 +280,11 @@ function fafHtmlClassement(E, court) {
 }
 function fafHtmlMoi(E) {
   if (!E) return "";
-  const m = E.mes || { degats: 0, parties: 0, meilleures: [] };
-  return '<p class="fae-etat faf-moi"><span aria-hidden="true">🦸</span> Ta part : <b>💥 ' + m.degats + "</b>" + (m.parties ? " · " + m.parties + " partie" + (m.parties > 1 ? "s" : "") + (m.meilleures && m.meilleures.length > 1 ? " (tes 3 meilleures comptent : " + m.meilleures.join(" + ") + ")" : "") : " · pas encore de partie") + "</p>" +
+  const m = E.mes || { degats: 0, parties: 0, meilleures: [] }, J = Object.keys(m.jours || {}).sort(), n = Number(E.essais) || 0;
+  const jours = J.length > 1 ? "<br><small>Par jour : " + J.map(j => "le " + (j % 100) + " 💥 " + m.jours[j]).join(" · ") + "</small>" : "";
+  return '<p class="fae-etat faf-moi"><span aria-hidden="true">🦸</span> Ta part : <b>💥 ' + m.degats + "</b>" + (m.parties ? " · " + m.parties + " partie" + (m.parties > 1 ? "s" : "") + jours : " · pas encore de partie") +
+    (m.meilleures && m.meilleures.length > 1 ? "<br><small>Aujourd'hui, " + (m.meilleures.length >= 3 ? "tes 3 meilleures" : "tes meilleures") + " : " + m.meilleures.join(" + ") + "</small>" : "") + "</p>" +
+    (typeof E.essais === "number" ? '<p class="fae-mut">🎯 Prochain combat : <b>n° ' + (n + 1) + "</b>" + (n < FAF.parcours ? ", le même parcours pour tous, un peu plus dur à chaque fois." : " · un nouveau parcours, le même pour tous.") + "</p>" : "") +
     (E.bouclier ? '<p class="fae-mut">🔮 Ta prophétie du 16 te donne le <b>bouclier de la Prophétie</b> : 4 vies au lieu de 3.</p>' : "");
 }
 
@@ -278,7 +312,7 @@ function fafOuvrirCombat(apres) {
     b.innerHTML = '<button class="fa-x" type="button" aria-label="Fermer">✕</button><div class="fa-kick faf-kick">💀 Combat final · du 21 au 23 décembre</div><h3 class="fa-h">Le Réveil du Fléau</h3>' +
       '<p class="fa-r1">' + (pc ? "Bouge la souris (ou ← →) pour esquiver" : "Glisse le doigt pour esquiver") + " : ton héros tire tout seul. Vise la <b class=\"faf-or\">fissure dorée</b> du masque (×3) !</p>" + fafApercuBoutons() +
       '<div class="faf-infos"></div>' + (ouvert ? '<div class="fa-zone"></div>' : '<p class="fae-etat">🔒 Le combat est fini depuis le 23 décembre à 23 h 59 : rendez-vous dans la case 24.</p>') +
-      '<h4 class="fa-h4">💥 Les dégâts de chacun</h4><p class="fa-mut">Tes 3 meilleures parties comptent. Toutes les parts s\'additionnent contre le Fléau.</p><div class="faf-clas"></div>' + fafHtmlAGagner(E) +
+      '<h4 class="fa-h4">💥 Les dégâts de chacun</h4><p class="fa-mut">Chaque jour, tes 3 meilleures parties du jour comptent : reviens le 22 et le 23 ! Toutes les parts s\'additionnent contre le Fléau.</p><div class="faf-clas"></div>' + fafHtmlAGagner(E) +
       (faApercu() ? '<p class="fae-mut fae-pied">👁️ Aperçu admin : données inventées, rien n\'est envoyé.</p>' : "") + '<button class="btn ghost fa-retour" type="button">← Les failles</button>';
     b.querySelector(".fa-x").addEventListener("click", fermer); b.querySelector(".fa-retour").addEventListener("click", fermer);
     fafBrancherApercu(b, () => { if (FAF_AP === "combat") dessiner(); else { fermer(); fafOuvrirDenouement(apres); } });
@@ -300,7 +334,7 @@ function fafJeu(zone, o) {
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let S = M.nouveau(1, 3), G = { enJeu: false, fin: false }, raf = 0, last = 0, acc = 0, vivant = true, horloge = 0, doigt = null, clav = 0, trace = [], derX = -1, phaseVue = 1, banniere = null, flash = 0, pops = [];
   const couleurMoi = (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })();
-  const majRec = () => { const z = voile.querySelector(".avj-rec"), E = fafEtat(); if (z) z.textContent = apercu ? (o.essai ? "🧪 Essai : aucun point, seulement noté dans « Mes essais »." : "👁️ Aperçu admin : rien n'est gardé ni envoyé.") : E && E.mes && E.mes.parties ? "🦸 Ta part : 💥 " + E.mes.degats + " (tes 3 meilleures parties)" : ""; };
+  const majRec = () => { const z = voile.querySelector(".avj-rec"), E = fafEtat(); if (z) z.textContent = apercu ? (o.essai ? "🧪 Essai : aucun point, seulement noté dans « Mes essais »." : "👁️ Aperçu admin : rien n'est gardé ni envoyé.") : E && E.mes && E.mes.parties ? "🦸 Ta part : 💥 " + E.mes.degats + " (chaque jour, tes 3 meilleures parties)" : ""; };
   function lancer(jeton, graine, vies) {
     S = M.nouveau(graine, vies); G = { enJeu: true, fin: false, jeton: jeton || "", graine, vies, t0: performance.now() }; trace = []; derX = -1; acc = 0; last = 0; phaseVue = 1; banniere = { ico: "💀", t: "Le Fléau se réveille !", v: 2 }; pops = []; flash = 0;
     voile.hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { }
@@ -344,7 +378,7 @@ function fafJeu(zone, o) {
     b.dataset.attente = "1"; const txt = b.innerHTML; b.textContent = "⏳ Départ…";
     posterAdmin({ action: "faillesFin", op: "debut" }, 15000).catch(() => null).then(r => { try { b.innerHTML = txt; delete b.dataset.attente; } catch (e) { }
       if (!vivant || !voile.isConnected) return;
-      if (r && r.ok && r.jeton) lancer(r.jeton, r.graine, r.vies);
+      if (r && r.ok && r.jeton) { if (FAF_SRV && r.essai) FAF_SRV.essais = r.essai; lancer(r.jeton, r.graine, r.vies); }
       else if (r && r.erreur && r.erreur !== "reseau") { try { toast(r.message || "Le combat n'est pas ouvert."); } catch (e) { } }
       else lancer("", hasard(), viesAp); }); }); }
   /* ---------- 🎨 le dessin (aucun flou ni ombre à chaque image : fond dessiné une fois, formes pleines) ---------- */
@@ -459,7 +493,7 @@ function fafOuvrirDenouement(apres) {
     b.innerHTML = '<button class="fa-x" type="button" aria-label="Fermer">✕</button><div class="fa-kick faf-kick">💀 Le 24 décembre · le dénouement</div>' +
       '<h3 class="fa-h">' + (res === true ? "Le Fléau est tombé !" : res === false ? "Le Fléau a résisté…" : "Le dénouement arrive") + "</h3>" + fafApercuBoutons() + scene +
       (res === null ? '<p class="fae-etat">⏳ Les dernières parties d\'avant minuit arrivent : le dénouement s\'affiche dans quelques minutes.</p>'
-        : '<p class="fa-r1 faf-verdict">' + (res ? "Tous ensemble, vous avez vidé sa barre de vie : le masque s'est brisé et les failles se referment. Les 3 objets du monde de décembre sont à <b>chaque pilote</b>, pour toujours."
+        : '<p class="fa-r1 faf-verdict">' + (res ? "Tous ensemble, vous avez vidé sa barre de vie : le masque s'est brisé et les failles se referment. Les 3 objets du monde de décembre sont à <b>chaque pilote qui l'a combattu</b>, pour toujours."
           : "Sa barre de vie n'est pas vide : il s'est enfui dans sa faille, à " + (100 - fafPct(E)) + " % de vie. Les objets du monde de décembre ne sont pas gagnés cette année.") + "</p>") +
       (E ? fafBarre(E, true) : "") +
       '<h4 class="fa-h4">💥 Les dégâts de chacun</h4>' + fafHtmlClassement(E) +

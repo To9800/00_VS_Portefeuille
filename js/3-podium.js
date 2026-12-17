@@ -1522,8 +1522,8 @@ function texteOrigineItem(qui, slot, id) {
   }
   /* 🗓️ 12/12/2026 (fuite trouvée par outils-tests/tverrous-dates.js) : avant le 1/12/2027, un joueur ne lit RIEN des Failles ni du Fléau ici (🎖️ Butin › 🎁 Objets montrait
      « 🌀 Monde de décembre · La guerre des Failles » dès le 1/1/2027) : les objets du monde de décembre gardent le texte commun des mondes, comme la carte du monde (« objectif commun »). */
-  if (org.monde && org.monde.univers === "monza" && (ouvert || faButinVisible())) return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné tous ensemble : le groupe a battu le Fléau au combat final du 21 au 23 décembre 2027 (la guerre des Failles)." }   // 🌀 Théo, 09/12/2026
-    : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté au combat final du 21 au 23 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble du 21 au 23 décembre 2027, au combat final de la guerre des Failles : chaque pilote gagne alors cet objet." };
+  if (org.monde && org.monde.univers === "monza" && (ouvert || faButinVisible())) return ouvert ? { t: "🌀 Monde de décembre · Le Fléau vaincu", p: "Gagné ensemble : le groupe a battu le Fléau au combat final du 21 au 23 décembre 2027 (la guerre des Failles) ; l'objet va à chaque pilote qui l'a combattu." }   // 🌀 Théo, 09/12/2026
+    : { t: "🌀 Monde de décembre · La guerre des Failles", p: faFinaleReussie() === false ? "Le Fléau a résisté au combat final du 21 au 23 décembre 2027 : cet objet n'a pas été gagné." : "Battez le Fléau tous ensemble du 21 au 23 décembre 2027, au combat final de la guerre des Failles : chaque pilote qui l'a combattu gagne alors cet objet." };
   if (org.monde) {
     const t = org.monde, o = (etatTropheesMondes()[t.id] || {})[qui] || { ok: false, p: 0, c: 1 }, mois = MOIS_L[t.mois - 1];
     if (moisOrMJ(slot, id) && debloques(qui).has(slot + "." + id + "or")) return { t: "🗺️ Monde · " + icoMonde(t) + " " + nomMonde(t) + " · 🥇 en or", p: "À toi, avec sa version or (🎨) : tu as été le meilleur du grand jeu " + deMois(mois) + "." };   // ⭐ B

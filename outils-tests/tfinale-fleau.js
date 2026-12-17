@@ -5,7 +5,7 @@
       dénouement s'ouvrent et se ferment au bon moment ; avant le 1/12/2027 rien (ni fichier, ni requête, ni texte, ni image du Fléau) ;
       du 1er au 20 : la case 24 scellée seulement (ni combat, ni barre, ni « faillesFin » de départ).
    2. 🤖 ROBOTS (débutant, moyen, fort, + bâclé et parfait) jouent avec le moteur de l'appli : personne ne reste bloqué (chaque partie finit, 3 min au
-      plus) ; l'objectif commun (5 pilotes) n'est pas atteint en 1 partie chacun, l'est en 2 ; le moteur du SERVEUR rejoue chaque trace et trouve
+      plus) ; l'objectif commun (5 pilotes ; chaque jour, les 3 meilleures du jour) n'est pas atteint en 1 partie chacun ni en 1 jour à 3 parties, l'est en revenant le 22 ; le moteur du SERVEUR rejoue chaque trace et trouve
       exactement les mêmes dégâts et la même durée (anti-triche). Les robots et la barre sont PRIVÉS (lus dans APP_SCRIPTS, jamais écrits ici) ;
       la page d'essai publique n'a qu'un tableau déjà calculé (FAFE_TABLE) : chaque valeur est celle des robots privés, aucun code de robot.
    4. 👁️ APERÇU ADMIN : Réglages › Admin › Aperçus : le calendrier avec le combat jouable, rien n'est envoyé ; la date simulée du 22/12/2027
@@ -50,6 +50,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c);
     const json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (o.serveur) { const x = o.serveur(c); if (x) return json(x); }
+    if (c.action === "faillesFin" && c.op === "essai") return json(o.session && o.session.role === "admin" ? { ok: true, pvPilote: PV_SRV } : { ok: false, erreur: "refus" });   // comme vsFafEssai_ (admin seul)
     if (c.action === "memoire" && o.mem) { const ch = c.changements || {}; Object.keys(ch).forEach(k => { o.mem[k] = ch[k]; }); return json({ ok: true, memoire: o.mem }); }
     if (["failles", "faillesEvt", "faillesFin", "tickets", "mj", "avent", "jeux", "semaine", "demarrage", "tresors", "coffre", "memoire"].includes(c.action)) return json({ ok: true, ouvert: false });
     json(fausses(o.session, o.quand)); });
@@ -84,7 +85,12 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
     ok(fpe.f === 21 && fpe.ff === 23 && fpe.d === 24 && echf.a === 20271221 && echf.fa === 20271223 && echf.fi === 20271224, "dates : la porte d'entrée (FPE) et l'échéancier admin (ECH_FLEAU) disent la même chose", { fpe, echf });
     { const hors = APP41.slice(0, APP41.indexOf("function fafeStyle()")).replace(bloc(APP41, "/* TABLE-ESSAI-DEBUT */", "/* TABLE-ESSAI-FIN */"), "");
       ok(srv.pv > 0 && !/PV_PILOTE|par pilote|vraie barre :/i.test(APP41) && !new RegExp("\\b" + srv.pv + "\\b").test(hors), "dépôt public : la page d'essai n'écrit nulle part la valeur de la barre (ni FAFE_PV_PILOTE, ni « … par pilote »), seulement des %");
-      ok(TABLE.every(l => [0, 1, 2].every(i => l[3 + i * 3] === Math.round(l[1 + i * 3] * 10000 / (srv.pv * 4)) / 100)), "les % du tableau de l'essai sont justes pour la vraie barre du serveur (4 pilotes, une partie chacun)"); }
+      // 🔐 relecture sécurité (17/12/2026) : aucun couple de nombres du fichier public ne redonne la barre (dégâts ÷ %, à 1, 3, 4 ou 5 pilotes)
+      // le tableau ne garde que [graine, dégâts, durée] × 3 : des entiers, durées de 180 s au plus, aucun nombre à virgule (donc aucun %) ;
+      // un % de la barre n'est jamais dans ce fichier : il vient du serveur (admin seul), si bien qu'aucun couple « dégâts ÷ % » n'existe ici
+      const T = bloc(APP41, "/* TABLE-ESSAI-DEBUT */", "/* TABLE-ESSAI-FIN */"), dec = (APP41.slice(0, APP41.indexOf("function fafeStyle()")).replace(T, "").match(/\b\d+\.\d+\b/g) || []);
+      ok(srv.pv > 0 && TABLE.every(l => l.length === 7 && l.slice(1).every(Number.isInteger) && [2, 4, 6].every(i => l[i] > 0 && l[i] <= 180)) && !/\d\.\d/.test(T) && !dec.length,
+        "dépôt public : le tableau de l'essai n'a que des dégâts et des durées (entiers), aucun % ni nombre à virgule dans le fichier : aucun couple ne redonne la barre", dec.slice(0, 5)); }
     const b = await chromium.launch();
     // minute par minute aux bords, en joueur (Kévin), heure de Paris ; la carte de 🎮 Jeux est la vraie porte d'entrée
     const bords = [[20271130, "23:59", "rien"], [20271201, "00:01", "calendrier"], [20271220, "23:59", "calendrier"], [20271221, "00:01", "fleau"], [20271223, "23:59", "fleau"], [20271224, "00:01", "denouement"], [20271231, "23:59", "fini"], [20280101, "00:01", "rien"]];
@@ -110,8 +116,8 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
     if (!ROB) { console.log("   (sans APP_SCRIPTS : la partie 2 s'arrête ici)"); }
     else {
     { const NV = ["debutant", "moyen", "bon"], faux = [];
-      TABLE.forEach(l => NV.forEach((nv, i) => { const p = ROB.partie(nv, l[0], 3, 7); if (p.dg !== l[1 + i * 3] || Math.round(p.t) !== l[2 + i * 3]) faux.push([l[0], nv, p.dg, l[1 + i * 3]]); }));
-      ok(TABLE.length >= 30 && TABLE.every(l => l.length === 10 && l.every(v => typeof v === "number")) && new Set(TABLE.map(l => l[0])).size === TABLE.length && !faux.length,
+      TABLE.forEach(l => NV.forEach((nv, i) => { const p = ROB.partie(nv, l[0], 3, 7); if (p.dg !== l[1 + i * 2] || Math.round(p.t) !== l[2 + i * 2]) faux.push([l[0], nv, p.dg, l[1 + i * 2]]); }));
+      ok(TABLE.length >= 30 && TABLE.every(l => l.length === 7 && l.every(v => typeof v === "number")) && new Set(TABLE.map(l => l[0])).size === TABLE.length && !faux.length,
         "le tableau de l'essai (" + TABLE.length + " graines) a exactement les dégâts et durées des robots privés (débutant, moyen, fort) sur chaque graine", faux.slice(0, 5)); }
     const fin = fs.readFileSync(path.join(VSRV, "FaillesFinale.js"), "utf8"), MS = new Function(bloc(fin, "/* FINALE-MOTEUR-DEBUT */", "/* FINALE-MOTEUR-FIN */") + " return FINALE_MOTEUR;")();
     ok(bloc(fin, "/* FINALE-MOTEUR-DEBUT */", "/* FINALE-MOTEUR-FIN */") === bloc(APP33, "/* FINALE-MOTEUR-DEBUT */", "/* FINALE-MOTEUR-FIN */"), "le moteur du combat est identique au caractère près dans l'appli et au serveur");
@@ -126,12 +132,13 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
     const T = n => moy(R[n].map(p => p.t));
     ok(T("debutant") < T("moyen") && T("moyen") < T("bon") && T("bon") < T("parfait"), "plus on joue bien, plus on tient : débutant " + T("debutant").toFixed(0) + " s < moyen " + T("moyen").toFixed(0) + " s < fort " + T("bon").toFixed(0) + " s < parfait " + T("parfait").toFixed(0) + " s");
     ok(T("debutant") >= 25 && T("debutant") <= 55 && T("moyen") >= 50 && T("moyen") <= 80 && T("bon") >= 85 && T("bon") <= 125, "durées dans la fourchette des jeux des Failles de Noël (débutant 25-55 s, moyen 50-80 s, fort 85-125 s)");
-    // l'objectif commun : 5 pilotes (1 fort, 2 moyens, 2 débutants), la barre par pilote du serveur, chacun garde ses 3 meilleures parties
-    const PV = PV_SRV * 5, part = (niv, n, k) => R[niv].slice(k, k + n).map(p => p.dg).sort((a, b) => b - a).slice(0, 3).reduce((s, x) => s + x, 0);
-    const groupe = n => part("bon", n, 0) + part("moyen", n, 0) + part("moyen", n, 4) + part("debutant", n, 0) + part("debutant", n, 4);
-    const g1 = groupe(1), g2 = groupe(2);
+    // l'objectif commun : 5 pilotes (1 fort, 2 moyens, 2 débutants), la barre par pilote du serveur ; chaque jour, chacun garde ses 3 meilleures parties du jour
+    const PV = PV_SRV * 5, best3 = l => l.slice().sort((a, b) => b - a).slice(0, 3).reduce((s, x) => s + x, 0);
+    const part = (niv, k, n, jours) => { let s = 0; for (let d = 0; d < jours; d++) s += best3(R[niv].slice(k + d * n, k + (d + 1) * n).map(p => p.dg)); return s; };
+    const groupe = (n, jours) => part("bon", 0, n, jours) + part("moyen", 0, n, jours) + part("moyen", 6, n, jours) + part("debutant", 0, n, jours) + part("debutant", 6, n, jours);
+    const g1 = groupe(1, 1), j1 = groupe(3, 1), j2 = groupe(3, 2);
     ok(g1 < PV, "pas trop facile : 1 partie chacun ne fait pas tomber le Fléau (" + Math.round(g1 * 100 / PV) + " %)");
-    ok(g2 >= PV, "atteignable : 2 parties chacun le font tomber (" + Math.round(g2 * 100 / PV) + " %)"); } }
+    ok(j1 < PV && j2 >= PV, "pas dès le 1er jour pour ce groupe, mais atteignable en revenant : 3 parties chacun le 21 (" + Math.round(j1 * 100 / PV) + " %), puis le 22 (" + Math.round(j2 * 100 / PV) + " %)"); } }
 
   /* ---------- 4. aperçu admin (et date simulée) ; un joueur ne voit rien ---------- */
   if (faire(4)) { const b = await chromium.launch();
@@ -146,6 +153,9 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
       await p.evaluate(() => document.querySelector('.faf-case [data-fafj="go"]').click()); await p.waitForTimeout(300);
       await p.evaluate(() => document.querySelector(".faf-case").jeu.avancer(20000)); await p.waitForTimeout(400);
       ok(/Aperçu admin/.test(await texte(p, ".faf-case .avj-voile")) && !req.slice(n0).some(c => /^failles/.test(c.action || "")), "aperçu : une partie entière jouée, l'écran de fin, rien d'envoyé au serveur");
+      { const t = await p.evaluate(() => [4, 22].map(n => { const d = document.createElement("div"); d.innerHTML = fafHtmlMoi({ mes: { degats: 0, parties: 0 }, essais: n }); return d.textContent; }));
+        ok(/Prochain combat : n° 5, le même parcours pour tous, un peu plus dur à chaque fois/.test(t[0]) && /n° 23 · un nouveau parcours, le même pour tous/.test(t[1]) && !/sur 20|au plus|limite/.test(t.join(" ")),
+          "🎯 le prochain combat : « n° 5, le même parcours pour tous… » ; au-delà de 20 : « n° 23 · un nouveau parcours, le même pour tous » ; aucun texte de limite", t); }
       ok(!err.length, "aperçu : 0 erreur JS", err); await ctx.close(); }
     { // « vue joueur » à la date simulée du 22/12/2027 : le combat se voit et se joue, rien ne part
       const { ctx, p, err, req } = await page(b, { quand: "2026-12-16T15:00:00Z", session: { role: "admin", nom: "Théo" }, admin: true, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-12-22" } });
@@ -204,7 +214,7 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
         th + " · l'avis est noté : date, durée, dégâts, ceux des 3 robots, avis (rien d'autre)", x);
       // les robots jouaient bien la même partie : on la rejoue ici avec la graine de la partie
       { const l = TABLE.find(y => y[0] === g), r = ROB ? ROB.partie("debutant", g, 3, 7) : null;
-        ok(!!l && x.rob.join() === [l[1], l[4], l[7]].join() && (!r || r.dg === x.rob[0]), th + " · la partie jouée vient du tableau, et le robot débutant privé fait exactement la même chose sur cette graine (" + (r ? r.dg : "?") + " dégâts)"); }
+        ok(!!l && x.rob.join() === [l[1], l[3], l[5]].join() && (!r || r.dg === x.rob[0]), th + " · la partie jouée vient du tableau, et le robot débutant privé fait exactement la même chose sur cette graine (" + (r ? r.dg : "?") + " dégâts)"); }
       ok(!/(\d+ dégâts par pilote|vraie barre :)/i.test(await texte(p, ".faf-case")) && /%/.test(await texte(p, ".fafe-leg")), th + " · la barre ne parle qu'en % (aucune valeur de la barre affichée)", await texte(p, ".fafe-obj"));
       ok(/Mes essais/.test(await texte(p, ".faf-case")) && /(Trop dur|Trop facile)/.test(await texte(p, ".fafe-mes")), th + " · « Mes essais » en bas de la page : date, durée, avis");
       await p.evaluate(() => document.querySelector(".fafe-bilan").scrollIntoView({ block: "start" })); await p.waitForTimeout(250);
@@ -213,7 +223,7 @@ const paris = (j, hm) => { const [h, m] = hm.split(":").map(Number); return new 
       if (cap) await capt(p, "essai-mes-essais-" + (sombre ? "sombre" : "clair"));
       await p.waitForTimeout(1500);   // l'échange de la mémoire 🧠 (300 ms après l'avis)
       const apres = req.slice(n0), mem = apres.filter(c => c.action === "memoire");
-      ok(!apres.some(c => /^failles/.test(c.action || "") || c.op === "debut" || c.op === "degats" || c.op === "score"), th + " · aucun appel au serveur pour jouer ni compter l'essai (" + apres.length + " appels pendant l'essai : " + [...new Set(apres.map(c => c.action))].join(", ") + ")", apres.map(c => c.action));
+      ok(!apres.some(c => (/^failles/.test(c.action || "") && c.op !== "essai") || c.op === "debut" || c.op === "degats" || c.op === "score"), th + " · aucun appel au serveur pour jouer ni compter l'essai (" + apres.length + " appels pendant l'essai : " + [...new Set(apres.map(c => c.action))].join(", ") + ")", apres.map(c => c.action));
       ok(mem.length >= 1 && mem.every(c => Object.keys(c.changements || {}).every(k => k === "versus.essaiFinale" || !/essai|fleau|faf/i.test(k))) && mem.some(c => c.changements && c.changements["versus.essaiFinale"] && c.changements["versus.essaiFinale"][2] === "p"),
         th + " · seul l'avis part, dans la mémoire partagée (clé versus.essaiFinale, type réglage)", mem.map(c => Object.keys(c.changements || {})));
       ok(!/€|montant/.test(JSON.stringify(mem)), th + " · jamais un montant dans ce qui part");

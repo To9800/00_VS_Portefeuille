@@ -40,6 +40,8 @@ function moiPilote() { return moiVrai(); }
 /** 🔓 (Théo, 17/12/2026 : « je dévoilerais les deux, cartes et pronostics ») tous les pilotes ont-ils joué le mois k, avant le 1er ?
     « cartes » : chacun a posé sa carte du mois ; « pronos » : chacun a un pronostic complet. Alors c'est dévoilé à tous et VERROUILLÉ (plus de changement).
     Même règle que le serveur (vsCartesToutes_ / vsPronosTous_, versus/API.js), lue sur les données reçues : pour un joueur, le serveur ne dévoile qu'à 5/5. */
+/** « les 5 » : le vrai nombre de pilotes du championnat (relecture sécurité, 17/12 : jamais 5 en dur) */
+function txtLesN(maj) { const n = typeof D !== "undefined" && D && Array.isArray(D.personnes) && D.personnes.length > 1 ? D.personnes.length : 0; return (maj ? "L" : "l") + (n ? "es " + n : "es pilotes"); }
 function devoile5(y, k, quoi) {
   if (!k || typeof D === "undefined" || !D || !D.personnes || D.personnes.length < 2 || apercuSaison() || aujNum() >= k * 100 + jourLimite(k)) return false;
   if (quoi === "pronos") return pronoCompte(k) && D.personnes.every(p => { const pr = pronoDe(y, p.nom, k); return !!pr && !pr.cache && pronoFait(y, p.nom, k); });
@@ -114,9 +116,11 @@ async function poserCarte(y, k, carte, cible, emplacement) {
     const n = mesCartes(); n[yk] = rep.mesCartes || n[yk] || {}; stock.set(cleMesCartes(), JSON.stringify(n));
     if (D.mesCartes && rep.mesCartes) D.mesCartes[yk] = rep.mesCartes;
     if (rep.cartes) D.cartes = rep.cartes; MEMO_SAISON = { d: null, m: {} }; MEMO_EXCL = { d: null, cle: "", v: null };
+    rendreTrophees(); if (typeof verifierRevelation === "function") verifierRevelation();   // 🔓 j'étais le dernier : le serveur dévoile les cartes, le Stand se verrouille tout de suite (relecture sécurité, 17/12)
   } else {
     stock.set(cleMesCartes(), avant); if (avantD) D.mesCartes = JSON.parse(avantD); MEMO_SAISON = { d: null, m: {} }; MEMO_EXCL = { d: null, cle: "", v: null };
     toast(rep.message || "Impossible de poser la carte."); rendreTrophees();
+    if (rep.erreur === "verrou" && typeof charger === "function") charger(true).then(() => { MEMO_SAISON = { d: null, m: {} }; rendreTrophees(); }).catch(() => { });   // 🔒 tout le monde a joué : on relit tout, les tuiles passent en verrouillé
   }
 }
 
@@ -743,7 +747,7 @@ function htmlCartes(y) {
     action = '<div class="c-action">' + (dc ? "<p>" + dc.ico + " <b>" + esc(dc.nom) + "</b> posée face cachée sur " + esc(moisLong(kOuvert)) + (src[kOuvert].cible ? " contre " + esc(src[kOuvert].cible) : "") + ". Révélée le 1<sup>er</sup> " + esc(moisLong(kOuvert).replace(/ \d{4}$/, "")) + '.</p><button class="lien" type="button" id="c-reprendre">Reprendre ma carte</button>' : "<p>🃏 Ta carte du mois n'est pas encore posée.</p>") +
       (db ? "<p>+ " + db.ico + " <b>" + esc(db.nom) + "</b> : ta carte bonus, posée en plus, face cachée.</p>" + '<button class="lien" type="button" id="c-reprendre-b">Reprendre ma carte bonus</button>' : dc && aBonus ? "<p><small>+ Tu peux aussi poser ta carte bonus, en plus.</small></p>" : "") + "</div>";
   }
-  if (verrou) action = '<div class="c-action dv-verrou"><p>🔒 <b>Tout le monde a joué</b> : les cartes ' + esc(deMois(MOIS_L[kOuvert % 100 - 1])) + " sont dévoilées, plus de changement.</p></div>";
+  if (verrou) action = "";   // 🔒 tuiles grisées ; la phrase « Tout le monde a joué : plus de changement » est en haut du Stand (relecture joueur, 17/12)
   const kPr = kOuvert ? cleMoins(kOuvert, 1) : null;
   const reste = CARTES.filter(c => !(kPr && (joues[c.id] || []).includes(kPr))).length + pioche.filter(c => !joues[c.id]).length, aVenir = j.deck.length - j.i;
   const pf = prochaineFenetre();
@@ -898,12 +902,12 @@ function htmlPeloton(y, k, qui) {
   const mo = moisLong(k).replace(/ \d{4}$/, "");
   const l = D.personnes.map(p => { const c = carteDe(y, p.nom, k); return { nom: p.nom, ok: !!(c && (basePosee(c) || c.cache && !c.c && !c.b)) }; });   // la carte du mois (une carte bonus seule ne compte pas)
   const dvC = devoile5(y, k, "cartes"), dvP = devoile5(y, k, "pronos");   // 🔓 Théo, 17/12/2026
-  const cartes = lignePeloton("", tout => dvC ? "🔓 Tout le monde a joué : dévoilé et verrouillé" : tout ? "Tout le monde a posé sa carte" : "Cartes posées", l, qui,
+  const cartes = lignePeloton("", tout => dvC ? "🃏 Cartes dévoilées" : tout ? "Tout le monde a posé sa carte" : "Cartes posées", l, qui,
     x => x.nom + (x.ok ? " : carte posée, face cachée jusqu'à la révélation du 1er " + mo + "." : " : pas encore de carte."));
   if (!pronoCompte(k)) return cartes;
   // v22.37 (Théo, 08/12) : 2e ligne, le pronostic (avec la pole quand elle compte) : ✓ seulement s'il est complet
   const avecPole = regleActive("pole", k), lp = D.personnes.map(p => ({ nom: p.nom, ok: pronoFait(y, p.nom, k) }));
-  return cartes + lignePeloton(" st-pel-pr", tout => dvP ? "🔮 Tout le monde a joué : dévoilé et verrouillé" : tout ? "🔮 Tout le monde a fait son pronostic" : "🔮 Pronostics faits", lp, qui,
+  return cartes + lignePeloton(" st-pel-pr", tout => dvP ? "🔮 Pronostics dévoilés" : tout ? "🔮 Tout le monde a fait son pronostic" : "🔮 Pronostics faits", lp, qui,
     x => x.nom + (x.ok ? " : pronostic fait" + (avecPole ? " (avec la pole)" : "") + ", secret jusqu'à la révélation du 1er " + mo + "."
       : x.nom === qui && pronoDe(y, qui, k) ? " : pronostic pas complet" + (avecPole ? " (vainqueur, +1 % et pole)" : " (vainqueur et +1 %)") + "." : " : pas encore de pronostic."));
 }
@@ -964,19 +968,18 @@ function htmlPronosChacun(y, k, m) {
     return { nom: p.nom, pr: pr && !pr.cache && (pr.v || pr.i || typeof pr.p === "number") ? pr : null, d: m && x && x.prono ? detailProno(y, m, x.prono) : null }; });
   const pas = (t, n) => "<i" + (n === undefined ? "" : n > 0 ? ' class="ok"' : ' class="ko"') + ">" + t + (n === undefined ? "" : " " + (n > 0 ? "✓" : "✗")) + "</i>";
   const lignes = l.map(x => '<li class="pdv-l' + (x.nom === moiPilote() ? " ici" : "") + '">' + avatar(x.nom) + '<div class="pdv-d"><b class="pdv-n">' + esc(x.nom) + "</b>" +
-    (x.pr ? '<span class="pdv-c" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, x.d ? x.pr.pts : null)) + '">' + pas("🏆 " + esc(x.pr.v || "—"), x.d ? x.d.v : undefined) + pas(x.pr.i === "b" ? "📉 non" : x.pr.i === "h" ? "📈 oui" : "📈 —", x.d ? x.d.i : undefined) +
+    (x.pr ? '<span class="pdv-c" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, x.d ? x.pr.pts : null)) + '">' + pas("🏆 " + esc(x.pr.v || "—"), x.d ? x.d.v : undefined) + pas(x.pr.i === "b" ? "📉 pas plus de +1 %" : x.pr.i === "h" ? "📈 plus de +1 %" : "📈 —", x.d ? x.d.i : undefined) +
       (avecPole ? pas("🅿️ " + (typeof x.pr.p === "number" ? txtPole(x.pr.p) : "—"), x.d ? x.d.p : undefined) : "") + "</span>" : '<span class="pdv-c pdv-sans">pas de pronostic</span>') + "</div>" +
     (x.d ? '<b class="pdv-pts' + (x.pr.pts > 0 ? " gagne" : "") + '">' + sgnPts(x.pr.pts) + "</b>" : "") + "</li>").join("");
   const mo = MOIS_L[k % 100 - 1];
-  return '<div class="pdv"><h3 class="s-h3">🔮 Pronostics ' + esc(deMois(mo)) + " <small>" + (m ? "posés par chacun · points comptés" : "posés par chacun · tout le monde a joué") + "</small></h3>" +
-    (m ? "" : '<p class="pdv-info">🔒 Dévoilés avant le 1<sup>er</sup> : tout le monde a joué, plus de changement.</p>') + '<ul class="pdv-ul">' + lignes + "</ul></div>";
+  return '<div class="pdv"><h3 class="s-h3">🔮 Pronostics ' + esc(deMois(mo)) + " <small>" + (m ? "posés par chacun · points comptés" : "posés par chacun") + "</small></h3>" + '<ul class="pdv-ul">' + lignes + "</ul></div>";
 }
 /** pendant la fenêtre : les cartes et/ou les pronostics du mois k, si tout le monde a joué */
 function htmlDevoile5(y, k) {
   try {
     let h = "";
     if (devoile5(y, k, "cartes")) { const l = D.personnes.map(p => Object.assign({ nom: p.nom }, tuileCarteMois(y, p.nom, k)));
-      h += '<div class="cm-bloc"><h3 class="s-h3">Cartes ' + esc(deMois(MOIS_L[k % 100 - 1])) + ' <small>posées par chacun · tout le monde a joué</small></h3><p class="pdv-info">🔒 Dévoilées avant le 1<sup>er</sup> : tout le monde a joué, plus de changement.</p><ul class="cm-g">' + l.map(x => "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" +
+      h += '<div class="cm-bloc"><h3 class="s-h3">Cartes ' + esc(deMois(MOIS_L[k % 100 - 1])) + ' <small>posées par chacun</small></h3><ul class="cm-g cm-g5">' + l.map(x => "<li>" + avatar(x.nom) + '<b class="cm-n">' + esc(x.nom) + "</b>" +
         (x.cd ? '<span class="cm-ico" aria-hidden="true">' + x.cd.ico + '</span><span class="cm-nc">' + esc(x.cd.nom) + (x.cible ? "<small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-vide">—</span>') +
         (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + "</li>").join("") + "</ul></div>"; }
     if (devoile5(y, k, "pronos")) h += htmlPronosChacun(y, k, null);
@@ -990,7 +993,8 @@ function htmlPronosFinis(y) {
     const d = new Date(), kv = cleMoins(d.getFullYear() * 100 + d.getMonth() + 1, 1);
     if (Math.floor(kv / 100) !== y || !pronoCompte(kv)) return "";
     const m = championnat(y).mois.find(z => z.k === kv); if (!m || !m.l.some(z => z.prono)) return "";
-    return htmlPronosChacun(y, kv, m);
+    const rid = typeof moisSousRideau === "function" ? moisSousRideau() : 0;   // 🏁 arbitre, 17/12 : course pas regardée → les choix seulement, ni ✓ / ✗ ni points
+    return htmlPronosChacun(y, kv, rid && kv >= rid ? null : m);
   } catch (e) { return ""; }
 }
 /** l'annonce : une fois par mois et par sorte (cartes, pronostics), quand tout le monde a joué */
@@ -1010,9 +1014,9 @@ function ouvrirDevoile(r) {
   const o = document.createElement("div"); o.className = "revel dv-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
   o.innerHTML = '<div class="rv-c"><span class="tuto-k">Tout le monde a joué · ' + esc(moisLong(r.k)) + "</span><h3>" + quoi + "</h3>" +
     '<div class="rv-l">' + D.personnes.map((p, i) => { const c = r.c ? carteDe(r.y, p.nom, r.k) : null, cd = c && basePosee(c) ? carteDef(basePosee(c)) : null, pr = r.p ? pronoDe(r.y, p.nom, r.k) : null;
-      return '<div class="rv-p" style="--i:' + i + '">' + avatar(p.nom) + '<div class="rv-n"><b>' + esc(p.nom) + "</b>" + (pr && !pr.cache ? '<small class="dv-pr">' + textePronoCourt(pr).map(esc).join(" · ") + "</small>" : "") + "</div>" +
+      return '<div class="rv-p" style="--i:' + i + '">' + avatar(p.nom) + '<div class="rv-n"><b>' + esc(p.nom) + "</b>" + (pr && !pr.cache ? '<small class="dv-pr">' + ["🏆 " + esc(pr.v || "—"), pr.i ? (pr.i === "h" ? "📈 plus de +1 %" : "📉 pas plus de +1 %") : "", typeof pr.p === "number" ? "🅿️ " + txtPole(pr.p) : ""].filter(Boolean).join(" · ") + "</small>" : "") + "</div>" +
         (cd ? '<div class="rv-carte"><div class="rv-in"><div class="rv-dos">🂠</div><div class="rv-face"><span>' + cd.ico + "</span><b>" + esc(cd.nom) + "</b>" + (c.cible ? "<small>→ " + esc(c.cible) + "</small>" : "") + "</div></div></div>" : "") + "</div>"; }).join("") + "</div>" +
-    "<p>Les 5 ont joué avant le 1<sup>er</sup> " + esc(mo) + " : tout est dévoilé et verrouillé, plus de changement. Les points se comptent à la fin du mois.</p>" +
+    "<p>" + txtLesN(true) + " ont joué avant le 1<sup>er</sup> " + esc(mo) + " : tout est dévoilé et verrouillé, plus de changement. Les points se comptent à la fin du mois.</p>" +
     '<div class="btn-row"><button class="btn ghost" type="button" data-dv="fermer">Fermer</button><button class="btn acc" type="button" data-dv="stand">Voir au Stand</button></div></div>';
   document.body.appendChild(o);
   const fermer = () => { o.remove(); setTimeout(() => { if (typeof verifierRevelation === "function" && !(typeof f1Actif === "function" && f1Actif())) verifierRevelation(); }, 400); };
@@ -1043,7 +1047,7 @@ function htmlStand(y) {
     const fin = finFenetreCourt(k), pel = ap ? "" : htmlPeloton(y, k, qui);
     const check = '<div class="st-check"><span class="' + (pose ? "ok" : "") + '">' + (pose ? "✓ Carte posée" : "🃏 Carte à poser") + "</span>" + (bonusPosee(c) ? '<span class="ok">✓ + carte bonus</span>' : regleVisible("pioche") && bonusDispo(y, qui, k) ? "<span>🎴 + ta carte bonus (en plus)</span>" : "") + (regleVisible("duels") && regleActive("duels", k) ? '<span class="' + (d && d.cible ? "ok" : "") + '">' + (d && d.cible ? "✓ Duel lancé" : "⚔️ Duel (facultatif)") + "</span>" : "") + "</div>";
     etat = '<details class="st-etat ouvert st-ligne" id="st-fenetre"' + (ST_FEN_OUVERT ? " open" : "") + '><summary class="st-lh" aria-label="' + esc((pose ? "Carte posée" : "Cartes à poser") + " jusqu'au " + finFenetre(k) + " inclus, révélation le 1er " + moisLong(k).replace(/ \d{4}$/, "") + ". Toucher pour voir qui a posé.") + '"><span class="st-feu"></span><span class="st-lt">' +
-      (pose && !ap && devoile5(y, k, "cartes") ? "🔓 Tout le monde a joué · cartes dévoilées" : (pose ? "✓ Carte posée" : "🃏 Cartes à poser" + (j !== null && j <= 1 ? " · dernier jour" : " jusqu'au " + fin)) + " · révélation le 1<sup>er</sup>") + "</span>" + (ap ? "<em>aperçu</em>" : "") + '<i class="st-lv" aria-hidden="true">›</i></summary>' +
+      (pose && !ap && devoile5(y, k, "cartes") ? "🔒 Tout le monde a joué : plus de changement" : (pose ? "✓ Carte posée" : "🃏 Cartes à poser" + (j !== null && j <= 1 ? " · dernier jour" : " jusqu'au " + fin)) + " · révélation le 1<sup>er</sup>") + "</span>" + (ap ? "<em>aperçu</em>" : "") + '<i class="st-lv" aria-hidden="true">›</i></summary>' +
       '<div class="st-ld">' + check + pel + "</div></details>";
   } else {
     const autre = moisCarteOuvert();

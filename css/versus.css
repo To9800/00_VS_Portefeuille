@@ -795,6 +795,8 @@ div.st-lh { cursor: default; }
 .pr-orbe { font-size: 46px; line-height: 1; }
 .pr-dos b { font: italic 800 21px/1.05 var(--f-display); letter-spacing: .05em; text-transform: uppercase; }
 .pr-dos small { font: 600 12.5px/1.3 var(--f-text); color: rgba(244,245,248,.8); }
+.pr-dos small.pr-ou { margin-top: -4px; }
+html.anim-aucune .pr-anim { animation: none; }   /* réglage de l'appli « Animations : aucune » : la carte se retourne sans mouvement */   /* 2e ligne du dos : le dévoilement à 5/5 (chaque ligne tient sur une ligne, même en septembre à 360 px) */
 .pr-bar { font: 700 12px/1.3 var(--f-text); color: #F4F5F8; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.25); }
 .pr-bar.the, .pr-the { background: linear-gradient(135deg, #F7CF55, #C98E22); color: #2A1A03; }
 .pr-the { padding: 4px 8px; border-radius: 999px; font: 800 11.5px/1 var(--f-text); white-space: nowrap; }
@@ -852,16 +854,16 @@ div.st-lh { cursor: default; }
 .pr-tot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: rgba(0,0,0,.28); }
 .pr-tot b { font: italic 800 25px/1 var(--f-display); color: #3DDC97; } .pr-tot b.ko { color: rgba(244,245,248,.85); }
 @media (prefers-reduced-motion: no-preference) {
-  .pr-anim { animation: prRetourne .26s ease-out both; } @keyframes prRetourne { from { transform: perspective(900px) rotateY(-75deg); opacity: .2; } }
+  .pr-anim { animation: prRetourne .26s ease-out backwards; } @keyframes prRetourne { from { transform: perspective(900px) rotateY(-75deg); opacity: .2; } }
   .pr-dos:not(.posee) .pr-orbe { animation: prFlotte 3s ease-in-out infinite; } @keyframes prFlotte { 50% { transform: translateY(-4px); } }
 }
 /* 😈 l'avis de recherche : papier ancien, encre brune (contrastes AA en clair comme en sombre) */
-.rv2 { display: grid; gap: 8px; }
-.rv2-aff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border-radius: 4px 4px 12px 12px; color: #3A2410;
+.rv2 { display: grid; gap: 6px; }
+.rv2-aff { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 12px; border-radius: 4px 4px 12px 12px; color: #3A2410;
   background: radial-gradient(120% 120% at 30% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; box-shadow: 0 4px 12px var(--shade), inset 0 0 0 4px rgba(122,82,30,.12); }
 .rv2-aff::before { content: ""; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8a8a, #B3344F 70%); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-.rv2-cadre { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 8px; border: 2.5px solid #7A5220; background: rgba(122,82,30,.15); }
-.rv2-cadre .av { width: 62px; height: 62px; }
+.rv2-cadre { width: 70px; height: 70px; display: grid; place-items: center; border-radius: 8px; border: 2.5px solid #7A5220; background: rgba(122,82,30,.15); }
+.rv2-cadre .av { width: 58px; height: 58px; }
 .rv2-cadre.rv2-q { font: italic 900 36px/1 var(--f-display); color: rgba(122,82,30,.55); border-style: dashed; }
 .rv2-d { display: grid; gap: 3px; min-width: 0; justify-items: start; }
 .rv2-t { font: italic 900 21px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
@@ -871,8 +873,8 @@ div.st-lh { cursor: default; }
 .rv2-tampon { position: absolute; right: 10px; top: 10px; transform: rotate(12deg); padding: 4px 7px; border: 2.5px solid #A12A44; border-radius: 7px; color: #A12A44; font: italic 900 12px/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; background: rgba(251,239,207,.7); }
 .rv2-tampon.vert { border-color: #15803D; color: #15803D; font-size: 14px; } .rv2-tampon.gris { border-color: #5A3C16; color: #5A3C16; }
 .rv2-grille { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 6px; }
-.rv2-grille button { display: grid; justify-items: center; gap: 3px; min-height: 58px; min-width: 0; padding: 5px 0 4px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel); color: var(--ink); font: 700 12px/1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.rv2-grille .av { width: 32px; height: 32px; }
+.rv2-grille button { display: grid; justify-items: center; gap: 2px; min-height: 52px; min-width: 0; padding: 4px 0 3px; border-radius: 12px; border: 1.5px solid var(--rule); background: var(--panel); color: var(--ink); font: 700 12px/1 var(--f-text); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rv2-grille .av { width: 28px; height: 28px; }
 .rv2-grille button span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv2-grille button[aria-pressed="true"] { border-color: #B3344F; background: color-mix(in srgb, #B3344F 14%, var(--panel)); box-shadow: 0 0 0 1.5px #B3344F; }
 .rv2-pied { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; } .rv2-pied > :only-child { grid-column: 1 / -1; }
@@ -887,6 +889,7 @@ div.st-lh { cursor: default; }
 .rv2-mini em { font-style: normal; padding: 5px 8px; border-radius: 999px; background: #15803D; color: #fff; font: 800 12px/1 var(--f-text); white-space: nowrap; } .rv2-mini em.der { background: #6B4516; }
 /* 🔓 « Tout le monde a joué » (Théo, 17/12/2026) : cartes et pronostics dévoilés avant le 1er, verrouillés ; pronostics de chacun, puis ✓ / ✗ */
 .pdv { margin: 16px 0 4px; }
+.cm-g.cm-g5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .cm-g5 li { padding: 7px 2px 8px; }   /* 5 pilotes sur une ligne, même à 360 px */
 .pdv-info { margin: 0 2px 8px; font: 600 12.5px/1.35 var(--f-text); color: var(--ink-2); }
 .dv-verrou { background: color-mix(in srgb, #3DDC97 12%, var(--panel)); border-color: color-mix(in srgb, #3DDC97 45%, var(--rule)); } .dv-verrou p { color: var(--ink); }
 .pdv-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

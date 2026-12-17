@@ -91,7 +91,8 @@ const UNE = [
   ["2026-12-22T10:00:00", STAND, "#v-trophees .regles-mois .rm-h b", /^La Mer de dunes/i, "Stand : titre « La Mer de dunes » (avant : « Le mois prochain : la Mer de dunes » et le Grand Prix redit au-dessus)"],
   // 🔮 17/12/2026 (Théo, maquette A) : le pronostic est une carte à retourner ; la règle du mois sur une ligne (lue dans les règles actives)
   ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner .pr-bar", /^\+1 par bonne réponse$/, "Stand : carte du pronostic « +1 par bonne réponse »"],
-  ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner small", /^3 questions · secret jusqu'au 1er janvier$/, "Stand : carte du pronostic « 3 questions · secret jusqu'au 1er janvier »"],
+  ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner small:not(.pr-ou)", /^3 questions · révélée le 1er janvier$/, "Stand : carte du pronostic « 3 questions · révélée le 1er janvier »"],
+  ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner small.pr-ou", /^ou dès que les 5 ont joué$/, "Stand : carte du pronostic « ou dès que les 5 ont joué »"],
   ["2027-03-10T10:00:00", STAND, "#v-trophees .st-lt", /^🔒 Prochaines cartes le 20 mars, pour avril$/, "Stand fenêtre fermée : « 🔒 Prochaines cartes le 20 mars, pour avril »"],
   ["2027-03-10T10:00:00", STAND, "#v-trophees .s-corps > p.info:last-child", /^Le Stand : tout ce qui se joue · Règles des cartes$/, "Stand : « Le Stand : tout ce qui se joue · Règles des cartes »"],
   ["2027-03-10T10:00:00", "allerA('mois')", "#v-mois h2.sec small", /^(★ meilleur · récent à gauche|% et places seulement)$/, "Mois : sous-titres « ★ meilleur · récent à gauche » et « % et places seulement »", true],

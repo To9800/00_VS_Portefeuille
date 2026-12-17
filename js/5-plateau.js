@@ -21,7 +21,7 @@ const ETAPES = [
   { id: "monaco", ico: "🌑", nom: "L'éclipse", ouvre: 202701, quand: "juin 2027", regle: "speciaux", resume: "Un mois de la saison, une éclipse tombe sur le circuit : le dernier du championnat marque ses points de place en double, et au moins 2 (même s'il finit dernier du mois). La date est dans le calendrier du Grand Prix.", nomRevele: "Le Côté obscur", resumeRevele: "En juin, sur la Bataille spatiale : le dernier du championnat avant juin marque ses points de place en double, et au moins 2 (même s'il finit dernier du mois : 2 au lieu de 0)." },   // v17.5 : nom sans univers, mois corrigé (juin)
   { id: "pieges", jouer: true, ico: "🪤", nom: "Les pièges des circuits", ouvre: 202701, regle: "pieges", resume: "Chaque circuit sans mois spécial a son piège, une petite règle qui ne vaut que ce mois-là. Il s\'affiche dès le 20 du mois d\'avant, avec la carte." },
   { id: "gpspeciaux", jouer: true, ico: "📅", nom: "Les mois spéciaux", ouvre: 202701, regle: "speciaux", resume: "Certains mois ont une règle spéciale à la place du piège. Janvier : le vainqueur du mois marque +2 de plus." },   // v20.24 : annoncée le 20/12, donc sans la Finale (dévoilée plus tard) ; v17.5 : sans nom d'univers (révélation fin décembre)
-  { id: "prono", jouer: true, ico: "🔮", nom: "Le pronostic du mois", ouvre: 202701, regle: "championnat", resume: "Avec ta carte (du 20 au dernier jour du mois) : qui gagne le mois (+1 si juste) et le S&P 500 fera-t-il plus de +1 % (+1 si juste). Secret jusqu'à la révélation, le 1er." },
+  { id: "prono", jouer: true, ico: "🔮", nom: "Le pronostic du mois", ouvre: 202701, regle: "championnat", resume: "Avec ta carte (du 20 au dernier jour du mois) : qui gagne le mois (+1 si juste) et le S&P 500 fera-t-il plus de +1 % (+1 si juste). Secret jusqu'à la révélation, le 1er ; si les 5 ont joué avant, tout est dévoilé tout de suite et plus rien ne change." },
   { id: "pole", jouer: true, ico: "🅿️", nom: "La pole position", ouvre: 202701, regle: "championnat", resume: "Avec ton pronostic, donne ton chiffre pour le S&P 500 du mois (ex. +1,8 %). Le plus proche marque +1 (partagé en cas d'égalité)." },
   { id: "defi", jouer: true, ico: "🏁", nom: "Le défi du mois", ouvre: 202701, regle: "championnat", resume: "Chaque mois a son défi (battre le Nasdaq, faire mieux que l'or, finir positif…), annoncé le 20 du mois d'avant : +1 à chaque pilote qui le réussit." },
   { id: "rival", jouer: true, ico: "😈", nom: "Le rival de la saison", ouvre: 202701, regle: "championnat", resume: "Entre le 20 et le 31 décembre, choisis un rival secret. En fin de saison (fin décembre), si tu finis devant lui au championnat : +3. Révélé en décembre." },
@@ -412,7 +412,10 @@ async function envoyerProno(y, k, v, i, p) {
   if (simulation()) { toast(MSG_SIMULATION); return; }
   const rep = await posterAdmin({ action: "prono", personne: qui, mois: k, vainqueur: v || null, indice: i || null, pole: p });
   if (rep.ok) { D.mesPronos = D.mesPronos || {}; D.mesPronos[y] = rep.mesPronos || {}; if (rep.pronos) D.pronos = rep.pronos; MEMO_SAISON = { d: null, m: {} }; toast(rep.message || "Pronostic enregistré."); }
-  else toast(rep.message || "Pronostic impossible.");
+  else {
+    toast(rep.message || "Pronostic impossible.");
+    if (rep.erreur === "verrou" && typeof charger === "function") charger(true).then(() => { MEMO_SAISON = { d: null, m: {} }; rendreTrophees(); }).catch(() => {});   // les 5 ont joué entre-temps : on recharge pour verrouiller tout de suite
+  }
   rendreTrophees();
 }
 async function choisirRival(y, r) {
@@ -459,24 +462,25 @@ function htmlProno(y, kOuvert) {
   const h = '<div><h3 class="s-h3">🔮 Pronostic <small>' + esc(moisLong(k)) + "</small></h3></div>";
   const pips = (ok) => '<span class="pr-pips" aria-hidden="true"><i' + (ok[0] ? ' class="ok"' : "") + ">🏆</i><i" + (ok[1] ? ' class="ok"' : "") + ">📈</i>" + (b.pole ? "<i" + (ok[2] ? ' class="ok"' : "") + ">🅿️</i>" : "") + "</span>";
   const bar = '<span class="pr-bar' + (b.faux ? " the" : "") + '">' + esc(txtBaremeProno(b)) + "</span>";
-  if (!edit && !p) return h + '<button type="button" class="pr-carte pr-dos" id="prono-retourner" aria-label="' + esc(titre + " : " + tot + " questions, secret jusqu'au 1er " + mo + ". " + txtBaremeProno(b) + ". Retourner la carte") + '">' +
-    '<span class="pr-orbe" aria-hidden="true">🔮</span><b>' + esc(titre) + "</b><small>" + tot + " questions · secret jusqu'au 1<sup>er</sup> " + esc(mo) + "</small>" + bar + pips([0, 0, 0]) + '<span class="pr-toque">Retourner la carte</span></button>';
+  const rev = "révélée le 1<sup>er</sup> " + esc(mo) + ", ou dès que " + txtLesN() + " ont joué (alors plus de changement)";   // relecture joueur (17/12) : prévenir AVANT le verrou
+  if (!edit && !p) return h + '<button type="button" class="pr-carte pr-dos" id="prono-retourner" aria-label="' + esc(titre + " : " + tot + " questions, révélée le 1er " + mo + " ou dès que " + txtLesN() + " ont joué. " + txtBaremeProno(b) + ". Retourner la carte") + '">' +
+    '<span class="pr-orbe" aria-hidden="true">🔮</span><b>' + esc(titre) + "</b><small>" + tot + " questions · révélée le 1<sup>er</sup> " + esc(mo) + '</small><small class="pr-ou">ou dès que ' + txtLesN() + " ont joué</small>" + bar + pips([0, 0, 0]) + '<span class="pr-toque">Retourner la carte</span></button>';
   if (!edit) {
     const fait = !!(p.v && p.i && (!b.pole || typeof p.p === "number"));
-    const chips = (p.v ? "<i>" + avatar(p.v) + esc(p.v) + "</i>" : "") + (p.i ? "<i>" + (p.i === "h" ? "📈 plus de +1 %" : "📉 pas plus de +1 %") + "</i>" : "") + (b.pole && typeof p.p === "number" ? '<i class="pr-n">🅿️ ' + txtPole(p.p) + "</i>" : "");
+    const chips = (p.v ? "<i>" + avatar(p.v) + esc(p.v) + "</i>" : "") + (p.i ? "<i>" + (p.i === "h" ? "📈 plus de +1 %" : "📉 pas plus de +1 %") + "</i>" : "") + (b.pole && typeof p.p === "number" ? "<i>🅿️ " + txtPole(p.p) + "</i>" : "");
     return h + '<div class="pr-pose"><div class="pr-carte pr-dos posee' + (fait ? "" : " partiel") + '"><span class="pr-sceau">' + (verrou ? "🔒 Dévoilée" : fait ? "✓ Posée" : "À compléter") + '</span><span class="pr-orbe" aria-hidden="true">🔮</span>' +
-      "<b>" + esc(titre) + "</b><small>" + (verrou ? "Tout le monde a joué : dévoilée, plus de changement" : "Face cachée · révélée le 1<sup>er</sup> " + esc(mo)) + "</small>" + pips([p.v, p.i, typeof p.p === "number"]) + "</div>" +
-      '<div class="pr-recap"><div><span class="pr-sec">' + (verrou ? "Tes choix :" : "Tes choix, toi seul les vois :") + '</span><span class="pr-chips">' + chips + "</span></div>" + (verrou ? "" : '<button type="button" class="pr-lien" id="prono-modif">' + (fait ? "Modifier" : "Compléter") + "</button>") + "</div></div>";
+      "<b>" + esc(titre) + "</b><small>" + (verrou ? txtLesN(true) + " ont joué : plus de changement" : "Face cachée · " + rev) + "</small>" + pips([p.v, p.i, typeof p.p === "number"]) + "</div>" +
+      (verrou ? "" : '<div class="pr-recap"><div><span class="pr-sec">Tes choix, toi seul les vois :</span><span class="pr-chips">' + chips + '</span></div><button type="button" class="pr-lien" id="prono-modif">' + (fait ? "Modifier" : "Compléter") + "</button></div>") + "</div>";   // verrouillée : tes choix sont dans « Pronostics posés par chacun »
   }
   const anim = PRONO_ANIM; PRONO_ANIM = false;
   const qh = (t, pts) => '<div class="pr-qh"><span class="pr-k">' + t + "</span>" + pts + "</div>";
   const ptsV = b.faux ? '<span class="pr-the">' + b.pg.ico + " juste +" + b.juste + " · faux −" + -b.faux + "</span>" : "<em>+1</em>";
   return h + '<div class="pr-carte pr-face' + (anim ? " pr-anim" : "") + '">' +
-    '<p class="pr-secret">🤫 Secret jusqu\'au 1<sup>er</sup> ' + esc(mo) + " · " + esc(txtBaremeProno(b)) + "</p>" +
+    '<p class="pr-secret">🤫 Secret · ' + rev + " · " + esc(txtBaremeProno(b)) + "</p>" +
     '<div class="pr-q">' + qh("🏆 Qui gagne " + esc(mo) + " ?", ptsV) + '<div class="pr-pil" role="group" aria-label="Vainqueur du mois" style="--n:' + D.personnes.length + '">' +
       D.personnes.map(x => '<button type="button" data-pv="' + esc(x.nom) + '" aria-pressed="' + (v === x.nom) + '">' + avatar(x.nom) + "<span>" + esc(x.nom) + "</span></button>").join("") + "</div></div>" +
     '<div class="pr-q">' + qh("📈 Le " + idx + " : plus de +1 % ?", "<em>+1</em>") + '<div class="pr-oui" role="group" aria-label="Le ' + idx + ' fera-t-il plus de +1 % ?"><button type="button" data-pi="h" aria-pressed="' + (i === "h") + '">📈 Oui</button><button type="button" data-pi="b" aria-pressed="' + (i === "b") + '">📉 Non</button></div></div>' +
-    (b.pole ? '<div class="pr-q">' + qh("🅿️ Ton chiffre du " + idx, "<em>+1</em>") + '<div class="pr-pas"><button type="button" data-pp="-1" aria-label="moins 0,1">−</button>' +
+    (b.pole ? '<div class="pr-q">' + qh("🅿️ Le " + idx + " en " + esc(mo) + ", en %", "<em>+1</em>") + '<div class="pr-pas"><button type="button" data-pp="-1" aria-label="moins 0,1">−</button>' +
       '<label class="pr-champ"><input id="prono-pole" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. +1,8" aria-label="Pole position : ton chiffre pour le ' + idx + ' du mois, en %" value="' + (pv !== null ? (pv > 0 ? "+" : "") + String(pv).replace(".", ",") : "") + '"><span>%</span></label>' +
       '<button type="button" data-pp="1" aria-label="plus 0,1">+</button></div><span class="pr-sec prono-pole-aide">Le plus proche du vrai chiffre gagne (partagé si égalité).</span></div>' : "") +
     '<div class="pr-pied"><span class="pr-compte" aria-label="' + n + " réponse" + (n > 1 ? "s" : "") + " sur " + tot + '">' + n + "/" + tot + '</span><button class="btn pr-btn" type="button" id="prono-ok"' + (n ? "" : " disabled") + ">Poser face cachée</button></div>" +
@@ -488,6 +492,7 @@ function htmlPronoVerdict(y, qui) {
   const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, kv = cleMoins(kc, 1);
   if (Math.floor(kv / 100) !== y || !pronoCompte(kv)) return "";
   let m = null; try { m = championnat(y).mois.find(z => z.k === kv); } catch (e) { return ""; }
+  const rid = typeof moisSousRideau === "function" ? moisSousRideau() : 0; if (rid && kv >= rid) return "";   // 🏁 arbitre, 17/12 : pas de verdict avant d'avoir regardé la course
   const x = m && m.l.find(z => z.nom === qui), pr = x && x.prono; if (!pr) return "";
   const b = baremeProno(y, kv), mo = MOIS_L[kv % 100 - 1], idx = esc(D.marche.indices[iRef()]), gagnants = m.l.filter(z => z.rg === 1).map(z => z.nom);
   const okV = pr.v ? (gagnants.includes(pr.v) ? b.juste : b.faux) : 0, okP = pr.pole || 0, okI = pr.pts - okV - okP;
@@ -498,7 +503,7 @@ function htmlPronoVerdict(y, qui) {
     '<div class="pr-vt"><b>' + esc(mo.replace(/^./, c => c.toUpperCase())) + " : verdict</b>" + (m.iR !== null ? '<span class="pr-sec">' + idx + ' : <b class="pr-n">' + pct(m.iR) + "</b></span>" : "") + "</div>" +
     ligne("🏆", pr.v ? esc(pr.v) : "Pas de choix", pr.v ? (gagnants.includes(pr.v) ? "Juste !" : "Gagnant : " + esc(gagnants.join(" et ") || "—")) + (b.pg ? " · " + b.pg.ico + " juste +" + b.juste + ", faux −" + -b.faux : "") : "pas répondu", okV) +
     ligne(pr.i === "b" ? "📉" : "📈", pr.i ? (pr.i === "h" ? "Plus de +1 %" : "Pas plus de +1 %") : "Pas de choix", m.iR !== null ? "Il a fait " + pct(m.iR) : idx + " inconnu", okI) +
-    (b.pole && m.iR !== null ? ligne("🅿️", typeof pr.p === "number" ? '<span class="pr-n">' + txtPole(pr.p) + "</span>" : "Pas de chiffre", okP ? "Le plus proche !" : proches.length ? "Le plus proche : " + proches.map(z => esc(z.nom) + " (" + txtPole(z.prono.p) + ")").join(", ") : "pas de pole ce mois", okP) : "") +
+    (b.pole && m.iR !== null ? ligne("🅿️", typeof pr.p === "number" ? txtPole(pr.p) : "Pas de chiffre", okP ? "Le plus proche !" : proches.length ? "Le plus proche : " + proches.map(z => esc(z.nom) + " (" + txtPole(z.prono.p) + ")").join(", ") : "pas de pole ce mois", okP) : "") +
     '<div class="pr-tot"><span class="pr-k">Au championnat</span><b class="' + (pr.pts > 0 ? "" : "ko") + '">' + sgnPts(pr.pts) + "</b></div></div>";
 }
 /** 😈 l'affiche « Recherché » (papier ancien, lisible en clair et en sombre) ; Théo, 17/12 : « réduis-la » → portrait à gauche, texte à droite (≈ 100 px de haut) */
@@ -513,11 +518,12 @@ function htmlRival(y, kOuvert) {
   const h = '<div><h3 class="s-h3">😈 Rival de la saison <small>' + y + "</small></h3></div>";
   if (!fenetre) {
     if (!rr) return "";
-    let c = null, B = null; try { c = championnat(y); B = typeof etatBonusSaison === "function" ? etatBonusSaison(c, y) : null; } catch (e) { B = null; }
+    const rid = typeof moisSousRideau === "function" ? moisSousRideau() : 0, kMax = rid ? cleMoins(rid, 1) : 0;   // 🏁 arbitre, 17/12 : rien du mois dont la course n'est pas regardée
+    let c = null, B = null; try { c = championnat(y); B = typeof etatBonusSaison === "function" ? etatBonusSaison(c, y, kMax || undefined) : null; } catch (e) { B = null; }
     const riv = B && B.riv && B.riv.r === rr ? B.riv : null;
     if (riv && riv.fin) return h + '<div class="rv2">' + afficheRival(y, rr, riv.gagne ? '<span class="rv2-tampon vert">+3 ✓</span>' : '<span class="rv2-tampon gris">Raté</span>',
       riv.gagne ? "Tu as fini devant lui : <b>+3</b> au championnat." : "Tu as fini derrière lui : pas de prime cette saison.") + "</div>";
-    const pl = c && c.mois.length ? c.mois[c.mois.length - 1].places || {} : {}, ord = n => n === 1 ? "1<sup>er</sup>" : n + "<sup>e</sup>";
+    const vus = c ? c.mois.filter(m => !kMax || m.k <= kMax) : [], pl = vus.length ? vus[vus.length - 1].places || {} : {}, ord = n => n === 1 ? "1<sup>er</sup>" : n + "<sup>e</sup>";
     const rang = riv && riv.classe && pl[qui] && pl[rr];
     return '<div class="rv2-mini">' + avatar(rr) + "<span><b>Recherché : " + esc(rr) + "</b><small>" + (rang ? "Toi " + ord(pl[qui]) + " · lui " + ord(pl[rr]) + " au championnat · prime +3 en décembre" : "Ton rival secret · prime +3 si tu finis devant lui en décembre") + "</small></span>" +
       (rang ? "<em" + (riv.devant ? "" : ' class="der"') + ">" + (riv.devant ? "devant ✓" : "derrière") + "</em>" : "") + "</div>";
@@ -1116,10 +1122,10 @@ function htmlRegles(tout, modeReserve) {
     s("champ", "🏁", "Les points du mois", schemaBareme + schemaCalcul +
       "<ul><li>Ex æquo : mêmes points. Un mois ne descend jamais sous 0.</li><li>Nouveau pilote : il entre en jeu <b>dès son premier investissement</b> (son premier mois compte à partir de ce jour-là).</li><li>Le mois compte quand tout le monde a saisi son relevé ; 7 jours après le jour du relevé, il se joue sans le retardataire (rattrapable s'il saisit son relevé ensuite).</li><li>Égalité au championnat : le plus de victoires, puis la meilleure performance cumulée.</li><li>▲▼ au classement : places gagnées ou perdues depuis le mois d'avant.</li></ul>") +
     s("cartes", "🃏", "Les cartes", schemaCartes +
-      "<ul><li><b>Une par mois</b>, face cachée dans le Stand (modifiable jusqu'au dernier jour du mois précédent), révélée le 1<sup>er</sup>.</li><li>Rejouable, mais <b>pas deux mois de suite</b>. Au plus <b>+" + PLAFOND_CARTE + "</b> par carte.</li>" + (vP ? "<li>🎴 Une carte bonus piochée se joue <b>en plus de ta carte du mois</b> (une seule carte bonus par mois).</li>" : "") + "</ul>") +
+      "<ul><li><b>Une par mois</b>, face cachée dans le Stand (modifiable jusqu'au dernier jour du mois précédent), révélée le 1<sup>er</sup>. Si les 5 ont joué avant le 1<sup>er</sup>, tout est dévoilé tout de suite et plus rien ne change (pareil pour le pronostic).</li><li>Rejouable, mais <b>pas deux mois de suite</b>. Au plus <b>+" + PLAFOND_CARTE + "</b> par carte.</li>" + (vP ? "<li>🎴 Une carte bonus piochée se joue <b>en plus de ta carte du mois</b> (une seule carte bonus par mois).</li>" : "") + "</ul>") +
     (vB ? s("bonus", "✨", "Les bonus", '<div class="rg-tab">' +
       (vu("defi") ? "<div><b>🏁 Défi du mois</b><span>un objectif différent chaque mois (battre le Nasdaq, faire mieux que l'or, finir positif…), annoncé le 20</span><em>+1</em></div>" : "") +
-      (vu("prono") ? "<div><b>🔮 Pronostic</b><span>qui gagne le mois ? · le " + idx + " fera-t-il plus de +1 % ?</span><em>+1 / +1</em></div>" : "") +
+      (vu("prono") ? "<div><b>🔮 Pronostic</b><span>qui gagne le mois ? · le " + idx + " fera-t-il plus de +1 % ? (si les 5 ont joué avant le 1<sup>er</sup>, tout est dévoilé tout de suite et plus rien ne change)</span><em>+1 / +1</em></div>" : "") +
       (vu("pole") ? "<div><b>🅿️ Pole position</b><span>ton chiffre pour le " + idx + " du mois : le plus proche</span><em>+1</em></div>" : "") +
       (vu("equipe") ? "<div><b>🤝 Équipe</b><span>tout le monde bat le " + idx + " le même mois</span><em>+1 chacun</em></div>" : "") +
       (vu("serie") ? "<div><b>🔥 Série</b><span>chaque 3<sup>e</sup> mois d'affilée sans finir dernier</span><em>+1</em></div>" : "") +

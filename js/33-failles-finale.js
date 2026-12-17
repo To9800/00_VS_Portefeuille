@@ -8,7 +8,10 @@
      Nouveautés au fil de la partie : 0 s le réveil (un éclat à la fois) · 8 s les éclats de monde à attraper (5 = « Frappe des héros » : 3 s de tir
      rapide, dégâts ×2) · 15 s les éclats par deux · 35 s le regard du Fléau (une bande rouge prévient, puis brûle) · 60 s la colère (des rangées
      d'éclats avec un seul passage) · 100 s le déchaînement. 3 vies (4 avec le 🔮 bouclier de la Prophétie du 16). 3 minutes au plus.
-   · Tes dégâts = tes 3 meilleures parties ; la barre de vie commune du Fléau baisse des dégâts de tous (montrée en % seulement).
+   · Tes dégâts = chaque jour, tes 3 meilleures parties du jour (Théo, 17/12/2026 : très forts, on l'abat le 21 ; sinon on revient le 22 et le 23) ;
+     la barre de vie commune du Fléau baisse des dégâts de tous (montrée en % seulement).
+   · 🎯 Le même parcours pour tous (Théo, 17/12/2026) : ton k-ième combat est celui de tout le monde, un peu plus dur à chaque fois ; 20 combats au plus
+     (les parcours sont tirés d'avance au SERVEUR seulement : l'appli reçoit la graine au départ).
    · Le 24 : la case 24 montre le DÉNOUEMENT (on ne joue pas) : la chute du Fléau (cérémonie, une fois par joueur) ou son échec, le classement des
      dégâts, et si le Fléau est tombé, les 3 objets du monde de décembre pour tous (js/3-podium.js : faFinaleReussie, serveur RoiFailles.js).
    · Le moteur (bloc FINALE-MOTEUR) est le même, au caractère près, qu'au serveur (app_scripts/versus/FaillesFinale.js) qui REJOUE chaque partie.
@@ -197,7 +200,8 @@ function fafApercuEtat() {
   const cl = [{ nom: autres[0], degats: 2875, parties: 6 }, { nom: moi, degats: 2140, parties: 4 }, { nom: autres[1], degats: 1610, parties: 3 }, { nom: autres[2], degats: 905, parties: 2 }];
   if (!tombe && fini) cl.forEach(x => { x.degats = Math.round(x.degats * .52); });
   return { ouvert: true, apercu: true, phase: fini ? "fini" : "combat", abattu: tombe ? 100 : fini ? 71 : 64, tombe, resultat: fini ? tombe : null, classement: cl,
-    mes: { degats: cl[1].degats, parties: cl[1].parties, meilleures: [912, 744, 484] }, bouclier: true, vies: 4, pari: autres[0], meilleures: FAF.meilleures };
+    mes: { degats: cl[1].degats, parties: cl[1].parties, meilleures: [512, 344, 300], jours: { 20271221: 984, 20271222: 1156 } }, bouclier: true, vies: 4, pari: autres[0], meilleures: FAF.meilleures,
+    essais: 4, essaisMax: 20 };
 }
 function fafEtat() { return faApercu() ? fafApercuEtat() : FAF_SRV; }
 /** le combat est-il ouvert aujourd'hui ? le dénouement (case 24) peut-il s'ouvrir ? (aperçu : selon l'interrupteur) */
@@ -276,8 +280,11 @@ function fafHtmlClassement(E, court) {
 }
 function fafHtmlMoi(E) {
   if (!E) return "";
-  const m = E.mes || { degats: 0, parties: 0, meilleures: [] };
-  return '<p class="fae-etat faf-moi"><span aria-hidden="true">🦸</span> Ta part : <b>💥 ' + m.degats + "</b>" + (m.parties ? " · " + m.parties + " partie" + (m.parties > 1 ? "s" : "") + (m.meilleures && m.meilleures.length > 1 ? " (tes 3 meilleures comptent : " + m.meilleures.join(" + ") + ")" : "") : " · pas encore de partie") + "</p>" +
+  const m = E.mes || { degats: 0, parties: 0, meilleures: [] }, J = Object.keys(m.jours || {}).sort(), n = Number(E.essais) || 0, nx = Number(E.essaisMax) || 20;
+  const jours = J.length > 1 ? "<br><small>Par jour : " + J.map(j => "le " + (j % 100) + " 💥 " + m.jours[j]).join(" · ") + "</small>" : "";
+  return '<p class="fae-etat faf-moi"><span aria-hidden="true">🦸</span> Ta part : <b>💥 ' + m.degats + "</b>" + (m.parties ? " · " + m.parties + " partie" + (m.parties > 1 ? "s" : "") + jours : " · pas encore de partie") +
+    (m.meilleures && m.meilleures.length > 1 ? "<br><small>Aujourd'hui, tes 3 meilleures : " + m.meilleures.join(" + ") + "</small>" : "") + "</p>" +
+    (E.essaisMax ? '<p class="fae-mut">🎯 ' + (n < nx ? "Prochain combat : <b>n° " + (n + 1) + " sur " + nx + "</b>, le même parcours pour tous, un peu plus dur à chaque fois." : "Tes " + nx + " combats sont joués : bravo !") + "</p>" : "") +
     (E.bouclier ? '<p class="fae-mut">🔮 Ta prophétie du 16 te donne le <b>bouclier de la Prophétie</b> : 4 vies au lieu de 3.</p>' : "");
 }
 
@@ -305,7 +312,7 @@ function fafOuvrirCombat(apres) {
     b.innerHTML = '<button class="fa-x" type="button" aria-label="Fermer">✕</button><div class="fa-kick faf-kick">💀 Combat final · du 21 au 23 décembre</div><h3 class="fa-h">Le Réveil du Fléau</h3>' +
       '<p class="fa-r1">' + (pc ? "Bouge la souris (ou ← →) pour esquiver" : "Glisse le doigt pour esquiver") + " : ton héros tire tout seul. Vise la <b class=\"faf-or\">fissure dorée</b> du masque (×3) !</p>" + fafApercuBoutons() +
       '<div class="faf-infos"></div>' + (ouvert ? '<div class="fa-zone"></div>' : '<p class="fae-etat">🔒 Le combat est fini depuis le 23 décembre à 23 h 59 : rendez-vous dans la case 24.</p>') +
-      '<h4 class="fa-h4">💥 Les dégâts de chacun</h4><p class="fa-mut">Tes 3 meilleures parties comptent. Toutes les parts s\'additionnent contre le Fléau.</p><div class="faf-clas"></div>' + fafHtmlAGagner(E) +
+      '<h4 class="fa-h4">💥 Les dégâts de chacun</h4><p class="fa-mut">Chaque jour, tes 3 meilleures parties du jour comptent : reviens le 22 et le 23 ! Toutes les parts s\'additionnent contre le Fléau.</p><div class="faf-clas"></div>' + fafHtmlAGagner(E) +
       (faApercu() ? '<p class="fae-mut fae-pied">👁️ Aperçu admin : données inventées, rien n\'est envoyé.</p>' : "") + '<button class="btn ghost fa-retour" type="button">← Les failles</button>';
     b.querySelector(".fa-x").addEventListener("click", fermer); b.querySelector(".fa-retour").addEventListener("click", fermer);
     fafBrancherApercu(b, () => { if (FAF_AP === "combat") dessiner(); else { fermer(); fafOuvrirDenouement(apres); } });
@@ -327,7 +334,7 @@ function fafJeu(zone, o) {
   const cv = zone.querySelector("canvas"), ctx = cv.getContext("2d"), voile = zone.querySelector(".avj-voile"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let S = M.nouveau(1, 3), G = { enJeu: false, fin: false }, raf = 0, last = 0, acc = 0, vivant = true, horloge = 0, doigt = null, clav = 0, trace = [], derX = -1, phaseVue = 1, banniere = null, flash = 0, pops = [];
   const couleurMoi = (() => { try { return couleur(moiVrai()); } catch (e) { return "#4C9AFF"; } })();
-  const majRec = () => { const z = voile.querySelector(".avj-rec"), E = fafEtat(); if (z) z.textContent = apercu ? (o.essai ? "🧪 Essai : aucun point, seulement noté dans « Mes essais »." : "👁️ Aperçu admin : rien n'est gardé ni envoyé.") : E && E.mes && E.mes.parties ? "🦸 Ta part : 💥 " + E.mes.degats + " (tes 3 meilleures parties)" : ""; };
+  const majRec = () => { const z = voile.querySelector(".avj-rec"), E = fafEtat(); if (z) z.textContent = apercu ? (o.essai ? "🧪 Essai : aucun point, seulement noté dans « Mes essais »." : "👁️ Aperçu admin : rien n'est gardé ni envoyé.") : E && E.mes && E.mes.parties ? "🦸 Ta part : 💥 " + E.mes.degats + " (chaque jour, tes 3 meilleures parties)" : ""; };
   function lancer(jeton, graine, vies) {
     S = M.nouveau(graine, vies); G = { enJeu: true, fin: false, jeton: jeton || "", graine, vies, t0: performance.now() }; trace = []; derX = -1; acc = 0; last = 0; phaseVue = 1; banniere = { ico: "💀", t: "Le Fléau se réveille !", v: 2 }; pops = []; flash = 0;
     voile.hidden = true; try { cv.focus({ preventScroll: true }); } catch (e) { }
@@ -371,7 +378,7 @@ function fafJeu(zone, o) {
     b.dataset.attente = "1"; const txt = b.innerHTML; b.textContent = "⏳ Départ…";
     posterAdmin({ action: "faillesFin", op: "debut" }, 15000).catch(() => null).then(r => { try { b.innerHTML = txt; delete b.dataset.attente; } catch (e) { }
       if (!vivant || !voile.isConnected) return;
-      if (r && r.ok && r.jeton) lancer(r.jeton, r.graine, r.vies);
+      if (r && r.ok && r.jeton) { if (FAF_SRV && r.essai) FAF_SRV.essais = r.essai; lancer(r.jeton, r.graine, r.vies); }
       else if (r && r.erreur && r.erreur !== "reseau") { try { toast(r.message || "Le combat n'est pas ouvert."); } catch (e) { } }
       else lancer("", hasard(), viesAp); }); }); }
   /* ---------- 🎨 le dessin (aucun flou ni ombre à chaque image : fond dessiné une fois, formes pleines) ---------- */

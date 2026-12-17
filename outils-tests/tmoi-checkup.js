@@ -21,10 +21,10 @@ const moi = (tag, extra) => Object.assign({ ok: true, version: 14, genere: "2026
   parametres: { rappels: [] }, prets: null, alertes: [], perfLignes: null, historique: null, signal: null, dernierePhoto: null,
   ref: { enveloppes: [{ nom: "CTO Test" + tag, regime: "CTO", perimetre: "Portefeuille", statut: "Ouvert" }, { nom: "PEA Test" + tag, regime: "PEA", perimetre: "Portefeuille", statut: "Ouvert" }],
     types: TYPES, actifs: [{ code: "ZZ" + tag, nom: "Fonds inventé " + tag }], cours: { ["ZZ" + tag]: 5.5 }, detenu: [], journal: [], raccourcis: [] } }, extra || {});
-const versus = (nom, adr) => ({ ok: true, genere: "2026-12-16T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie"], personnes: [{ nom: "Kévin", rows: [] }, { nom: "Théo", rows: [] }],
+const versus = (nom, adr, role) => ({ ok: true, genere: "2026-12-16T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie"], personnes: [{ nom: "Kévin", rows: [] }, { nom: "Théo", rows: [] }],
   marche: { indices: [], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
-  session: { role: "perso", nom }, moiAdresse: adr || null, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} });
+  session: { role: role || "perso", nom }, moiAdresse: adr || null, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} });
 const lecture = c => c.action === "data" || !c.action;
 /* o : { quand, nom, moiAdresse, depart, fichier(tag, corps, route), init(localStorage), avant(page) } */
 async function page(b, o) {
@@ -34,7 +34,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", async r => { const u = r.request().url(); let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { /* lecture GET */ }
     const m = /FAUX(\w+)\/exec/.exec(u);
     if (m) { envois.push({ f: m[1], a: c.action, c }); const rep = o.fichier ? await o.fichier(m[1], c, r) : undefined; if (rep === "fait") return; return r.fulfill({ contentType: "application/json", body: JSON.stringify(rep || moi(m[1])) }); }
-    r.fulfill({ contentType: "application/json", body: JSON.stringify(versus(o.nom || "Kévin", o.moiAdresse)) }); });
+    r.fulfill({ contentType: "application/json", body: JSON.stringify(versus(o.nom || "Kévin", o.moiAdresse, o.role)) }); });
   await p.addInitScript(([a, init]) => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
     localStorage.setItem("versus.cle", "cle-de-test"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
     localStorage.setItem("versus.moi.api", a); localStorage.setItem("versus.moi.cle", "cle-de-test"); localStorage.setItem("versus.etat", JSON.stringify({ ouverture: "moi" }));
@@ -113,15 +113,20 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
     ok(!err.length, "B · 0 erreur JS (stockage plein)", err.slice(0, 3)); await ctx.close(); }
 
   /* C · photo du soir arrêtée */
-  const photo = async (quand, dp) => { const { p, err, ctx } = await page(b, { quand, fichier: async (f, c) => lecture(c) ? moi(f, dp === undefined ? {} : { dernierePhoto: dp }) : undefined });
-    await ongletMoi(p, "jour"); await p.waitForTimeout(400); const t = await texteMoi(p), w = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); await ctx.close(); return { t: /Plus de photo du soir/.test(t), err, w }; };
+  const photo = async (quand, dp, role, extra) => { const { p, err, ctx } = await page(b, { quand, role, fichier: async (f, c) => lecture(c) ? moi(f, Object.assign(dp === undefined ? {} : { dernierePhoto: dp }, extra || {})) : undefined });
+    await ongletMoi(p, "jour"); await p.waitForTimeout(400); const t = await texteMoi(p) + " " + await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = Moi.notifications(); return d.innerText.replace(/\s+/g, " "); }), w = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1); await ctx.close();
+    return { t: /ne prend plus sa photo du soir|Plus de photo du soir/.test(t), joueur: /Ton fichier ne prend plus sa photo du soir \(ton patrimoine à 18 h\) depuis le 10\/12 : préviens Théo\./.test(t), admin: /Plus de photo du soir depuis le 10\/12 : ouvre le fichier/.test(t), retard: /Relevé automatique en retard/.test(t), autre: /Autre souci inventé/.test(t), err, w }; };
   { let r = await photo("2026-12-16T10:00:00", "2026-12-10");
     ok(r.t && r.w && !r.err.length, "C · dernière photo le jeu. 10/12, on est le mer. 16 au matin (3 séances sans photo) : le bandeau s'affiche, sans débordement", r);
     r = await photo("2026-12-16T10:00:00", "2026-12-11"); ok(!r.t, "C · 2 séances sans photo seulement : pas de bandeau");
     r = await photo("2026-12-16T10:00:00"); ok(!r.t && !r.err.length, "C · fichier qui donne « dernierePhoto: null » : rien ne change, 0 erreur", r);
     r = await photo("2026-12-16T10:00:00", "absent"); ok(!r.t && !r.err.length, "C · date illisible : rien ne change, 0 erreur", r);
     r = await photo("2026-12-29T10:00:00", "2026-12-23"); ok(!r.t, "C · Noël et le 26 (bourse fermée) ne comptent pas : pas de bandeau le 29 au matin");
-    r = await photo("2026-12-29T20:00:00", "2026-12-23"); ok(r.t, "C · le 29 après 19 h, la 3e séance sans photo est passée : bandeau"); }
+    r = await photo("2026-12-29T20:00:00", "2026-12-23"); ok(r.t, "C · le 29 après 19 h, la 3e séance sans photo est passée : bandeau");
+    r = await photo("2026-12-16T10:00:00", "2026-12-10", "perso", { anomalies: "⚠ Relevé automatique en retard (3 jours) ▸ Autre souci inventé" });
+    ok(r.joueur && !r.admin && !r.retard && r.autre, "C · joueur : « Ton fichier ne prend plus sa photo du soir (ton patrimoine à 18 h) depuis le 10/12 : préviens Théo. », sans 2e alerte « Relevé automatique en retard » (les autres restent)", r);
+    r = await photo("2026-12-16T10:00:00", "2026-12-10", "admin"); ok(r.admin && !r.joueur, "C · admin : ce qu'il faut faire dans le fichier", r);
+    r = await photo("2026-12-16T10:00:00", "2026-12-11", "perso", { anomalies: "⚠ Relevé automatique en retard (2 jours)" }); ok(!r.t && r.retard, "C · pas de bandeau photo : l'alerte « Relevé automatique en retard » du fichier reste", r); }
 
   /* D · projection après 2035 */
   for (const quand of ["2035-03-01T10:00:00", "2050-06-01T10:00:00"]) {
@@ -186,7 +191,7 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
 
   /* I · mémoire partagée : les clés de Moi ne voyagent jamais, même avec un prénom accentué */
   { const s = fs.readFileSync(path.join(RACINE, "js/memoire.js"), "utf8"), J = eval(s.match(/const MEM_JAMAIS = (\/.*\/);/)[1]);
-    const cles = ["versus.moi.cloture.Théo", "versus.moi.objConnus.Clément", "versus.moi.paliersVu.Kévin", "versus.moi.regul.Théo", "versus.ordi.Clément"];
+    const cles = ["versus.moi.cloture.Jean Paul", "versus.moi.cloture.Théo", "versus.moi.objConnus.Clément", "versus.moi.paliersVu.Kévin", "versus.moi.regul.Théo", "versus.ordi.Clément"];
     ok(cles.every(k => J.test(k)) && !J.test("versus.moi.pref") && !J.test("versus.moi.recapVu"), "I · clés de Moi avec Théo, Clément, Kévin : marquées « ne voyage jamais » (seuls pref et recapVu voyagent)", cles.filter(k => !J.test(k))); }
 
   /* J · pdf.js servi par l'appli elle-même */
@@ -230,8 +235,10 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
     const { p, err, ctx } = await page(b, { fichier: async (f, c) => { if (c.action !== "ordre") return; ordres.push(c);
       return c.forcer ? { ok: true, message: "Ordre enregistré." } : { ok: false, erreur: "avertissement", message: "Le même mouvement a été envoyé il y a moins de 10 minutes. L'enregistrer une 2e fois ?" }; } });
     await ouvrirType(p, "Apport", "555"); await suivant(p, 1500); const e = await etatForm(p);
-    ok(e.ouvert && /moins de 10 minutes/.test(e.txt) && await p.locator("#forcer").count() === 1, "K · « avertissement » (même mouvement en moins de 10 min) : la question du fichier + « Enregistrer quand même »", e.txt.slice(-300));
-    await sansTuto(p); await p.evaluate(() => document.querySelector("#forcer").click()); await p.waitForTimeout(1500);
+    const bulle = await p.evaluate(() => ((document.querySelector("#toast") || {}).innerText || "").trim());
+    ok(e.ouvert && /moins de 10 minutes/.test(e.txt) && e.bouton === "Enregistrer quand même" && /Enregistrer quand même/.test(e.txt.replace(e.bouton, "")) === false, "K · « avertissement » (même mouvement en moins de 10 min) : la question du fichier, et le gros bouton devient « Enregistrer quand même » (un seul bouton)", { bouton: e.bouton, txt: e.txt.slice(-300) });
+    ok(/^Versement à confirmer/.test(bulle), "K · la bulle nomme le mouvement (« Versement à confirmer. »)", bulle);
+    await suivant(p, 1500);
     ok(ordres.length === 2 && ordres[1].forcer === true && !(await etatForm(p)).ouvert, "K · « Enregistrer quand même » renvoie avec la confirmation, puis la feuille se ferme", ordres.map(o => o.forcer));
     ok(!err.length, "K · 0 erreur JS (avertissement)", err.slice(0, 3)); await ctx.close(); }
 
@@ -248,6 +255,80 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
     ok(r.toast.includes("Déjà enregistré") && r.ouvert && r.m === "50", "L · profil simple, « doublon » : message clair, la saisie reste à l'écran (rien de perdu)", r);
     ok(lus > lus0, "L · « doublon » : le fichier est relu pour montrer le mouvement déjà enregistré", { lus0, lus });
     ok(!err.length, "L · 0 erreur JS (doublon)", err.slice(0, 3)); await ctx.close(); }
+
+  /* K2 · « partiel » puis la saisie est modifiée : plus de « Renvoyer », le versement déjà écrit ne repart pas */
+  { const ordres = [];
+    const { p, err, ctx } = await page(b, { fichier: async (f, c) => { if (c.action !== "ordre") return; ordres.push(c);
+      return ordres.length === 1 ? { ok: false, erreur: "partiel", message: "Panne au milieu.", details: { ecrites: [0], manquantes: [1], cause: "Service indisponible" } } : { ok: true, message: "Ordre enregistré." }; } });
+    await achatAvecVersement(p);
+    const vu = await p.evaluate(() => { const t = document.querySelector("#toast"); return t ? !t.hidden && getComputedStyle(t).display !== "none" : false; });
+    ok(!vu, "K2 · « partiel » : pas de bulle par-dessus le message rouge (tout est dit dans la feuille)");
+    /* retour à l'étape des chiffres, nouvelle quantité */
+    await p.evaluate(() => { const b = [...document.querySelectorAll("#m-saisie .m-etapes button, #m-saisie .m-etapes li")].find(x => /Combien|Montant|Chiffres/i.test(x.innerText)); if (b) b.click(); }); await p.waitForTimeout(300);
+    if (!(await p.locator("#f-qte").count())) await p.evaluate(() => { const b = document.querySelector("#m-saisie [data-etape='2'], #m-saisie .m-etapes [data-e='2']"); if (b) b.click(); });
+    await p.waitForTimeout(300);
+    const aQte = await p.locator("#f-qte").count();
+    if (aQte) { await p.fill("#f-qte", "11"); await p.fill("#f-montant", "60"); await p.waitForTimeout(200); }
+    for (let i = 0; i < 4 && (await etatForm(p)).ouvert && !/Enregistrer|Renvoyer/.test((await etatForm(p)).bouton); i++) await suivant(p);
+    const e = await etatForm(p);
+    ok(aQte && !/Renvoyer/.test(e.bouton) && /versement est déjà enregistré/.test(e.txt), "K2 · saisie modifiée après « partiel » : le bouton redevient normal et la feuille dit que le versement est déjà enregistré", { aQte, bouton: e.bouton, txt: e.txt.slice(-300) });
+    await suivant(p, 1500);
+    const o2 = (ordres[1] || {}).ordres || [];
+    ok(ordres.length === 2 && o2.length === 1 && o2[0].type === "Achat" && o2[0].quantite === 11, "K2 · seul l'achat modifié part (le versement déjà écrit n'est pas renvoyé)", o2);
+    ok(!err.length, "K2 · 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+
+  /* M · adresse : retaper la clé (même adresse) ne bloque pas une nouvelle adresse ; une adresse collée à la main n'est jamais écrasée */
+  { const o = { moiAdresse: URL_("A") }, { p, err, ctx } = await page(b, o);
+    await p.evaluate(a => Moi.connecter(a, "cle-de-test"), URL_("A")); await p.waitForTimeout(300);
+    o.moiAdresse = URL_("B"); await p.reload(); await attendre(p);
+    ok(await p.evaluate(() => localStorage.getItem("versus.moi.api")) === URL_("B"), "M · clé retapée avec la même adresse A, puis le Versus donne B : B est adoptée", await p.evaluate(() => localStorage.getItem("versus.moi.api")));
+    ok(!err.length, "M · 0 erreur JS (a)", err.slice(0, 3)); await ctx.close(); }
+  { const o = { moiAdresse: URL_("A") }, { p, err, ctx } = await page(b, o);
+    await p.evaluate(a => Moi.connecter(a, "cle-de-test"), URL_("C")); await p.waitForTimeout(300);
+    for (let i = 0; i < 2; i++) { await p.reload(); await attendre(p); }
+    ok(await p.evaluate(() => localStorage.getItem("versus.moi.api")) === URL_("C"), "M · adresse C collée à la main alors que le Versus redonne l'ancienne A : C n'est jamais écrasée", await p.evaluate(() => localStorage.getItem("versus.moi.api")));
+    ok(!err.length, "M · 0 erreur JS (b)", err.slice(0, 3)); await ctx.close(); }
+
+  /* N · « Oublier ce fichier » : tout ce qui est propre au fichier part, même sans le module Moi (secours) */
+  for (const sansModule of [false, true]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
+    p.on("pageerror", e => err.push(e.message));
+    await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUX(\w+)/.test(r.request().url()) ? moi("A") : versus("Kévin")) }));
+    if (sansModule) await p.route(/\/moi\.js(\?|$)/, r => r.abort());
+    await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
+      localStorage.setItem("versus.cle", "cle-de-test"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
+      localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXA/exec"); localStorage.setItem("versus.moi.cle", "cle-de-test");
+      localStorage.setItem("versus.moi.adrVue", "x"); localStorage.setItem("versus.moi.adrMain", "1"); localStorage.setItem("versus.moi.cloture.Kévin", "1");
+      localStorage.setItem("versus.moi.pref", JSON.stringify({ proj: 7, compte: "PEA Test", mkVis: ["a"], theme: "garde" })); localStorage.setItem("versus.moi.jours", "[]"); });
+    await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(2500);
+    await p.evaluate(() => document.querySelector("#moi-oublier").click()); await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ cles: Object.keys(localStorage).filter(k => /^versus\.moi\./.test(k)).sort(), pref: JSON.parse(localStorage.getItem("versus.moi.pref") || "{}") }));
+    ok(!r.cles.some(k => /\.(api|cle|adrVue|adrMain)$|cloture/.test(k)) && r.pref.theme === "garde" && !("proj" in r.pref) && !("compte" in r.pref) && !("mkVis" in r.pref) && r.cles.includes("versus.moi.jours"),
+      "N · « Oublier ce fichier »" + (sansModule ? " sans le module Moi (secours)" : "") + " : adresse, clé, clôtures, horizon, compte et marchés choisis effacés ; l'affichage et les jours restent", r);
+    ok(!err.length, "N · 0 erreur JS" + (sansModule ? " (secours)" : ""), err.slice(0, 3)); await ctx.close(); }
+
+  /* O · « Latente » : gardée si le % diffère (même montant) ; « Garanti » : sans poids partout, valeur ÷ total */
+  for (const [lp, attendu] of [[0.2, 1], [0.25, 0]]) {
+    const { p, err, ctx } = await page(b, { fichier: async (f, c) => lecture(c) ? moi(f, { synthese: { valeur: 5000, apports: 4000, gain: 1000, gainPct: 0.25, latente: 1000, latentePct: lp, epargne: 0, financier: 5000 } }) : undefined });
+    await ongletMoi(p, "jour"); await p.waitForTimeout(400);
+    const n = await p.evaluate(() => document.querySelectorAll('#v-moi .m-debut [data-def="latente"]').length);
+    ok(n === attendu, "O · Résultat et Latente au même montant, " + (attendu ? "% différents : la case Latente reste" : "même % : une seule case"), n);
+    ok(!err.length, "O · 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
+  { const sup = [{ nom: "Fonds euros Test", valeur: 3000, investi: 3000, poids: null }, { nom: "UC Test", valeur: 1000, investi: 1000, poids: 0.25 }, { nom: "Total AV", valeur: 4000, investi: 4000, pv: 0, pvPct: 0 }];
+    const { p, err, ctx } = await page(b, { fichier: async (f, c) => lecture(c) ? moi(f, { supports: sup }) : undefined });
+    await ongletMoi(p, "patrimoine"); await p.waitForTimeout(500);
+    const t = await texteMoi(p), m = /Garanti\s*(\d+)\s*%/.exec(t);
+    ok(m && m[1] === "75", "O · « Garanti » : fonds euros sans poids (l'UC en a un) → 3 000 ÷ 4 000 = 75 %, plus « 0 % »", m && m[0]);
+    ok(!err.length, "O · 0 erreur JS (Garanti)", err.slice(0, 3)); await ctx.close(); }
+
+  /* P · ancien profil simple : pas de « TWR » ni « TRI » dans les Stats */
+  { const simple = { ok: true, profil: "simple", genere: "2026-12-16T10:00:00", reglages: { personne: "Kévin", appart: {}, pret: {} }, echeancier: [], joursModif: 7,
+      comptes: [{ nom: "Livret Test", type: "Livret", statut: "Ouvert" }], soldes: [["2026-12-01", "Livret Test", 1000, "Départ", "2026-12-01 10:00:00", 2]] };
+    const { p, err, ctx } = await page(b, { fichier: async (f, c) => lecture(c) ? simple : undefined });
+    await ongletMoi(p, "stats"); await p.waitForTimeout(600);
+    const t = await texteMoi(p);
+    ok(!/\((TWR|TRI)\)/.test(t), "P · profil simple : ni « (TWR) » ni « (TRI) » à l'écran", (t.match(/.{30}\((TWR|TRI)\).{10}/) || [])[0]);
+    ok(!err.length, "P · 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
 
   await b.close();
   console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI");

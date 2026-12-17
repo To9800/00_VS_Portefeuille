@@ -444,8 +444,12 @@ function injecterStyle() {
 /* lot 58 (Théo : « les jours, les réduire comme sur les Marchés ; Face aux marchés à côté, juste une icône ») : la rangée de périodes reprend
    les petites pastilles des Marchés (.chips.m-filtre, ~30 px), l'icône 📈 à sa droite (zone tactile 40×40, marges négatives : la rangée garde ~30 px) */
 .moi .m-hero-t { display: flex; align-items: center; gap: 6px; min-width: 0; }   /* lot 62 : titre de la carte + 📈 sur la même ligne */
-.moi .m-hero-t .eyebrow { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; white-space: pre; overflow: hidden; }   /* 11/12/2026 (Théo) : toujours sur UNE ligne… */
-.moi .m-hero-t .m-titre-h { min-width: 1.5em; overflow: hidden; text-overflow: ellipsis; }   /* …c'est le titre (« Investisseur ») qui se raccourcit d'abord, jamais « Bourse fermée · ven. 11/12 » (17/12/2026 : « Bourse » écrit, plus de 🔒) */
+.moi .m-hero-t .eyebrow { flex: 1 1 auto; min-width: 0; }
+.moi .eyebrow:has(> .m-ebw) { display: block; overflow: hidden; }
+.moi .m-ebw { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; margin-left: -1.2em; }
+.moi .m-eb1, .moi .m-eb2 { margin-left: 1.2em; white-space: nowrap; } .moi .m-eb2 { position: relative; }
+.moi .m-eb2::before { content: "·"; position: absolute; left: -.8em; }   /* en fin de 1re ligne : « Investisseur · Fermée » ; passé à la ligne, le « · » tombe hors du cadre (caché) */   /* 17/12/2026 (check-up) : rien n'est jamais coupé ; s'il manque de place, la fin passe à la ligne */
+.moi .m-hero-t .m-titre-h { white-space: nowrap; }   /* « Investisseur » entier (plus de « I… ») ; « Fermée · 14/12 » (plus de 🔒, qui voulait aussi dire « verrouillé ») */
 .moi .m-vsmk { all: unset; box-sizing: border-box; flex: none; margin: -5px -5px -5px auto; min-width: 40px; height: 40px; padding: 0 5px; display: grid; place-items: center; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
 .moi .m-vsmk span { height: 30px; padding: 0 10px; display: grid; place-items: center; border-radius: 15px; white-space: nowrap; font-weight: 700; color: var(--ink-2); background: var(--panel-2); border: 1px solid var(--rule-2); font-size: 15px; line-height: 1; box-sizing: border-box; }
 .moi .m-vsmk:active span { background: var(--panel); }
@@ -538,6 +542,9 @@ function injecterStyle() {
 .moi .m-debut b { font: 600 13.5px/1.15 var(--f-num); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moi .m-debut small { font: 400 12px/1.2 var(--f-num); color: var(--ink-3); overflow-wrap: anywhere; }   /* 17/12/2026 (check-up) : 12 px au moins, passe à la ligne au lieu d'être coupé (« S&P … » à 360 px) */
 .moi .m-debut.m-debut3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.moi .m-debut .lab { white-space: nowrap; } .moi .m-debut .lab .qm { width: 12px; height: 12px; margin-left: 3px; font-size: 8px; vertical-align: 1px; }   /* 17/12/2026 (check-up) : « ? » plus petit, collé au titre */
+.moi .m-debut .m-nw, .moi .m-debut .m-dates { white-space: nowrap; }   /* « S&P +14,8 % » et « 📅 −2,6 pts » d'un seul bloc, jamais coupés */
+@media (max-width: 480px) { .moi .m-debut.m-debut-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* profil simple au téléphone : 2 × 2, chaque case sur une ligne */
 .moi .m-def-l { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); padding: 8px 10px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 0 8px 8px 0; }
 @media (max-width: 359px) { .moi .m-debut { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .moi .m-env-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 14px 0 6px; border-bottom: 2px solid var(--ce, var(--rule)); }
@@ -1449,17 +1456,21 @@ function cleRefusee(msg) { stock.set(K.refus, "1"); erreur = "Ton fichier a refu
 let generation = 0, ctrlLecture = null;
 /** v20.34 (Théo, 24/11) · le Versus peut donner à un joueur la NOUVELLE adresse de son fichier Moi (ex. Kévin passe au profil complet) :
  *  l'appli s'y range toute seule, avec la même clé ; l'ancienne copie locale est oubliée. Jamais en simulation, jamais pour un autre joueur.
- *  17/12/2026 (check-up B1, Kévin et Nicolas) : une adresse donnée par le Versus n'est adoptée qu'UNE fois (K.adrVue) ; une adresse collée
- *  à la main dans Réglages (K.adrMain) n'est plus jamais remplacée ensuite (avant : l'ancienne adresse revenait toute seule à chaque ouverture). */
+ *  17/12/2026 (check-up B1) : une adresse donnée par le Versus n'est adoptée qu'UNE fois (K.adrVue) ; une adresse collée
+ *  à la main dans Réglages n'est plus remplacée par l'adresse que le Versus donnait à ce moment-là (avant : l'ancienne adresse revenait toute seule
+ *  à chaque ouverture). « À la main » = une adresse DIFFÉRENTE de celle en place (retaper la clé avec la même adresse ne compte pas) ;
+ *  une adresse que le Versus donne plus tard, différente de celle déjà vue, est adoptée (K.adrVue n'est noté qu'après une adoption réussie). */
 function adopterNouvelleAdresse() {
   try {
     const Dv = dVersus(), na = Dv && Dv.moiAdresse;
     if (!na || !configure() || (typeof simulationM === "function" && simulationM())) return false;
     if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(na)) return false;
-    const deja = stock.get(K.adrVue) === na; stock.set(K.adrVue, na);
-    if (deja || adresse() === na || stock.get(K.adrMain)) return false;
+    const vue = stock.get(K.adrVue);
+    if (adresse() === na || vue === na) return false;   // déjà la bonne, ou déjà proposée une fois (et quittée à la main)
+    if (!vue && stock.get(K.adrMain)) { stock.set(K.adrVue, na); return false; }   // collée à la main avant que le Versus ne la donne : la sienne reste
     suivreAdresseVerifsPru(adresse(), na);
     stock.set(K.api, na); stock.del(K.cache); stock.del(K.cacheLe); stock.del(K.refus); RAW = null; M = null; generation++;
+    stock.set(K.adrVue, na); stock.del(K.adrMain);   // notée seulement une fois adoptée ; une adresse donnée plus tard (différente) passera aussi
     return true;
   } catch (e) { return false; }
 }
@@ -1548,7 +1559,7 @@ function rendre() {
   v.innerHTML =
     '<div class="seg m-onglets" role="tablist" aria-label="Moi">' + ONGLETS.map(([k, l]) => '<button type="button" role="tab" data-m-ong="' + k + '" aria-pressed="' + (o === k) + '" aria-selected="' + (o === k) + '">' + l + "</button>").join("") + "</div>" +
     bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
-    ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
+    ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: M.simple ? () => sansSigles(htmlStats()) : htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
   brancherAFaire(v);
   brancherPunaises(v);
@@ -1695,7 +1706,7 @@ function enAttenteLignes() {
    encore lancées exprès. Il revient tout seul dès que des lignes existent. Les autres anomalies restent toujours visibles. */
 function anomaliesVues() {
   const a = M && M.anomalies; if (!a || /^\s*✓/.test(a)) return "";
-  if (!enAttenteLignes()) return a;
+  if (!enAttenteLignes() && !photoArretee()) return a;   // 17/12/2026 : bandeau « photo du soir » affiché → pas une 2e alerte pour la même panne
   const parts = a.replace(/^[⚠\s]+/u, "").split(/\s+▸\s+/).filter(p => !/^Relevé automatique en retard/.test(p.trim()));
   return parts.length ? "⚠ " + parts.join("     ▸ ") : "";
 }
@@ -1734,8 +1745,9 @@ function photoArretee(maintenant) {
 }
 function htmlPhotoArretee() {
   const d = photoArretee(); if (!d) return "";
-  return '<div class="m-secours m-photo-ko" role="status"><p>📷 Plus de photo du soir depuis le ' + d.slice(8, 10) + "/" + d.slice(5, 7) +
-    " : ouvre ton fichier, menu « Mon patrimoine » › « Mettre en route ».</p></div>";
+  const Dv = dVersus(), admin = !!(Dv && Dv.session && Dv.session.role === "admin"), jj = d.slice(8, 10) + "/" + d.slice(5, 7);   // comme les cours : le joueur prévient Théo, Théo sait quoi faire
+  return '<div class="m-secours m-photo-ko" role="status"><p>📷 ' + (admin ? "Plus de photo du soir depuis le " + jj + " : ouvre le fichier, menu « Mon patrimoine » › « Mettre en route »."
+    : "Ton fichier ne prend plus sa photo du soir (ton patrimoine à 18 h) depuis le " + jj + " : préviens Théo.") + "</p></div>";
 }
 function lignesTenues() {
   const out = [];
@@ -2453,10 +2465,10 @@ function htmlJourBase() {
   /* v20.37 (Théo, 24/11) : fichier avec un historique mais aucune ligne de bourse encore saisie (nouveau joueur, Kévin avant sa photo de départ) :
      pas de gros « 0 € » inquiétant, un encadré qui explique. */
   const attente = enAttenteLignes();
-  const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero() + "Bourse</span></div>" +
+  const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero("Bourse") + "</span></div>" +
     '<div class="m-attente" role="status"><b>⏳ Tes lignes arrivent bientôt.</b><span>Ta bourse s\'affichera ici, au cours du jour, dès que tes lignes (PEA, assurance-vie…) seront saisies dans ton fichier. En attendant, tes statistiques et ton « Mois par mois » viennent de tes relevés du Versus.</span></div></div>';
   return (attente ? ATT : '<div class="m-hero">' +
-      '<div class="m-hero-t"><span class="eyebrow">' + embHero() + (fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance">Bourse fermée' + (bf.lib ? " · " + esc(bf.lib) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
+      '<div class="m-hero-t"><span class="eyebrow">' + embHero(fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance">Fermée' + (bf.lib ? " · " + esc(bf.lib.slice(-5)) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
       /* v17.75 (Théo) : « Bourse fermée » passe dans la ligne du titre (plus de badge à part, −30 px) */
       /* Théo, 19/11 : pastille Jour | 5 j ; v17.23 : rangée de 6 périodes sous le titre (un toucher bascule, le choix reste sur l'appareil) */
       /* lot 62 (Théo, Conseil) : la rangée des périodes descend au pouce (barre flottante, comme Classement et Mois) ; la carte garde le rappel
@@ -2857,16 +2869,18 @@ function celTri(c, s, lab) {   // lab : l'étiquette (17/12/2026 : « Ton argent
   return c("tri", (lab || "TRI") + '<i class="qm" aria-hidden="true">?</i>', pct(val), sens(val), bon ? '<span class="m-dates" title="Effet de tes dates de versement">📅 ' + points(ecartAffiche(T.fin.tri, T.fin.twr)).replace(/\s?points?$/, "\u00a0pts") + "</span>" : "📅 —");   // 02/12 (Théo) : sur une seule ligne
 }
 /** TWR de la bande : celui du MÊME calcul que le TRI (dernier relevé de l'historique), pour que « effet des dates » = TRI − TWR affichés, exactement */
+/** 17/12/2026 (check-up) · profil simple : pas de sigles « (TWR) » / « (TRI) » (les mots « tes placements » et « ton argent » suffisent) */
+function sansSigles(t) { return M && M.simple ? String(t).replace(/ ?\((?:TWR|TRI)\)/g, "") : t; }
 function twrBande(s) { const T = triDebut(null); return T && !T.pourquoi ? T.fin.twr : s.twr; }
 function bandeDebut(s) {
   const c = (k, lab, val, cls, sub) => '<button type="button" data-def="' + k + '"><span class="lab">' + lab + '</span><b class="' + cls + '">' + val + "</b><small>" + sub + "</small></button>";
   /* 17/12/2026 (check-up) : sans rien de vendu, « Latente » = « Résultat » au centime près : une seule case (3 au lieu de 4) */
-  const memeLat = ok(s.gain) && ok(s.latente) && Math.round(s.gain) === Math.round(s.latente);
+  const memeLat = ok(s.gain) && ok(s.latente) && Math.round(s.gain) === Math.round(s.latente) && Math.round((s.gainPct || 0) * 1000) === Math.round((s.latentePct || 0) * 1000);   // même montant ET même % (sinon les deux disent des choses différentes)
   return '<div class="m-debut-w"><span class="eyebrow">Depuis le début</span><div class="m-debut' + (memeLat ? " m-debut3" : "") + '">' +
     c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) +
     (memeLat ? "" : c("latente", 'Latente<i class="qm" aria-hidden="true">?</i>', eur(s.latente, 0, true), sens(s.latente), pct(s.latentePct))) +
     celTri(c, s) +
-    c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), "S&amp;P " + pct(s.sp500)) +
+    c("twr", 'TWR<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), '<span class="m-nw">S&amp;P ' + pct(s.sp500) + "</span>") +
     '</div><p class="m-def-l" hidden></p></div>';
 }
 function basculerLigne(el) {
@@ -3152,7 +3166,7 @@ function noteCourte(n, k) {
 /** part en fonds euros de l'assurance-vie : le poids donné par le fichier, sinon (17/12/2026, check-up : « Garanti 0 % » sans poids) valeur ÷ total */
 function partGarantie(rows, tot) {
   const fe = rows.filter(r => cleSupport(r.nom) === "fe");
-  if (rows.some(r => ok(r.poids) && r.poids > 0)) return fe.reduce((a, r) => a + (r.poids || 0), 0);
+  if (fe.length && fe.every(r => ok(r.poids))) return fe.reduce((a, r) => a + r.poids, 0);   // les poids du fichier seulement si chaque ligne fonds euros en a un
   const t = ok(tot.valeur) && tot.valeur > 0 ? tot.valeur : rows.reduce((a, r) => a + Math.max(0, r.valeur || 0), 0);
   return t > 0 ? fe.reduce((a, r) => a + Math.max(0, r.valeur || 0), 0) / t : null;
 }
@@ -3516,7 +3530,7 @@ function journalArtema(E) {
       : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
       ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
-    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Valorisation</th></tr>' + L.map(ligne).join("") + "</table>" +
+    moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Valeur totale</th></tr>' + L.map(ligne).join("") + "</table>" +
     '<p class="art-gris art-jaide art-note1"' + (artN1 ? "" : " hidden") + '>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
@@ -3874,7 +3888,7 @@ function htmlMarches() {
   const vs = m.jour.map(x => varMk(x, per)), dus = vs.map(r => r.du).filter(Boolean).sort(), duMax = dus[dus.length - 1], tousSeance = vs.every((r, i) => r.du || r.v === null || CRYPTO_MK.includes(m.jour[i].nom));   // v19.0 : la crypto cote en continu, elle ne change pas « bourse fermée »
   const jc = iso => { const d = new Date(iso + "T12:00:00"); return JOURS_C[d.getDay()] + " " + frDate(iso).slice(0, 5); };
   const sous = per ? PERIODES_J[per][2] + (vs.some(r => r.hebdo) ? " (≈ d'après les cours de la semaine)" : "")
-    : tousSeance && duMax ? (bourseFermee().ferme ? "🔒 bourse fermée · " : "") + "dernière séance · " + jc(duMax) : (h ? "cours du " + esc(h.replace(" ", " à ").replace(":", " h ")) : "");
+    : tousSeance && duMax ? (bourseFermee().ferme ? "Fermée · séance du " + frDate(duMax).slice(0, 5) : "dernière séance · " + jc(duMax))   /* 17/12/2026 : comme le haut de Moi (« Fermée · 14/12 ») */ : (h ? "cours du " + esc(h.replace(" ", " à ").replace(":", " h ")) : "");
   const marque = r => r.du && (!tousSeance || r.du !== duMax) ? "<small>" + frDate(r.du).slice(0, 5) + "</small>" : "";   // marché en retard sur les autres (ex. ×3 avant l'ouverture de New York)
   /* lot 62 c (Théo) : plus de grille de 12 cases (doublon) : une pastille par marché = son % sur la période de la barre du bas ET l'interrupteur de sa courbe
      (pleine = affichée, pointillée = masquée) ; un toucher long = la courbe de ce marché seul */
@@ -4149,7 +4163,7 @@ function cleFenetre(rows, per) {
      Les deux méthodes donnent presque le même chiffre sur quelques semaines ; Dietz sert aussi de secours si le XIRR ne trouve pas de taux.
    Écart TRI − TWR = l'effet des dates de tes versements (points sur la période ; par an aussi si la période dure un an ou plus).
    UN seul calcul (triSerie) : la courbe, l’« effet des dates » de la bande Depuis le début et le TRI des Performances le lisent. Que des % : rien en €. */
-const TRI_DIETZ_J = 30, TRI_ECART_NUL = 0.003, TRI_POINTS = 300, TRI_BUDGET = 4e5;
+const TRI_DIETZ_J = 30, TRI_ECART_NUL = 0.003;
 /** XIRR robuste : flux [{ t: ms, v: montant }] (versement < 0, ce que tu récupères > 0) → { r: taux annuel } ou { r: null, pourquoi }
  *  Newton (rapide) ; s'il s'égare (dérivée nulle, taux hors de ]−100 %, +100 000 %[), bissection sur un intervalle qui encadre la solution. */
 function triXirr(flux, r0) {   // r0 : point de départ de Newton (17/12/2026 : le taux du relevé d'avant, pour converger en 3-4 pas)
@@ -4208,32 +4222,41 @@ function triSerie(rows, K) {
   tri[i0] = 0; twr[i0] = 0;
   const tDeb = V0 > 0 || !flux.length ? t(i0) : flux[0].t;   // durée comptée depuis le premier euro placé
   let methode = "";
-  /* 17/12/2026 (check-up : Stats mettait ~7 s à s'ouvrir avec 24 ans de relevés quotidiens) : quand le calcul à chaque relevé coûterait trop
-     (beaucoup de relevés ET beaucoup de versements), le TRI n'est calculé que sur une partie des relevés, régulièrement espacés (au moins
-     TRI_POINTS, le dernier toujours : le chiffre affiché ne change pas) ; entre deux, il suit le TWR du jour avec l'écart TRI/TWR (l'effet des
-     dates, qui bouge lentement) pris en ligne droite. Chaque calcul repart du taux du point d'avant. Le TWR reste calculé chaque jour. */
+  /* 17/12/2026 (check-up : Stats mettait ~7 s à s'ouvrir avec 24 ans de relevés quotidiens) : le TRI EXACT à chaque relevé, sans tout
+     recalculer. Les versements sont résumés par leurs « moments » autour d'un taux pivot l (Σ v·e^(−y·l)·y^k) : la somme actualisée et sa
+     dérivée à un taux voisin se lisent alors en KM opérations (série de Taylor), quel que soit le nombre de versements. On repart du taux du
+     relevé d'avant (Newton) ; le pivot est recalé s'il s'éloigne trop (série exacte à 1e-12 près). Si ça ne converge pas : le calcul complet
+     (triXirr), puis Dietz. Aucun relevé n'est sauté ni deviné. */
   const idx = []; for (let j = i0 + 1; j < rows.length; j++) if (bon[j]) idx.push(j);
-  let W = 0; { let n = 0; idx.forEach(j => { while (n < flux.length && flux[n].i <= j) n++; W += n + 2; }); }   // travail d'un calcul à chaque relevé
-  const P = Math.min(idx.length, Math.max(TRI_POINTS, Math.floor(idx.length * TRI_BUDGET / Math.max(1, W))));   // peu de versements : chaque relevé
-  const calc = new Set(), pas = Math.max(1, idx.length / P); for (let q = 0; q < idx.length; q += pas) calc.add(idx[Math.floor(q)]); if (idx.length) calc.add(idx[idx.length - 1]);
-  const xF = [{ t: t(i0), v: -V0 }]; let nF = 0, rPrec;
+  const KM = 24, Y0 = t(i0), enAns = x => (x - Y0) / 864e5 / 365, pts = [{ y: 0, v: -V0 }], Mk = new Array(KM + 2).fill(0);
+  let lP = null, nF = 0, yMax = 0, mise0 = Math.max(1, V0), rPrec;
+  const cumuler = (p, sgn) => { const q = sgn * p.v * Math.exp(-p.y * lP); let yk = 1; for (let k = 0; k <= KM + 1; k++) { Mk[k] += q * yk; yk *= p.y; } };
+  const ancrer = l => { lP = l; Mk.fill(0); pts.forEach(p => cumuler(p, 1)); };
+  const fdf = (l, yj, Vj) => { const d = l - lP; let s = 0, ds = 0, c = 1; for (let k = 0; k <= KM; k++) { s += Mk[k] * c; ds -= Mk[k + 1] * c; c *= -d / (k + 1); } const e = Vj * Math.exp(-yj * l); return [s + e, ds - yj * e]; };   // somme actualisée et sa dérivée en l
+  const loin = (l, yj) => lP === null || Math.abs(l - lP) * Math.max(yMax, yj) > 1;
   for (const j of idx) {
     twr[j] = rows[j][K.i] / I0 - 1;
-    if (!calc.has(j)) continue;
-    while (nF < flux.length && flux[nF].i <= j) { xF.push({ t: flux[nF].t, v: -flux[nF].a }); nF++; }
-    const F = flux.slice(0, nF), dj = (t(j) - tDeb) / 864e5, Vj = rows[j][K.v];
+    while (nF < flux.length && flux[nF].i <= j) { const p = { y: enAns(flux[nF].t), v: -flux[nF].a }; pts.push(p); yMax = Math.max(yMax, p.y); mise0 += Math.max(0, flux[nF].a); if (lP !== null) cumuler(p, 1); nF++; }
+    const dj = (t(j) - tDeb) / 864e5, Vj = rows[j][K.v], yj = enAns(t(j));
     let R = null;
     if (dj >= TRI_DIETZ_J) {
-      const X = triXirr(xF.concat([{ t: t(j), v: Vj }]), rPrec);
-      if (X.r !== null) { rPrec = X.r; R = Math.pow(1 + X.r, dj / 365) - 1; if (j === rows.length - 1) methode = "xirr"; }
+      let r = null;
+      if (typeof rPrec === "number" && rPrec > -0.999) {
+        let l = Math.log1p(rPrec); if (loin(l, yj)) ancrer(l);
+        for (let it = 0; it < 40; it++) {
+          const [f, d] = fdf(l, yj, Vj); if (!isFinite(f) || !d) break;
+          const nl = l - f / d; if (!isFinite(nl)) break;
+          if (loin(nl, yj)) ancrer(nl);
+          if (Math.abs(nl - l) < 1e-12) { if (Math.abs(fdf(nl, yj, Vj)[0]) / mise0 < 1e-8) r = Math.expm1(nl); break; }
+          l = nl;
+        }
+      }
+      if (r === null) { const X = triXirr(pts.map(p => ({ t: Y0 + p.y * 365 * 864e5, v: p.v })).concat([{ t: t(j), v: Vj }]), rPrec); r = X.r; }
+      if (r !== null && isFinite(r)) { rPrec = r; R = Math.pow(1 + r, dj / 365) - 1; if (j === rows.length - 1) methode = "xirr"; }
     }
-    if (R === null || !isFinite(R)) { R = dj > 0 ? triDietz(V0, F, Vj, tDeb, t(j)) : null; if (j === rows.length - 1) methode = "dietz"; }
+    if (R === null || !isFinite(R)) { R = dj > 0 ? triDietz(V0, flux.slice(0, nF), Vj, tDeb, t(j)) : null; if (j === rows.length - 1) methode = "dietz"; }
     tri[j] = R !== null && isFinite(R) ? R : null;
   }
-  if (calc.size < idx.length) { let a = -1; idx.forEach(j => { if (!calc.has(j) || tri[j] === null) return;   // entre deux points calculés : ligne droite
-    if (a >= 0) { const ea = (1 + tri[a]) / (1 + twr[a]), eb = (1 + tri[j]) / (1 + twr[j]);   // l'écart TRI/TWR (l'effet des dates) bouge lentement : on suit le TWR du jour
-      for (let q = a + 1; q < j; q++) if (bon[q] && tri[q] === null && !calc.has(q)) tri[q] = (1 + twr[q]) * (ea + (eb - ea) * (q - a) / (j - a)) - 1; }
-    a = j; }); }
   let jf = rows.length - 1; while (jf > i0 && (!bon[jf] || tri[jf] === null)) jf--;
   if (jf <= i0) return { pourquoi: "aucun rendement ne correspond à ces mouvements" };
   const jours = (t(jf) - tDeb) / 864e5, e = tri[jf] - twr[jf];
@@ -4269,6 +4292,11 @@ const AIDE_TRI = "<p><b>TWR</b> = ce que tes placements ont fait, comme si tu av
   "<p>La zone verte (ou rouge) entre les deux courbes, c'est ce que les dates de tes versements t'ont fait gagner (ou perdre). Le TWR est sans l'effet de tes versements, le TRI avec.</p>" +
   "<p class=\"m-trx-ex\"><b>Exemple</b> : tu places une petite somme, la bourse monte de 10 %. Puis tu verses 9 fois plus juste avant une baisse de 10 %. " +
   "Tes placements (TWR) : +10 % puis −10 %, soit −1 %. Ton argent (TRI) : presque tout a vécu la baisse, il perd environ 9 %. Le TRI passe sous le TWR : le gros versement est mal tombé.</p>";
+/* 17/12/2026 (check-up) : la même aide sans sigles, pour le profil simple */
+const AIDE_TRI_S = "<p><b>Tes placements</b> = ce qu'ils ont fait, comme si tu avais tout versé au départ.</p>" +
+  "<p><b>Ton argent</b> = ce que TON argent a réellement fait, avec tes vraies dates et tes vrais montants de versement.</p>" +
+  "<p>Si « ton argent » est au-dessus, tes versements sont bien tombés (tu as versé avant les hausses) ; en dessous, ils sont tombés avant des baisses.</p>" +
+  "<p>La zone verte (ou rouge) entre les deux courbes, c'est ce que les dates de tes versements t'ont fait gagner (ou perdre).</p>";
 /* lot 27 (Conseil validé par Théo) : Stats = « ma bourse en profondeur ». Ordre : bandeau du mois, courbe « Contre le marché »,
    Mois par mois (€ par défaut), Risque (ouvert, courbe des baisses), records perso, Répartition, Performances et Frais repliés.
    Le patrimoine dans le temps, la Projection 2034, l'épargne livret par livret et le prêt sont dans Patrimoine. */
@@ -4304,11 +4332,11 @@ function blocPerformances(envs) {
   const c = (e, k) => '<td class="' + (e.type === "indice" ? "" : sens(e[k])) + '">' + pct(e[k]) + "</td>";
   const ligne = (e, i) => '<tr class="m-pf-r' + (e.type === "indice" ? " indice" : "") + '" tabindex="0" role="button" aria-expanded="false" data-pf="' + i + '"><td>' + esc(e.nom) + ' <i class="m-pf-v" aria-hidden="true">▾</i></td>' + ["m1", "ytd", "a1", "twr"].map(k => c(e, k)).join("") + "</tr>" +
     '<tr class="m-pf-d" data-pf-d="' + i + '" hidden><td colspan="5">1 sem. <b class="' + sens(e.s1) + '">' + pct(e.s1) + "</b> · 6 mois <b class=\"" + sens(e.m6) + '">' + pct(e.m6) + "</b>" +
-      (e.type === "indice" ? "" : ' · TRI <b data-tri-env="' + i + '">…</b>') + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";   // 17/12/2026 (check-up) : le TRI se calcule quand on ouvre la ligne
+      (e.type === "indice" ? "" : ' · ' + (M.simple ? "ton argent" : "TRI") + ' <b data-tri-env="' + i + '">…</b>') + " · volatilité <b>" + pct(e.vol, 1, false) + "</b></td></tr>";   // 17/12/2026 (check-up) : le TRI se calcule quand on ouvre la ligne
   PERF_ENVS = envs;
   return '<details class="acc m-compact" data-acc="m-perf"' + (PREF.acc["m-perf"] ? " open" : "") + '><summary><span class="t">Performances</span><span class="m-cp-r">' + resume + "</span></summary>" +
     '<div><table class="tab m-perf-t m-perf4"><thead><tr><th>Enveloppe</th><th>1 mois</th><th>YTD</th><th>1 an</th><th>Début</th></tr></thead><tbody>' + envs.map(ligne).join("") + "</tbody></table>" +
-    savoir("<p>Touche une ligne pour la semaine, les 6 mois, le TRI (ton argent, versements compris, en % depuis le début) et la volatilité.</p>") + "</div></details>";   // ✂️ 15/12/2026
+    savoir("<p>Touche une ligne pour la semaine, les 6 mois, " + (M.simple ? "ton argent (versements compris" : "le TRI (ton argent, versements compris") + ", en % depuis le début) et la volatilité.</p>") + "</div></details>";   // ✂️ 15/12/2026
 }
 /** 01/12/2026 (Théo) · les marchés qu'on peut mettre face à toi sur « Contre le marché », alignés sur les relevés de la période et rebasés à 0 % :
  *  S&P 500 et Nasdaq-100 de ton historique (ETF en €), puis les autres marchés suivis par Moi (clôtures du Versus, le dernier cours connu ≤ 6 jours avant chaque relevé).
@@ -4347,9 +4375,9 @@ function dessinerCourbe() {
   } else {
     /* 01/12/2026 (Théo) : 3 courbes seulement : tes placements (TWR), ton argent (TRI) et UN marché choisi dans la liste (S&P 500 par défaut, choix gardé : PREF.idxCourbe) */
     mks = marchesCourbe(rows); choix = mks.find(x => x.nom === PREF.idxCourbe) || mks.find(x => /^S&P/.test(x.nom)) || mks[0] || null;
-    series = [{ nom: "Tes placements (TWR)", k: C(cS ? cS.k : "ip"), c: cb[2] || mc, w: 2.2, base: true, fx: cb[3], twr: true }];
+    series = [{ nom: sansSigles("Tes placements (TWR)"), k: C(cS ? cS.k : "ip"), c: cb[2] || mc, w: 2.2, base: true, fx: cb[3], twr: true }];
     try { T = PREF.per === "tout" ? triDebut(cS) : triSerie(rows, kS); } catch (e) { T = { pourquoi: "calcul impossible" }; }
-    if (T && !T.pourquoi && !PREF.triCache) series.push({ nom: "💶 Ton argent (TRI)", k: -2, v: T.tri, c: "var(--gold)", w: 2.2, tri: true });
+    if (T && !T.pourquoi && !PREF.triCache) series.push({ nom: sansSigles("💶 Ton argent (TRI)"), k: -2, v: T.tri, c: "var(--gold)", w: 2.2, tri: true });
     if (choix) series.push({ nom: choix.nom, k: -2, v: choix.v, c: "var(--idx)", w: 1.6, dash: "5 4", idx: true });
   }
   series = series.filter(s => s.k >= 0 || s.k === -2);
@@ -4362,16 +4390,16 @@ function dessinerCourbe() {
   const base = mode === "base", gain = mode === "gain", iTri = series.findIndex(s => s.tri), iTwr = series.findIndex(s => s.twr);
   zone.innerHTML = boiteGraphe("g-moi", series.filter(s => !s.tri).map(s => ({ nom: s.nom, c: s.c, dash: s.dash === "1.5 3.5" ? "dot" : !!s.dash }))) +
     (base ? '<div class="m-trx">' + (T && !T.pourquoi ? '<p class="m-trx-v">' + verdictTri(T, ecartAffiche(T.fin.tri, dernierOk(series[0].v))) + "</p>" : '<p class="info m-trx-rien">💶 Ton argent (TRI) : pas de courbe ici, ' + esc((T && T.pourquoi) || "pas assez de relevés") + ".</p>") +
-      (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + AIDE_TRI + "</div>" : "") + "</div>" : "");
+      (T && !T.pourquoi ? '<div class="m-trx-aide" id="m-trx-aide" hidden>' + (M.simple ? AIDE_TRI_S : AIDE_TRI) + "</div>" : "") + "</div>" : "");
   if (base) {
     const lg = zone.querySelector(".legend");
     if (lg) {
-      const triB = T && !T.pourquoi ? '<button type="button" class="m-trx-leg" data-trx-leg aria-pressed="' + !PREF.triCache + '" title="Afficher ou cacher la courbe de ton argent (TRI)"><i style="border-color:var(--gold)"></i>💶 Ton argent (TRI)</button>' : "";
+      const triB = T && !T.pourquoi ? '<button type="button" class="m-trx-leg" data-trx-leg aria-pressed="' + !PREF.triCache + '" title="Afficher ou cacher la courbe de ton argent"><i style="border-color:var(--gold)"></i>' + sansSigles("💶 Ton argent (TRI)") + "</button>" : "";
       const sel = mks.length > 1 ? '<span class="m-trx-mk"><i class="dash" style="border-color:var(--idx)"></i><label class="f-mini m-trx-idx"><span class="sr">Marché comparé</span><select id="m-idx-courbe" aria-label="Marché comparé">' + mks.map(x => '<option value="' + esc(x.nom) + '"' + (choix && x.nom === choix.nom ? " selected" : "") + ">" + esc(x.nom) + "</option>").join("") + "</select></label></span>" : "";
       const spans = lg.querySelectorAll(":scope > span");   // [TWR, marché]
       if (spans[0]) spans[0].insertAdjacentHTML("afterend", triB);
       if (sel && spans[1]) spans[1].outerHTML = sel;
-      if (triB) lg.insertAdjacentHTML("beforeend", '<button type="button" class="m-trx-q" data-trx-q aria-expanded="false" aria-controls="m-trx-aide" aria-label="Comprendre TRI et TWR">?</button>');
+      if (triB) lg.insertAdjacentHTML("beforeend", '<button type="button" class="m-trx-q" data-trx-q aria-expanded="false" aria-controls="m-trx-aide" aria-label="' + (M.simple ? "Comprendre ces deux courbes" : "Comprendre TRI et TWR") + '">?</button>');
       const bl = lg.querySelector("[data-trx-leg]"); if (bl) bl.addEventListener("click", () => { PREF.triCache = !PREF.triCache; if (!PREF.triCache) delete PREF.triCache; garderPref(); dessinerCourbe(); });
       const bq = lg.querySelector("[data-trx-q]"), ai = zone.querySelector("#m-trx-aide");
       if (ai) lg.insertAdjacentElement("afterend", ai);   // 02/12 (Théo) : l'explication s'ouvre juste sous le « ? », comme les autres
@@ -4407,7 +4435,7 @@ function dessinerCourbe() {
   } else {
     const p = dernierOk(series[0].v), si = series.find(s => s.idx), sp = si ? dernierOk(si.v) : null, nomI = si ? si.nom : "";
     const triF = T && !T.pourquoi ? T.fin.tri : null;
-    if (ok(p) && ok(sp)) grand(points(ecartAffiche(p, sp)), sens(p - sp), (p - sp >= 0 ? "d'avance" : "de retard") + " sur " + surMarche(nomI), "Placements (TWR) " + pct(p) + (ok(triF) ? " · ton argent (TRI) " + pct(triF) : "") + " · " + esc(nomI) + " " + pct(sp));
+    if (ok(p) && ok(sp)) grand(points(ecartAffiche(p, sp)), sens(p - sp), (p - sp >= 0 ? "d'avance" : "de retard") + " sur " + surMarche(nomI), sansSigles("Placements (TWR) ") + pct(p) + (ok(triF) ? sansSigles(" · ton argent (TRI) ") + pct(triF) : "") + " · " + esc(nomI) + " " + pct(sp));
     r.innerHTML = "Du " + dateLongue(d0) + " au " + dateLongue(d1) + ", en % cumulés depuis le début de la période.";
   }
 }
@@ -5288,19 +5316,16 @@ function boiteEmpile(id, leg) {
   return '<div class="chart-box" id="' + id + '"><div class="legend">' + leg.map(l => '<span><i class="carre" style="background:' + l.c + (l.op ? ";opacity:" + l.op : "") + '"></i>' + esc(l.nom) + "</span>").join("") +
     '</div><svg class="chart" role="img" aria-label="Graphique empilé"></svg><div class="tip" hidden></div></div>';
 }
-/* lot 46 (Théo, 20/11) : point de départ des graphiques de patrimoine (« Patrimoine dans le temps » dans ses 3 vues, « Livret par livret »)
-   et des phrases « depuis … », par profil. Avant l'achat de l'appartement, une partie du patrimoine était en route vers l'immobilier :
-   les courbes et « depuis fin déc. 2025 » n'avaient pas de sens. Décision de Théo : « le graphique commence au niveau du trou ».
-   Le trou = le relevé de fin de mois le plus bas du fichier de Théo : fin juillet 2026 (achat de l'appartement le 06/07/2026 ; l'argent
-   revient sur les comptes en août). Même date pour Clément. Absent = depuis le début, comme avant (Devlin, Kévin…).
-   Seulement l'affichage : performance, paliers, Versus gardent tout l'historique. Valeur = premier relevé de fin de mois montré, « aaaa-mm ».
-   17/12/2026 (check-up) : plus de dates personnelles dans ce dépôt public ; chaque fichier envoie la sienne (« departGraphes », Reglages.js de
-   chacun). Absente (fichier plus ancien) = depuis le début. */
+/* Point de départ des graphiques de patrimoine (« Patrimoine dans le temps » dans ses 3 vues, « Livret par livret ») et des phrases
+   « depuis … » : un fichier peut demander que ses courbes commencent à un mois donné (par exemple après un achat immobilier, quand une
+   partie du patrimoine était en route vers l'immobilier et que les courbes d'avant n'avaient pas de sens). Le fichier l'envoie lui-même
+   (« departGraphes », « aaaa-mm » = premier relevé de fin de mois montré) ; absent = depuis le début. Seulement l'affichage :
+   performance, paliers et Versus gardent tout l'historique. */
 function departGraphes() { const d = M && M.departGraphes; return typeof d === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(d) ? d : null; }
 function departK() { const d = departGraphes(); return d ? +d.slice(0, 4) * 100 + +d.slice(5, 7) : null; }
-/** « depuis fin juil. 2026 » ; au point de départ d'un profil : « depuis l'achat (juil. 2026) », en version longue « depuis l'achat de l'appartement (juillet 2026) ».
-   lot 50 (Théo, 20/11 : « l'appartement, je l'ai depuis début juillet ») : on ne dit plus « fin juillet ». Le premier point reste le relevé réel de fin
-   juillet (le plancher : fin juin, l'argent n'était pas encore parti, la courbe aurait commencé en haut) ; l'axe vertical part toujours de 0 (`empile`). */
+/** « depuis fin <mois> » ; au point de départ choisi par le fichier : « depuis l'achat (<mois>) », en version longue « depuis l'achat de
+   l'appartement (<mois en toutes lettres>) » (on ne dit pas « fin <mois> » : le premier point est le relevé de fin de ce mois, l'achat a eu
+   lieu pendant). L'axe vertical part toujours de 0 (`empile`). */
 function txtDepuis(k, long) { return k === departK() ? (long ? "depuis l'achat de l'appartement (" + MOIS_L[k % 100 - 1] + " " + Math.floor(k / 100) + ")" : "depuis l'achat (" + libMoisK(k) + ")") : "depuis fin " + libMoisK(k); }
 /** garde les points à partir du mois de départ du profil (k = aaaamm) ; s'il en resterait moins de 2, on garde tout */
 function depuisDepart(liste, cle) {
@@ -7176,6 +7201,7 @@ function rendreFormulaire() {
     if (id === "f-date") el.addEventListener("change", () => { if (el.value !== F.date) el.dispatchEvent(new Event("input")); });   // (10/12/2026, signalement de Devlin) iPhone : certains Safari ne signalent le choix d'une date que par « change »
     el.addEventListener("input", () => {
       F[k] = el.value; F.forcer = null; F.erreur = ""; F.okCoherence = false; F.okDoublon = false; F.okEspeces = false;
+      if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.apport = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // 17/12/2026 : saisie modifiée après un « partiel » : le versement déjà écrit ne repart pas
       if (k === "date") { F.dateChoisie = true; form.querySelectorAll("[data-date]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.date === F.date))); }
       if (k === "qte" || k === "prix") F.pilote = k;
       if (k === "qte") F.qteTape = !!el.value.trim();
@@ -7214,7 +7240,7 @@ function rendreFormulaire() {
   });
   if ($f("f-vider")) $f("f-vider").addEventListener("click", () => { F = formulaire({ type: F.type, env: F.env, envChoisi: F.envChoisi, auto: false }); nommerRaccourci = false; menuOuvert = false; rendreFormulaire(); });
   brancherImport();
-  form.addEventListener("submit", e => { e.preventDefault(); if (etapeFinale()) envoyerOrdre(false); else etapeSuivante(); });
+  form.addEventListener("submit", e => { e.preventDefault(); if (etapeFinale()) envoyerOrdre(!!F.forcer); else etapeSuivante(); });   // 17/12/2026 : le fichier demande une confirmation → le gros bouton est « Enregistrer quand même »
   /* v17.73 (lot57) · touche Entrée / « Suivant » du clavier : champ suivant de l'avis ; après le dernier, le clavier se ferme et le bouton se montre
      (jamais d'envoi depuis le clavier : on relit la phrase, puis on touche le bouton) */
   form.addEventListener("keydown", e => {
@@ -7438,15 +7464,15 @@ function majRecap() {
   (a.doutes || []).forEach(([k]) => { const t = String(F[k]).trim(), l = lectureMilliers(t);
     al += '<div class="alerte warn">« ' + esc(t) + ' » veut dire ' + esc((+l.milliers).toLocaleString("fr-FR")) + NB + '€ ?<br><button class="btn" type="button" data-millier="' + k + '" data-mv="' + esc(l.milliers) + '">Oui, ' + esc((+l.milliers).toLocaleString("fr-FR")) + NB + "€</button>" +
       (l.virgule ? ' <button class="btn ghost" type="button" data-millier="' + k + '" data-mv="' + esc(l.virgule) + '">Non, ' + esc(l.virgule) + NB + "€</button>" : "") + "</div>"; });
+  if (F.versDejaEcrit && F.type === "Achat" && !F.apport) al += '<div class="alerte">💶 Le versement est déjà enregistré dans ton fichier : seul l\'achat partira.</div>';
   if (F.erreur) al += '<div class="alerte err">' + esc(F.erreur) + "</div>";
-  if (F.forcer) al += '<div class="alerte warn">' + esc(F.forcer) + '<br><button class="btn" type="button" id="forcer">Enregistrer quand même</button></div>';
+  if (F.forcer) al += '<div class="alerte warn">' + esc(F.forcer) + "</div>";
   $f("m-alertes").innerHTML = al;
   const btn = $f("f-envoyer");
   btn.disabled = a.bloque;
-  btn.textContent = a.bloque ? a.manque : fin ? (F.renvoyer ? "Renvoyer ce qui manque" : libBoutonOrdre(true)) : "Suivant ›";
+  btn.textContent = a.bloque ? a.manque : fin ? (F.forcer ? "Enregistrer quand même" : F.renvoyer ? "Renvoyer ce qui manque" : libBoutonOrdre(true)) : "Suivant ›";
   btn.classList.toggle("manque", !!a.bloque);
   if ($f("tout-vendre")) $f("tout-vendre").addEventListener("click", () => { F.qte = saisieNombre(quantiteTenue(F.env, F.actif), 8); F.pilote = "qte"; F.qteTape = true; synchroniser(); $f("f-qte").value = F.qte; majRecap(); });
-  if ($f("forcer")) $f("forcer").addEventListener("click", () => envoyerOrdre(true));
   $f("m-alertes").querySelectorAll("[data-conf]").forEach(b => b.addEventListener("click", () => { if (b.dataset.conf === "doublon") F.okDoublon = true; else if (b.dataset.conf === "especes") F.okEspeces = true; else F.okCoherence = true; majRecap(); }));
   $f("m-alertes").querySelectorAll("[data-corr]").forEach(b => b.addEventListener("click", () => { const el = $f(b.dataset.corr === "doublon" ? "f-date" : "f-montant"); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } }));
   $f("m-alertes").querySelectorAll("[data-millier]").forEach(b => b.addEventListener("click", () => {
@@ -7496,7 +7522,7 @@ async function envoyerOrdre(forcer) {
   /* 17/12/2026 (check-up) : une 2e saisie entamée pendant l'envoi n'est plus écrasée : elle reste à l'écran, et l'ordre refusé est rangé
      en brouillon avec son explication (« ✎ ta saisie est gardée » sur son type, dans « Quoi ? ») */
   const msgErr = rep.erreur === "partiel" ? textePartiel(ordres, rep) : rep.message || "Erreur inattendue.";
-  if (rep.erreur === "partiel") { sauvegarde.renvoyer = true; sauvegarde.okDoublon = true; charger(true); }   // versement + achat coupé par une panne : ce qui est passé, ce qui manque, « Renvoyer »
+  if (rep.erreur === "partiel") { sauvegarde.renvoyer = true; sauvegarde.okDoublon = true; sauvegarde.versEcrit = sauvegarde.type === "Achat" && !!sauvegarde.apport && ordres.length === 2 && ((rep.details || {}).ecrites || []).includes(0); charger(true); }   // versement + achat coupé par une panne : ce qui est passé, ce qui manque, « Renvoyer »
   if (rep.erreur === "avertissement") sauvegarde.forcer = rep.message; else sauvegarde.erreur = msgErr;   // « structure » (colonnes d'Ordres déplacées) : le message du fichier tel quel
   const s2 = $f("m-saisie"), autre = s2 && !s2.hidden && F && F !== sauvegarde && paneCourant === "ordre" && entame();
   if (autre) {
@@ -7505,11 +7531,14 @@ async function envoyerOrdre(forcer) {
       " : il est gardé (✎ sur « " + libType(sauvegarde.type) + " » dans « Quoi ? »). Ta saisie en cours ne bouge pas.", { reste: true });
     return;
   }
-  toast(rep.erreur === "avertissement" ? "Ordre à confirmer." : rep.erreur === "partiel" ? "Enregistré en partie : renvoie ce qui manque." : "Ordre non enregistré.");
+  if (rep.erreur !== "partiel") toast(rep.erreur === "avertissement" ? libType(sauvegarde.type) + " à confirmer." : nonEnregistre(sauvegarde.type));
+  else { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // « partiel » : tout est dit dans la feuille, aucune bulle par-dessus (à 360 px elle cachait le message rouge)
   F = sauvegarde;
   $f("m-saisie").hidden = false;
   paneSaisie("ordre");
 }
+/** « Versement non enregistré. », « Vente non enregistrée. »… (la bulle d'un envoi refusé) */
+function nonEnregistre(t) { const n = libType(t), pl = /^(Frais|Dividende)/.test(n), fe = /^(Vente|Valeur|Correction)/.test(n); return n + " non enregistré" + (fe ? "e" : "") + (pl ? "s" : "") + "."; }
 /** 17/12/2026 (check-up) · erreur « partiel » du fichier : details.ecrites / details.manquantes = rangs des ordres envoyés */
 function textePartiel(ordres, rep) {
   const d = rep.details || {}, nom = i => { const o = ordres[i]; return o ? libType(o.type) + (o.actif ? " " + o.actif : "") + " du " + frDate(o.date).slice(0, 5) : ""; };
@@ -8488,7 +8517,7 @@ function htmlDetailObj() {
     '<div class="vs-da">' + (o && !actif ? '<button class="btn" type="button" data-vs-eq="' + vsSel + '">Équiper</button>' : o ? '<span class="vs-eq">✓ Équipé</span>' : "") +
       (t === "fete" && !cache ? '<button class="btn ghost" type="button" data-vs-essai="' + id + '">Essayer</button>' : "") + "</div>";
 }
-function embHero() { return '<i class="m-emb" title="' + esc(nomObj("emb", actifM("emb"))) + '">' + apercuEmb(actifM("emb")) + "</i>" + '<span class="m-titre-h">' + esc(nomObj("titre", actifM("titre"))) + "</span> · "; }   // v17.63 (Théo) : le titre équipé est visible en haut de Moi
+function embHero(suite) { return '<span class="m-ebw"><span class="m-eb1"><i class="m-emb" title="' + esc(nomObj("emb", actifM("emb"))) + '">' + apercuEmb(actifM("emb")) + "</i>" + '<span class="m-titre-h">' + esc(nomObj("titre", actifM("titre"))) + '</span></span><span class="m-eb2">' + suite + "</span></span>"; }   // 17/12/2026 : le « · » disparaît quand la fin passe à la ligne (css .m-ebw)   // v17.63 (Théo) : le titre équipé est visible en haut de Moi
 /* v17.63 (Théo) : à quoi sert chaque sorte d'objet */
 const EXPL_SORTE = { aff: "change le style des chiffres de ton total, en haut de Moi", theme: "change les couleurs de la carte du haut de Moi", courbe: "change le style de ta courbe dans Stats", fete: "change l'animation quand tu franchis un palier", emb: "la petite icône en haut de Moi, devant ton titre", titre: "ton surnom, affiché en haut de Moi à côté de l'emblème" };
 function lancerFete(id) { const d = defObj("fete", id || actifM("fete")); if (typeof confettis === "function" && !reduit) confettis(d && d[3] ? d[3] : undefined); }
@@ -9098,7 +9127,7 @@ function reporte(k) { return (plusTard()[k] || 0) > Date.now(); }
 /* v17.77 (Théo) : rappel des frais de gestion Linxea, prélevés en parts vers le 20 de mars, juin, septembre et décembre.
    Dû à partir du 20 du dernier mois de trimestre passé, tant qu'aucun « Frais en parts » n'a été saisi sur le contrat Linxea depuis. */
 function envLinxea() { const r = refData(); return ((r.enveloppes || []).find(e => typeof e !== "string" && /Linxea/i.test(e.nom || "") && (!e.statut || e.statut === "Ouvert")) || {}).nom || ""; }
-/** 17/12/2026 (check-up) · frais de gestion déjà retirés tout seuls par le fichier (FraisAV.js : Devlin, Kévin complet) : le fichier
+/** 17/12/2026 (check-up) · frais de gestion déjà retirés tout seuls par le fichier (FraisAV.js) : le fichier
  *  le dit dans « fraisAuto » (nom de l'enveloppe, ou liste de noms). Sans ce champ (ancien fichier) : rien ne change, le rappel reste. */
 function fraisAVAuto(env) {
   const f = M && M.fraisAuto, l = Array.isArray(f) ? f : typeof f === "string" ? [f] : [];
@@ -9870,12 +9899,12 @@ function htmlJourSimple() {
   const apercu = !M.personne ? '<div class="m-note warn"><span class="ic">!</span><span>Ce fichier ne sait pas encore à qui il est, donc la bourse n\'est pas affichée. ' +
       (estAdmin() && Dv ? "Choisis son propriétaire :</span></div>" + '<div class="chips ms-proprio">' + Dv.personnes.map(x => '<button class="chip" type="button" data-ms-proprio="' + esc(x.nom) + '">' + esc(x.nom) + "</button>").join("") + "</div>"
         : "Il le saura dès que son propriétaire l'ouvrira avec son code.</span></div>") : "";
-  return apercu + '<div class="m-hero"><span class="eyebrow">' + embHero() + 'Patrimoine financier</span>' +
+  return apercu + '<div class="m-hero"><span class="eyebrow">' + embHero("Patrimoine financier") + '</span>' +
       '<div class="m-flaps" role="img" aria-label="' + esc(texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
       '<div class="m-jour"><span class="badge big-b flat">' + (M.personne ? esc(M.personne) + " · " : "") + 'Bourse ' + eur(s.valeur) + " · épargne " + eur(s.epargne) + "</span><span>" + (rel ? "relevé de " + esc(rel) : "pas encore de relevé") + "</span></div></div>" +
-    (envs.length ? '<div class="m-debut-w"><span class="eyebrow">Bourse depuis le début</span><div class="m-debut">' +
+    (envs.length ? '<div class="m-debut-w"><span class="eyebrow">Bourse depuis le début</span><div class="m-debut m-debut-s">' +
       c("gain", "Résultat", eur(s.gain, 0, true), sens(s.gain), pct(s.gainPct)) + c("verse", "Versé", eur(s.apports), "", "au total") +
-      c("twr", 'Placements<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), "S&amp;P " + pct(s.sp500)) + celTri(c, s, "Ton argent") +   // 17/12/2026 (check-up) : pas de « TWR/TRI » en profil simple
+      c("twr", 'Placements<i class="qm" aria-hidden="true">?</i>', pct(twrBande(s)), sens(twrBande(s)), '<span class="m-nw">S&amp;P ' + pct(s.sp500) + "</span>") + celTri(c, s, "Ton argent") +   // 17/12/2026 (check-up) : pas de « TWR/TRI » en profil simple
       '</div><p class="m-def-l" hidden></p></div>' : "") +
     "<div>" + '<div class="m-tri"><h2 class="sec">Mes comptes</h2></div>' +
       (envs.length ? '<div class="m-env" style="--ce:var(--e1)"><div class="m-env-h"><b>Bourse</b><span class="v">' + eur(s.valeur) + '</span><span class="pv">relevé Versus de ' + esc(rel || "—") + '</span><span class="j"></span></div>' +
@@ -10104,18 +10133,20 @@ window.Moi = {
   connecter(url, k) {
     url = String(url || "").trim();
     if (url && url !== adresse()) { effacerVerifsPru(); viderBrouillons(); }   // un autre fichier : aucun rappel PRU ni brouillon de l'ancien
-    if (url) {   // 17/12/2026 (check-up B1) : collée à la main (pas celle que donne le Versus) → jamais remplacée ensuite par l'adresse du Versus
-      const Dv = dVersus(), na = Dv && Dv.moiAdresse;
-      if (na) stock.set(K.adrVue, na);
-      if (url === na) stock.del(K.adrMain); else stock.set(K.adrMain, "1");
-      stock.set(K.api, url);
+    if (url && url !== adresse()) {   // 17/12/2026 (check-up B1) : une AUTRE adresse collée à la main n'est plus remplacée par celle que donne le Versus
+      const Dv = dVersus(), na = Dv && Dv.moiAdresse;   // (seule une adresse que le Versus donnerait ensuite, différente, passera) ; la même adresse retapée ne change rien
+      if (url === na) { stock.del(K.adrMain); stock.set(K.adrVue, na); }
+      else { stock.set(K.adrMain, "1"); if (na) stock.set(K.adrVue, na); else stock.del(K.adrVue); }
     }
+    if (url) stock.set(K.api, url);
     if (k) stock.set(K.cle, k);
     if (url || k) { couperLecture(); ordresEnregistres = []; ordresIncertains = []; M = null; SRC = ""; erreur = ""; dernierAppel = 0; stock.del(K.cache); stock.del(K.cacheLe); stock.del(K.refus); }
   },
   oublier() {
     couperLecture(); ordresEnregistres = []; ordresIncertains = []; effacerVerifsPru(); viderBrouillons(); oublierClesPersonne();
-    [K.api, K.cle, K.cache, K.cacheLe, K.refus, K.adrMain].forEach(k => stock.del(k)); M = null; RAW = null; SRC = ""; erreur = ""; signalerCloche();
+    [K.api, K.cle, K.cache, K.cacheLe, K.refus, K.adrMain, K.adrVue].forEach(k => stock.del(k));   // (même liste que le secours de Réglages, js/7-bilan.js)
+    delete PREF.proj; delete PREF.compte; delete PREF.mkVis; garderPref();   // objectif et versements de la projection, compte et marchés choisis : propres au fichier
+    M = null; RAW = null; SRC = ""; erreur = ""; signalerCloche();
   },
 };
 })();

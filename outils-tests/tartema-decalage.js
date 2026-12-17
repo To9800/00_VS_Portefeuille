@@ -3,7 +3,7 @@
    Ce qui est saisi ne change pas. Aucune vraie donnée : serveur Google intercepté, chiffres inventés.
    Lancer : python3 -m http.server 8771 &  puis  node outils-tests/tartema-decalage.js  (CAPTURES=dossier pour les images) */
 const { chromium } = require("playwright");
-const PORT = process.env.PORT || 8771;
+const PORT = process.env.PORT || 8771, L = +process.env.LARGEUR || 390;   // LARGEUR=360 : le plus petit téléphone
 let CAS = "jan", QUAND = "2026-12-21", SANS_INI = false, GEN = null;
 const AR = () => GEN ? GEN.ar : ({ suivi: true, initial: SANS_INI ? null : 1305.12, actuel: 1268.31, date: "2026-12-21", histo: [["2026-12-04", 1305.12], ["2026-12-15", 1275], ["2026-12-16", 1270], ["2026-12-17", 1299.39], ["2026-12-18", 1268.31], ["2026-12-21", 1268.31]] });
 const sup = [{ nom: "Fonds euros", investi: 20000, valeur: 20300 }, { nom: "Artema Décembre 2026", investi: 10000, valeur: 9790, pv: -210, pvPct: -0.021 }, { nom: "Total AV", investi: 30000, valeur: 30090 }];
@@ -23,7 +23,7 @@ const versus = { ok: true, genere: "2026-12-10T10:00:00", majTexte: "", envelopp
   ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null,
   session: { role: "perso", nom: "Théo" }, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} };
 async function page(b, theme, posts) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", colorScheme: theme === "sombre" ? "dark" : "light" }), p = await ctx.newPage(), err = [];
+  const ctx = await b.newContext({ viewport: { width: L, height: 844 }, serviceWorkers: "block", colorScheme: theme === "sombre" ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));
   await p.clock.setFixedTime(new Date(QUAND + "T10:00:00"));
   await p.route("https://script.google.com/**", r => {
@@ -94,11 +94,11 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       ok(r.dep === "", "plus de ligne « Décembre » sur la fiche (le bilan est dans 📅 Mois par mois)");
     }
     ok(!err.length, theme + " · 0 erreur JS " + JSON.stringify(err));
-    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), theme + " · pas de débordement à 390 px");
+    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && ![...document.querySelectorAll("#v-moi .art-carte, #v-moi .art-carte *")].some(e => e.getBoundingClientRect().width && e.getBoundingClientRect().right > innerWidth + 0.5)), theme + " · pas de débordement à " + L + " px");
     if (DOSSIER) {
       await p.evaluate(() => { document.querySelectorAll("[aria-modal=true], .revel").forEach(e => e.remove()); document.querySelectorAll("*").forEach(e => { const st = getComputedStyle(e); if (st.position === "fixed" && e.offsetHeight > 400) e.remove(); }); const d = document.querySelector(".art-journal"); if (d) d.open = true; document.querySelectorAll(".revel, .toast, [class*=portrait]").forEach(e => { if (e.closest("#art-courbe, .art-journal")) return; if (/Fais ton portrait/.test(e.innerText || "")) e.remove(); }); [...document.querySelectorAll("div")].filter(e => /^\s*👤 Fais ton portrait/.test(e.innerText || "") && e.querySelector("button")).slice(-1).forEach(e => e.remove()); const c = document.querySelector("#art-courbe"); if (c) { c.scrollIntoView({ block: "start" }); scrollBy(0, -70); } });
-      await p.setViewportSize({ width: 390, height: 1150 }); await p.waitForTimeout(300);
-      await p.screenshot({ path: path.join(DOSSIER, "artema-decalage-" + mode + "-" + theme + ".png") });
+      await p.setViewportSize({ width: L, height: 1150 }); await p.waitForTimeout(300);
+      await p.screenshot({ path: path.join(DOSSIER, "artema-decalage-" + L + "-" + mode + "-" + theme + ".png") });
     }
     await ctx.close();
   }

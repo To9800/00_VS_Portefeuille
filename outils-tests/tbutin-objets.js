@@ -14,7 +14,8 @@
         grands jeux à venir) ; l'admin (hors « vue joueur ») voit en avance ;
      7. Légendes des jeux : la carte 🎫 Ticket d'or (dès octobre 2027) a l'image floue de sa plaque ; chaque carte des jeux a une image ;
      8. 390 et 360 px, clair et sombre : rien ne déborde ni ne se recouvre, zones à toucher ≥ 40 px ; processeur ralenti ×4 : dessin rapide, pas de 3D ;
-     9. 0 erreur JS.
+     9. 0 erreur JS ;
+    10. (v23.95) chaque case fermée montre le VRAI objet (la vraie plaque avec son texte, le vrai casque…), jamais l'icône générique (svgObjet).
    FAUSSES données uniquement (https://script.google.com/** intercepté), jamais un montant. Captures 390 px, DSF 2 (CAPTURES=dossier).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 CAPTURES=dossier node outils-tests/tbutin-objets.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
@@ -117,6 +118,13 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
       "3. les familles en titres (" + s.fams.map(f => f.f).join(", ") + "), dans l'ordre, chacune avec ses objets et « a / b »" + tag, s.fams.map(f => f.t));
     ok(s.cases.filter(c => c.bloque && !c.cache).every(c => c.flou) && s.cases.filter(c => !c.bloque).every(c => !c.flou), "4. vignette FLOUE tant que ce n'est pas à toi, NETTE une fois à toi" + tag, s.cases.map(c => [c.k, c.bloque, c.flou]));
     ok(!s.cases.some(c => c.bloque) || s.cases.findIndex(c => c.bloque) > s.cases.findIndex(c => !c.bloque), "« Tous » : les tiens d'abord" + tag);
+    // 🖼️ v23.95 (Théo, 17/12/2026 : « Hiver 2026 on a un badge jaune… c'est pas du tout ça qu'on gagne ») : la case FERMÉE montre le vrai objet
+    await p.waitForTimeout(300);   // les cases du bas se dessinent juste après l'affichage
+    const vr = await p.evaluate(() => [...document.querySelectorAll(".jx-objets li.jx-oc:not(.ouvert)")].map(li => { const k = li.querySelector("[data-jx-obj]").dataset.jxObj, ov = li.querySelector(".jx-ov");
+      return { k, plaque: k.startsWith("plaque."), vraie: !!ov.querySelector(".pq-pe .pe, .plaque.grande"), texte: (ov.querySelector(".pe-nom, .plaque") || {}).textContent || "", generique: !!ov.querySelector("svg.obj"), vide: !ov.firstElementChild, cache: ov.classList.contains("cache") }; }));
+    const pq = vr.filter(v => v.plaque && !v.cache);
+    ok(pq.length >= 1 && pq.every(v => v.vraie && v.texte.trim().length > 0 && !v.generique), "10. la case fermée d'une plaque montre la VRAIE plaque (son style et son texte « " + (pq[0] || {}).texte + " »), plus l'écusson générique" + tag, pq);
+    ok(vr.every(v => !v.generique && !v.vide), "10. aucune case fermée avec l'icône générique (svgObjet) ni vide : chaque objet a son vrai dessin" + tag, vr.filter(v => v.generique || v.vide));
     await p.evaluate(() => scrollTo(0, document.querySelector(".jx-objets").getBoundingClientRect().top + scrollY - 8)); await p.waitForTimeout(200);
     await p.screenshot({ path: path.join(DOSSIER, "1-objets-tous" + suf + ".png") });
     // 2 · toucher Kévin
@@ -257,7 +265,10 @@ const memes = (a, b) => a.length === b.length && a.every(x => b.includes(x));
       ok(!m.deb.length && !m.rec.length && !m.debTxt.length && !m.pied, "8. " + etape + " : rien ne déborde ni ne se recouvre" + tag, m);
       ok(m.defile === "non", "8. " + etape + " : les 3 cases de tri tiennent sans défiler" + tag, m.defile);
       ok(!m.petits.length, "8. " + etape + " : zones à toucher ≥ 40 px" + tag, m.petits);
-      ok(!m.d3, "8. " + etape + " : aucune 3D dans les objets" + tag, m.d3); }
+      ok(!m.d3, "8. " + etape + " : aucune 3D dans les objets" + tag, m.d3);
+      if (etape === "tous") { await p.waitForTimeout(300); const g = await p.evaluate(() => [...document.querySelectorAll(".jx-objets li.jx-oc:not(.ouvert) .jx-ov:not(.cache)")].filter(ov => ov.querySelector("svg.obj") || !ov.firstElementChild).map(ov => ov.closest("li").dataset.jxb));
+        const nb = await p.evaluate(() => document.querySelectorAll(".jx-objets li.jx-oc").length);
+        ok(!g.length && nb > 30, "10. les " + nb + " cases (casques, livrées, traînées, plaques, avatars…) : chacune son vrai dessin, aucune icône générique ni case vide" + tag, g); } }
     if (largeur === 390 && !sombre) {   // ⏱️ téléphone lent : processeur ×4, le dessin de l'onglet et un tri
       const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
       const t = await p.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 3; i++) htmlObjetsJeux(); return (performance.now() - t0) / 3; });

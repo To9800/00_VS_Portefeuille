@@ -1024,7 +1024,7 @@ function victoires(env, jusqua, depuis) {
     // en tête du classement de l'année à la fin de ce mois
     const y = Math.floor(k / 100), deb = (y - 1) * 100 + 12;
     let lead = null, lt = -Infinity;
-    D.personnes.forEach(p => { const st = stats(D, p, env, deb, k, null, null); if (st.n && st.twr > lt && rJeu(p, env, k) !== null) { lt = st.twr; lead = p.nom; } });
+    D.personnes.forEach(p => { const t = twrJeu(p, env, deb, k); if (t !== undefined && t > lt && rJeu(p, env, k) !== null) { lt = t; lead = p.nom; } });   // ⚡ 17/12/2026 : twrJeu (= stats().twr), sans le reste
     if (lead) res[lead].enTete++;
   });
   D.personnes.forEach(p => res[p.nom].serie = courant[p.nom] || 0);

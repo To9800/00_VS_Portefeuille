@@ -3482,7 +3482,7 @@ function titresAVoir() {
     for (const y of [a, a - 1]) {
       if (y < TITRES_AN) continue;
       const c = championnat(y); if (c.chauffe || !c.mois.length) continue;
-      const der = c.mois[c.mois.length - 1].k; if (vu === y + "-" + der) continue;
+      const der = c.mois[c.mois.length - 1].k; if (vu.split(",").includes(y + "-" + der)) continue;   // 17/12/2026 : l'année en cours ET la précédente (sinon la fenêtre revenait chaque lancement de janvier à mi-février, dès 2028)
       { const rd = typeof moisSousRideau === "function" ? moisSousRideau() : 0; if (rd && rd <= der) return null; }   // 🏁 le mois pas encore regardé en course : rien n'est dévoilé (l'annonce partira à l'ouverture suivante)
       const fin = new Date(Math.floor(der / 100), der % 100, 1).getTime(), auj = new Date(Math.floor(aujNum() / 10000), Math.floor(aujNum() / 100) % 100 - 1, aujNum() % 100).getTime();
       if ((auj - fin) / 864e5 > FUSEE_JOURS) continue;
@@ -3496,7 +3496,7 @@ function listeNoms(l) { return l.length < 2 ? (l[0] || "") : l.slice(0, -1).join
 /** l'annonce (vraie, ou aperçu admin : o.apercu, rien n'est noté) : la fenêtre si un titre a bougé, sinon la bannière ; renvoie la fenêtre, ou true (bannière : elle ne bloque pas la file) */
 function ouvrirTitres(t, o) {
   o = o || {};
-  if (!o.apercu) stock.set(TITRES_VU, t.y + "-" + t.k);
+  if (!o.apercu) { const v = t.y + "-" + t.k, l = (stock.get(TITRES_VU) || "").split(",").filter(x => x && x !== v); l.push(v); stock.set(TITRES_VU, l.slice(-4).join(",")); }   // les 4 dernières annonces vues
   document.querySelectorAll(".titres-an, .titres-bd").forEach(x => x.remove());
   const moi = (typeof moiVrai === "function" && moiVrai()) || "", art = { drapeau: "le Drapeau", flamme: "la Flamme", fusee: "la Fusée" }, ap = o.apercu ? '<small class="leg-ap">👁️ Aperçu admin · exemple inventé, rien n\'est noté</small>' : "";
   const T = id => TITRES.find(x => x.id === id);

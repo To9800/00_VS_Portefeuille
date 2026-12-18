@@ -46,7 +46,7 @@ function htmlJournal() {
   const J = S && S.jauge, M = S && S.mouchard;
   let h = '<div class="jn-frise"><div class="adm-etiq">🕰️ Le plus récent en haut</div>' + (passe.length ? '<ol class="jn-liste">' + passe.map(x => jnLigne(x, auj)).join("") + "</ol>" : '<p class="info">Rien encore.</p>') + "</div>";
   h += '<div class="adm-etiq">🖥️ Le serveur</div><div class="adm-boite jn-srv">' + (JN.etat === "attente" && !S ? '<p class="info">⏳ Lecture…</p>' : !S ? '<p class="info">' + esc(JN.etat === "echec" ? "Le serveur n'a pas répondu : réessaie plus tard." : "") + "</p>" :
-    "<p>🚀 Version du serveur : <b>V" + esc(S.version) + "</b></p>" +
+    "<p>🚀 Version du serveur : <b>V" + esc(S.version) + "</b>" + (Number(S.version) < Number((self.VERSUS_VERSION || {}).serveur || 0) ? " · ⚠️ en retard (l'appli attend V" + esc((self.VERSUS_VERSION || {}).serveur) + ")" : "") + "</p>" +
     (J ? "<p>📏 Remplissage : <b>" + String(J.pct).replace(".", ",") + " %</b> des 500 Ko · " + J.nCles + " clés · dernier rangement : " + esc(J.dernier || "aucun") + (J.prochain ? " · prochain : " + esc(J.prochain) : "") + "</p>" : "") +
     (M ? "<p>🩺 Mouchard (7 jours) : " + (M.n ? "<b>" + M.n + " souci" + (M.n > 1 ? "s" : "") + "</b> (" + Object.keys(M.types).map(t => esc(t) + " " + M.types[t]).join(", ") + ")" : "rien à signaler") + "</p>" : "")) +
     '<p class="info jn-mail-txt">📧 Chaque lundi vers 9 h, le résumé du journal (semaine passée, semaine qui vient) part par mail, à toi seul.</p>' +

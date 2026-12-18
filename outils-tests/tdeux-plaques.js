@@ -71,7 +71,7 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     ok(v.o.join("|") === "🏁 Bourse|🎮 Jeux*" && !v.b.length, "toucher 🎮 Jeux : on passe aux plaques des jeux" + s, v.o);
     ok(!v.j.includes("aucune") && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue"), "🎮 Jeux : seulement les plaques des jeux, sans case « Aucune »" + s, v.j);
     ok(!vb.b.concat(v.j).some(x => PL_2027.includes(x) && x !== "recrue"), "rien de 2027 ne fuit dans les deux listes" + s, vb.b.concat(v.j));
-    ok(/Dorée, mise toute seule/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée « 🥇 Dorée, mise toute seule »" + s, v.onJ);
+    ok(/choisi ta plus belle plaque/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée « ✨ L'appli a choisi ta plus belle plaque »" + s, v.onJ);
     ok(v.m.join() === "plaquej", "« 🚫 Ne rien afficher » dans la rangée de la plaque Jeux" + s, v.m);
     const haut = await p.evaluate(() => { const r = [...document.querySelectorAll(".mvit .vit-pl")].map(x => x.getBoundingClientRect().height); return Math.max(...r); });
     ok(haut <= 52, "plaques fines : une case fait au plus 52 px de haut" + s, haut);

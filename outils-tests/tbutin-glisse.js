@@ -102,6 +102,15 @@ async function centre(p, sel) {
   await aller(320, 90); await aller(320, 90);
   const avant = await sous(); const rt = await retour(p);
   ok(avant === "objets" && rt === "jeux:objets" && await sous() === "mondes", "retour après 2 glissements : le sous-onglet d'avant (Mondes)", { avant, rt, s: await sous() });
+  /* Collection de la Vitrine (page courte, zone vide dessous) : on glisse dans le vide */
+  await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "collection"; VIT.fam = "bourse"; rendreTrophees(); window.scrollTo(0, 0); }); await p.waitForTimeout(900); await nettoyer(p);
+  const vide = async (x0, x1) => { await glisser(p, cdp, x0, 600, x1); return await ou(p) + "/" + await p.evaluate(() => VIT.fam); };
+  const c1 = await vide(70, 320);
+  ok(c1 === "vitrine:collection/tout", "Collection vide : glisser à droite dans le vide change de filtre (Bourse → Tout)", c1);
+  const c2 = await vide(70, 320);
+  ok(c2.startsWith("vitrine:montrer"), "encore à droite : Ma vitrine", c2);
+  const c3 = await vide(320, 90);
+  ok(c3.startsWith("vitrine:collection"), "à gauche : on revient à la Collection", c3);
   ok(!err.length, "0 erreur JS", err);
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

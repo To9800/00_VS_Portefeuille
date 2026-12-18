@@ -48,6 +48,8 @@ const TRES = { ok: true, total: 2, trouves: [], tresors: [{ circuit: "abudhabi",
     ok(m.masque.j === "aucune" && m.masque.jm && !m.masque.ja && m.masque.h === "", "🚫 « Ne rien afficher » (masquee) : rien, jamais de plaque mise toute seule" + s, m.masque);
     ok(m.masqueB.j === "chercheuror" && m.masqueB.p === "aucune", "masquer la plaque Bourse ne touche pas la plaque Jeux (auto)" + s, m.masqueB);
     ok(m.choix.j === "chercheur" && !m.choix.ja, "un autre choix (l'argent) reste, la dorée ne le remplace pas" + s, m.choix);
+    const rg = await p.evaluate(() => ({ arg: plaqueOrAuto(new Set(["plaque.chercheur"]), "jeux"), les2: plaqueOrAuto(new Set(["plaque.chercheur", "plaque.chercheuror"]), "jeux"), rien: plaqueOrAuto(new Set(), "jeux"), bourse: plaqueOrAuto(new Set(["plaque.chercheur"]), "bourse") }));
+    ok(rg.arg === "chercheur" && rg.les2 === "chercheuror" && rg.rien === "" && rg.bourse === "", "v24.12 · « L'appli choisit » : or avant argent ; l'argent seul est choisi ; jamais une plaque de l'autre famille" + s, rg);
     ok(!err.length, "0 erreur JS" + s, err);
     await ctx.close();
   }

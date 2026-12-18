@@ -722,10 +722,13 @@ function plaqueEstJeux(id) { return !!id && id !== BASE_ECURIE.plaque && !!ITEMS
 function champPlaque(id) { return plaqueEstJeux(id) ? "plaquej" : "plaque"; }
 /** la catégorie (de l'Écurie) d'une clé « emplacement.objet » : les plaques des jeux vont dans « plaquej » */
 function catDeCle(k) { const [s, id] = String(k).split("."); return s === "plaque" && plaqueEstJeux(id) ? "plaquej" : s; }
+/** v24.12 (Théo, 18/12/2026 : « L'appli choisit », comme pour les badges) · la plus belle plaque gagnée de la famille : or avant argent avant bronze, à égalité la plus travaillée (n) ;
+ *  jamais une plaque sans émail (rang 0) ni un objet encore mystère. Remplace la règle « seulement la dorée » du 15/12 (🚫 « Ne rien afficher » reste le choix de ne rien montrer). */
+function plaqueRang(id) { try { const k = idPlaqueEmail(id), m = k && PE_DEF[k] && PE_DEF[k].metal; return m === "or" ? 3 : m === "ar" ? 2 : m === "br" ? 1 : 0; } catch (e) { return 0; } }
 function plaqueOrAuto(ouverts, fam) {
-  try { const jeux = fam === "jeux", ids = Object.keys(ITEMS.plaque).filter(id => id !== BASE_ECURIE.plaque && ouverts.has("plaque." + id) && plaqueEstOr(id) && plaqueEstJeux(id) === jeux && !(typeof objetMystere === "function" && objetMystere("plaque", id)));
-    if (!ids.length) return ""; const n = id => PE_DEF[idPlaqueEmail(id)].n || 0;
-    return ids.reduce((a, b) => n(b) >= n(a) ? b : a); } catch (e) { return ""; }
+  try { const jeux = fam === "jeux", ids = Object.keys(ITEMS.plaque).filter(id => id !== BASE_ECURIE.plaque && ouverts.has("plaque." + id) && plaqueRang(id) > 0 && plaqueEstJeux(id) === jeux && !(typeof objetMystere === "function" && objetMystere("plaque", id)));
+    if (!ids.length) return ""; const n = id => PE_DEF[idPlaqueEmail(id)].n || 0, sc = id => plaqueRang(id) * 100 + n(id);
+    return ids.reduce((a, b) => sc(b) >= sc(a) ? b : a); } catch (e) { return ""; }
 }
 /** Équipement affiché : un objet qui n'est pas (ou plus) débloqué retombe sur l'objet de base */
 function equipDe(nom) {
@@ -2957,7 +2960,7 @@ function htmlEtagere(qui, slot, lib, e, ouverts) {
 function htmlAidePlaque(champ, e, ou) {
   const j = champ === "plaquej", m = !!e[champ + "Masquee"], auto = e[champ + "Auto"];
   return '<div class="pl-aide" data-pl-champ="' + champ + '"><p class="eta-aide">' + (j ? "🎮 Ta plaque Jeux : à côté de ton nom dans les classements des jeux." : "🏁 Ta plaque Bourse : au Classement et à la course de la Bourse, et sur l'aileron de ta F1.") + "</p>" +
-    (auto && !m ? '<p class="pl-auto">🥇 « ' + esc(ITEMS.plaque[auto]) + " » mise automatiquement · tu peux la changer ou la masquer.</p>" : "") +
+    (auto && !m ? '<p class="pl-auto">✨ « ' + esc(ITEMS.plaque[auto]) + " » choisie par l'appli · tu peux la changer ou la masquer.</p>" : "") +
     '<button type="button" class="btn ' + (m ? "acc" : "ghost") + ' pl-masq" data-' + ou + '-masquer="' + champ + '" aria-pressed="' + m + '">' + (m ? "✓ " : "") + "🚫 Ne rien afficher</button>" +
     (m ? '<small class="pl-masq-t">Rien ne s\'affiche, même une plaque dorée. Touche une plaque pour en remettre une.</small>' : "") + "</div>";
 }

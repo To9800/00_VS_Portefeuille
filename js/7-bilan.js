@@ -1499,10 +1499,24 @@ async function verifierMiseAJour() {
     $("#maj-go").addEventListener("click", async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* rien */ } location.reload(); });
   } catch (e) { /* hors ligne : on réessaiera */ }
 }
+/* v24.14 (Théo) : alerte pour l'admin si le serveur est en retard sur l'appli (mise en ligne du serveur oubliée ou échouée) : un score envoyé serait mal calculé.
+   « serveur » dans version.js = la version du serveur que cette appli attend (VS_VERSION, app_scripts/versus/API.js). */
+function serveurEnRetard() {
+  const att = Number((self.VERSUS_VERSION || {}).serveur) || 0, v = Number(D && D.version) || 0;
+  return att && v && v < att ? { att: att, v: v } : null;
+}
+function alerteServeur() {
+  const b = $("#srv-band"); if (!b) return;
+  const r = D && D.session && D.session.role === "admin" ? serveurEnRetard() : null;   // le vrai admin, même mode admin coupé
+  if (!r) { b.hidden = true; return; }
+  b.innerHTML = "<span>⚠️ Serveur en retard : V" + r.v + " au lieu de V" + r.att + ". Les scores envoyés peuvent être mal calculés : relance la mise en ligne du serveur.</span>";
+  b.hidden = false;
+}
 /* ---------- Version affichée dans les Réglages ---------- */
 function majVersion() {
   const el = $("#version-app"); if (!el) return;
   const api = D && D.version ? "API V" + D.version : "API : —";
+  alerteServeur();
   el.innerHTML = "<b>Versus " + esc(APP_VERSION) + "</b> · " + esc(APP_DATE) + "<br>" + esc(api) + (navigator.serviceWorker && navigator.serviceWorker.controller ? " · hors connexion prêt ✓" : "");
 }
 

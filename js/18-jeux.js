@@ -1177,7 +1177,7 @@ function jxBrancherGlisser() {
  *  Au bout d'une rangée, on passe à la voisine du dessus (fin de la Bourse → les Jeux → la Vitrine), et on arrive sur le premier onglet (ou le dernier, en revenant). Pas de tour complet. */
 function jxRangees() {
   const m = jxMode(), haut = ".jx-switch [data-jx]";
-  return m === "jeux" ? [".jx-tabs [data-jxo]", haut] : m === "vitrine" ? [".vit-sous [data-vit-sous]", haut] : [".vit-tabs [data-vit], .vit-apart [data-vit]", ".saison .pod-tabs [data-pod]", haut];
+  return m === "jeux" ? [".jx-butin-tabs [data-jx-sous]", ".jx-tabs [data-jxo]", haut] : m === "vitrine" ? [".vit-sous [data-vit-sous]", haut] : [".vit-tabs [data-vit], .vit-apart [data-vit]", ".saison .pod-tabs [data-pod]", haut];
 }
 function jxRangee(v, sel) { return [...v.querySelectorAll(sel)].filter(b => b.offsetParent !== null && !b.disabled); }
 function jxActuel(L) { return L.findIndex(b => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true"); }

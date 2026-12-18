@@ -5943,6 +5943,25 @@ function echeancesMoi() {
   }
   const fe = ((M.parametres || {}).fondsEuros) || {};
   if (fe.bonus && fe.bonusFin) add({ d: String(fe.bonusFin).slice(0, 10), ico: "💶", t: "Fin du bonus du fonds euros", s: "bonus de " + pct(fe.bonus, 2, false), k: "fe-bonus" });
+  // v24.11 (Théo, 18/12/2026 : « le point frais de gestion Linxea n'apparaît pas dans les rappels ») · les rappels calculés par l'appli (pas dans le fichier) y figurent aussi
+  try {
+    const lx = M.simple ? null : envLinxea();
+    if (lx && !fraisAVAuto(lx)) {   // frais de gestion Linxea : le 20 de mars, juin, septembre et décembre (dus : déjà dans « À faire »)
+      const du = reporte("fraisLx") ? null : fraisLxDu(); let d = du || null;
+      for (let k = 0; k < 6 && !d; k++) { const dt = new Date(+auj.slice(0, 4), +auj.slice(5, 7) - 1 + k, 1), m2 = dt.getMonth() + 1; if (m2 % 3) continue;
+        const c = dt.getFullYear() + "-" + String(m2).padStart(2, "0") + "-20"; if (c >= auj && c >= "2026-09-20") d = c; }
+      if (d) add({ d, ico: "🧾", t: "Frais de gestion Linxea à saisir", s: du ? "à saisir maintenant (ou « Pas de frais » dans À faire)" : "tous les 3 mois, le 20 · à noter dans ton fichier", du: !!du, k: "frais-lx", rrule: "FREQ=MONTHLY;INTERVAL=3;BYMONTHDAY=20" });
+    }
+    if (lx && !rappelsFichier().some(x => ["lxProg", "linxea"].includes(cleRappel(x.nom)))) {   // versement programmé Linxea : même jour chaque mois, tant qu'il continue
+      const v = ((M.ref && M.ref.journal) || []).filter(o => o.enveloppe === lx && o.type === "Apport").map(o => String(o.date || "").slice(0, 10)).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).sort(), der = v[v.length - 1];
+      if (der && joursEntre(der, auj) <= 62) { const jr = +der.slice(8, 10), n0 = new Date(); let y = n0.getFullYear(), m = n0.getMonth() + 1, d = "";
+        for (let k = 0; k < 2 && !d; k++) { const j = Math.min(jr, new Date(y, m, 0).getDate()), c = y + "-" + String(m).padStart(2, "0") + "-" + String(j).padStart(2, "0"); if (c >= auj) d = c; else { m++; if (m > 12) { m = 1; y++; } } }
+        const du = lxProgDu(); if (du) d = du;
+        if (d) add({ d, ico: "💸", t: "Versement programmé Linxea", s: du ? "à vérifier : il n'est pas encore saisi ce mois-ci" : "chaque mois, le " + jr + " · à noter dans ton fichier", du: !!du && !reporte("lxProg") && !lxSans(), k: "lx-prog", rrule: "FREQ=MONTHLY" }); }
+    }
+    if (fe.taux && !M.simple) { const t = +(stock.get(cleStock("feVu")) || 0); if (t) { const d = isoJour(new Date(t + 91 * 864e5)), du = feAVerifier();
+      add({ d: du ? auj : d, ico: "💶", t: "Fonds euros : ton taux estimé tient toujours ?", s: du ? "à vérifier maintenant" : "vérification tous les 3 mois", du, k: "fe-verif", loin: true }); } }
+  } catch (e) { /* jamais bloquant */ }
   const vus = new Set();
   return l.filter(x => { const c = x.k + x.d; if (vus.has(c)) return false; vus.add(c); return true; })
     .sort((a, b) => (b.du ? 1 : 0) - (a.du ? 1 : 0) || (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
@@ -9126,6 +9145,15 @@ function faireRappel(k) {
   reglageOuvert = k; delete reglageMsg[k]; ouvrirSaisieM(null, "maj");
 }
 function plusTard() { try { return JSON.parse(stock.get(cleStock("plusTard")) || "{}") || {}; } catch (e) { return {}; } }
+/* v24.11 (Théo, 18/12/2026 : « ignorer le rappel… comme ça il ne reste pas ad vitam aeternam ») · « Ignorer » = « Plus tard » en plus long (même stock, mêmes
+   contrôles) : 45 jours pour un rappel du fichier, jusqu'au prochain trimestre pour « Pas de frais » (frais Linxea). Rien n'est écrit dans le fichier ; « Remettre » ou « Annuler » rétablit. */
+const JOURS_IGNORER = 45;
+function ignorerRappels(cles, jusqu) { const pt = plusTard(), av = {}; cles.forEach(k => { av[k] = pt[k]; pt[k] = jusqu || Date.now() + JOURS_IGNORER * 864e5; }); try { stock.set(cleStock("plusTard"), JSON.stringify(pt)); } catch (e) { } return av; }
+function remettreRappels(cles, av) { const pt = plusTard(); cles.forEach(k => { if (av && av[k]) pt[k] = av[k]; else delete pt[k]; }); try { stock.set(cleStock("plusTard"), JSON.stringify(pt)); } catch (e) { } }
+/** « Pas de frais » : le rappel des frais Linxea revient au prochain trimestre (le 20 du 3e mois suivant l'échéance) */
+function finPasDeFrais(due) { try { const d = new Date(due + "T00:00:00"); d.setMonth(d.getMonth() + 3, 20); return d.getTime(); } catch (e) { return Date.now() + 80 * 864e5; } }
+/** libellé d'un rappel mis de côté : « demain » ou « jusqu'au 02/02 » */
+function libReporte(nom, k) { const t = plusTard()[k] || 0; return nom + (t - Date.now() > 36 * 36e5 ? " (jusqu'au " + dateCourteIso(isoJour(new Date(t))) + ")" : ""); }
 function rappelReporte(x) { const k = cleRappel(x.nom) || x.nom; return (plusTard()[k] || 0) > Date.now(); }
 function rappelDu(x) { return /À faire|mettre à jour|retard|⚠|✏/i.test(x.statut || "") && !rappelReporte(x) && !(LX_SANS.includes(cleRappel(x.nom)) && lxSans()); }
 /* v20.65 (Théo, pour Clément) · « Aucun versement ce mois-ci » sur le rappel du versement Linxea (PAS sur ceux d'Artema, toujours obligatoires) :
@@ -9305,19 +9333,23 @@ function htmlAFaire(o) {
   if (!M) return "";
   const l = tachesAFaire(o), rep = o === "artema" ? [] : reportesAFaire();
   const ls = o === "artema" ? null : lxSans(), remettre = ls ? '<p class="af-rep">Versement Linxea : aucun ce mois-ci, rappel rangé jusqu\'au ' + esc(dateCourteIso(ls.jusqu)) + '. <button class="lien" type="button" data-lx-remettre="1">Remettre le rappel</button></p>' : "";
+  const igl = o === "artema" ? [] : ["fraisLx", "fondsEuros"].filter(k => (plusTard()[k] || 0) - Date.now() > 2 * 864e5);
+  const remIgn = igl.length ? '<p class="af-rep">' + igl.map(k => k === "fraisLx" ? "Frais Linxea : pas de frais" : "Fonds euros : vérification mise de côté").join(" · ") + ' jusqu\'au ' + esc(dateCourteIso(isoJour(new Date(Math.min(...igl.map(k => plusTard()[k])))))) + '. <button class="lien" type="button" data-af-remet="' + igl.join(",") + '">Remettre le rappel</button></p>' : "";
   if (!l.length) {
-    if (remettre) return '<section class="m-afaire m-rappel" aria-label="À faire">' + remettre + "</section>";   // v20.65 : seule trace du rappel rangé, pour revenir en arrière
+    if (remettre || remIgn) return '<section class="m-afaire m-rappel" aria-label="À faire">' + remettre + remIgn + "</section>";   // v20.65 : seule trace du rappel rangé, pour revenir en arrière
     return "";   // v17.3 (Théo) : rien à faire = rien d'affiché (ni « Rien à faire », ni prochain rappel, ni reportés)
   }
   const ligne = t => '<div class="af-r"><span class="af-i" aria-hidden="true">' + t.ico + '</span><span class="af-t"><b>' + esc(t.titre) + "</b><small>" + esc(t.quand) + "</small></span>" +
     (t.pru ? '<span class="af-a"><button class="mini-btn" type="button" data-pru-ok="' + esc(t.k) + '">✅ Conforme</button><button class="lien" type="button" data-pru-corr="' + esc(t.k) + '">✏️ Corriger</button></span></div>'
       : '<span class="af-a"><button class="mini-btn" type="button" data-af-faire="' + esc(t.k) + '">Faire</button><button class="lien" type="button" data-af-tard="' + esc(t.cles.join(",")) + '">Plus tard</button>' +
-        (LX_SANS.includes(t.k) ? '<button class="lien" type="button" data-lx-sans="' + esc(t.date || "") + '">Aucun versement ce mois-ci</button>' : "") + "</span></div>");
+        (LX_SANS.includes(t.k) ? '<button class="lien" type="button" data-lx-sans="' + esc(t.date || "") + '">Aucun versement ce mois-ci</button>'
+          : t.k === "fraisLx" ? '<button class="lien" type="button" data-af-ign="' + esc(t.k) + '" data-af-jusqu="' + finPasDeFrais(t.date) + '">Pas de frais</button>'
+          : '<button class="lien" type="button" data-af-ign="' + esc(t.cles.join(",")) + '">Ignorer</button>') + "</span></div>");
   const vis = l.slice(0, 3), reste = l.slice(3);
   return '<section class="m-afaire m-rappel" aria-label="À faire"><div class="af-h"><b>À faire</b><span class="af-n">' + l.length + "</span>" + (o === "artema" ? "" : "<small>le plus ancien d'abord</small>") + "</div>" +
     vis.map(ligne).join("") +
     (reste.length ? '<details class="af-plus"><summary>Voir ' + (reste.length > 1 ? "les " + reste.length + " autres" : "l'autre") + "</summary>" + reste.map(ligne).join("") + "</details>" : "") +
-    (rep.length ? '<p class="af-rep">Reporté à demain : ' + rep.map(x => esc(nomCourtRappel(x))).join(", ") + ".</p>" : "") + remettre + "</section>";
+    (rep.length ? '<p class="af-rep">Mis de côté : ' + rep.map(x => esc(libReporte(nomCourtRappel(x), cleRappel(x.nom) || x.nom))).join(", ") + '. <button class="lien" type="button" data-af-remet="' + esc(rep.map(x => cleRappel(x.nom) || x.nom).join(",")) + '">Remettre</button></p>' : "") + remettre + remIgn + "</section>";
 }
 /** un message avec « Annuler » (quelques secondes, comme les autres messages) */
 function toastAnnuler(t, annuler) {
@@ -9354,6 +9386,12 @@ function brancherAFaire(v) {
     const pt = plusTard(); b.dataset.afTard.split(",").forEach(k => { pt[k] = Date.now() + 864e5; }); stock.set(cleStock("plusTard"), JSON.stringify(pt));
     toast("C'est noté : je te le rappelle demain."); signalerCloche(); rendre();
   }));
+  v.querySelectorAll("[data-af-ign]").forEach(b => b.addEventListener("click", () => {
+    const cles = b.dataset.afIgn.split(","), jusqu = +b.dataset.afJusqu || 0, av = ignorerRappels(cles, jusqu || 0), t = jusqu || Date.now() + JOURS_IGNORER * 864e5, fin = dateCourteIso(isoJour(new Date(t)));
+    signalerCloche(); rendre();
+    toastAnnuler((jusqu ? "Pas de frais ce trimestre : " : "Rappel mis de côté : ") + "je ne t'en parle plus avant le " + fin + ".", () => { remettreRappels(cles, av); signalerCloche(); rendre(); toast("Rappel remis."); });
+  }));
+  v.querySelectorAll("[data-af-remet]").forEach(b => b.addEventListener("click", () => { remettreRappels(b.dataset.afRemet.split(","), null); signalerCloche(); rendre(); toast("Rappel remis."); }));
   v.querySelectorAll("[data-lx-sans]").forEach(b => b.addEventListener("click", () => {
     const jusqu = rangerLxSans(b.dataset.lxSans); signalerCloche(); rendre();
     toastAnnuler("Rappel rangé jusqu'au " + dateCourteIso(jusqu) + ".", () => { remettreLxSans(); signalerCloche(); rendre(); toast("Rappel du versement Linxea remis."); });
@@ -9723,15 +9761,15 @@ function htmlNotifications() {
     if (l && l.active === false && typeof vraiAdmin === "function" && vraiAdmin()) items.push(carte("rouge", "⚠", "Relevés automatiques de fin de mois désactivés", "sans eux, le Versus ne lira pas vos fichiers le dernier jour ouvré du mois", '<div class="nt-a"><button class="mini-btn" type="button" data-notif-liaison>Activer</button></div>')); }
   alertes.forEach(a => items.push(carte("rouge", "🔔", "Alerte de cours", esc(a))));
   dus.forEach(x => { const k = cleRappel(x.nom) || x.nom;
-    items.push(carte("orange", "◷", esc(nomCourtRappel(x)), "à faire " + esc(quandRappel(x)), '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="' + esc(k) + '">Faire</button><button class="lien" type="button" data-notif-tard="' + esc(k) + '">Plus tard</button></div>')); });
+    items.push(carte("orange", "◷", esc(nomCourtRappel(x)), "à faire " + esc(quandRappel(x)), '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="' + esc(k) + '">Faire</button><button class="lien" type="button" data-notif-tard="' + esc(k) + '">Plus tard</button><button class="lien" type="button" data-notif-ign="' + esc(k) + '">Ignorer</button></div>')); });
   if (sansListe) items.push(carte("orange", "◷", "À mettre à jour", propre(M.rappel)));
   pointsEnAlerte().forEach(x => items.push(carte("orange", "📍", esc(x.titre), esc(x.codes.join(", ")) + (x.codes.length > 1 ? " ne collent" : " ne colle") + " plus (point du " + jjmm(x.date) + ") : vérifie tes ordres ou refais le point",
     '<div class="nt-a"><button class="mini-btn" type="button" data-notif-pt="' + x.k + '">Voir</button><button class="lien" type="button" data-notif-tard="' + x.cle + '">Plus tard</button></div>')));   // 11/12/2026 (Théo)
   if (feAVerifier()) items.push(carte("orange", "💶", "Fonds euros : ton taux estimé tient toujours ?", "tous les 3 mois · " + pct(M.parametres.fondsEuros.taux, 2, false) + (M.parametres.fondsEuros.bonus ? " + bonus " + pct(M.parametres.fondsEuros.bonus, 2, false) : ""), '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="fondsEuros">Ajuster</button><button class="lien" type="button" data-notif-fe>C\'est bon</button></div>'));
   const prochain = rappelsFichier().filter(x => !rappelDu(x) && x.prochaine && /^\d{4}-/.test(x.prochaine) && !/À faire/i.test(x.statut || "")).sort((a, b) => a.prochaine.localeCompare(b.prochaine))[0];
   return '<div class="moi nt-l">' +
-    (items.length ? '<h4 class="m-h4">À faire</h4>' + items.join("") + (reportes.length ? '<p class="nt-rep">Reporté à demain : ' + reportes.map(x => esc(nomCourtRappel(x))).join(", ") + ".</p>" : "")
-      : reportes.length ? carte("orange", "◷", "Rien d'urgent", "Reporté à demain : " + reportes.map(x => esc(nomCourtRappel(x))).join(", ") + ".", '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="' + esc(cleRappel(reportes[0].nom) || reportes[0].nom) + '">Faire</button></div>')
+    (items.length ? '<h4 class="m-h4">À faire</h4>' + items.join("") + (reportes.length ? '<p class="nt-rep">Mis de côté : ' + reportes.map(x => esc(libReporte(nomCourtRappel(x), cleRappel(x.nom) || x.nom))).join(", ") + ".</p>" : "")
+      : reportes.length ? carte("orange", "◷", "Rien d'urgent", "Mis de côté : " + reportes.map(x => esc(libReporte(nomCourtRappel(x), cleRappel(x.nom) || x.nom))).join(", ") + ".", '<div class="nt-a"><button class="mini-btn" type="button" data-notif-faire="' + esc(cleRappel(reportes[0].nom) || reportes[0].nom) + '">Faire</button></div>')
       : carte("vert", "✓", "Tout est à jour", "Aucun rappel ni anomalie." + (prochain ? " Prochain : " + esc(nomCourtRappel(prochain)) + " " + esc(quandRappel(prochain)) + "." : ""))) +
     htmlEcheancesNotif() +
     (M.marches ? '<h4 class="m-h4">Marchés</h4><div class="m-status">' + marches(M.marches) + "</div>" : "") +
@@ -10124,6 +10162,7 @@ window.Moi = {
   faireRappel(k) { lireCache(); if (M) faireRappel(k); },
   pointArtema() { lireCache(); if (M) ouvrirPointArtema("point"); },
   feVerifie() { stock.set(cleStock("feVu"), String(Date.now())); signalerCloche(); },
+  ignorerRappel(k) { ignorerRappels([k]); signalerCloche(); if (vueMoi()) rendre(); },
   reporterRappel(k) { const pt = plusTard(); pt[k] = Date.now() + 864e5; stock.set(cleStock("plusTard"), JSON.stringify(pt)); signalerCloche(); if (vueMoi()) rendre(); },
   ouvrirMaj() {   // v17.93 (Théo) : fichier pas encore lu → on le lit puis on ouvre (avant : rien ne s'ouvrait, écran vide)
     lireCache();

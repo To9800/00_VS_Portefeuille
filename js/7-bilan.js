@@ -845,6 +845,7 @@ $("#corps-notifs").addEventListener("click", e => {
   if (e.target.closest("[data-notif-liaison]")) { $("#notifs").hidden = true; ouvrirReglages("regl-liaison"); return; }   // v17.97 : droit vers « Activer »
   const fe = e.target.closest("[data-notif-fe]"); if (fe && window.Moi) { window.Moi.feVerifie(); $("#corps-notifs").innerHTML = window.Moi.notifications(); toast("Noté : je te le redemande dans 3 mois."); return; }
   const pt = e.target.closest("[data-notif-pt]"); if (pt && window.Moi && window.Moi.voirPoint) { $("#notifs").hidden = true; window.Moi.voirPoint(pt.dataset.notifPt); return; }   // 📍 11/12 : point dont un PRU ne colle plus
+  const ig = e.target.closest("[data-notif-ign]"); if (ig && window.Moi && window.Moi.ignorerRappel) { window.Moi.ignorerRappel(ig.dataset.notifIgn); $("#corps-notifs").innerHTML = window.Moi.notifications(); toast("Rappel mis de côté : je ne t'en parle plus avant 45 jours."); return; }   // v24.11
   const b = e.target.closest("[data-notif-faire],[data-notif-tard],[data-notif-maj]"); if (!b || !window.Moi) return;
   if (b.dataset.notifTard !== undefined) { window.Moi.reporterRappel(b.dataset.notifTard); $("#corps-notifs").innerHTML = window.Moi.notifications(); toast("C'est noté : je te le rappelle demain."); return; }
   $("#notifs").hidden = true;
@@ -986,7 +987,7 @@ function fermerFenetreOuverte() {
 const NAV = { prec: null, der: null, refait: false, versAccueil: false };
 function navEtat() {
   try { const v = VUE_AFFICHEE || vueActive(), e = { v };
-    if (v === "trophees") { e.p = ETAT.podium; if (typeof jxActif === "function" && jxActif()) { e.m = jxMode(); e.o = jxOnglet(); if (typeof VIT !== "undefined") e.s = VIT.sous; }
+    if (v === "trophees") { e.p = ETAT.podium; if (typeof jxActif === "function" && jxActif()) { e.m = jxMode(); e.o = jxOnglet(); if (e.o === "objets" && typeof JX_OBJ !== "undefined") e.b = JX_OBJ.sous; if (typeof VIT !== "undefined") e.s = VIT.sous; }
       if (typeof VIT_ONGLET !== "undefined") e.t = VIT_ONGLET; }
     return JSON.stringify(e); } catch (x) { return null; }
 }
@@ -1005,7 +1006,7 @@ function navAller(e, accueil) {
   NAV.refait = true;
   try { if (e.v === "trophees") { const m0 = typeof jxMode === "function" ? jxMode() : "";
       if (accueil) { if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); ETAT.podium = navOngletAccueil(); }
-      else { if (e.m) jxChoisir(e.m); if (e.o) jxChoisirOnglet(e.o); if (e.s && typeof VIT !== "undefined") { VIT.sous = e.s; VIT.q = ""; VIT.choix = false; } if (e.t && typeof VIT_ONGLET !== "undefined") VIT_ONGLET = e.t; if (e.p) ETAT.podium = e.p; }
+      else { if (e.m) jxChoisir(e.m); if (e.o) jxChoisirOnglet(e.o); if (e.b && typeof JX_OBJ !== "undefined") JX_OBJ.sous = e.b; if (e.s && typeof VIT !== "undefined") { VIT.sous = e.s; VIT.q = ""; VIT.choix = false; } if (e.t && typeof VIT_ONGLET !== "undefined") VIT_ONGLET = e.t; if (e.p) ETAT.podium = e.p; }
       if (typeof ECU_NOUV !== "undefined") ECU_NOUV = null; garder();
       if (VUE_AFFICHEE !== "trophees") { if (typeof jxMode === "function" && jxMode() !== m0 && typeof VUES_FAITES !== "undefined") delete VUES_FAITES.trophees; montrerVue("trophees"); }   // 🏁/🎮/🗄️ n'est pas dans ETAT : le Podium gardé serait l'ancien
       else { rendreTrophees(); window.scrollTo(0, 0); } }

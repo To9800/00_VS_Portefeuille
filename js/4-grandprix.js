@@ -843,19 +843,33 @@ function assurerRappelPortrait(vue) {
     majZoneAFaire(vue);
   } catch (e) { }
 }
+/* v24.11 (Théo, 18/12/2026) : « sinon on ne le sait pas » → le vote du jeu de Noël préféré (25 → 31/12) est aussi une ligne du bloc « À faire », tant qu'on n'a pas voté */
+function assurerRappelVote(vue) {
+  try {
+    const ici = vue.querySelector(":scope .afaire > .rappel-vote");
+    const du = typeof vnAFaire === "function" && !podiumCache() && SOURCE === "api" && vnAFaire();
+    if (typeof vnPhase === "function" && vnPhase() === "vote" && !VNS.srv && typeof vnCharger === "function") vnCharger().then(() => { if (VNS.srv) majRappels(); });   // le vote donné depuis un autre appareil : on le sait dès que le serveur répond
+    if (!du) { if (ici) ici.remove(); majZoneAFaire(vue); return; }
+    if (ici) { majZoneAFaire(vue); return; }
+    zoneAFaire(vue, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="rappel rp-court urgent rappel-vote"><span class="rp-i">🗳️</span><span class="rp-t"><b>Vote pour ton jeu de Noël préféré</b> · jusqu\'au 31/12</span><span class="rp-f" aria-hidden="true">›</span></button>');
+    vue.querySelector(".afaire > .rappel-vote").addEventListener("click", () => { if (typeof ouvrirVoteNoel === "function") ouvrirVoteNoel(); });
+    majZoneAFaire(vue);
+  } catch (e) { }
+}
 function assurerRappel(vue) {
   if (!vue || !VUES_RAPPEL.includes(vue.id)) return;
   setTimeout(() => assurerRappelPortrait(vue), 0);
-  if (podiumCache()) { const ici0 = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait)"); if (ici0) ici0.remove(); majZoneAFaire(vue); return; }
+  setTimeout(() => assurerRappelVote(vue), 0);
+  if (podiumCache()) { const ici0 = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote)"); if (ici0) ici0.remove(); majZoneAFaire(vue); return; }
   const r = rappelCartes(), masque = false;   // V15.1 : plus de « rappelle-moi demain » : le rappel reste tant que ce n'est pas fait
-  const ici = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait)");
+  const ici = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote)");
   if (!r || masque) { if (ici) ici.remove(); majZoneAFaire(vue); return; }
   const cle = r.k + "-" + r.j; if (ici && ici.dataset.cle === cle) { majZoneAFaire(vue); return; }
   if (ici) ici.remove();
   // v19.9 (Théo) : rappel réduit à une seule ligne compacte, toute la ligne mène au Stand
   zoneAFaire(vue, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="rappel rp-court' + (r.j <= 1 ? " urgent" : "") + '" data-cle="' + cle + '" role="status"><span class="rp-i">🃏</span><span class="rp-t"><b>' + (r.carte && r.prono ? "Carte et pronostic" : r.carte ? "Ta carte" : "Ton pronostic") + " " + esc(deMois(moisLong(r.k))) + "</b> · " +
     (r.j <= 1 ? "dernier jour" : r.j + " j restants") + '</span><span class="rp-f" aria-hidden="true">›</span></button>');
-  const el = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait)");
+  const el = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote)");
   el.addEventListener("click", allerAuStand); majZoneAFaire(vue);
   const x = el.querySelector(".rp-x"); if (x) x.addEventListener("click", () => { stock.set("versus.rappelMasque", String(aujNum())); majRappels(); toast("D'accord, je te le rappelle demain."); });
 }

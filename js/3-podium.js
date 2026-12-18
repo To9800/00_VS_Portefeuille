@@ -3222,7 +3222,7 @@ function monterVoitureFiche(v, nom) {
 function brancherVoitureFiche(v, nom) {
   const b = v.querySelector("[data-fiche-vue]"); if (b) b.addEventListener("click", () => { FICHE_2D = !FICHE_2D; if (FICHE_2D) arreterVoitureFiche(); rendreFiche(); });
   const g = v.querySelector("[data-fiche-garage]"); if (g) g.addEventListener("click", () => { const n = g.dataset.ficheGarage;
-    ECU_VOIR = n === moiPilote() ? null : n; ECU_NOUV = null; ETAT.podium = "ecurie"; garder(); allerA("trophees");
+    ECU_VOIR = n === moiPilote() ? null : n; ECU_NOUV = null; jxChoisir("bourse"); ETAT.podium = "ecurie"; garder(); allerA("trophees");
     setTimeout(() => { const el = document.getElementById(ECU_VOIR ? "garage" : "sr-3d"); if (el) el.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 250); });
   monterVoitureFiche(v, nom);
 }

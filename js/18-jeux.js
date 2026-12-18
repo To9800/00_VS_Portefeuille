@@ -1158,11 +1158,14 @@ function jxGlisseNon(c) {
 }
 function jxHeureGeste(e) { const t = e && e.timeStamp, n = performance.now(); return t > 0 && t <= n + 50 && n - t < 5000 ? t : n; }   // l'heure du geste (pas celle où la page a pu le lire)
 function jxBrancherGlisser() {
-  const v = document.querySelector("#v-trophees"); if (!v || v._jxg) return; v._jxg = true; let d = null;
+  /* v24.12 (Théo, 18/12 : « le slide ne marche plus » sur une Collection vide) : l'écoute est sur toute la page (la zone vide sous un contenu court n'est pas dans #v-trophees) ; seulement quand le Podium est affiché */
+  const v = document; if (v._jxg) return; v._jxg = true; let d = null;
+  const podiumAffiche = () => { try { const z = document.querySelector("#v-trophees"); return !!z && !z.hidden && VUE_AFFICHEE === "trophees"; } catch (e) { return false; } };
   v.addEventListener("touchstart", e => { d = null;
-    try { if (!jxActif() || !e.touches || e.touches.length !== 1) return; const c = e.target, t = e.touches[0];
+    try { if (!podiumAffiche() || !jxActif() || !e.touches || e.touches.length !== 1) return; const c = e.target, t = e.touches[0];
       if (!c || !c.closest || jxGlisseNon(c)) return;
-      for (let n = c; n && n !== v; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;   // elle défile déjà de côté
+      if (c.closest("#toast, nav[aria-label='Navigation'], .tuto, .voile:not([hidden])")) return;
+      for (let n = c; n && n !== document.body; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;   // elle défile déjà de côté
       d = { x: t.clientX, y: t.clientY, t: jxHeureGeste(e) }; } catch (er) { d = null; } }, { passive: true });
   v.addEventListener("touchcancel", () => { d = null; }, { passive: true });
   v.addEventListener("touchend", e => { if (!d) return; const D0 = d; d = null;
@@ -1177,7 +1180,7 @@ function jxBrancherGlisser() {
  *  Au bout d'une rangée, on passe à la voisine du dessus (fin de la Bourse → les Jeux → la Vitrine), et on arrive sur le premier onglet (ou le dernier, en revenant). Pas de tour complet. */
 function jxRangees() {
   const m = jxMode(), haut = ".jx-switch [data-jx]";
-  return m === "jeux" ? [".jx-butin-tabs [data-jx-sous]", ".jx-tabs [data-jxo]", haut] : m === "vitrine" ? [".vit-sous [data-vit-sous]", haut] : [".vit-tabs [data-vit], .vit-apart [data-vit]", ".saison .pod-tabs [data-pod]", haut];
+  return m === "jeux" ? [".jx-butin-tabs [data-jx-sous]", ".jx-tabs [data-jxo]", haut] : m === "vitrine" ? [".mvit .ecu-fil [data-vit-fam]", ".vit-sous [data-vit-sous]", haut] : [".vit-tabs [data-vit], .vit-apart [data-vit]", ".saison .pod-tabs [data-pod]", haut];
 }
 function jxRangee(v, sel) { return [...v.querySelectorAll(sel)].filter(b => b.offsetParent !== null && !b.disabled); }
 function jxActuel(L) { return L.findIndex(b => b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-selected") === "true"); }

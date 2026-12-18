@@ -154,7 +154,7 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     // 👉 glisser : Collection ← Ma vitrine, puis le haut (Jeux, dernier sous-onglet), puis retour
     const gl = await p.evaluate(() => { const r = []; const etat = () => jxMode() + "/" + (jxMode() === "jeux" ? jxOnglet() : jxMode() === "vitrine" ? VIT.sous : ETAT.podium);
       r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(-1); r.push(etat()); jxGlisserVers(1); r.push(etat()); jxGlisserVers(1); r.push(etat()); r.push(String(jxGlisserVers(1))); return r; });
-    ok(gl.join() === "vitrine/collection,vitrine/montrer,jeux/objets,vitrine/montrer,vitrine/collection,false", "👉 glisser : Collection › Ma vitrine › (bout) 🎮 Jeux, dernier onglet (Butin) › retour ; au bout de tout, rien" + tag, gl);
+    ok(gl.join() === "vitrine/collection,vitrine/montrer,jeux/objets,vitrine/montrer,vitrine/collection,true", "👉 glisser : Collection › Ma vitrine › (bout) 🎮 Jeux, dernier onglet (Butin) › retour ; ensuite le filtre Tout › Bourse › Jeux de la Collection (v24.12)" + tag, gl);
     // 🏎️ v22.69 (Théo, 10/12) : plus de note ni de « Modifier mon écurie » en bas de Ma vitrine (le bouton est en haut)
     await p.evaluate(() => { jxChoisir("vitrine"); VIT.sous = "montrer"; rendreTrophees(); }); await p.waitForTimeout(400);
     const bas = await p.evaluate(() => ({ n: document.querySelectorAll("#v-trophees [data-vit-ecurie]").length, txt: /sert à montrer/.test(document.querySelector("#v-trophees").innerText) }));

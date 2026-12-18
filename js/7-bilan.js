@@ -369,8 +369,11 @@ function rendreFiche() {
   const sAll = serie(p, env);
   const finP = (sAll.filter(x => x.val !== null && x.val !== undefined).pop() || {}).k;
   const v = $("#v-fiche");
+  try { const tb = document.querySelector(".tabbar"); if (tb && tb.offsetHeight) document.documentElement.style.setProperty("--tb-h", tb.offsetHeight + "px"); } catch (e) { }
   const chips = (typeof FICHE_RETOUR !== "undefined" && FICHE_RETOUR ? '<button class="btn ghost fiche-retour" type="button" id="fiche-retour">‹ Retour au Podium</button>' : "") +   // v20.71
-    '<div class="chips" role="group" aria-label="Personne">' + D.personnes.map(x => '<button class="chip" type="button" data-fiche="' + esc(x.nom) + '" aria-pressed="' + (x.nom === p.nom) + '"><i style="background:' + couleur(x.nom) + '"></i>' + esc(x.nom) + "</button>").join("") + "</div>";
+    '<div class="chips" role="group" aria-label="Personne">' + D.personnes.map(x => '<button class="chip" type="button" data-fiche="' + esc(x.nom) + '" aria-pressed="' + (x.nom === p.nom) + '"><i style="background:' + couleur(x.nom) + '"></i>' + esc(x.nom) + "</button>").join("") + "</div>" +
+    /* v24.12 (Théo, 18/12 : « une barre de noms compacte en bas, comme les périodes ») : les mêmes noms, sur une ligne, collés au-dessus de la barre du bas (au pouce) */
+    '<div class="fiche-bas" role="group" aria-label="Changer de vitrine">' + D.personnes.map(x => '<button type="button" data-fiche="' + esc(x.nom) + '" aria-pressed="' + (x.nom === p.nom) + '"><i style="background:' + couleur(x.nom) + '"></i>' + esc(x.nom) + "</button>").join("") + "</div>";
   // Théo, 26/11 · la vitrine d'un pilote, de haut en bas : en-tête (avatar, nom, numéro, plaque, badges épinglés), trophées, SA F1 (3D),
   // puis « 📈 Ses chiffres » (tous ses % de bourse et ses stats) dans une section REPLIÉE par défaut
   const haut = chips + (typeof enteteFiche === "function" ? enteteFiche(p.nom) : "") + (typeof ficheMillion === "function" ? ficheMillion(p.nom) : "") + (typeof vitrineFiche === "function" ? vitrineFiche(p.nom) : "") + (typeof htmlVoitureFiche === "function" ? htmlVoitureFiche(p.nom) : "");

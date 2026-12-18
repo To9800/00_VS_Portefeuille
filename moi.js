@@ -1102,6 +1102,10 @@ function injecterStyle() {
 .moi .m-et-b { all: unset; box-sizing: border-box; cursor: pointer; color: var(--ink-2); display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 4px 0; margin: -4px 0; }
 .moi .m-et-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .moi .types.m-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.moi .m-pointart { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; margin: 12px 0 0; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; font: 600 15px/1.2 var(--f-text); }
+.moi .m-pointart small { color: var(--ink-3); font-weight: 500; font-size: 13px; flex: 1; }
+.moi .m-pointart i { font-style: normal; color: var(--ink-3); }
+.moi .m-pointart:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .moi .types .type-btn.m-tuile { font-size: 16px; }
 .moi .m-tuile { display: grid; gap: 5px; justify-items: start; text-align: left; padding: 16px 14px; min-height: 76px; align-content: center; border-radius: 14px; font-size: 15px; }
 .moi .m-tuile small { font: 400 12px/1.3 var(--f-text); color: var(--ink-3); letter-spacing: 0; text-transform: none; font-style: normal; }
@@ -1515,6 +1519,27 @@ async function charger(frais) {
     }
   }
 }
+/** v24.10 (Théo, 18/12/2026) : glisser le doigt de droite à gauche (ou l'inverse) change d'onglet de Moi (Aujourd'hui · Patrimoine · Stats · Missions).
+ *  Jamais sur un champ, un graphique, un tableau qui défile de côté ou quand une fenêtre est ouverte ; geste franc (> 70 px, plutôt horizontal, < 0,7 s). */
+let glisseOk = false;
+function installerGlisse() {
+  if (glisseOk) return; glisseOk = true;
+  let g = null;
+  const defileCote = el => { for (let n = el; n && n.nodeType === 1 && n.id !== "v-moi"; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 2) return true; } return false; };
+  document.addEventListener("touchstart", e => {
+    g = null; if (e.touches.length !== 1 || !vueMoi() || document.querySelector(".voile:not([hidden]), dialog[open], .tuto")) return;
+    const t = e.target; if (!t || !t.closest || !t.closest("#v-moi") || t.closest("input, textarea, select, canvas, svg, [role=slider], .m-onglets") || defileCote(t)) return;
+    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    const a = g; g = null; if (!a || !vueMoi() || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - a.x, dy = e.changedTouches[0].clientY - a.y;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .5 || Date.now() - a.t > 700) return;
+    const ks = ONGLETS.map(o => o[0]), i = ks.indexOf(PREF.onglet), j = i + (dx < 0 ? 1 : -1);
+    if (i < 0 || j < 0 || j >= ks.length) return;
+    PREF.onglet = ks[j]; garderPref(); rendre(); window.scrollTo(0, 0);
+  }, { passive: true });
+}
 function vueMoi() { const s = document.getElementById("v-moi"); return s && !s.hidden; }
 
 /* ---------- Rendu ---------- */
@@ -1561,6 +1586,7 @@ function rendre() {
     bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
     ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: M.simple ? () => sansSigles(htmlStats()) : htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
+  installerGlisse();
   brancherAFaire(v);
   brancherPunaises(v);
   if (window.MoiRecap) MoiRecap.brancher(v, M);   // 📒 récap annuel : bandeau et bouton des bilans
@@ -7124,7 +7150,7 @@ function rendreFormulaire() {
         '<button type="button" class="type-btn m-tuile plus-types" id="f-plus-types" aria-expanded="' + plusTypes + '">Autres ' + (plusTypes ? "▴" : "▾") + "<small>" + (courants.includes("Vente") ? "dividende, frais, retrait…" : "vente, dividende, frais…") + "</small></button></div>" +
       (!plusTypes ? "" : '<div class="m-autres" role="group" aria-label="Autres types">' + courantsAutres.map(chipT).join("") +
         (raresAutres.length ? '<span class="m-autres-t">Plus rares</span>' + raresAutres.map(chipT).join("") : "") + "</div>") +
-      rendreRaccourcis() + htmlCarteReleveVersus() + (typeof htmlRelevesMois === "function" ? htmlRelevesMois() : "");   // v20.29 : les relevés du mois de tout le monde
+      htmlBoutonPointArtema() + rendreRaccourcis() + htmlCarteReleveVersus() + (typeof htmlRelevesMois === "function" ? htmlRelevesMois() : "");   // v20.29 : les relevés du mois de tout le monde
   else if (etape === 2) corps =
       (AUTRES_TYPES[F.type] && PREF.aides !== false ? '<p class="info aide">ℹ️ <b>' + esc(AUTRES_TYPES[F.type].lib) + "</b> : " + esc(AUTRES_TYPES[F.type].d) + "</p>" : "") +
       htmlImport(bourse) +
@@ -7184,6 +7210,7 @@ function rendreFormulaire() {
     synchroniser(); rendreFormulaire();
   }));
   if ($f("f-meme")) $f("f-meme").addEventListener("click", () => { const d = dernierAchat(); if (d) ouvrirSaisieM({ type: "Achat", env: d.env, actif: d.actif }); });   // v17.79
+  if ($f("f-point-artema")) $f("f-point-artema").addEventListener("click", () => { fermerSaisieM(); ouvrirPointArtema("point"); });
   if ($f("f-plus-types")) $f("f-plus-types").addEventListener("click", () => { if (etape === 1) { plusTypes = !plusTypes; rendreFormulaire(); return; } plusTypes = !panneau; if (!plusTypes && autreType) F = formulaire({ type: "Achat", date: DATE_OBLIG.includes(F.type) ? "" : F.date, env: F.env, envChoisi: F.envChoisi }); rendreFormulaire(); });
   if ($f("f-aides")) $f("f-aides").addEventListener("click", () => { PREF.aides = PREF.aides === false; garderPref(); majAides(); menuOuvert = false; rendreFormulaire(); });
   if ($f("fo-env")) $f("fo-env").addEventListener("change", e => { if (F.imp && IMP && IMP.ops) { IMP.ops[F.imp.i].choix.env = e.target.value; F = formulaireImport(F.imp.i); rendreFormulaire(); return; } F = formulaire({ type: F.type, date: F.date, dateChoisie: F.dateChoisie, env: e.target.value, envChoisi: true, montant: F.montantAuto || F.montantHab ? "" : F.montant, frais: F.fraisAuto ? "" : F.frais }); synchroniser(); rendreFormulaire(); });
@@ -9361,6 +9388,8 @@ let PA = null;
 /** valeur d'une part au dernier relevé (relevé ÷ parts à cette date), pour l'exemple du champ */
 function partPA(E) { if (!E.valeur || !E.parts) return null; const p = E.partsA(E.releve || E.auj); return p > 0 ? Math.round(E.valeur / p * 100) / 100 : null; }
 function envQuintessa() { return (refData().enveloppes.map(e => typeof e === "string" ? { nom: e } : e).find(e => /Quintessa/.test(e.nom)) || {}).nom || ""; }
+/** v24.10 (Théo, 18/12/2026) : « Saisir un Point Artema » aussi dans le + (étape « Quoi ? ») : une ligne, tout droit sur le Point Artema (seulement si Artema est suivi) */
+function htmlBoutonPointArtema() { try { return aArtema() ? '<button type="button" class="m-pointart" id="f-point-artema"><span aria-hidden="true">🎯</span><b>Point Artema</b><small>valeur d\'une part</small><i aria-hidden="true">›</i></button>' : ""; } catch (e) { return ""; } }
 function ouvrirPointArtema(k, dMod) {
   injecterStyle(); lireCache();
   if (!M) { toast("Lecture de ton fichier en cours, réessaie dans un instant."); charger(false); return; }
@@ -9387,7 +9416,7 @@ function ouvrirPointArtema(k, dMod) {
 function fermerPointArtema() { const d = $f("m-pa"); if (d) d.hidden = true; PA = null; }
 function rendrePA() {
   const d = $f("m-pa"); if (!d || !PA) return;
-  if (!PA.qInit) { PA.qInit = true; const Q = etatArtema().partsQ; if (!PA.parts && Q) PA.parts = saisieNombre(Q.n, 5); }   // v23.46 : la dernière quantité notée, déjà écrite (à corriger si la banque en montre une autre)
+  if (!PA.qInit) { PA.qInit = true; }   // v24.10 (Théo, 18/12/2026) : la quantité n'est plus la dernière notée, mais CALCULÉE pour la date (dernière notée − frais du contrat 0,80 %/an, au jour près) ; elle n'est écrite dans ton fichier que si tu la corriges
   const E = etatArtema(), env = envQuintessa(), linxea = rappelsFichier().some(x => cleRappel(x.nom) === "releve" && /Linxea/i.test(x.nom));
   const derV = E.releve && E.valeur && partPA(E) ? "Dernière fois : " + saisieNombre(partPA(E), 2) + " € la part le " + frDate(E.releve).slice(0, 5) + " (ligne " + eur(E.valeur) + ")" : E.releve && E.valeur ? "Dernier relevé : " + eur(E.valeur) + " le " + frDate(E.releve) : E.valeur ? "Valeur actuelle : " + eur(E.valeur) : "Aucun relevé saisi pour l'instant";
   const sAct = E.dateAct ? (E.iDate || {})[E.dateAct] || valeurIdxDu(E.dateAct) : null;
@@ -9400,7 +9429,7 @@ function rendrePA() {
       (env ? '<p class="pa-sec">🏦 Ta banque <small>· ligne Artema</small></p>' +
         '<div class="rang pa-rang">' + inp("pa-valeur", "💶 Val. unit. (€)", PA.valeur, partPA(E) ? saisieNombre(partPA(E), 2) : "ex. 97,84", "") +
           (   // v23.46 (Théo, 14/12 : « enlève le cadenas, on la modifiera à chaque fois ») : la quantité baisse un peu chaque jour (frais du contrat) : case normale, préremplie avec la dernière notée
-            inp("pa-parts", "🔢 Quantité", PA.parts || "", saisieNombre(E.partsA(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? PA.date : E.auj), 5), "")) + "</div>" +
+            inp("pa-parts", "🔢 Quantité " + (PA.parts ? "✍️" : "≈ calculée"), PA.parts || partsAuto(E), partsAuto(E), "")) + "</div>" +
         '<div class="rang pa-rang">' + inp("pa-ligne", "💼 Valorisation (€)" + (PA.ligneMain ? " ✍️" : ""), lignePA(), "val. unit. × quantité", "") +
           (PA.mod ? "" : '<div class="champ"><label for="pa-date">📅 Val. unit. du 🔒</label><input id="pa-date" type="date" readonly title="La séance de bourse que reflète la valeur unitaire de ta banque (2 jours de bourse avant aujourd\'hui)" value="' + esc(/^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? valeurPartDu(PA.date) : PA.date) + '" max="' + aujourdhuiISO() + '"></div>') + "</div>" +
         '<p class="pa-aide pa-aide-b">' + esc(derV) + ". Recopie la « valeur unitaire » et la « quantité » de ta banque : la valorisation se calcule.</p>" : "") +
@@ -9417,10 +9446,11 @@ function rendrePA() {
   $f("pa-fermer").addEventListener("click", fermerPointArtema);
   const lie = (id, k) => { const el = $f(id); if (el) el.addEventListener("input", () => { PA[k] = el.value; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); }); };
   lie("pa-valeur", "valeur"); lie("pa-niveau", "niveau"); lie("pa-date", "date"); lie("pa-parts", "parts");
+  if ($f("pa-parts")) $f("pa-parts").addEventListener("input", () => { const lab = d.querySelector('label[for="pa-parts"]'); if (lab) lab.textContent = "🔢 Quantité " + (PA && PA.parts ? "✍️" : "≈ calculée"); });
   if ($f("pa-qmod")) $f("pa-qmod").addEventListener("click", () => { PA.qOuverte = true; if (!PA.parts && E.partsQ) PA.parts = saisieNombre(E.partsQ.n, 5); rendrePA(); const q = $f("pa-parts"); if (q) q.focus(); });
   if ($f("pa-seance")) $f("pa-seance").addEventListener("input", () => { PA.seance = $f("pa-seance").value; PA.seanceMain = true; PA.arme = false; PA.forcer = false; PA.erreur = ""; majPA(); });
   if ($f("pa-date")) $f("pa-date").addEventListener("input", () => { const s2 = $f("pa-seance"); if (s2) { s2.max = PA.date || ""; if (!PA.seanceMain) s2.value = seancePA(); } });
-  const majLigne = () => { const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
+  const majLigne = () => { const q = $f("pa-parts"); if (q && PA && !PA.parts && document.activeElement !== q) q.value = partsAuto(E); const l = $f("pa-ligne"); if (l && PA && !PA.ligneMain) l.value = lignePA(); };
   ["pa-valeur", "pa-date", "pa-parts"].forEach(id => { const el = $f(id); if (el) el.addEventListener("input", majLigne); });
   if ($f("pa-ligne")) $f("pa-ligne").addEventListener("input", () => { const el = $f("pa-ligne"); PA.ligne = el.value; PA.ligneMain = el.value.trim() !== ""; PA.arme = false; PA.forcer = false; PA.erreur = "";
     const lab = d.querySelector('label[for="pa-ligne"]'); if (lab) lab.textContent = "💼 Valorisation (€)" + (PA.ligneMain ? " ✍️" : ""); majPA(); });
@@ -9433,6 +9463,8 @@ function rendrePA() {
 /** 12/12/2026 (Théo) : la date « au … » du niveau (proposée : la séance d'avant le jour de la saisie ; à corriger si Natixis écrit autre chose) */
 /** 12/12/2026 : le nombre de parts tapé (« Quantité » de la banque), sinon null */
 /* 17/12/2026 (check-up) : « 1.234,5678 » (point des milliers ET virgule) est lu tel quel ; un point seul reste une virgule (« 150.12345 ») */
+/** v24.10 : la quantité calculée pour la date du point (dernière notée × (1 − 0,80 %)^(jours/365), déjà dans E.partsA), « » si inconnue */
+function partsAuto(E, d) { const q = E.partsA(/^\d{4}-\d\d-\d\d$/.test(d || (PA && PA.date) || "") ? (d || PA.date) : E.auj); return q > 0 ? saisieNombre(q, 5) : ""; }
 function partsTapees() { const t = String((PA && PA.parts) || "").trim(); if (!t) return null; const n = lireNombre(/,/.test(t) ? t : t.replace(/\./g, ",")); return n > 0 ? n : NaN; }
 function partsPA(E, d) { const q = partsTapees(); return q > 0 ? q : E.partsA(d); }
 function seancePA() { if (PA.seanceMain) return PA.seance || ""; return /^\d{4}-\d\d-\d\d$/.test(PA.date || "") ? valeurIdxDu(PA.date) : ""; }

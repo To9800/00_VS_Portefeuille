@@ -260,7 +260,7 @@ async function vnEnvoyer(ov, b) {
   if (vnSansEnvoi()) { VNV.etape = "merci"; vnRendre(ov); return; }
   b.disabled = true; b.textContent = "Envoi…";
   const r = await posterAdmin({ action: "voteNoel", op: "voter", d: VNV.T.duels, r: VNV.T.r || [] });
-  if (r && r.ok) { if (r.voteNoel) { VNS.srv = r.voteNoel; VNS.t = Date.now(); } try { stock.set("versus.vnVote2026", VNV.T.champ); } catch (e) { }
+  if (r && r.ok) { if (r.voteNoel) { VNS.srv = r.voteNoel; VNS.t = Date.now(); } try { stock.set("versus.vnVote2026", VNV.T.champ); } catch (e) { } try { if (typeof majRappels === "function") majRappels(); } catch (e) { }
     toast(r.message || "Vote enregistré."); VNV.etape = "merci"; if (ov.isConnected) vnRendre(ov); vnPoser(); try { if (typeof jxMajPastille === "function") jxMajPastille(); } catch (e) { } }
   else { toast((r && r.message) || "Envoi impossible : réessaie."); b.disabled = false; b.textContent = "🗳️ Envoyer mon vote"; }
 }

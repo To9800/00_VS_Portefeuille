@@ -59,7 +59,7 @@ function htmlProchainement(compact, replie) {
   const l = etapesJeu().filter(e => !regleVisible(e.id)); if (!l.length) return "";
   const adm = estAdmin(), tag = adm ? "button" : "span";
   // V16.23 : pendant la chauffe, pas de longue liste (les joueurs découvrent les bases) : quelques phrases d'accroche, la liste reste pour l'admin
-  if (!adm && (basesSeules() || !saisonJouee())) return "";   // v17.15 (Théo) : rien sur ce qui arrive, on révélera au bon moment
+  if (!adm) return "";   // v24.11 (Théo, 18/12/2026) : plus rien pour les joueurs (les règles s'annoncent le 20 de chaque mois) ; v17.15 (Théo) : rien sur ce qui arrive, on révélera au bon moment
   if (false) return '<div class="bientot teaser"><span class="bt-k">🎁 Le 1<sup>er</sup> janvier</span><p>Le championnat démarre, avec ' + l.length + ' nouveautés.</p><p><i>« Douze univers. Un seul champion. »</i><br><i>« Cinq tickets d\'or sont cachés quelque part. »</i><br><i>« Un drapeau changera de mains. »</i></p></div>';
   const pastilles = l.map(e => "<" + tag + ' class="bt-e"' + (adm ? ' type="button" data-etape="' + e.id + '"' : "") + "><i>" + (adm ? "🔒" : e.ico) + "</i><b>" + esc(e.nom) + "</b><em>" + esc(moisEtape(e).replace(/ \d{4}$/, "")) + "</em></" + tag + ">").join("");
   // Théo, 26/11 : dans le Stand, « Prochainement » est replié (fermé par défaut) : la fenêtre, les cartes et le pronostic d'abord

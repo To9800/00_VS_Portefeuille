@@ -354,7 +354,7 @@ document.addEventListener("click", e => {
 .qr::after { content: ""; position: absolute; inset: -11px; }
 .qr:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .qr:active { background: var(--accent); color: #fff; border-color: var(--accent); }
-html.sans-qr .qr { display: none !important; }
+html.sans-qr .qr, html.sans-qr .jx-q { display: none !important; }   /* v24.13 (Théo, 18/12) : aussi les « ? » de règles du Butin et du roi (jamais ceux « d’où vient cet objet ») */
 h2.sec > .qr { margin-right: auto; margin-left: -4px; align-self: center; }
 .verdict .v-h > span > .qr { margin-left: 0; }
 `;

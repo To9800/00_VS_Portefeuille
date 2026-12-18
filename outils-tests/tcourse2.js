@@ -167,15 +167,15 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     ok(/Touche un pilote pour voir sa vitrine/.test(c0.aide), tag + " : Classement : la ligne « Touche un pilote pour voir sa vitrine »");
     if (tag === "15/1/2027") { await p.evaluate(() => document.querySelector("#v-classement").scrollIntoView()); await capture(p, "vitrines-classement-2027-01-15"); }
     await p.click("#v-classement #vers-fiches"); await w(p, 700); await nettoie(p);
-    const f1 = await p.evaluate(() => ({ vue: vueActive(), fiche: ETAT.fiche, puces: [...document.querySelectorAll("#v-fiche .chips [data-fiche]")].map(b => b.dataset.fiche), on: (document.querySelector('#v-fiche .chips [aria-pressed="true"]') || {}).textContent || "", montant: /\d\s?€/.test(document.querySelector("#v-fiche").innerText.replace(/Théo[\s\S]*/, "")) }));
+    const f1 = await p.evaluate(() => ({ vue: vueActive(), fiche: ETAT.fiche, puces: [...document.querySelectorAll("#v-fiche .fiche-bas [data-fiche]")].map(b => b.dataset.fiche), on: (document.querySelector('#v-fiche .fiche-bas [aria-pressed="true"]') || {}).textContent || "", montant: /\d\s?€/.test(document.querySelector("#v-fiche").innerText.replace(/Théo[\s\S]*/, "")) }));
     const att1 = await p.evaluate(() => { const r = [...document.querySelectorAll("#v-classement .tour .pos[data-nom]")].map(x => x.dataset.nom); return r.find(n => n !== "Théo") || (typeof vitrineNoel === "function" && vitrineNoel("Théo")) || "Théo"; });
     // 16/12/2026 : le 15/1/2027, la période « 2027+ » n'a encore aucune ligne (aucun mois joué) : l'appli ouvre alors la vitrine du 1er de la Bourse en décembre 2026, le 2e si c'est soi (Théo, 16/12, vitrineNoel) ;
     // avant, le test exigeait aussi « pas Théo », ce qui était impossible dans ce cas (il n'avait jamais été atteint : le test s'arrêtait plus tôt sur un délai dépassé)
     ok(f1.vue === "fiche" && f1.fiche === att1 && f1.on.includes(att1), tag + " : « 🏆 Vitrines » ouvre la vitrine du 1er du classement (le 2e si c'est moi, Théo 16/12 ; classement encore vide : le 1er de décembre 2026) " + JSON.stringify([f1.vue, f1.fiche, att1, f1.on]));
     if (tag === "15/1/2027") ok(att1 !== "Théo", tag + " : classement 2027 vide : la vitrine ouverte est celle du 1er de décembre 2026 (pas la sienne) : " + att1);
     ok(f1.puces.length === 5, tag + " : la fiche a la rangée des pilotes (" + f1.puces.join(", ") + ")");
-    await p.click('#v-fiche .chips [data-fiche="Kévin"]'); await w(p, 500);
-    const f2 = await p.evaluate(() => ({ fiche: ETAT.fiche, on: (document.querySelector('#v-fiche .chips [aria-pressed="true"]') || {}).textContent || "", d: document.documentElement.scrollWidth > innerWidth + 1 }));
+    await p.click('#v-fiche .fiche-bas [data-fiche="Kévin"]'); await w(p, 500);
+    const f2 = await p.evaluate(() => ({ fiche: ETAT.fiche, on: (document.querySelector('#v-fiche .fiche-bas [aria-pressed="true"]') || {}).textContent || "", d: document.documentElement.scrollWidth > innerWidth + 1 }));
     ok(f2.fiche === "Kévin" && /Kévin/.test(f2.on) && !f2.d, tag + " : une pastille passe à la vitrine de Kévin, sans débordement");
     await p.evaluate(() => history.back()); await w(p, 700);
     ok(await p.evaluate(() => vueActive() !== "fiche"), tag + " : le retour du téléphone ferme la fiche (" + await p.evaluate(() => vueActive()) + ")");

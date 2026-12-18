@@ -46,12 +46,12 @@ const deborde = () => [...document.querySelectorAll(".av-case *, .av-roid *")].f
     o.nouveaux = [18]; await p.evaluate(() => { document.querySelectorAll(".av-case, .av-ov").forEach(x => x.remove()); recevoirAvent(Object.assign({}, AVENT_SRV, { nouveaux: [18] })); });
     const t2 = await p.evaluate(() => { const S = aventVu(); return { nv: S && S.nouveaux, t: titreCase(18), roi: courseRoiAvent().map(x => x.nom + ":" + x.pts + (x.aur ? "🌌" + x.aur : "")).join() }; });
     ok(t2.t === "Suis l'aurore", "le serveur l'ouvre à tous (nouveaux : [18]) : le joueur a « Suis l'aurore »", t2);
-    ok(/Kévin:2🌌2/.test(t2.roi) && /Clément:3(,|$)/.test(t2.roi), "course au roi : +2 au seul meilleur % (Kévin, 41,2 %), rien pour le 2e (Clément n'a que ses 3 pts de la pile)", t2.roi);
+    ok(/Kévin:5(,|$)/.test(t2.roi) && /Clément:6(,|$)/.test(t2.roi) && /Devlin:5(,|$)/.test(t2.roi), "course au roi : 5·3·2·1 à l'aurore comme les autres jeux (Kévin 5, Clément 3+3, Devlin 2+3)", t2.roi);
     const h = await p.evaluate(() => { const l = document.createElement("div"); l.innerHTML = htmlCourseRoi(); return l.innerHTML; });
-    ok(/🌌 \+2/.test(h), "la ligne de Kévin porte « 🌌 +2 »");
+    ok(!/🌌 \+2/.test(h), "plus de ligne « 🌌 +2 » : l'aurore compte comme un jeu normal");
     await p.evaluate(() => ouvrirDetailRoi()); await p.waitForTimeout(300);
     const d = await p.evaluate(() => document.querySelector(".av-roid").innerText);
-    ok(/Suis l'aurore[\s\S]*seul le 1er gagne \+2 pts[\s\S]*Kévin · 41,2 % · \+2 pts/.test(d) && /toi : 2e · 0 pt/.test(d), "« Qui mène chaque jeu » : l'aurore, seul le 1er gagne +2 pts ; toi : 2e · 0 pt", d.slice(0, 600));
+    ok(/Suis l'aurore/.test(d) && /Kévin/.test(d) && !/\+ 2 pts au meilleur de « Suis l'aurore »/.test(d), "« Qui mène chaque jeu » : l'aurore est listée comme les autres jeux, sans « + 2 pts au meilleur »", d.slice(0, 600));
     await p.locator(".av-roid .avd-l li", { hasText: "Suis l'aurore" }).scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(DOSSIER, "aurore-qui-mene.png") });
     ok(!(await p.evaluate(deborde)).length, "rien ne déborde à 390 px (détail)");
     ok(!err.length, "0 erreur JS (joueur)", err); await ctx.close(); }
@@ -59,7 +59,7 @@ const deborde = () => [...document.querySelectorAll(".av-case *, .av-roid *")].f
   for (const sombre of [false, true]) {
     const tag = sombre ? "-sombre" : "", o = { quand: "2026-12-18T10:00:00", session: { role: "admin" }, sombre }, { ctx, p, err, envois } = await page(b, o);
     const a = await p.evaluate(() => { ouvrirAvent(); ouvrirCaseAvent(18); return { t: titreCase(18), txt: document.querySelector(".av-case").innerText }; });
-    ok(a.t === "Suis l'aurore" && /ressemblance/.test(a.txt) && /\+2 points/.test(a.txt), "admin (case pas encore ouverte à tous) : « Suis l'aurore », la consigne parle du % et du +2" + tag, a.txt.slice(0, 300));
+    ok(a.t === "Suis l'aurore" && /ressemblance/.test(a.txt) && /5, 3, 2, 1 points/.test(a.txt), "admin (case pas encore ouverte à tous) : « Suis l'aurore », la consigne parle du % et de 5, 3, 2, 1 points" + tag, a.txt.slice(0, 300));
     await p.screenshot({ path: path.join(DOSSIER, "aurore-consigne" + tag + ".png") });
     ok(!(await p.evaluate(deborde)).length, "rien ne déborde à 390 px (consigne)" + tag);
     await p.click(".av-case [data-avj='go']");

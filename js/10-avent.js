@@ -620,10 +620,10 @@ const JEUX_AVENT = {
       let n = S.tr.reduce((a, z) => a + z.length, 0); while (n > 1400 && S.tr.length) { n -= S.tr[0].length; S.tr.shift(); } } },
 
   /* 🌌 (Théo, 05/12/2026) « Suis l'aurore », à la place du dessin libre (case du 18) : l'admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui » (les joueurs gardent
-     « Dessine ton aurore boréale »). Score = % de ressemblance (AURORE_MOTEUR, rejoué par le serveur). Pas de 5·3·2·1 : seul le meilleur % gagne +2 au roi (bonus). */
-  suisaurore: { nom: "Suis l'aurore", ico: "🌌", unite: "%", bonus: 2, pasLisse: true,   // 🌌 (14/12) pasLisse : la lueur ne saute plus (avPasLisse)
+     « Dessine ton aurore boréale »). Score = % de ressemblance (AURORE_MOTEUR, rejoué par le serveur). v24.13 (Théo, 18/12) : 5·3·2·1 comme les autres jeux (avant : +2 au 1er seul). */
+  suisaurore: { nom: "Suis l'aurore", ico: "🌌", unite: "%", pasLisse: true,   // 🌌 (14/12) pasLisse : la lueur ne saute plus (avPasLisse)
     fmt: v => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") + " %",
-    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt sur la poignée, sous la lueur : ton rond est juste au-dessus. Garde la lueur dans ton rond 20 secondes sans lever le doigt : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Seul le meilleur % gagne +2 points dans la course au roi de Noël.",
+    aide: "Une lueur glisse le long de l'aurore boréale. Pose ton doigt sur la poignée, sous la lueur : ton rond est juste au-dessus. Garde la lueur dans ton rond 20 secondes sans lever le doigt : plus tu colles à elle, plus ton % de ressemblance monte. Très dur ! Comme les autres jeux : 5, 3, 2, 1 points dans la course au roi de Noël.",
     preuveTrace(G) { return AURORE_MOTEUR.coder(G.s.pts); },
     init(G) { const S = G.s; S.pts = []; S.doigt = null; S.main = null; S.som = 0; S.trail = []; },
     maj(G, dt) { const S = G.s, M = AURORE_MOTEUR, tj = G.t - M.PREP;
@@ -1536,7 +1536,7 @@ function avRoiPoints() { try { return typeof jxActif === "function" && jxActif()
 const REGLE_ROI_BASE = "Le roi : aux points, par jeu 1er 5 · 2e 3 · 3e 2 · 4e 1 · à égalité le plus de ⭐ (1res places), puis de 2es, de 3es, de 4es places, puis le premier arrivé · seuls les jeux des cases ouvertes le jour même comptent";
 /** 07/12 : la règle du roi n'annonce les +2 d'une case qu'une fois sa case arrivée (rien de secret avant son jour) */
 function regleRoiPts() { const j = aventFige() ? 24 : aventJourDec(), b = [];
-  if (j >= 13 && aventNouveauOuvert(13)) b.push("au gagnant du concours photo"); if (j >= 18 && aventNouveauOuvert(18)) b.push("au meilleur de « Suis l'aurore »");
+  if (j >= 13 && aventNouveauOuvert(13)) b.push("au gagnant du concours photo");
   return b.length ? REGLE_ROI_BASE.replace(" · seuls les jeux", " · + 2 pts " + b.join(" et ") + " · seuls les jeux") : REGLE_ROI_BASE; }
 /** la course au roi, AUX POINTS pour tout le monde (03/12, serveur V134) ; l'argument d'avant (auxPoints) n'a plus d'effet */
 function courseRoiAvent() {

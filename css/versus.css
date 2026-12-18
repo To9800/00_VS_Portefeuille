@@ -2293,7 +2293,7 @@ button.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
 /* « Relevé Versus · nov. 2026 » sur deux lignes : tient à côté des boutons de l'en-tête à 390 px */
 .brand small.pastille-releve { white-space: pre-line; text-align: center; font-size: 10px; line-height: 1.15; padding: 2px 8px; border-radius: 10px; }
 /* Réglages › Aides « ? » = Non : les petits « ? » des termes disparaissent (la définition reste au toucher de la tuile) */
-html.sans-qm .qm, html.sans-qm .qm-b { display: none !important; }
+html.sans-qm .qm, html.sans-qm .qm-b, html.sans-qm .m-trx-q, html.sans-qm .m-qm, html.sans-qm .vs-q { display: none !important; }   /* v24.13 : tous les « ? » de Moi */
 
 /* v16.95 · Moi : projection 2034, calendrier des échéances, « où mettre le prochain euro » */
 .moi .m-proj { display: grid; gap: 10px; }
@@ -6408,8 +6408,14 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .afaire > .rappel:focus-visible, .afaire > .av-rappel:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* v24.12 (Théo, 18/12/2026) · barre de noms compacte, en bas des vitrines (fiches) : même style que la barre des périodes (pastilles sur une ligne), au-dessus de la barre du bas */
-.fiche-bas { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tb-h, 64px) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 24; width: min(560px, calc(100% - 16px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
+.fiche-bas { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tb-h, 64px) + 30px + env(safe-area-inset-bottom, 0px)); z-index: 24; width: min(560px, calc(100% - 16px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--rule); box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
 .fiche-bas button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 7px 2px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: 700 12px/1.1 var(--f-num); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fiche-bas button i { flex: none; width: 7px; height: 7px; border-radius: 50%; }
 .fiche-bas button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-#v-fiche { padding-bottom: 64px; }
+#v-fiche { padding-bottom: 96px; }
+
+/* v24.13 (Théo, 18/12/2026) · Butin › Objets › Mondes : un sous-titre par mois */
+.jx-omois { margin: 12px 0 6px; font: 800 12.5px/1.2 var(--f-display); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); display: flex; align-items: baseline; gap: 6px; }
+.jx-omois small { font: 700 11px/1 var(--f-num); color: var(--ink-3, var(--ink-2)); letter-spacing: 0; }
+/* v24.13 : si la fiche affiche aussi sa barre des périodes (Ses chiffres), la barre des noms se pose juste au-dessus pour ne pas la recouvrir */
+#v-fiche:has(.f-per) .fiche-bas { bottom: calc(var(--tb-h, 64px) + 30px + 46px + env(safe-area-inset-bottom, 0px)); }

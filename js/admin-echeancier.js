@@ -44,8 +44,8 @@ const ECH_CHANTIERS = [
   // avant le 1er janvier
   ["en cours", "à valider", "🌀", "Variantes des Failles plus douces", "pause + zone sûre au changement, houle au surf, brouillard qui s'épaissit, vent qu'on sent, toile entre les mondes", "ch-failles-douces", 1, "noel"],
   ["en cours", "à valider", "💀", "Finale du Fléau : éclats bleus jamais en même temps que les rouges", "retour de tes essais du 17/12", "ch-fleau-eclats", 1, "noel"],
-  ["en cours", "à valider", "🩺", "Check-up de Moi", "petites corrections, point rouge et 2 défauts, pour toi et les autres joueurs", "ch-checkup-moi", 1, "noel"],
-  ["en cours", "à valider", "🧹", "Retours du 17/12", "carte du grand jeu en simulation, Butin et Succès plus compacts, messages des incursions plus clairs", "ch-retours-17", 1, "noel"],
+  ["fait", "oui", "🩺", "Check-up de Moi", "✅ v24.13 · petites corrections, point rouge et 2 défauts, pour toi et les autres joueurs (validé le 18/12)", "ch-checkup-moi", 1, "noel"],
+  ["fait", "oui", "🧹", "Retours du 17/12", "✅ carte du grand jeu en simulation, Butin et Succès plus compacts, messages des incursions plus clairs", "ch-retours-17", 1, "noel"],
   ["à faire", "oui", "🎬", "À toi : mettre à jour puis envoyer les vidéos (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 0, "noel"],
   // pendant 2027
   ["à faire", "oui", "📈", "Artema : décalage d'une séance", "quand il y aura assez de points (10), vérifié avec l'outil 🔍", "ch-artema-decalage", 1, "2027"],
@@ -302,7 +302,8 @@ function echPrepa() {
 }
 function echChantiers() {
   // 17/12/2026 (Théo valide tout, « pour éviter d'avoir 66 chantiers ») : ce qui reste (en cours, à faire) se voit toujours ; ce qui est fait ou une idée quitte le bloc une fois validé
-  const route = ECH_CHANTIERS.map(echChantierEtat).filter(c => c[0] === "en cours" || c[0] === "à faire" || c[1] !== "oui"), prepa = echPrepa();
+  // v24.13 (Théo, 18/12/2026 : « épurer, 23 chantiers ») : « Chantiers » = ce qui est vraiment en cours avant 2028 ; les projets lointains (2028 et après, « plus tard ») restent dans « Plus loin » de l'échéancier, plus ici
+  const route = ECH_CHANTIERS.map(echChantierEtat).filter(c => c[7] !== "plus tard" && (c[0] === "en cours" || c[0] === "à faire" || c[1] !== "oui")), prepa = echPrepa();
   const sujets = Object.keys(ECH_ETATS).filter(k => { const e = echEtatSujet(k); return e[1] !== "oui" || e[2] === "bug" || (e[2] === "?" && !echValLe(k)); });   // 👍 validé depuis l'appli : quitte le bloc (sauf bug connu)
   return { route, sujets, prepa, n: route.length + sujets.length + prepa.length };
 }

@@ -50,7 +50,7 @@ function poserBandeauEcurie() {
     v.insertAdjacentHTML("afterbegin", '<div class="ecu-bandeau" role="region" aria-label="Nouveau : ton écurie est ouverte"><button type="button" class="ecu-b-go" data-ecu-bandeau-go><span class="ecu-b-ico" aria-hidden="true">🏎️</span><span class="ecu-b-t"><b>Nouveau : ton écurie est ouverte !</b><small>Personnalise ta F1 · ' + esc(cheminEcurie()) + '</small></span><span class="ecu-b-btn">Ouvrir</span></button><button type="button" class="ecu-b-x" data-ecu-bandeau-x aria-label="Fermer l\'annonce">✕</button></div>');
     el = v.querySelector(":scope > .ecu-bandeau");
     el.querySelector("[data-ecu-bandeau-x]").addEventListener("click", ev => { ev.stopPropagation(); ecuBandeauFini(); el.remove(); });
-    el.querySelector("[data-ecu-bandeau-go]").addEventListener("click", () => { ecuBandeauFini(); el.remove(); ETAT.podium = "ecurie"; garder();
+    el.querySelector("[data-ecu-bandeau-go]").addEventListener("click", () => { ecuBandeauFini(); el.remove(); jxChoisir("bourse"); ETAT.podium = "ecurie"; garder();
       try { allerA("trophees"); rendreTrophees(); scrollTo(0, 0); } catch (e) { /* rien */ } });
   } catch (e) { /* jamais bloquant */ }
 }
@@ -1162,7 +1162,7 @@ function annoncerExclusifs() {
   o.addEventListener("click", e => { if (e.target === o && Date.now() - t0 > 2000) fermer(); });
   o.querySelector('[data-ea="ok"]').addEventListener("click", fermer);
   brancherEquiper(o, fermer);
-  const ee = o.querySelector('[data-ea="ecurie"]'); if (ee) ee.addEventListener("click", () => { fermer(); ETAT.podium = "ecurie"; garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); });
+  const ee = o.querySelector('[data-ea="ecurie"]'); if (ee) ee.addEventListener("click", () => { fermer(); jxChoisir("bourse"); ETAT.podium = "ecurie"; garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); });
 }
 async function revendiquerExclusifs() {
   return;   // V22 : c'est le serveur qui calcule et fige les exclusifs (anti-triche) ; l'appli ne revendique plus rien
@@ -2502,7 +2502,7 @@ function ouvrirPortrait() {
   // v21.40 (Théo) : la F1 de l'aperçu se touche : elle mène à l'Écurie, sur ta voiture (le portrait en cours est proposé à l'enregistrement d'abord)
   o.addEventListener("click", ev => { if (!ev.target.closest || !ev.target.closest(".tp-duo-f1")) return;
     if (modifie() && confirm("Enregistrer ton portrait avant d'aller à l'Écurie ?")) o.querySelector("#pt-garder").click(); else fermer();
-    ETAT.podium = "ecurie"; garder(); try { allerA("trophees"); rendreTrophees(); scrollTo(0, 0); } catch (e) { /* rien */ } });
+    jxChoisir("bourse"); ETAT.podium = "ecurie"; garder(); try { allerA("trophees"); rendreTrophees(); scrollTo(0, 0); } catch (e) { /* rien */ } });
   brancherPilote(o);
 }
 /* V16.26 · la bulle « Fais ton portrait ! » : une seule fois, pour qui n'a jamais réglé sa tête, à partir du lancement */
@@ -2698,7 +2698,7 @@ function equiperMaintenant(slot, id) {
   try { document.querySelectorAll(".av-ov").forEach(x => x.remove()); if (typeof AVENT_APERCU !== "undefined") AVENT_APERCU = false; } catch (e) { }
   const cat = slot === "plaque" ? champPlaque(id) : slot;   // 🏁🎮 v23.76
   ECU = { nom: qui, e: equipDe(qui) }; ECU.e[cat] = id; delete ECU.e[cat + "Auto"]; delete ECU.e[cat + "Masquee"]; if (ECU.e.teintes) delete ECU.e.teintes[slot];
-  choisirCatEcu(cat); ECU_Q = slot + "." + id; ECU_VOIR = null; ECU_NOUV = null; ETAT.podium = "ecurie"; garder();   // v20.96 : l'écurie s'ouvre sur la bonne catégorie
+  choisirCatEcu(cat); ECU_Q = slot + "." + id; ECU_VOIR = null; ECU_NOUV = null; jxChoisir("bourse"); ETAT.podium = "ecurie"; garder();   // v20.96 : l'écurie s'ouvre sur la bonne catégorie
   try { if (vueActive() !== "trophees") allerA("trophees"); } catch (e) { }
   rendreTrophees();
   setTimeout(() => montrerObjetEcurie(slot, id), 250);   // v20.96 : la grille de sa catégorie, l'objet au centre de l'écran, mis en évidence
@@ -2745,7 +2745,7 @@ function teaserEcurie(essai) {
       '<div class="btn-row"><button class="btn acc" type="button" data-er-go>Ouvrir mon écurie</button></div><small class="er-x">Touche n\'importe où pour fermer</small></div>';
     document.body.appendChild(o);
     const fermer = () => { o.remove(); };
-    o.addEventListener("click", ev => { if (ev.target.closest("[data-er-go]")) { fermer(); ETAT.podium = "ecurie"; choisirCatEcu("casque"); garder(); try { allerA("trophees"); rendreTrophees(); setTimeout(() => { const r = document.querySelector('#v-trophees .eta[data-ecu-slot="casque"]'); if (r) r.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 250); } catch (er) { } return; } fermer(); });   // v20.84 : la porte ouvre l'écurie défilée jusqu'à la ligne Casque
+    o.addEventListener("click", ev => { if (ev.target.closest("[data-er-go]")) { fermer(); jxChoisir("bourse"); ETAT.podium = "ecurie"; choisirCatEcu("casque"); garder(); try { allerA("trophees"); rendreTrophees(); setTimeout(() => { const r = document.querySelector('#v-trophees .eta[data-ecu-slot="casque"]'); if (r) r.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 250); } catch (er) { } return; } fermer(); });   // v20.84 : la porte ouvre l'écurie défilée jusqu'à la ligne Casque
   } catch (e) { }
 }
 /* v20.80 (Théo, 26/11) · l'affichette « 🎨 Nouveau : choisis l'affichage des décors 3D » (réglage de piste.js, bloc QUALITÉ 3D ; Réglages › Affichage › Décors 3D).

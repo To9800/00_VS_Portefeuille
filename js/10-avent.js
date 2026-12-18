@@ -1665,7 +1665,7 @@ function ouvrirCaseAvent(n, apres, depuis) {
   const pd = o.querySelector("[data-av-podium]"); if (pd) pd.addEventListener("click", () => { fermer(); document.querySelectorAll(".av-ov").forEach(x => x.fermer ? x.fermer() : x.remove()); AVENT_APERCU = false;   // v20.62 : rouvre l'annonce du 20 elle-même
     try { const l = etapesJeu().filter(e => annonceEtape(e) === 20261220 && regleVisible(e.id)); if (l.length) ouvrirNouveautes(l); else allerA("trophees"); } catch (e) { } });
   const ec = o.querySelector("[data-av-ecurie]"); if (ec) ec.addEventListener("click", () => { fermer(); document.querySelectorAll(".av-ov").forEach(x => x.fermer ? x.fermer() : x.remove()); AVENT_APERCU = false;
-    try { if (typeof equiperMaintenant === "function") equiperMaintenant("plaque", typeof aventDore === "function" && aventDore(moiVrai()) ? "hiverdore" : "hiver26"); else { ETAT.podium = "ecurie"; ECU_SLOT = "plaque"; garder(); allerA("trophees"); rendreTrophees(); } } catch (e) { } });   // v20.70 · la plaque Hiver 2026 déjà essayée
+    try { if (typeof equiperMaintenant === "function") equiperMaintenant("plaque", typeof aventDore === "function" && aventDore(moiVrai()) ? "hiverdore" : "hiver26"); else { jxChoisir("bourse"); ETAT.podium = "ecurie"; ECU_SLOT = "plaque"; garder(); allerA("trophees"); rendreTrophees(); } } catch (e) { } });   // v20.70 · la plaque Hiver 2026 déjà essayée
   return o;
 }
 function joursAvantAnnonce() { if (!aventPeriode()) return aventApercu() ? AVENT.annonce - 13 : 0; return Math.max(0, AVENT.annonce - aventJourDec()); }

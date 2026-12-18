@@ -121,6 +121,7 @@ const ETATV = () => {
     await p.evaluate(() => allerA("mois")); await w(p, 400); await p.evaluate(() => ouvrirFicheDe("Devlin")); await w(p, 700); e = await p.evaluate(ETATV);
     ok(e.vivantes === 1 && e.bouton === "✏️ 2D" && e.chiffres && !e.chiffres.open, "réouverture : de nouveau en 3D, « Ses chiffres » replié " + JSON.stringify([e.vivantes, e.bouton, e.chiffres && e.chiffres.open]));
     // Voir son garage ›
+    await p.evaluate(() => { try { jxChoisir("jeux"); } catch (e) { } });   // v24.15 : on vient de l'onglet Jeux du Podium
     await p.click("#v-fiche [data-fiche-garage]"); await w(p, 900);
     const g = await p.evaluate(() => ({ vue: vueActive(), voir: ECU_VOIR, garage: !!document.querySelector("#garage"), fiche3d: !!V3D.fiche }));
     ok(g.vue === "trophees" && g.voir === "Devlin" && g.garage && !g.fiche3d, "« Voir son garage › » ouvre le garage de Devlin (et la 3D de la vitrine est arrêtée) " + JSON.stringify(g));

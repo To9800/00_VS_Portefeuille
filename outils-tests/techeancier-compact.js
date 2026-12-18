@@ -168,7 +168,7 @@ const vu = p => p.evaluate(() => document.getElementById("ech-zone").innerText);
     const S = await page(b, {}), { p, err } = S;
     await ouvrirEch(p, true);
     const V = await p.evaluate(() => { const ch = document.querySelector("#ech-zone details.ech-chantiers"); if (ch) ch.open = true; const t = ch ? ch.innerText : "";
-      return { n: ch ? +(/Chantiers · (\d+)/.exec(ch.querySelector("summary").textContent) || [0, 0])[1] : 0, valider: document.querySelectorAll("#ech-zone [data-ech-valider]").length, enCours: /Variantes des Failles/.test(t) && /Check-up de Moi/.test(t), fait: /v23\.97|Petits restes/.test(t), point: !!document.querySelector("#btn-reglages .regl-pastille") }; });
+      return { n: ch ? +(/Chantiers · (\d+)/.exec(ch.querySelector("summary").textContent) || [0, 0])[1] : 0, valider: document.querySelectorAll("#ech-zone [data-ech-valider]").length, enCours: /Variantes des Failles/.test(t) && /Finale du Fléau/.test(t) && !/Check-up de Moi/.test(t), fait: /v23\.97|Petits restes/.test(t), point: !!document.querySelector("#btn-reglages .regl-pastille") }; });
     ok(V.n > 0 && V.n <= 30 && V.enCours && !V.fait && !V.point, "vraie table (17/12/2026, Théo a tout validé) : 🚧 Chantiers · " + V.n + " (ce qui reste : en cours et à faire), plus aucun « fait », pas de point rouge", V);
     const r = await p.evaluate(() => { Object.values(ECH_ETATS).forEach(e => { e[1] = "oui"; e[2] = "ok"; }); ECH_CHANTIERS.forEach(c => { c[1] = "oui"; c[0] = "fait"; }); echOuvrir();
       return { ch: !!document.querySelector("#ech-zone .ech-chantiers"), liste: !!document.querySelector("#ech-zone .ech-cal") }; });

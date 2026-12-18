@@ -72,7 +72,7 @@ const PARCOURS = async ({ moi }) => {
       el.scrollIntoView({ block: "center" }); el.click(); await w(400);
       if (el.dataset.cs) { const vt = document.querySelector(".cs-l.ouvert .cs-vit"); if (vt) { vt.click(); await w(400); } }   // ★ (15/12/2026) : la ligne s'ouvre, « 🏆 Sa vitrine › » ouvre la fiche
       const n = noms[i], f = document.querySelector("#v-fiche");
-      const pressee = f && f.querySelector('.chips [data-fiche][aria-pressed="true"]');
+      const pressee = f && f.querySelector('.fiche-bas [data-fiche][aria-pressed="true"]');
       if (vueActive() !== "fiche" || ETAT.fiche !== n || !pressee || pressee.dataset.fiche !== n || f.hidden) out.ko.push(lieu + " : " + n + " → vue " + vueActive() + ", fiche " + ETAT.fiche);
       if (!f.querySelector("#fiche-retour")) out.ko.push(lieu + " : " + n + " → pas de « Retour au Podium »");
       out.vitrine = (out.vitrine || 0) + (f.querySelector(".vitrine") ? 1 : 0); out.ouvertes = (out.ouvertes || 0) + 1;

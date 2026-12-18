@@ -73,7 +73,7 @@ const w = (p, t) => p.waitForTimeout(t);
 /** état de la vitrine affichée */
 const ETATV = () => {
   const v = document.querySelector("#v-fiche"), vis = el => !!el && el.checkVisibility();
-  const blocs = [...v.children].map(e => e.classList.contains("chips") ? "pastilles" : e.classList.contains("f-tete") ? "entete" : e.classList.contains("vitrine") ? "vitrine" : e.classList.contains("f-voit") ? "voiture" : e.classList.contains("f-chiffres") ? "chiffres" : e.classList.contains("ere-fiche") ? "sacre" : e.classList.contains("fiche-retour") ? "retour" : "?" + e.className);
+  const blocs = [...v.children].filter(e => !e.classList.contains("fiche-bas")).map(e => e.classList.contains("fiche-bas") ? "pastilles" : e.classList.contains("f-tete") ? "entete" : e.classList.contains("vitrine") ? "vitrine" : e.classList.contains("f-voit") ? "voiture" : e.classList.contains("f-chiffres") ? "chiffres" : e.classList.contains("ere-fiche") ? "sacre" : e.classList.contains("fiche-retour") ? "retour" : "?" + e.className);
   const canv = [...document.querySelectorAll("canvas.v3d")].filter(vis), ch = v.querySelector("details.f-chiffres"), bt = v.querySelector("[data-fiche-vue]");
   return { vue: vueActive(), fiche: ETAT.fiche, blocs, vivantes: window.__vivantes.size, canvas: canv.length, fiche3d: V3D.fiche ? V3D.fiche.equipe() : null,
     svg: !!v.querySelector("#fiche-3d svg, #fiche-3d .voiture"), bouton: bt ? bt.textContent.trim() : null, serie: !!v.querySelector(".f-voit-serie") && /Pas encore personnalisée/.test(v.querySelector(".f-voit").textContent),
@@ -93,14 +93,14 @@ const ETATV = () => {
     await p.evaluate(() => ouvrirFicheDe(ETAT.moi)); await w(p, 900);   // ma vitrine (toucher mon nom)
     let e = await p.evaluate(ETATV);
     ok(e.vue === "fiche" && e.fiche === "Kévin", "toucher mon nom ouvre MA vitrine " + JSON.stringify([e.vue, e.fiche]));
-    ok(JSON.stringify(e.blocs.filter(x => !/vit-modif/.test(x))) === JSON.stringify(["pastilles", "entete", "vitrine", "voiture", "chiffres"]), "ordre des blocs : pastilles, en-tête, vitrine, sa F1, Ses chiffres " + JSON.stringify(e.blocs));
+    ok(JSON.stringify(e.blocs.filter(x => !/vit-modif/.test(x))) === JSON.stringify(["entete", "vitrine", "voiture", "chiffres"]), "ordre des blocs : pastilles, en-tête, vitrine, sa F1, Ses chiffres " + JSON.stringify(e.blocs));
     ok(e.vivantes === 1 && e.canvas === 1 && e.fiche3d && e.fiche3d.nom === "Kévin", "ma vitrine : UNE voiture 3D, la mienne " + JSON.stringify([e.vivantes, e.canvas, e.fiche3d && e.fiche3d.nom]));
     ok(e.ecuVue === "2d" && e.bouton === "✏️ 2D", "ouverte en 3D même si l'Écurie est en 2D, bouton « ✏️ 2D » " + JSON.stringify([e.ecuVue, e.bouton]));
     ok(e.chiffres && !e.chiffres.open && !e.chiffres.hero && /Tes chiffres/.test(e.chiffres.titre), "« 📈 Tes chiffres » replié par défaut sur ma vitrine " + JSON.stringify(e.chiffres));
     await p.click("#v-fiche details.f-chiffres > summary"); await w(p, 400); e = await p.evaluate(ETATV);
     ok(e.chiffres.open && e.chiffres.hero, "un toucher déplie « Tes chiffres » : la performance apparaît " + JSON.stringify(e.chiffres));
     // passer à Devlin avec les pastilles
-    await p.click('#v-fiche .chips [data-fiche="Devlin"]'); await w(p, 700); e = await p.evaluate(ETATV);
+    await p.click('#v-fiche .fiche-bas [data-fiche="Devlin"]'); await w(p, 700); e = await p.evaluate(ETATV);
     ok(e.fiche === "Devlin" && e.vivantes === 1 && e.canvas === 1 && e.fiche3d && e.fiche3d.nom === "Devlin" && e.fiche3d.numero === 16, "pastille Devlin : la voiture change (Devlin, n° 16), toujours une seule 3D " + JSON.stringify([e.vivantes, e.canvas, e.fiche3d]));
     ok(/Ses chiffres/.test(e.chiffres.titre) && !e.serie, "vitrine d'un autre : « 📈 Ses chiffres », écurie enregistrée (pas « de série ») " + JSON.stringify([e.chiffres.titre, e.serie]));
     // ✏️ 2D : la 3D s'arrête complètement, pour cette vitrine seulement
@@ -110,7 +110,7 @@ const ETATV = () => {
     await p.click("#v-fiche [data-fiche-vue]"); await w(p, 500); e = await p.evaluate(ETATV);
     ok(e.vivantes === 1 && e.canvas === 1 && e.bouton === "✏️ 2D", "« 🧊 3D » : la 3D revient (une seule) " + JSON.stringify([e.vivantes, e.canvas, e.bouton]));
     await p.click("#v-fiche [data-fiche-vue]"); await w(p, 300);
-    await p.click('#v-fiche .chips [data-fiche="Nicolas"]'); await w(p, 700); e = await p.evaluate(ETATV);
+    await p.click('#v-fiche .fiche-bas [data-fiche="Nicolas"]'); await w(p, 700); e = await p.evaluate(ETATV);
     ok(e.vivantes === 1 && e.canvas === 1 && e.fiche3d && e.fiche3d.nom === "Nicolas", "en 2D puis changement de pilote : retour en 3D " + JSON.stringify([e.vivantes, e.fiche3d && e.fiche3d.nom]));
     ok(e.serie && e.fiche3d.livree === "couleur", "Nicolas n'a rien enregistré : voiture de série + « Pas encore personnalisée » " + JSON.stringify([e.serie, e.fiche3d.livree]));
     // quitter la vitrine : la 3D s'arrête
@@ -154,7 +154,7 @@ const ETATV = () => {
   // 3. décembre 2026 (tour de chauffe) : rien de 2027, la vitrine marche sans trophées
   { const { ctx, p, err } = await page(b, Object.assign({ moi: "Théo" }, DEC));
     await p.evaluate(() => ouvrirFicheDe("Kévin")); await w(p, 700); const e = await p.evaluate(ETATV);
-    ok(JSON.stringify(e.blocs) === JSON.stringify(["pastilles", "entete", "voiture", "chiffres"]), "décembre : en-tête, sa F1, Ses chiffres (pas de vitrine de trophées) " + JSON.stringify(e.blocs));
+    ok(JSON.stringify(e.blocs) === JSON.stringify(["entete", "voiture", "chiffres"]), "décembre : en-tête, sa F1, Ses chiffres (pas de vitrine de trophées) " + JSON.stringify(e.blocs));
     ok(e.vivantes === 1 && e.fiche3d && e.fiche3d.livree === "couleur" && e.fiche3d.numero === 44, "décembre : la livrée 2027 enregistrée par Kévin ne se voit pas (série), son numéro oui " + JSON.stringify(e.fiche3d));
     const t = await p.evaluate(() => document.querySelector("#v-fiche").innerText); ok(!/Chrome/i.test(t), "décembre : aucun nom d'objet de 2027 dans la vitrine");
     ok(!err.length, "0 erreur JS (décembre) " + err.slice(0, 3).join(" | "));
@@ -166,7 +166,7 @@ const ETATV = () => {
     await p.evaluate(() => ouvrirFicheDe("Kévin")); await w(p, 800);
     const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: +(process.env.CPU || 4) }); await w(p, 500);
     const t = [];
-    for (let i = 0; i < 5; i++) for (const n of ["Devlin", "Clément"]) t.push(await p.evaluate(n => new Promise(res => { const t0 = performance.now(); document.querySelector('#v-fiche .chips [data-fiche="' + n + '"]').click();
+    for (let i = 0; i < 5; i++) for (const n of ["Devlin", "Clément"]) t.push(await p.evaluate(n => new Promise(res => { const t0 = performance.now(); document.querySelector('#v-fiche .fiche-bas [data-fiche="' + n + '"]').click();
       requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => res(performance.now() - t0); c.port2.postMessage(0); }); }), n));
     t.sort((x, y) => x - y); const med = t[Math.floor(t.length / 2)], nb = await p.evaluate(() => window.__vivantes.size);
     ok(med < 250 && nb === (leger ? 0 : 1), "fluide (" + (leger ? "léger, 2D" : "3D") + ", processeur ×4) : changer de pilote s'affiche en " + Math.round(med) + " ms (médiane, < 250 ms), " + nb + " voiture 3D");

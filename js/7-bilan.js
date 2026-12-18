@@ -370,8 +370,7 @@ function rendreFiche() {
   const finP = (sAll.filter(x => x.val !== null && x.val !== undefined).pop() || {}).k;
   const v = $("#v-fiche");
   try { const tb = document.querySelector(".tabbar"); if (tb && tb.offsetHeight) document.documentElement.style.setProperty("--tb-h", tb.offsetHeight + "px"); } catch (e) { }
-  const chips = (typeof FICHE_RETOUR !== "undefined" && FICHE_RETOUR ? '<button class="btn ghost fiche-retour" type="button" id="fiche-retour">‹ Retour au Podium</button>' : "") +   // v20.71
-    '<div class="chips" role="group" aria-label="Personne">' + D.personnes.map(x => '<button class="chip" type="button" data-fiche="' + esc(x.nom) + '" aria-pressed="' + (x.nom === p.nom) + '"><i style="background:' + couleur(x.nom) + '"></i>' + esc(x.nom) + "</button>").join("") + "</div>" +
+  const chips = (typeof FICHE_RETOUR !== "undefined" && FICHE_RETOUR ? '<button class="btn ghost fiche-retour" type="button" id="fiche-retour">‹ Retour au Podium</button>' : "") +   // v20.71 · v24.13 (Théo, 18/12) : plus de rangée de noms en haut, seulement la barre du bas
     /* v24.12 (Théo, 18/12 : « une barre de noms compacte en bas, comme les périodes ») : les mêmes noms, sur une ligne, collés au-dessus de la barre du bas (au pouce) */
     '<div class="fiche-bas" role="group" aria-label="Changer de vitrine">' + D.personnes.map(x => '<button type="button" data-fiche="' + esc(x.nom) + '" aria-pressed="' + (x.nom === p.nom) + '"><i style="background:' + couleur(x.nom) + '"></i>' + esc(x.nom) + "</button>").join("") + "</div>";
   // Théo, 26/11 · la vitrine d'un pilote, de haut en bas : en-tête (avatar, nom, numéro, plaque, badges épinglés), trophées, SA F1 (3D),
@@ -1347,8 +1346,9 @@ function blocSignalements(l) {
   if (!Array.isArray(l)) return "";
   if (!l.length) return '<p class="info sante-titre">🐞 Aucun signalement des joueurs pour l\'instant.</p>';
   return '<p class="info sante-titre">🐞 ' + l.length + " signalement" + (l.length > 1 ? "s" : "") + " des joueurs (les plus récents d'abord)</p>" +
-    l.slice(0, 15).map(x => '<div class="sante' + (/corrig/i.test(x.statut) ? " ok" : " attente") + '"><span class="sante-ico" aria-hidden="true">🐞</span><p><b>' + esc(x.qui) + "</b><br>" + esc(x.souci) +
-      '<br><small>' + esc(x.quand) + (x.statut ? " · " + esc(x.statut) : "") + "</small></p></div>").join("") +
+    l.slice(0, 15).map((x, i) => '<div class="sante' + (/corrig/i.test(x.statut) ? " ok" : " attente") + '"><span class="sante-ico" aria-hidden="true">🐞</span><p><b>' + esc(x.qui) + "</b><br>" + esc(x.souci) +
+      '<br><small>' + esc(x.quand) + (x.statut ? " · " + esc(x.statut) : "") + "</small></p>" +
+      (x.ligne ? '<button type="button" class="sante-btn" data-sig-traite="' + i + '" aria-label="Marquer ce signalement comme traité">✅ Traité</button>' : "") + "</div>").join("") +
     (l.length > 15 ? '<p class="info">… et ' + (l.length - 15) + " plus anciens dans l'onglet « Bugs » du classeur.</p>" : "");
 }
 /* ✉️ 10/12/2026 (Théo : « il ne faut pas que je reçoive des mails tout le temps ») · couper / rallumer chaque mail automatique de l'admin */
@@ -1440,6 +1440,14 @@ surClicAdmin("[data-sante-traite]", async e => {
   if (!rep.ok || !rep.soucis) { bt.disabled = false; bt.textContent = "✅ Traité"; toast(rep.message || "Pas enregistré : réessaie."); return; }
   rendreSante(rep);
   toast(rep.fait && rep.fait.traites ? "✅ Rangé : il ne s'affiche plus (gardé au serveur)" : "Le serveur n'a rien rangé : il n'est peut-être pas encore à jour.");
+});
+surClicAdmin("[data-sig-traite]", async e => {   // 🐞 v24.13 (Théo, 18/12) : cocher « Traité » un signalement de joueur : il quitte la liste (la ligne reste dans l'onglet Bugs)
+  const bt = e.target.closest("[data-sig-traite]"), x = SANTE_REP && Array.isArray(SANTE_REP.signalements) ? SANTE_REP.signalements[+bt.dataset.sigTraite] : null; if (!x || bt.disabled) return;
+  bt.disabled = true; bt.textContent = "⏳";
+  const rep = await posterAdmin({ action: "mouchard", op: "signalementTraite", ligne: x.ligne, qui: x.qui, souci: x.souci });
+  if (!rep.ok || !rep.soucis) { bt.disabled = false; bt.textContent = "✅ Traité"; toast(rep.message || "Pas enregistré : réessaie."); return; }
+  rendreSante(rep);
+  toast(rep.faitSignalement && rep.faitSignalement.traites ? "✅ Rangé : il ne s'affiche plus (la ligne reste dans l'onglet Bugs)" : "Le serveur n'a rien rangé : il n'est peut-être pas encore à jour.");
 });
 surClicAdmin(".sante-detail", e => { e.target.closest(".sante-detail").classList.toggle("ouvert"); });   // un long détail tient sur 3 lignes ; toucher = tout lire
 surClicAdmin("#sante-vider", async () => {

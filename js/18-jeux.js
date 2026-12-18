@@ -808,7 +808,13 @@ function htmlObjetsGrille(L, moi, vit) {
   const vide = !l.length ? '<p class="vide jx-ovide">' + (fil && tri !== "b" ? esc(fil) + " n'a encore aucun objet ici." : tri === "b" ? (autre ? esc(fil) + " a tout ici !" : "Tout est à toi ici !") : "Rien ici pour l'instant.") + "</p>" : "";
   // 🗂️ une famille = un titre et sa grille (comme les paliers des Succès) ; une famille sans objet ici ne s'affiche pas
   const grilles = JX_OFAM.map(([f, ico, nomF]) => { const z = l.filter(o => o.f === f); if (!z.length) return ""; const zt = P.filter(o => o.f === f);   // le compteur d'une famille compte toujours toute la famille, quel que soit le tri
-    return '<h4 class="jx-ofam" data-fam="' + f + '">' + ico + " " + nomF + " <small>" + zt.filter(aLui).length + " / " + zt.length + "</small></h4>" + '<ul class="jx-ogr" data-fam="' + f + '">' + z.map(caseObj).join("") + "</ul>"; }).join("");
+    const tete = '<h4 class="jx-ofam" data-fam="' + f + '">' + ico + " " + nomF + " <small>" + zt.filter(aLui).length + " / " + zt.length + "</small></h4>";
+    if (f !== "mondes") return tete + '<ul class="jx-ogr" data-fam="' + f + '">' + z.map(caseObj).join("") + "</ul>";
+    // 🗺️ v24.13 (Théo, 18/12/2026 : « au sein du monde, sous-séparer les mois ») : un sous-titre par mois (« 🏜️ Janvier · Mer de dunes » avec son compteur) ; le nom du monde seulement une fois le mois ouvert ; sans mois connu : « Tous les mois » à la fin
+    const mm = o => o.m >= 202701 && o.m <= 202712 ? o.m - 202700 : 0, mois = []; for (let k = 1; k <= 12; k++) if (z.some(o => mm(o) === k)) mois.push(k); if (z.some(o => !mm(o))) mois.push(0);
+    return tete + mois.map(k => { const zk = z.filter(o => mm(o) === k), tk = zt.filter(o => mm(o) === k), tr = TROPHEES_MONDES.find(t => t.mois === k), ouvert = k && 202700 + k <= cur;
+      const nomM = k ? MOIS_L[k - 1].replace(/^./, c => c.toUpperCase()) : "Tous les mois", th = k && tr && ouvert ? icoMonde(tr) + " " + nomM + " · " + esc(nomMonde(tr)) : (k && !ouvert ? "🔒 " : "") + nomM;
+      return '<h5 class="jx-omois" data-mois="' + k + '">' + th + " <small>" + tk.filter(aLui).length + " / " + tk.length + "</small></h5>" + '<ul class="jx-ogr" data-fam="' + f + '">' + zk.map(caseObj).join("") + "</ul>"; }).join(""); }).join("");
   return '<section class="vit jx-objets" data-jxb="obj-grille"><h3 class="vit-h">🎁 Les objets des jeux</h3>' + tab + tris + (vide || grilles) + "</section>";
 }
 /** la vignette d'une case ouverte : plus grande, toujours en 2D (la plaque émaillée, la voiture dessinée ; jamais la photo 3D) */

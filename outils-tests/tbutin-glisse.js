@@ -86,6 +86,8 @@ async function centre(p, sel) {
   await toucher(p, '.onglet[data-vue="trophees"]'); await p.waitForTimeout(800);
   await p.evaluate(() => { jxChoisir("jeux"); jxChoisirOnglet("objets"); rendreTrophees(); }); await p.waitForTimeout(1200); await nettoyer(p);
   ok(await ou(p) === "jeux:objets" && await p.evaluate(() => !!document.querySelector(".jx-butin-tabs")), "départ : Jeux › Butin, sous-onglets visibles", await ou(p));
+  { const q = await p.evaluate(() => { const n = document.querySelectorAll(".jx-q").length, vis = () => [...document.querySelectorAll(".jx-q")].filter(x => getComputedStyle(x).display !== "none").length, a = vis(); document.documentElement.classList.add("sans-qr"); const b = vis(); document.documentElement.classList.remove("sans-qr"); return { n, a, b }; });
+    ok(q.n > 0 && q.a === q.n && q.b === 0, "Réglages › Aides « dans le jeu » = Non : les « ? » du Butin disparaissent (v24.13)", q); }
   const aller = async (x0, x1) => { await p.evaluate(() => window.scrollTo(0, 0)); const c = await centre(p, ".jx-stats, .jx-vitp .s-corps"); await glisser(p, cdp, x0, Math.min(c.y, 600), x1); };
   const suite = [];
   for (let i = 0; i < 3; i++) { await aller(320, 90); suite.push(await ou(p) + "/" + await sous()); }

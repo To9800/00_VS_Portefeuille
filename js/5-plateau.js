@@ -131,7 +131,9 @@ function ouvrirReserve() {
 function nouveautesAVoir() {
   if (typeof D === "undefined" || !D || apercuSaison() || !saisonVisible()) return [];
   const neuf = aujNum() >= BOURSE_SIMPLE_DES * 100 + 1;   // 🔗 2028 (décision 7) : pas de diaporama des règles de 2027 sur un appareil neuf ; seules des étapes annoncées dès 2028 passeraient
-  return etapesJeu().filter(e => regleVisible(e.id) && !stock.get("versus.nouveaute." + e.id) && (!neuf || annonceEtape(e) >= BOURSE_SIMPLE_DES * 100 + 1));
+  // v24.18 (Théo, 19/12/2026) : l'annonce du 20/12 ne s'ouvre JAMAIS toute seule ; elle s'ouvre seulement quand on touche « 📣 Voir l'annonce » sur la case 20 de l'Avent (js/10-avent.js)
+  const du20 = (SAISON.premiere - 1) * 10000 + 1220;
+  return etapesJeu().filter(e => regleVisible(e.id) && !stock.get("versus.nouveaute." + e.id) && annonceEtape(e) !== du20 && (!neuf || annonceEtape(e) >= BOURSE_SIMPLE_DES * 100 + 1));
 }
 /* v20.96 (Théo, 26/11) · « NOUVELLES RÈGLES » en PAQUET DE CARTES à glisser, façon « stories » (avant : une longue liste que personne ne lisait).
    Une règle par carte : un grand visuel, un titre de 2 à 4 mots, UNE phrase de 10 mots au plus, le gain en gros (« +1 », « ×2 »…).

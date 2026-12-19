@@ -6419,3 +6419,8 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 .jx-omois small { font: 700 11px/1 var(--f-num); color: var(--ink-3, var(--ink-2)); letter-spacing: 0; }
 /* v24.13 : si la fiche affiche aussi sa barre des périodes (Ses chiffres), la barre des noms se pose juste au-dessus pour ne pas la recouvrir */
 #v-fiche:has(.f-per) .fiche-bas { bottom: calc(var(--tb-h, 64px) + 30px + 46px + env(safe-area-inset-bottom, 0px)); }
+
+/* v24.17 (Théo, 19/12) · 🌊 mode fluide auto : sur un appareil repéré « lent » (js/mouchard.js, partie 5), les décors animés se mettent en pause
+   pendant un défilement ou un changement d'onglet (classe posée puis retirée par le script) ; les jeux ouverts gardent leurs animations. */
+html.calme main *, html.calme main *::before, html.calme main *::after { animation-play-state: paused !important; }
+html.calme .av-case *, html.calme .gp-plein *, html.calme .ver-ov *, html.calme .hib-ov *, html.calme .cq-ov *, html.calme .an-ov *, html.calme .mt-ov *, html.calme .sem-ov * { animation-play-state: running !important; }

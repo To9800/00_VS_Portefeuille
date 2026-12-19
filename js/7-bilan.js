@@ -1517,7 +1517,7 @@ function majVersion() {
   const el = $("#version-app"); if (!el) return;
   const api = D && D.version ? "API V" + D.version : "API : —";
   alerteServeur();
-  el.innerHTML = "<b>Versus " + esc(APP_VERSION) + "</b> · " + esc(APP_DATE) + "<br>" + esc(api) + (navigator.serviceWorker && navigator.serviceWorker.controller ? " · hors connexion prêt ✓" : "");
+  el.innerHTML = "<b>Versus " + esc(APP_VERSION) + "</b> · " + esc(APP_DATE) + "<br>" + esc(api) + (navigator.serviceWorker && navigator.serviceWorker.controller ? " · hors connexion prêt ✓" : "") + (window.Mouchard && Mouchard.fluideActif && Mouchard.fluideActif() ? " · 🌊 mode fluide auto" : "");
 }
 
 /* Réglages › Aides « ? » sur les termes (MWR, TWR…) : Oui par défaut, mémorisé sur l'appareil ; Non = classe « sans-qm » sur <html>, les « ? » sont masqués par le CSS */

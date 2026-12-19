@@ -209,5 +209,63 @@
   }
   setTimeout(envoyerMesures, 30000);   // 30 s après l'ouverture, quand l'appli est calme
 
-  window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P, mesure: mesure, envoyerMesures: envoyerMesures, BORNES: BORNES };
+  /* ---------- 5. 🌊 la fluidité du défilement et des onglets (Théo, 19/12/2026 : « les onglets du Podium saccadent de temps en temps ») ----------
+     a) MESURE : pendant qu'on fait défiler (ou 1 s après un appui sur un onglet), on compte les images lentes. Quand les gestes d'un même écran sont
+        vraiment saccadés (plus de 15 % d'images lentes sur 6 s cumulées), le souci « lent » part comme les autres, avec de quoi chercher :
+        l'écran et l'onglet, le nombre d'animations qui tournent, le temps depuis l'ouverture, la mémoire (Chrome seulement), le mode fluide.
+     b) MODE FLUIDE AUTO : si 3 gestes sur les 5 derniers sont saccadés, l'appareil est marqué « lent » pour 7 jours : pendant chaque défilement
+        et chaque changement d'onglet, les décors animés se mettent en pause (classe « calme » sur <html>, retirée 0,4 s après) puis repartent.
+        Les jeux ouverts ne sont jamais touchés. Un appareil qui suit n'est jamais marqué. Rien de financier n'est mesuré ni envoyé. */
+  const FL = "versus.fluide", JEUX_OUVERTS = ".av-case, .gp-plein, .ver-ov, .hib-ov, .cq-ov, .an-ov, .mt-ov, .sem-ov", ONGLETS = "[data-pod], [data-jxo], [data-jx-sous], [data-vit-fam], .pod-tabs button, .jx-tabs button";
+  const F = { on: false, raf: 0, der: 0, deb: 0, t: 0, n: 0, lent: 0, gel: 0, base: 0, fin: 0, quoi: "", hist: [], cumul: {}, calme: false, retire: 0, ouvert: Date.now() };
+  const marque = () => { try { return Number((JSON.parse(localStorage.getItem(FL) || "{}") || {}).jusqua) > Date.now(); } catch (e) { return false; } };
+  const marquer = () => { try { localStorage.setItem(FL, JSON.stringify({ jusqua: Date.now() + 7 * 864e5 })); } catch (e) { /* tant pis */ } };
+  const jeuOuvert = () => { try { return !!document.querySelector(JEUX_OUVERTS); } catch (e) { return false; } };
+  const endroit = () => {
+    try { const pod = typeof stock !== "undefined" && stock.get ? stock.get("versus.podMode") : ""; const v = ecran();
+      return v.indexOf("course") === 0 ? "Podium" + (pod ? " · " + pod : "") + (typeof ETAT !== "undefined" && ETAT.podium ? " › " + ETAT.podium : "") : v; } catch (e) { return "?"; }
+  };
+  function calmer(on) {
+    try { if (on) { clearTimeout(F.retire); F.retire = 0; if (!F.calme && marque() && !jeuOuvert()) { F.calme = true; document.documentElement.classList.add("calme"); } }
+      else if (F.calme) { F.calme = false; document.documentElement.classList.remove("calme"); } } catch (e) { }
+  }
+  function imageF(now) {
+    F.raf = 0;
+    try {
+      if (F.der) { const d = now - F.der; if (d < 2000) { F.base = F.base ? F.base * .95 + Math.min(d, 100) * .05 : d;
+        F.t += d / 1000; F.n++; if (d > Math.max(50, F.base * 1.7)) F.lent++; if (d > 250) F.gel++; } }
+      F.der = now; if (F.on) F.raf = requestAnimationFrame(imageF);
+    } catch (e) { F.on = false; }
+  }
+  function debut(quoi, ms) {
+    try {
+      if (document.hidden || jeuOuvert()) return;
+      if (!F.on) { F.on = true; F.der = 0; F.t = 0; F.n = 0; F.lent = 0; F.gel = 0; F.quoi = quoi; F.deb = performance.now(); F.raf = requestAnimationFrame(imageF); }
+      else if (quoi === "onglet") F.quoi = "onglet";
+      calmer(true); clearTimeout(F.fin); F.fin = setTimeout(fin, ms);
+    } catch (e) { }
+  }
+  function fin() {
+    try {
+      F.on = false; if (F.raf) cancelAnimationFrame(F.raf); F.raf = 0;
+      F.retire = setTimeout(() => calmer(false), 400);
+      if (F.n < 10) return;   // un geste trop court ne dit rien
+      const pct = F.lent / F.n, fps = F.n / Math.max(.1, F.t), mauvais = pct > .2 || fps < 24 || F.gel >= 2;
+      F.hist.push(mauvais); if (F.hist.length > 5) F.hist.shift();
+      if (F.hist.filter(Boolean).length >= 3) { marquer(); F.hist.length = 0; }   // 3 gestes saccadés sur 5 : appareil « lent » pour 7 jours
+      const ec = (F.quoi === "onglet" ? "onglet · " : "défilement · ") + endroit(), c = F.cumul[ec] = F.cumul[ec] || { t: 0, n: 0, lent: 0, gel: 0, g: 0 };
+      c.t += F.t; c.n += F.n; c.lent += F.lent; c.gel += F.gel; c.g++;
+      if (c.t >= 6 && (c.lent / c.n > .15 || c.n / c.t < 24 || c.gel >= 3)) {
+        let anim = "?"; try { anim = document.getAnimations().filter(a => a.playState === "running").length; } catch (e) { }
+        let tas = ""; try { if (performance.memory) tas = " · tas " + Math.round(performance.memory.usedJSHeapSize / 1048576) + " Mo"; } catch (e) { }
+        signaler("lent", Math.round(c.n / c.t) + " images/s · " + Math.round(100 * c.lent / c.n) + " % de saccades · " + c.gel + " gel" + (c.gel > 1 ? "s" : "") + " sur " + Math.round(c.t) + " s (" + c.g + " gestes) · "
+          + anim + " animations · ouverte depuis " + Math.round((Date.now() - F.ouvert) / 60000) + " min" + tas + " · mode fluide " + (marque() ? "actif" : "non"), ec, "lent|" + ec);
+        delete F.cumul[ec];
+      } else if (c.t >= 20) delete F.cumul[ec];   // assez de mesure sans souci : on repart de zéro
+    } catch (e) { }
+  }
+  document.addEventListener("scroll", () => debut("defilement", 350), { capture: true, passive: true });
+  document.addEventListener("click", e => { try { if (e.target && e.target.closest && e.target.closest(ONGLETS)) debut("onglet", 1000); } catch (x) { } }, { capture: true, passive: true });
+
+  window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P, _F: F, mesure: mesure, envoyerMesures: envoyerMesures, BORNES: BORNES, fluideActif: marque };
 })();

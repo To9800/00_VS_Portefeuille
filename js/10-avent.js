@@ -1230,7 +1230,7 @@ const CASES_AVENT = {
   16: { type: "jeu", jeu: "biscuits" },   // v20.62 (Théo) : un 17e vrai jeu à la place de « Devine qui… »
   17: { type: "jeu", jeu: "rennes" }, 18: { type: "jeu", jeu: "suisaurore", ancien: { type: "jeu", jeu: "aurore" } },   // 🌌 05/12/2026 (Théo) : « Suis l'aurore » (score en %, +2 au meilleur) à la place du dessin libre ; admin seul tant que VS_AVENT_NOUVEAU_18 ≠ « oui »
   19: { type: "jeu", jeu: "luge" },
-  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "Aujourd'hui, c'est le grand jour : l'annonce s'ouvre toute seule dans l'appli, et tu peux la regarder quand tu veux : touche « Voir l'annonce »." },   // 08/12 (Théo) : l'annonce s'ouvre seule
+  20: { type: "annonce", ico: "📣", titre: "L'annonce est arrivée !", texte: "C'est le grand jour ! Touche « Voir l'annonce » pour la découvrir, quand tu veux." },   // 19/12 (Théo) : l'annonce ne s'ouvre PLUS toute seule, seulement avec ce bouton
   21: { type: "jeu", jeu: "gobelets" },
   22: { type: "jeu", jeu: "enquete",
     ancien: { type: "texte", ico: "🦌", titre: "La blague des rennes", texte: "Que dit un renne qui a fini dernier de la course de Noël ?\n\n… « L'an prochain, je mets le nez rouge devant ! »" } },   // 🔎 05/12/2026 (Théo) : l'enquête de l'Atelier, à la place de « La blague des rennes » (la case bonus sans jeu la plus proche du 20) ; js/24-enquete.js

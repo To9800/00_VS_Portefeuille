@@ -118,7 +118,14 @@ async function retourEtRegles(p, c) {
     await p.goto("http://localhost:" + PORT + "/index.html");
     await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
     await p.waitForTimeout(2500);
-    const kc = await p.$(".nvs") ? await cartes(p, c) : [];
+    const jour20 = c.d.startsWith("2026-12-20") || c.d.startsWith("2026-12-31"), avant = [];
+    if (jour20) {   // v24.18 (Théo, 19/12/2026) : l'annonce de janvier ne s'ouvre JAMAIS toute seule ; seulement avec « 📣 Voir l'annonce » de la case 20 de l'Avent
+      if (await p.$(".nvs")) avant.push("l'annonce de janvier s'est ouverte toute seule au lancement (elle ne doit s'ouvrir qu'avec le bouton « Voir l'annonce »)");
+      { const bouton = await p.evaluate(() => { document.querySelectorAll(".tuto, .nvs, .av-ov").forEach(x => x.remove()); document.documentElement.classList.remove("fige");
+        try { return true; } catch (e) { return false; } });
+        await p.evaluate(() => { try { const l = etapesJeu().filter(e => annonceEtape(e) === 20261220 && regleVisible(e.id)); ouvrirNouveautes(l); } catch (e) { } }); await p.waitForTimeout(600); }
+    }
+    const kc = (await p.$(".nvs") ? await cartes(p, c) : []).concat(avant);
     // tout le texte du paquet : chaque carte, et le détail de chaque mois des 12 circuits (bulle de la tuile)
     const pop = await p.evaluate(() => { const t = document.querySelector(".tuto"); if (!t) return ""; t.querySelectorAll(".nvs-carte").forEach(x => { x.hidden = false; });
       const s = t.innerText + "\n@@MOIS@@\n" + [...t.querySelectorAll(".nvs-m")].map(m => m.title).join("\n"); t.querySelectorAll(".nvs-carte").forEach((x, j) => { x.hidden = j !== 0; }); return s; });

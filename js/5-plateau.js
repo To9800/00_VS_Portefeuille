@@ -451,9 +451,17 @@ async function envoyerProno(y, k, v, i, p) {
   if (apercuSaison()) { const a = pronosApercu(); a[y] = a[y] || {}; a[y][qui] = a[y][qui] || {}; if (v || i || p !== null) a[y][qui][k] = { v, i, p }; else delete a[y][qui][k]; stock.set("versus.pronosApercu", JSON.stringify(a)); MEMO_SAISON = { d: null, m: {} }; toast("Aperçu : pronostic enregistré sur cet appareil."); rendreTrophees(); return; }
   if (SOURCE !== "api") { toast("Pronostic indisponible hors connexion."); return; }
   if (simulation()) { toast(MSG_SIMULATION); return; }
-  const rep = await posterAdmin({ action: "prono", personne: qui, mois: k, vainqueur: v || null, indice: i || null, pole: p });
-  if (rep.ok) { D.mesPronos = D.mesPronos || {}; D.mesPronos[y] = rep.mesPronos || {}; if (rep.pronos) D.pronos = rep.pronos; MEMO_SAISON = { d: null, m: {} }; toast(rep.message || "Pronostic enregistré."); }
+  /* 21/12/2026 (Théo : « les pronostics s'enregistrent mal ») : affiché TOUT DE SUITE (comme les cartes), un seul envoi à la fois.
+     Avant : la carte revenait à l'ancien pronostic pendant l'attente du serveur, et un 2e appui renvoyait l'ANCIEN pronostic par-dessus. */
+  if (ENVOI_PRONO) { toast("⏳ Pronostic en cours d'envoi…"); return; }
+  ENVOI_PRONO = true;
+  D.mesPronos = D.mesPronos || {}; const avantP = JSON.stringify(D.mesPronos[y] || null);
+  D.mesPronos[y] = Object.assign({}, D.mesPronos[y] || {}); D.mesPronos[y][k] = { v: v || null, i: i || null, p: p, envoi: true };
+  MEMO_SAISON = { d: null, m: {} }; toast("🔮 Pronostic posé, envoi…"); rendreTrophees();
+  let rep; try { rep = await posterAdmin({ action: "prono", personne: qui, mois: k, vainqueur: v || null, indice: i || null, pole: p }); } finally { ENVOI_PRONO = false; }
+  if (rep.ok) { D.mesPronos[y] = rep.mesPronos || {}; if (rep.pronos) D.pronos = rep.pronos; MEMO_SAISON = { d: null, m: {} }; toast(rep.message || "Pronostic enregistré."); }
   else {
+    const a = JSON.parse(avantP); if (a) D.mesPronos[y] = a; else delete D.mesPronos[y]; MEMO_SAISON = { d: null, m: {} };   // refusé : on remet l'ancien
     toast(rep.message || "Pronostic impossible.");
     if (rep.erreur === "verrou" && typeof charger === "function") charger(true).then(() => { MEMO_SAISON = { d: null, m: {} }; rendreTrophees(); }).catch(() => {});   // les 5 ont joué entre-temps : on recharge pour verrouiller tout de suite
   }
@@ -464,12 +472,18 @@ async function choisirRival(y, r) {
   if (apercuSaison()) { const a = JSON.parse(stock.get("versus.rivalApercu") || "{}"); if (r) a[y] = { r }; else delete a[y]; stock.set("versus.rivalApercu", JSON.stringify(a)); MEMO_SAISON = { d: null, m: {} }; toast("Aperçu : rival choisi sur cet appareil."); rendreTrophees(); return; }
   if (SOURCE !== "api") { toast("Choix du rival indisponible hors connexion."); return; }
   if (simulation()) { toast(MSG_SIMULATION); return; }
-  const rep = await posterAdmin({ action: "rival", personne: qui, saison: y, rival: r || null });
-  if (rep.ok) { D.monRival = D.monRival || {}; if (rep.monRival) D.monRival[y] = rep.monRival; else delete D.monRival[y]; if (rep.rivaux) D.rivaux = rep.rivaux; MEMO_SAISON = { d: null, m: {} }; toast(rep.message || "Rival enregistré."); }
-  else toast(rep.message || "Choix impossible.");
+  /* 21/12/2026 (Théo : « rival, c'est long ») : le choix s'affiche tout de suite, le serveur confirme ensuite (remis comme avant s'il refuse) */
+  if (ENVOI_RIVAL) { toast("⏳ Choix du rival en cours d'envoi…"); return; }
+  ENVOI_RIVAL = true;
+  D.monRival = D.monRival || {}; const avantR = D.monRival[y] ? JSON.stringify(D.monRival[y]) : null;
+  if (r) D.monRival[y] = Object.assign({}, D.monRival[y] || {}, { r: r, envoi: true }); else delete D.monRival[y];
+  MEMO_SAISON = { d: null, m: {} }; toast(r ? "😈 Rival choisi, envoi…" : "Envoi…"); rendreTrophees();
+  let rep; try { rep = await posterAdmin({ action: "rival", personne: qui, saison: y, rival: r || null }); } finally { ENVOI_RIVAL = false; }
+  if (rep.ok) { if (rep.monRival) D.monRival[y] = rep.monRival; else delete D.monRival[y]; if (rep.rivaux) D.rivaux = rep.rivaux; MEMO_SAISON = { d: null, m: {} }; toast(rep.message || "Rival enregistré."); }
+  else { if (avantR) D.monRival[y] = JSON.parse(avantR); else delete D.monRival[y]; MEMO_SAISON = { d: null, m: {} }; toast(rep.message || "Choix impossible."); }
   rendreTrophees();
 }
-let PRONO_V = null, PRONO_I = null, PRONO_P = null, RIVAL_CHOIX = null;
+let PRONO_V = null, PRONO_I = null, PRONO_P = null, RIVAL_CHOIX = null, ENVOI_PRONO = false, ENVOI_RIVAL = false;
 /* 🗳️ Le vote de fin de saison (« le coup de la saison », V13.9) est SUPPRIMÉ (Théo, 08/12/2026 : « ça alourdit l'appli pour pas grand-chose ») ;
    personne ne l'avait gagné. Côté serveur, l'action « vote » reste en place, inutilisée. */
 /** 🏁 Défi du mois (V15) : affiché dès l'ouverture de la fenêtre (le 20 du mois d'avant) */

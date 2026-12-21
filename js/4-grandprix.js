@@ -1158,6 +1158,7 @@ function brancherStand(v, y) {
     const p = pronoDe(y, moiPilote(), kOuvert()) || {}, base = lirePole() !== null ? lirePole() : (typeof p.p === "number" ? p.p : 0), n = Math.max(-50, Math.min(50, Math.round((base + (+b.dataset.pp) * 0.1) * 10) / 10));
     pp.value = (n > 0 ? "+" : "") + String(n).replace(".", ","); PRONO_FACE = true; PRONO_P = n; majCompte(); }));
   const pk = v.querySelector("#prono-ok"); if (pk) pk.addEventListener("click", () => {
+    if (pp && document.activeElement === pp) pp.blur();   // 21/12/2026 : son « change » passe AVANT la remise à zéro (sinon la face restait ouverte après l'envoi)
     const p = pronoDe(y, moiPilote(), kOuvert()) || {}, vv = PRONO_V || p.v || null, ii = PRONO_I || p.i || null;
     const t = pp ? pp.value.trim().replace(",", ".").replace("%", "").replace("−", "-") : "", pole = t !== "" && isFinite(+t) && Math.abs(+t) <= 50 ? +t : (pp && t !== "" ? NaN : (typeof p.p === "number" ? p.p : null));
     if (Number.isNaN(pole)) { toast("Pole position : saisis un nombre entre −50 et +50 (ex. 1,8)."); return; }

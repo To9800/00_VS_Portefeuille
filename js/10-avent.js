@@ -2017,7 +2017,10 @@ function recevoirAvent(rep) {
     if (l.join() !== aventOuvertes().slice().sort((a, b) => a - b).join()) stock.set("versus.avent", JSON.stringify(l));
   }
   try { const R = recordsAvent(); let ch = false;
-    Object.keys(rep.mes || {}).forEach(jeu => { const J = JEUX_AVENT[jeu], v = Number(rep.mes[jeu]); if (!J || !isFinite(v)) return; if (R[jeu] === undefined || (J.bas ? v < R[jeu] : v > R[jeu])) { R[jeu] = v; ch = true; } });
+    Object.keys(rep.mes || {}).forEach(jeu => { const J = JEUX_AVENT[jeu], v = Number(rep.mes[jeu]); if (!J || !isFinite(v)) return; if (R[jeu] === undefined || (J.bas ? v < R[jeu] : v > R[jeu])) { R[jeu] = v; ch = true; }
+      // v24.19 (Théo, 21/12/2026 : score de la guirlande corrigé à la main dans le Sheet) : le serveur fait foi. Si mon téléphone garde un record différent (plus haut) et que rien n'attend l'envoi, il s'aligne ;
+      // pas pour les jeux de manches ni l'enquête (leur score est recalculé à la lecture), pas en aperçu
+      else if (v !== R[jeu] && !J.manches && jeu !== "enquete" && !fileAvent()[jeu] && !aventApercu()) { R[jeu] = v; ch = true; } });
     if (ch) stock.set("versus.aventRecords", JSON.stringify(R)); } catch (e) { }
   const z = document.querySelector(".av-case .av-records"); if (z) z.innerHTML = htmlRecordsAvent();
   majClassementsAvent();

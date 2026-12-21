@@ -46,7 +46,7 @@ async function page(b, o) {
   if (o.gpVu) await ctx.addInitScript(v => { window.__GPVU = v; }, o.gpVu);   // 🏁 la course de ce mois pas encore regardée
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand + "+01:00"));
-  await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } r.fulfill({ contentType: "application/json", body: JSON.stringify(repondre(c, o)) }); });
+  await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } const corps = JSON.stringify(repondre(c, o)); setTimeout(() => r.fulfill({ contentType: "application/json", body: corps }).catch(() => { }), (c.action === "prono" || c.action === "rival") && o.delai || 0); });
   await p.addInitScript(() => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "chauffeFete2026:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "tresorAide:1", "podMode:bourse", "jxOnglet:jouer", "revele:209912", "legVues:[\"ex.double\",\"ex.comeback\",\"ex.devin\"]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     for (let m = 202612; m <= 202812; m++) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }
@@ -136,6 +136,25 @@ async function capture(p, re, nom) {
     }
     errs.push(...err); await ctx.close();
   }
+
+  /* ---------- 1 bis (21/12/2026, Théo : « les pronostics s'enregistrent mal », « rival c'est long ») : serveur lent (3 s) ---------- */
+  { const o = { quand: "2027-02-25T10:00:00", delai: 3000 }, { ctx, p, err } = await page(b, o); await auStand(p, 2027);
+    await clic(p, "#prono-retourner"); await clic(p, '[data-pv="Kévin"]'); await clic(p, '[data-pi="h"]');
+    await p.fill("#prono-pole", "1,8");
+    await p.evaluate(() => { const b = document.querySelector("#prono-ok"); b.click(); }); await p.waitForTimeout(300);
+    const t = await p.evaluate(() => ({ posee: !!document.querySelector(".pr-dos.posee"), chips: [...document.querySelectorAll(".pr-chips i")].map(i => i.textContent) }));
+    ok(t.posee && t.chips.length === 3 && /Kévin/.test(t.chips[0]), "serveur lent : la carte posée s'affiche TOUT DE SUITE avec tes 3 choix " + JSON.stringify(t));
+    await p.evaluate(() => envoyerProno(2027, 202703, "Théo", "b", 0)); await p.waitForTimeout(200);
+    ok(o.envois.filter(e => e.action === "prono").length === 1, "serveur lent : un 2e envoi pendant l'attente est bloqué (un seul pronostic part, jamais l'ancien par-dessus)");
+    await p.waitForTimeout(3300);
+    ok(await p.evaluate(() => { const m = pronoDe(2027, moiPilote(), 202703); return !!m && m.v === "Kévin" && m.i === "h" && m.p === 1.8 && !m.envoi; }), "serveur lent : après la réponse, le pronostic gardé est bien celui envoyé");
+    o.repProno = () => ({ ok: false, message: "Refusé (test)." });
+    await p.evaluate(() => envoyerProno(2027, 202703, "Clément", "b", -2)); await p.waitForTimeout(3400);
+    ok(await p.evaluate(() => { const m = pronoDe(2027, moiPilote(), 202703); return m.v === "Kévin" && m.p === 1.8; }), "refusé par le serveur : on revient au pronostic d'avant (rien de faux affiché)");
+    await p.evaluate(() => choisirRival(2027, "Devlin")); await p.waitForTimeout(250);
+    ok(await p.evaluate(() => (rivalDe(2027, moiPilote()) || {}).r === "Devlin"), "rival, serveur lent : le choix s'affiche tout de suite (avant la réponse)");
+    await p.waitForTimeout(3300);
+    errs.push(...err); await ctx.close(); }
 
   /* ---------- 2. février (sans piège sur le vainqueur) et un mois sans pole ---------- */
   { const o = { quand: "2027-01-25T10:00:00" }, { ctx, p, err } = await page(b, o); await auStand(p, 2027);

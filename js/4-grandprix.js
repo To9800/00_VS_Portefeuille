@@ -843,6 +843,89 @@ function assurerRappelPortrait(vue) {
     majZoneAFaire(vue);
   } catch (e) { }
 }
+/* ✅ CONFIRMATION DU MOIS (Théo, 21/12/2026 : « remettre le rapport à la fin du mois, semi-automatique : les personnes confirment ») ·
+   du 1er au 7, tant que je n'ai pas confirmé : une ligne « À faire » → une fenêtre « Ton mois de novembre : +2,3 % · c'est bien ça ? »
+   « Oui, c'est ça » ou « Corriger » (j'écris mon %, des % seulement). Serveur : vsConfirmerReleve_ (versus/RelevesPct.js, V196).
+   Rien avant que le serveur sache le faire (D.confirmes absent), rien sans relevé du mois (alors c'est la saisie de Relevés qui sert). */
+function moisAConfirmer() { const a = aujNum(), j = a % 100, m = Math.floor(a / 100); return j <= 7 ? (m % 100 === 1 ? m - 89 : m - 1) : null; }
+function confirmationDue() {
+  if (!D || !D.confirmes || SOURCE !== "api" || (typeof simulation === "function" && simulation()) || podiumCache()) return null;
+  const k = moisAConfirmer(), qui = moiPilote(), p = k && qui && D.personnes.find(x => x.nom === qui); if (!p) return null;
+  if ((D.confirmes[k] || []).includes(qui)) return null;
+  const r = [0, 1, 2].map(e => rJeu(p, e, k)); if (r[0] === null && r[1] === null && r[2] === null) return null;
+  return { k, qui, r };
+}
+function assurerRappelConfirmer(vue) {
+  try {
+    const ici = vue.querySelector(":scope .afaire > .rappel-conf"), c = confirmationDue();
+    if (!c) { if (ici) ici.remove(); majZoneAFaire(vue); return; }
+    if (ici && ici.dataset.k === String(c.k)) { majZoneAFaire(vue); return; }
+    if (ici) ici.remove();
+    zoneAFaire(vue, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="rappel rp-court urgent rappel-conf" data-k="' + c.k + '"><span class="rp-i">✅</span><span class="rp-t"><b>Confirme ton mois de ' + esc(MOIS_L[c.k % 100 - 1]) + "</b> · jusqu'au 7</span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>");
+    vue.querySelector(".afaire > .rappel-conf").addEventListener("click", ouvrirConfirmer);
+    majZoneAFaire(vue);
+  } catch (e) { }
+}
+let CONF = null;
+function ouvrirConfirmer() {
+  const c = confirmationDue(); if (!c) { toast("Rien à confirmer pour l'instant."); return; }
+  document.querySelectorAll(".conf-ov").forEach(x => x._fermer ? x._fermer() : x.remove());
+  CONF = { c, corriger: false, envoi: false, err: "" };
+  const ov = document.createElement("div"); ov.className = "regles conf-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Confirme ton mois");
+  ov.innerHTML = '<div class="rg-c"><div class="rg-h"><b>✅ Ton mois de ' + esc(MOIS_L[c.k % 100 - 1]) + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps conf-corps"></div></div>';
+  document.body.appendChild(ov);
+  const clavier = ev => { if (ev.key === "Escape") fermer(); };
+  const fermer = () => { ov.remove(); document.removeEventListener("keydown", clavier); CONF = null; }; ov._fermer = fermer;
+  document.addEventListener("keydown", clavier);
+  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov) fermer(); });
+  ov.addEventListener("click", ev => confClic(ev, ov));
+  confRendre(ov);
+}
+const CONF_ENV = [["pf", 0, "Portefeuille (PEA + assurance-vie)"], ["pea", 1, "PEA"], ["av", 2, "Assurance-vie"]];
+function confLignes(c) { const deux = c.r[1] !== null && c.r[2] !== null; return CONF_ENV.filter(([, e]) => c.r[e] !== null && (e === 0 || deux)); }
+function confRendre(ov) {
+  const C = CONF, c = C.c, z = ov.querySelector(".conf-corps"), L = confLignes(c);
+  const lib = (e, t) => L.length > 1 || e !== 0 ? t : "Ton portefeuille";
+  z.innerHTML = '<p class="conf-int">Ton fichier a envoyé ton % de ' + esc(moisLong(c.k)) + ". C'est bien ce que tu vois de ton côté ?</p>" +
+    (C.corriger
+      ? '<div class="conf-l">' + L.map(([x, e, t]) => '<label class="conf-ch"><span>' + esc(lib(e, t)) + '</span><input name="' + x + '" type="text" inputmode="decimal" autocomplete="off" value="' + (pct(c.r[e], 2).replace(/[+%\s\u00a0]/g, "").replace("−", "-")) + '"><i>%</i></label>').join("") + "</div>" +
+        '<p class="info">Écris le % du mois tel que tu le calcules (ex. 2,35 ou −1,2). Seul le % part, jamais un montant ; ta correction est notée au journal.</p>'
+      : '<div class="conf-l">' + L.map(([, e, t]) => '<div class="conf-v"><span>' + esc(lib(e, t)) + '</span><b class="' + sens(c.r[e]) + '">' + pct(c.r[e], 2) + "</b></div>").join("") + "</div>") +
+    (C.err ? '<p class="alerte err" role="alert">' + esc(C.err) + "</p>" : "") +
+    '<div class="conf-b">' + (C.corriger
+      ? '<button class="btn acc" type="button" data-conf="envoyer"' + (C.envoi ? " disabled" : "") + ">" + (C.envoi ? "Envoi…" : "Envoyer ma correction") + '</button><button class="lien" type="button" data-conf="retour">Retour</button>'
+      : '<button class="btn acc" type="button" data-conf="oui"' + (C.envoi ? " disabled" : "") + ">" + (C.envoi ? "Envoi…" : "✓ Oui, c'est ça") + '</button><button class="btn" type="button" data-conf="corriger">✏️ Corriger</button>') + "</div>" +
+    '<p class="info conf-pied">À confirmer jusqu\'au 7. Sans réponse, le % de ton fichier reste celui du championnat.</p>';
+  if (C.corriger) { const i = z.querySelector("input"); if (i) try { i.focus({ preventScroll: true }); } catch (e) { } }
+}
+async function confClic(ev, ov) {
+  const b = ev.target.closest("[data-conf]"); if (!b || !CONF || CONF.envoi) return;
+  const a = b.dataset.conf, C = CONF;
+  if (a === "corriger") { C.corriger = true; C.err = ""; confRendre(ov); return; }
+  if (a === "retour") { C.corriger = false; C.err = ""; confRendre(ov); return; }
+  let pctEnv = null;
+  if (a === "envoyer") {
+    pctEnv = {};
+    for (const [x, , t] of confLignes(C.c)) {
+      const v = String((ov.querySelector('[name="' + x + '"]') || {}).value || "").replace(/[\s\u00a0%]/g, "").replace(/[\u2212\u2013]/g, "-").replace(",", ".");
+      if (v === "") continue; const n = Number(v);
+      if (!isFinite(n) || Math.abs(n) > 60) { C.err = t + " : écris un % entre −60 et +60 (ex. 2,35)."; confRendre(ov); return; }
+      pctEnv[x] = Math.round(n * 1e4) / 1e6;
+    }
+    if (!Object.keys(pctEnv).length) { C.err = "Écris au moins un %."; confRendre(ov); return; }
+  }
+  C.envoi = true; C.err = ""; confRendre(ov);
+  const rep = await posterAdmin({ action: "confirmerReleve", personne: C.c.qui, mois: C.c.k, pct: pctEnv });
+  if (!ov.isConnected) return;
+  C.envoi = false;
+  if (rep.ok) {
+    if (rep.confirmes) D.confirmes = rep.confirmes; else { D.confirmes = D.confirmes || {}; (D.confirmes[C.c.k] = D.confirmes[C.c.k] || []).push(C.c.qui); }
+    toast(rep.message || "Mois confirmé ✅"); if (ov._fermer) ov._fermer(); try { majRappels(); } catch (e) { }
+    if (pctEnv) charger(true).catch(() => { });   // le % corrigé : on relit le classement
+    return;
+  }
+  C.err = rep.message || "Envoi impossible, réessaie."; confRendre(ov);
+}
 /* v24.11 (Théo, 18/12/2026) : « sinon on ne le sait pas » → le vote du jeu de Noël préféré (25 → 31/12) est aussi une ligne du bloc « À faire », tant qu'on n'a pas voté */
 function assurerRappelVote(vue) {
   try {
@@ -860,16 +943,17 @@ function assurerRappel(vue) {
   if (!vue || !VUES_RAPPEL.includes(vue.id)) return;
   setTimeout(() => assurerRappelPortrait(vue), 0);
   setTimeout(() => assurerRappelVote(vue), 0);
-  if (podiumCache()) { const ici0 = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote)"); if (ici0) ici0.remove(); majZoneAFaire(vue); return; }
+  setTimeout(() => assurerRappelConfirmer(vue), 0);
+  if (podiumCache()) { const ici0 = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote):not(.rappel-conf)"); if (ici0) ici0.remove(); majZoneAFaire(vue); return; }
   const r = rappelCartes(), masque = false;   // V15.1 : plus de « rappelle-moi demain » : le rappel reste tant que ce n'est pas fait
-  const ici = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote)");
+  const ici = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote):not(.rappel-conf)");
   if (!r || masque) { if (ici) ici.remove(); majZoneAFaire(vue); return; }
   const cle = r.k + "-" + r.j; if (ici && ici.dataset.cle === cle) { majZoneAFaire(vue); return; }
   if (ici) ici.remove();
   // v19.9 (Théo) : rappel réduit à une seule ligne compacte, toute la ligne mène au Stand
   zoneAFaire(vue, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="rappel rp-court' + (r.j <= 1 ? " urgent" : "") + '" data-cle="' + cle + '" role="status"><span class="rp-i">🃏</span><span class="rp-t"><b>' + (r.carte && r.prono ? "Carte et pronostic" : r.carte ? "Ta carte" : "Ton pronostic") + " " + esc(deMois(moisLong(r.k))) + "</b> · " +
     (r.j <= 1 ? "dernier jour" : r.j + " j restants") + '</span><span class="rp-f" aria-hidden="true">›</span></button>');
-  const el = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote)");
+  const el = vue.querySelector(":scope .afaire > .rappel:not(.rappel-portrait):not(.rappel-vote):not(.rappel-conf)");
   el.addEventListener("click", allerAuStand); majZoneAFaire(vue);
   const x = el.querySelector(".rp-x"); if (x) x.addEventListener("click", () => { stock.set("versus.rappelMasque", String(aujNum())); majRappels(); toast("D'accord, je te le rappelle demain."); });
 }

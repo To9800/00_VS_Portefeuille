@@ -1177,6 +1177,13 @@ function injecterStyle() {
 .moi .jr .jv { font: 600 13.5px/1.1 var(--f-num); font-variant-numeric: tabular-nums; text-align: right; }
 .moi .jr .ja { grid-column: 2 / -1; display: flex; gap: 14px; }
 .moi .jr.envoi { opacity: .6; }
+.moi .jr .jmod { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 6px; padding: 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+.moi .jmod-t { margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.moi .jmod-c { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.moi .jmod-c label { display: grid; gap: 3px; min-width: 0; font-size: 11.5px; color: var(--ink-3); }
+.moi .jmod-c input { min-width: 0; width: 100%; box-sizing: border-box; min-height: 44px; font: 500 15px/1.2 var(--f-num); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg, var(--panel)); color: var(--ink); }
+.moi .jmod-b { display: flex; gap: 14px; align-items: center; }
+.moi .jmod-b .btn { min-height: 44px; }
 .moi .tag.prog { background: var(--rule-2); color: var(--ink-2); }
 .moi .tag.app { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); }
 .moi .raps { display: grid; }
@@ -6082,7 +6089,7 @@ const LIB_MONTANT = {
   "Frais en parts": "Valeur des parts prélevées", "Frais": "Frais débités", "Ajustement espèces": "Écart d'espèces (négatif si sortie)",
   "Solde initial": "Solde à la date choisie"
 };
-let F = null, confirmeSuppr = null, tousRaccourcis = false, gererRaccourcis = false, nommerRaccourci = false;
+let F = null, confirmeSuppr = null, modifJ = null, tousRaccourcis = false, gererRaccourcis = false, nommerRaccourci = false;
 let reglageOuvert = null, reglageMsg = {}, alertePre = null;
 const $f = id => document.getElementById(id);
 function aujourdhuiISO() { return isoJour(new Date()); }
@@ -6196,7 +6203,7 @@ function assurerFeuille() {
   $f("m-fermer-saisie").addEventListener("click", () => fermerSaisieM(true));
   $f("f-guide").addEventListener("click", guideOrdre);
   $f("f-menu").addEventListener("click", () => { menuOuvert = !menuOuvert; rendreFormulaire(); });
-  d.querySelectorAll("[data-m-pane]").forEach(b => b.addEventListener("click", () => { confirmeSuppr = null; paneSaisie(b.dataset.mPane); }));
+  d.querySelectorAll("[data-m-pane]").forEach(b => b.addEventListener("click", () => { confirmeSuppr = null; modifJ = null; paneSaisie(b.dataset.mPane); }));
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !d.hidden) fermerSaisieM(true); });
 }
 /* Guide de la saisie d'un ordre de bourse : s'ouvre tout seul la première fois, puis depuis « ❓ » */
@@ -6225,7 +6232,7 @@ function fermerSaisieM(garder) {
   const s = $f("m-saisie");
   /* v17.78 (lot60) : ✕, Échap ou retour = ce qui est tapé reste gardé pendant la visite (jamais après un envoi : envoyerOrdre ferme sans garder) */
   if (garder === true && s && !s.hidden && F && paneCourant === "ordre" && etape > 1 && entame()) garderBrouillon(F, IMP);
-  if (s) s.hidden = true; confirmeSuppr = null; gererRaccourcis = false; cibleJournal = null;
+  if (s) s.hidden = true; confirmeSuppr = null; modifJ = null; gererRaccourcis = false; cibleJournal = null;
 }
 function paneSaisie(o) {
   paneCourant = o;
@@ -7652,7 +7659,8 @@ function rendreJournal() {
       '<div class="jm"><b>' + esc(libType(o.type)) + (o.actif ? " " + esc(o.actif) : "") + (o.envoi ? '<span class="tag app">envoi…</span>' : "") + (o.date > auj ? '<span class="tag prog">programmé</span>' : "") + (o.app ? '<span class="tag app">saisi ici</span>' : "") + "</b>" +
       "<span>" + esc(o.enveloppe) + (o.quantite !== null && o.quantite !== undefined ? " · " + qteBrute(o.quantite) + " part" + (o.quantite > 1 ? "s" : "") : "") + pu + (o.frais ? " · frais " + eur(o.frais, 2) : "") + "</span></div>" +
       '<div class="jv">' + eur(o.montant, 2) + "</div>" +
-      (o.envoi || (!refaire && !o.app) ? "" : '<div class="ja">' + (refaire ? '<button class="lien" type="button" data-refaire="' + i + '">Refaire</button>' : "") +
+      (modifJ === i && !o.envoi ? formModifOrdre(o, i) :
+      o.envoi || (!refaire && !o.app && !peutModifier()) ? "" : '<div class="ja">' + (peutModifier() ? '<button class="lien" type="button" data-modif="' + i + '">Modifier</button>' : "") + (refaire ? '<button class="lien" type="button" data-refaire="' + i + '">Refaire</button>' : "") +
       (!o.app ? "" : confirmeSuppr !== i ? '<button class="lien danger" type="button" data-suppr="' + i + '">Supprimer</button>'
         : jum >= 0 ? '<span class="jconf">Le versement de ' + eur(j[jum].montant, 2) + ' lié reste enregistré.</span><button class="lien danger" type="button" data-suppr="' + i + '">Supprimer l\'achat seul</button><button class="lien danger" type="button" data-suppr2="' + i + '" data-jum="' + jum + '">Supprimer aussi le versement</button>'
         : '<button class="lien danger" type="button" data-suppr="' + i + '">Confirmer la suppression</button>') + "</div>") + "</div>";
@@ -7661,7 +7669,7 @@ function rendreJournal() {
     : (A.msg ? '<p class="alerte warn" role="alert">' + esc(A.msg) + "</p>" : "") + (A.suite > 0 ? '<button class="lien m-jplus" type="button" id="j-plus">Voir plus anciens</button>' : "");
   const cib = !cibleJournal ? "" : '<p class="alerte warn m-jcible">✏️ ' + (ic >= 0 ? "Ton achat " + esc(cibleJournal.actif || "") + " du " + esc(dateCourteIso(cibleJournal.date)) + " est surligné ci-dessous. S'il est faux : « Supprimer », puis ressaisis-le avec les chiffres de ton avis."
     : "Ton achat du " + esc(dateCourteIso(cibleJournal.date)) + " n'est pas dans cette liste" + (A.suite > 0 ? " : touche « Voir plus anciens » en bas." : " : corrige-le dans l'onglet Ordres de ton fichier.")) + "</p>";
-  z.innerHTML = cib + '<p class="info aide">Supprimable 7 jours si saisi ici · Refaire = même opération, date du jour.</p><div class="m-jo">' + lignes + "</div>" + plus + ligneRV;
+  z.innerHTML = cib + '<p class="info aide">' + (peutModifier() ? "Modifier = corriger date, parts, montant ou frais · " : "") + 'Supprimable 7 jours si saisi ici · Refaire = même opération, date du jour.</p><div class="m-jo">' + lignes + "</div>" + plus + ligneRV;
   if (ic >= 0 && !rendreJournal.vu) { rendreJournal.vu = true; setTimeout(() => { const c = z.querySelector("#j-cible"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "center" }); rendreJournal.vu = false; }, 60); }
   brancherRV(z);
   if (z.querySelector("#j-plus")) z.querySelector("#j-plus").addEventListener("click", voirPlusAnciens);
@@ -7673,6 +7681,23 @@ function rendreJournal() {
     /* v17.34 : un achat refait arrive SANS le versement (celui d'origine est une ligne à part du journal) */
     ouvrirSaisieM({ type: o.type, env: o.enveloppe, actif: o.actif || "", qte: o.quantite !== null && o.quantite !== undefined ? saisieNombre(o.quantite, 8) : "", montant: saisieNombre(o.montant, 2), frais: o.frais ? saisieNombre(o.frais, 2) : "", apport: false, refait: true, auto: false }, "ordre");
   }));
+  /* 21/12/2026 (Théo : « possibilité de modifier l'ensemble des ordres ») : ✏️ Modifier, sur place, n'importe quel ordre (date, parts, montant, frais) */
+  z.querySelectorAll("[data-modif]").forEach(b => b.addEventListener("click", () => { modifJ = +b.dataset.modif; confirmeSuppr = null; rendreJournal(); const c = z.querySelector(".jmod input"); if (c) c.focus(); }));
+  const ma = z.querySelector("[data-modif-non]"); if (ma) ma.addEventListener("click", () => { modifJ = null; rendreJournal(); });
+  const mo = z.querySelector("[data-modif-ok]"); if (mo) mo.addEventListener("click", async () => {
+    const o = j[+mo.dataset.modifOk], f = z.querySelector(".jmod"), val = n => { const e = f.querySelector('[name="' + n + '"]'); return e ? e.value.trim() : ""; };
+    const date = val("date"), q = o.quantite !== null && o.quantite !== undefined ? lireNombre(val("qte")) : null, m = lireNombre(val("montant")), fr = val("frais") === "" ? null : lireNombre(val("frais"));
+    const err = f.querySelector(".jmod-err"), dire = t => { err.textContent = t; err.hidden = false; };
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return dire("Choisis une date.");
+    if (o.quantite !== null && o.quantite !== undefined && !(q > 0)) return dire("Le nombre de parts doit être supérieur à 0.");
+    if (!(isFinite(m) && m !== null && (o.type === "Ajustement espèces" ? m !== 0 : m > 0))) return dire("Saisis un montant positif (le type donne le sens).");
+    if (fr !== null && !(fr >= 0)) return dire("Les frais doivent être un nombre positif.");
+    if (millierDouteux(val("montant"))) return dire("« " + val("montant") + " » : écris le montant avec une virgule pour les centimes (ex. 1500 ou 1,50).");
+    mo.disabled = true; mo.textContent = "Envoi…";
+    const rep = await posterFichier({ action: "modifier", ordre: o, nouveau: { date, quantite: q, montant: m, frais: fr } });
+    if (rep.ok) { modifJ = null; toast(rep.message || "Ordre modifié."); oublierVerifPru(null, o); charger(true); if (!$f("m-saisie").hidden) rendreJournal(); }
+    else { mo.disabled = false; mo.textContent = "Enregistrer"; dire(rep.message || "Modification impossible."); }
+  });
   const supprimer = async (o, quoi) => { const rep = await posterFichier({ action: "supprimer", ordre: o }); if (!rep.ok) toast((quoi ? quoi + " : " : "") + (rep.message || "Suppression impossible.")); return rep; };
   z.querySelectorAll("[data-suppr]").forEach(b => b.addEventListener("click", async () => {
     const i = +b.dataset.suppr;
@@ -7699,6 +7724,16 @@ function rendreJournal() {
     if (r2.ok) toast("Achat et versement supprimés.");
     charger(true);
   }));
+}
+/** ✏️ 21/12/2026 · le fichier sait-il modifier un ordre ? (script du fichier V15 et plus ; sinon le bouton n'apparaît pas) */
+function peutModifier() { return !!(M && M.ref && Number(M.ref.version) >= 15) && !simulationM(); }
+function formModifOrdre(o, i) {
+  const q = o.quantite !== null && o.quantite !== undefined;
+  const ch = (n, lib, v, mode, type) => '<label><span>' + lib + '</span><input name="' + n + '" type="' + (type || "text") + '"' + (mode ? ' inputmode="' + mode + '"' : "") + ' value="' + esc(v) + '" autocomplete="off"></label>';
+  return '<div class="jmod" role="group" aria-label="Modifier cet ordre"><p class="jmod-t">✏️ Corrige ce qui est faux (' + esc(o.enveloppe) + (o.actif ? " · " + esc(o.actif) : "") + ")</p>" +
+    '<div class="jmod-c">' + ch("date", "Date", o.date, "", "date") + (q ? ch("qte", "Parts", saisieNombre(o.quantite, 8), "decimal") : "") +
+    ch("montant", "Montant (€)", saisieNombre(o.montant, 2), "decimal") + ch("frais", "dont frais (€)", o.frais ? saisieNombre(o.frais, 2) : "", "decimal") + "</div>" +
+    '<p class="alerte warn jmod-err" role="alert" hidden></p><div class="jmod-b"><button class="btn" type="button" data-modif-ok="' + i + '">Enregistrer</button><button class="lien" type="button" data-modif-non>Annuler</button></div></div>';
 }
 function brancherRV(z) {
   if (z.querySelector("#j-rv-voir")) z.querySelector("#j-rv-voir").addEventListener("click", () => ouvrirReleveVersus(true));

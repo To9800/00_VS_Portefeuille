@@ -6876,19 +6876,28 @@ function lireLinxeaSite(t) {
    « Nom 57,73 % / Date de valeur : … / Valeur de part : … / Nombre de parts : … / Montant : … / Frais (€) : … », sans « Montant brut » ni ISIN.
    Libellé et valeur sur la même ligne ou l'une sous l'autre. null si ce n'est pas cette page. */
 function lireFraisSpirit(t) {
-  if (!/Frais de gestion/i.test(t) || /Montant\s+brut/i.test(t) || !/Nombre\s+de\s+parts/i.test(t)) return null;
+  const titre = /Frais de gestion/i.test(t);
+  if (/Montant\s+brut/i.test(t) || !/Nombre\s+de\s+parts/i.test(t) || !titre && !/Frais\s*\(\s*€\s*\)/i.test(t)) return null;
   const L = t.replace(/\t/g, " ").split("\n").map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean), ops = [];
-  const lab = /^(Date|Valeur|Nombre|Montant|Frais\s*\(|D[ée]tail|Profil|Gestion|D[ée]sinvestir|Afficher|Masquer)/i, pc = /\d+(?:[.,]\d+)?\s*%$/;
+  const lab = /^(Date|Valeur|Nombre|Montant|Frais\s*\(|D[ée]tail|Profil|Gestion|D[ée]sinvestir|Afficher|Masquer)/i, pc = /\d+(?:[.,]\d+)?\s*%$/; let pasFrais = false;
   L.forEach((l, i) => {   // un support = une ligne qui finit par « 57,73 % », suivie de ses champs
     if (!pc.test(l) || lab.test(l)) return;
     let nom = l.replace(pc, "").trim(); const av = L[i - 1] || "";
     if (/[A-Za-z]{3}/.test(av) && !lab.test(av) && !/[:€%]/.test(av)) nom = (av + " " + nom).trim();   // nom coupé en deux lignes
     let fin = L.findIndex((x, k) => k > i && pc.test(x) && !lab.test(x)); if (fin < 0) fin = L.length;
     const bloc = L.slice(i + 1, fin).join("\n"), val = q => { const x = bloc.match(new RegExp("(?:^|\\n)" + q + "\\s*:?\\s*" + NUM_AV, "i")); return x ? chiffre(x[1]) : ""; };
-    const d = bloc.match(/Date de valeur\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i), qte = val("Nombre\\s+de\\s+parts?");
-    ops.push(finirOp({ src: "linxea", type: "Frais en parts", nom: nom.replace(/^[^A-Za-z0-9]+/, ""), isin: "", date: d ? d[3] + "-" + d[2] + "-" + d[1] : "", qte, cours: val("Valeur\\s+de\\s+(?:la\\s+)?parts?"), montant: val("Montant(?:\\s+net)?") || val("Frais\\s*\\(€\\)") }, ["date", "qte", "montant"]));
+    /* v24.24 (Théo, 22/12/2026) : copie depuis le téléphone = tous les libellés PUIS toutes les valeurs → chaque valeur se reconnaît à sa forme
+       (date ; nombre sans € = parts ; montants en € dans l'ordre des libellés : valeur de part, montant, frais) */
+    const colonnes = /(?:Date de valeur|Valeur de (?:la )?parts?|Nombre de parts?|Montant)\s*:?\s*\n\s*[A-Za-z]/i.test(bloc), valeurs = L.slice(i + 1, fin).filter(x => !/[A-Za-z]/.test(x));
+    const eu = valeurs.filter(x => /€$/.test(x)).map(x => chiffre(x.replace(/\s*€$/, ""))), nu = valeurs.filter(x => !/[€%\/]/.test(x)).map(chiffre);
+    const d = colonnes ? bloc.match(/(\d{2})\/(\d{2})\/(\d{4})/) : bloc.match(/Date de valeur\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+    const qte = colonnes ? (nu.length === 1 ? nu[0] : "") : val("Nombre\\s+de\\s+parts?"), trois = colonnes && eu.length === 3;
+    const cours = colonnes ? (trois ? eu[0] : "") : val("Valeur\\s+de\\s+(?:la\\s+)?parts?"), montant = colonnes ? (trois ? eu[1] : "") : val("Montant(?:\\s+net)?") || val("Frais\\s*\\(€\\)");
+    const fraisLu = colonnes ? (trois ? eu[2] : "") : val("Frais\\s*\\(\\s*€\\s*\\)");
+    if (!titre && !(fraisLu && lireNombre(fraisLu) === lireNombre(montant))) pasFrais = true;   // sans le titre : ce sont des frais seulement si « Frais » = « Montant »
+    ops.push(finirOp({ src: "linxea", type: "Frais en parts", nom: nom.replace(/^[^A-Za-z0-9]+/, ""), isin: "", date: d ? d[3] + "-" + d[2] + "-" + d[1] : "", qte, cours, montant }, ["date", "qte", "montant"]));
   });
-  return ops.some(o => o.qte) ? { compte: "LINXEA", ops, frais: true } : null;   // un support sans ses parts reste dans la liste, signalé (jamais sauté en silence)
+  return ops.some(o => o.qte) && !pasFrais ? { compte: "LINXEA", ops, frais: true } : null;   // un support sans ses parts reste dans la liste, signalé (jamais sauté en silence)
 }
 /* v20.30 (Théo, 24/11) · Linxea en « fiche » (copiée depuis l'appli ou le site) : un support par bloc, une ligne « Libellé : valeur » par champ.
    Ex. « Amundi Physical Gold ETC C 100 % / Montant brut : 100,00 € / Frais (€) : - / Montant net : 100,00 € / Date de valeur : 13/08/2026 /
@@ -7017,6 +7026,8 @@ function lotBloque() {
   const T = IMP.lot; if (lotDouble()) return "Ton fichier retire déjà ces frais tout seul chaque mois : les ajouter les compterait deux fois. Il lui faut d'abord sa mise à jour.";
   if (!T.env) return "Choisis le compte.";
   if (T.lignes.some(x => x.op.manque && x.op.manque.length)) return "Il manque un chiffre dans le texte copié : recopie toute la page, de « Frais de gestion » au dernier support.";
+  { const m = T.lignes.find(x => { const q = lireNombre(x.op.qte), c = lireNombre(x.op.cours), e = lireNombre(x.op.montant); return q > 0 && c > 0 && Math.abs(q * c - e) > Math.max(.02, e * .02); });
+    if (m) return m.op.nom + " : parts × valeur de part ne donne pas le montant. Le texte a été mal copié : recopie la page."; }
   if (T.lignes.some(x => !x.actif)) return "Choisis à quoi correspond chaque support.";
   if (T.lignes.some(lotDeja)) return "Déjà dans ton journal : " + T.lignes.filter(lotDeja).map(x => x.actif).join(", ") + ". Rien à ajouter une 2e fois.";
   const v = T.lignes.map(x => x.actif + x.op.date); return new Set(v).size < v.length ? "Deux supports pointent vers le même actif à la même date : corrige l'un des deux." : "";
@@ -7070,6 +7081,10 @@ function htmlImport(bourse) {
   if (!IMP) return '<div class="m-imp m-imp-petit"><button class="m-imp-p" type="button" id="f-imp">📄 Importer un avis</button></div>';   // v17.78 (lot60, Théo) : en petit
   if (IMP.cmp) return htmlComparer();
   if (IMP.lot) return htmlFraisLot();
+  if (!IMP.ops && IMP.av) return '<div class="m-imp ouvert"><b class="m-imp-t">📄 Frais de gestion Linxea</b>' +
+    '<p class="aide">Sur Linxea, ouvre le détail des frais, appui long sur le texte › <b>Tout sélectionner</b> › <b>Copier</b>, puis colle ici. Rien n\'est enregistré avant ta validation.</p>' +
+    '<textarea id="f-imp-txt" rows="6" aria-label="Page des frais Linxea" placeholder="Colle ici la page des frais Linxea">' + esc(IMP.texte || "") + '</textarea><button class="btn plein acc" type="button" id="f-imp-lire">Lire ce texte</button>' +
+    (IMP.msg ? '<p class="m-imp-msg" role="alert">' + esc(IMP.msg) + "</p>" : "") + '<button class="lien" type="button" id="f-imp-fin">Annuler</button></div>';
   if (!IMP.ops) return '<div class="m-imp ouvert"><b class="m-imp-t">📄 Importer mon avis d\'opéré</b>' +
     '<p class="aide">Lu dans ton téléphone : le fichier n\'est envoyé nulle part. Tu relis tout avant d\'enregistrer.</p>' +
     '<p class="aide">Pas de PDF (versement programmé, frais Linxea, page Quintessa…) ? <b>Copie les valeurs</b> depuis le site (appui long sur le tableau › Tout sélectionner › Copier), ou fais une <b>capture d\'écran</b> et utilise <b>Google Lens › Copier le texte</b>, puis « Coller le texte » ici.</p>' +   // v17.77 (Théo)
@@ -7096,7 +7111,10 @@ function htmlImport(bourse) {
 function brancherImport() {
   const z = $f("m-pane-ordre"); if (!z) return;
   brancherFraisLot(z);
-  if ($f("f-imp")) $f("f-imp").addEventListener("click", () => { IMP = { panneau: true }; if (etape === 1) F = formulaire(null); rendreFormulaire(); });
+  if ($f("f-imp")) $f("f-imp").addEventListener("click", () => {
+    const av = etape > 1 && F.type === "Frais en parts";   // v24.24 (Théo, 22/12/2026 : « là je ne vois rien ») : depuis « Frais en parts », la case à coller s'ouvre tout de suite, seule à l'écran
+    IMP = av ? { panneau: true, coller: true, av: true } : { panneau: true }; if (av) etape = 1; if (etape === 1) F = formulaire(null); rendreFormulaire();
+    if (av) setTimeout(() => { const t = $f("f-imp-txt"); if (t) t.focus(); }, 30); });
   z.querySelectorAll("#f-imp-fin").forEach(b => b.addEventListener("click", () => { IMP = null; if (F.imp) { F.imp = null; F.na = null; } rendreFormulaire(); }));
   if ($f("f-imp-coller")) $f("f-imp-coller").addEventListener("click", () => { IMP.coller = !IMP.coller; IMP.msg = ""; rendreFormulaire(); setTimeout(() => { const t = $f("f-imp-txt"); if (t) t.focus(); }, 30); });
   if ($f("f-imp-txt")) $f("f-imp-txt").addEventListener("input", e => { IMP.texte = e.target.value; });
@@ -7201,6 +7219,9 @@ function htmlComparer() {
 }
 function lancerComparaison(txt) {
   const C = IMP.cmp, ev = lireEvaluation(txt);
+  if (/Frais de gestion/i.test(txt) || !ev.lignes.length) {   // v24.24 (Théo) : une page Linxea collée ici par erreur → lue comme un import
+    const a = lireAvis(txt); if (a.compte === "LINXEA" && a.ops.length && (a.frais || !ev.lignes.length)) { IMP = { panneau: true }; etape = 1; importerTexte(txt, "texte"); toast("Page Linxea reconnue."); return; }
+  }
   if (!ev.lignes.length) { C.msg = "Aucune ligne trouvée : est-ce bien ton « évaluation de portefeuille » Fortuneo ? Tu peux aussi coller son texte."; C.coller = true; rendreFormulaire(); return; }
   const ea = ev.compte ? envDeAvis(ev.compte) : { nom: "", sur: false };
   if (!ea.nom || !ea.sur) { Object.assign(C, { ev: ev, env: "", res: null, choisir: true, texte: "", msg: "Compte introuvable" + (ev.compte ? " (" + ev.compte + ")" : "") + " : choisis-le." }); rendreFormulaire(); return; }   // v20.54 : jamais un compte pris au hasard
@@ -9318,7 +9339,7 @@ function partielRappel(k) {
 }
 function faireRappel(k) {
   if ((k === "artemaActuel" || k === "releve" || k === "point") && aArtema()) { ouvrirPointArtema(k); return; }   // v16.87 : le Point Artema (valeur + niveau)
-  if (k === "lxProg" || k === "fraisLx") { ouvrirCollerLinxea(); return; }   // v24.23 : les frais aussi se collent d'un coup   // v20.54 : « Faire » ouvre directement « Coller le texte » de l'import
+  if (k === "lxProg" || k === "fraisLx") { ouvrirCollerLinxea("", k === "fraisLx"); return; }   // v24.23 : les frais aussi se collent d'un coup   // v20.54 : « Faire » ouvre directement « Coller le texte » de l'import
   const pr = partielRappel(k);
   if (pr) { ouvrirSaisieM(pr); return; }
   reglageOuvert = k; delete reglageMsg[k]; ouvrirSaisieM(null, "maj");
@@ -9401,9 +9422,9 @@ function lxProgDu(maintenant) {
   const marge = isoJour(new Date(new Date(due + "T12:00:00").getTime() - 5 * 864e5));
   return v.some(d => d >= marge) ? null : due;
 }
-function ouvrirCollerLinxea(env) {   // v24.23 : env = l'enveloppe du point (son nom ne contient pas toujours le mot Linxea)
+function ouvrirCollerLinxea(env, frais) {   // v24.23 : env = l'enveloppe du point (son nom ne contient pas toujours le mot Linxea)
   ouvrirSaisieM({ type: "Achat", env: env || envLinxea() });
-  IMP = { panneau: true, coller: true }; etape = 1; rendreFormulaire();
+  IMP = { panneau: true, coller: true, av: frais === true }; etape = 1; rendreFormulaire();
   setTimeout(() => { const t = $f("f-imp-txt"); if (t) t.focus(); }, 60);
 }
 /* ---- (préparé, Théo 25/11) · « Vérifie ton prix de revient » ----

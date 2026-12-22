@@ -300,4 +300,12 @@ r = lire(G1.replace(/ :\t/g, " : ").replace("ETF EUR Acc", "ETF\nEUR Acc")); ok(
 r = lire(G1.replace("Nombre de parts :\t0,40000\n", "")); ok(r.ops.length === 2 && r.ops[1].manque.length === 1, "G4 · parts manquantes : support gardé et signalé, jamais sauté", r);
 r = lire(G1 + "\n" + G1.replace(/11\/12\/2099/g, "11/09/2099")); ok(r.ops.length === 4 && r.ops[2].date === "2099-09-11", "G5 · deux trimestres collés d'un coup", r.ops.map(o => o.date));
 
+/* v24.24 : copie depuis le téléphone (libellés puis valeurs, lignes vides, sans le titre) */
+const colF = (nom, vals) => [nom, "Date de valeur:", "Valeur de part:", "Nombre de parts:", "Montant:", "Frais (€):"].concat(vals).join("\n\n");
+const G6 = colF("Amundi Physical Gold ETC C 55,56 %", ["11/12/2099", "125,00 €", "0,04000", "5,00 €", "5,00 €"]) + "\n\n" + colF("BNP Paribas Easy MSCI ACWI UCITS ETF EUR Acc 44,44%", ["11/12/2099", "10,00 €", "0,40000", "4,00 €", "4,00 €"]);
+r = lire(G6); ok(bonsFrais(r) && r.ops[0].cours === "125,00" && r.ops[1].cours === "10,00", "G6 · copie du téléphone : libellés puis valeurs, sans titre", r);
+r = lire("Frais de gestion sur UC\nMontant net : 9,00 €\n" + G6); ok(bonsFrais(r), "G7 · la même avec le titre", r);
+r = lire(G6.replace(/\n\n4,00 €$/, "\n\n0,10 €")); ok(!r.frais, "G8 · sans titre et « Frais » différent du montant : pas pris pour des frais", r);
+r = lire(G6.replace("0,40000\n\n", "")); ok(r.ops[1].manque.length === 1 && !r.ops[1].qte, "G9 · une valeur manque : signalée, jamais devinée", r.ops);
+
 console.log("\n" + (ko.length ? ko.length + " NON" : "tout OUI"));

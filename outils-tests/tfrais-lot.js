@@ -52,5 +52,20 @@ const moi = (coutLx, coutNote) => ({ ok: true, version: 15, genere: "2026-12-22T
     coller(d4, false, async (o, txt) => ok(await o.p.isEnabled("#f-lot-ok") && /seront remplacés/.test(await txt()), "frais automatiques + fichier V16 : permis, estimations remplacées", await txt())),
     coller(d5, false, async (o, txt) => { ok(await o.p.isDisabled("#f-lot-ok") && /Choisis à quoi/.test(await txt()), "support inconnu : bouton bloqué tant qu'il n'est pas choisi", await txt());
       await o.p.selectOption("#f-lot-1", "MSE"); await o.p.waitForTimeout(200); ok(await o.p.isEnabled("#f-lot-ok"), "support choisi : bouton actif"); })]);
+  const col = (nom, v) => [nom, "Date de valeur:", "Valeur de part:", "Nombre de parts:", "Montant:", "Frais (€):"].concat(v).join("\n\n");   // copie du téléphone
+  const G1T = col("Amundi Physical Gold ETC C 55,56 %", ["11/12/2026", "125,00 €", "0,04000", "5,00 €", "5,00 €"]) + "\n\n" + col("BNP Paribas Easy MSCI ACWI UCITS ETF EUR Acc 44,44%", ["11/12/2026", "10,00 €", "0,40000", "4,00 €", "4,00 €"]);
+  // v24.24 · page collée dans « Comparer avec mon relevé » ; case ouverte d'office depuis « Frais en parts »
+  await Promise.all([(async () => { const o = await ouvrir(moi(3600)), p = o.p; await p.evaluate(() => window.Moi.saisir()); await p.waitForTimeout(600);
+      const c = s => p.evaluate(x => { document.querySelectorAll(".tuto, .guide").forEach(y => y.remove()); document.querySelector(x).click(); }, s);
+      await c("#f-imp"); await c("#f-cmp"); await c("#f-cmp-coller"); await p.fill("#f-cmp-txt", G1); await c("#f-cmp-lire"); await p.waitForTimeout(400);
+      ok(!!(await p.$(".m-lot")) && !o.posts.length && !o.err.length, "page collée dans « Comparer » : récapitulatif des frais, rien d'envoyé", o.err);
+      await p.evaluate(() => window.Moi.saisir()); await p.waitForTimeout(400); await c("#f-imp"); await c("#f-cmp"); await c("#f-cmp-coller"); await p.fill("#f-cmp-txt", "bonjour"); await c("#f-cmp-lire"); await p.waitForTimeout(300);
+      ok(/évaluation de portefeuille/.test(await p.evaluate(() => document.querySelector(".m-imp-msg").textContent)), "texte quelconque dans « Comparer » : message d'avant"); await o.ctx.close(); })(),
+    ...[false, true].map(async sombre => { const o = await ouvrir(moi(3600), sombre), p = o.p; await p.evaluate(e => window.Moi.saisir({ type: "Frais en parts", env: e }), ENV); await p.waitForTimeout(700);
+      const c = s => p.evaluate(x => { document.querySelectorAll(".tuto, .guide").forEach(y => y.remove()); document.querySelector(x).click(); }, s);
+      await c("#f-imp"); await p.waitForTimeout(300); ok(await p.isVisible("#f-imp-txt") && !(await p.$("#f-qte")) && !(await p.$("#f-cmp")), "« Frais en parts » › Importer : la case à coller, seule à l'écran");
+      await p.screenshot({ path: path.join(CAP, "frais-coller-" + (sombre ? "sombre" : "clair") + ".png") });
+      await p.fill("#f-imp-txt", "rien"); await c("#f-imp-lire"); await p.waitForTimeout(200); ok(!!(await p.$(".m-imp-msg")), "texte illisible : message");
+      await p.fill("#f-imp-txt", G1T); await c("#f-imp-lire"); await p.waitForTimeout(300); ok(await p.isEnabled("#f-lot-ok") && !o.err.length, "puis la bonne page : récapitulatif", o.err); await o.ctx.close(); })]);
   await b.close(); console.log(nko ? nko + " NON" : "tout OUI"); process.exit(nko ? 1 : 0);
 })();

@@ -291,4 +291,13 @@ r = lire(W4); ok(r.ops.length === 1 && r.ops[0].type === "Intérêts" && r.ops[0
 const W5 = "Prélèvements sociaux sur revalorisation\nCaractéristiques\nSupport concerné\nEUR SURAVENIR OPPORTUNITES 2\nDate d'effet\n01/01/2099\nAssiette\n0,84 €\nMontant\n0,14 €";
 r = lire(W5); ok(r.ops.length === 1 && r.ops[0].type === "Frais" && r.ops[0].montant === "0,14", "W5 · prélèvements sociaux → Frais 0,14 € (pas l'assiette)", r.ops);
 
+/* ---------- LINXEA SPIRIT 2 · v24.23 : page « Frais de gestion sur UC » copiée (faux chiffres) ---------- */
+const G1 = "Frais de gestion sur UC\nMontant net : 9,00 €\nDate de valeur : 11/12/2099\nDétail des frais de gestion\nDésinvestir\nAfficher tous les détails\tMasquer tous les détails\nDétails\tProfil\nGestion libre\nMontant :\t9,00 €\nMontant net :\t9,00 €\nAmundi Physical Gold ETC C 55,56 %\nDate de valeur :\t11/12/2099\nValeur de part :\t125,00 €\nNombre de parts :\t0,04000\nMontant :\t5,00 €\nFrais (€) :\t5,00 €\nBNP Paribas Easy MSCI ACWI UCITS ETF EUR Acc 44,44 %\nDate de valeur :\t11/12/2099\nValeur de part :\t10,00 €\nNombre de parts :\t0,40000\nMontant :\t4,00 €\nFrais (€) :\t4,00 €";
+const bonsFrais = r => r.frais === true && r.ops.length === 2 && r.ops.every(o => o.type === "Frais en parts" && o.date === "2099-12-11" && !o.manque.length) && r.ops[0].qte === "0,04000" && r.ops[0].montant === "5,00" && r.ops[1].qte === "0,40000" && r.ops[1].montant === "4,00" && /^Amundi Physical Gold/.test(r.ops[0].nom) && /^BNP Paribas Easy MSCI ACWI/.test(r.ops[1].nom);
+r = lire(G1); ok(bonsFrais(r), "G1 · frais Spirit 2 : 2 supports (parts, montant, date), le total n'est pas pris pour un support", r);
+r = lire(G1.replace(/ :\t/g, " :\n")); ok(bonsFrais(r), "G2 · libellé et valeur l'un sous l'autre", r);
+r = lire(G1.replace(/ :\t/g, " : ").replace("ETF EUR Acc", "ETF\nEUR Acc")); ok(bonsFrais(r), "G3 · nom de support coupé en deux lignes", r);
+r = lire(G1.replace("Nombre de parts :\t0,40000\n", "")); ok(r.ops.length === 2 && r.ops[1].manque.length === 1, "G4 · parts manquantes : support gardé et signalé, jamais sauté", r);
+r = lire(G1 + "\n" + G1.replace(/11\/12\/2099/g, "11/09/2099")); ok(r.ops.length === 4 && r.ops[2].date === "2099-09-11", "G5 · deux trimestres collés d'un coup", r.ops.map(o => o.date));
+
 console.log("\n" + (ko.length ? ko.length + " NON" : "tout OUI"));

@@ -155,6 +155,7 @@ function jxHtmlJouer() {
   try {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
     let h = (typeof fpeHtml === "function" ? fpeHtml() : "") + (sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "");   // 🌀 décembre 2027 : la carte des Failles en haut, à la place du grand jeu (js/34-failles-entree.js ; rien tant que FA_JOUEURS est false)
+    if (typeof carteTestBande === "function") h += carteTestBande(mois);   // 🗺️ v24.27 : un seul test de la carte 3D du mois, au-dessus de tout ce qui se joue dessus
     if (typeof photoCarte2027 === "function") h += photoCarte2027(mois, j);   // 📸 le concours photo du mois (10/12/2026 : du 8 au 15, vote dès le 16 ; js/photo.js)
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
@@ -237,6 +238,7 @@ function jxAllerFouille() {
   let ci = null;
   try { const F = jxFouilleDe(Math.floor(jxJour() / 100)), L = typeof TRESORS !== "undefined" && TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l : [];
     const t = F && L.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); ci = t ? t.circuit : null; } catch (x) { }
+  try { carteVeilleFouille(); } catch (x) { }   // 🚨 v24.27 : carte pas venue en 30 s → Théo prévenu
   try { FOUILLE_ICI = ci; } catch (x) { }   // 2027 : l'encadré « ▶ Lancer » de la Bourse n'apparaît que pour la fouille ouverte d'ici (js/4-grandprix.js fouilleDansJeux)
   try { preparerCarteGP(Math.floor(jxJour() / 100)); } catch (x) { }
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (x) { }
@@ -249,7 +251,7 @@ function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.jxfPiste !== undefined) { jxAllerFouille(); return; }
   if (d.jxfCl || d.jxsTresor) { if (typeof ouvrirClassementTresor === "function") ouvrirClassementTresor(d.jxfCl || d.jxsTresor); return; }   // ⏱️ 2027 : le classement du trésor, depuis 🎮 Jeux (tuile Effectuée, 🏆 Classement)   // 🗝️ la fouille se joue sur la piste, directement en 3D (Visite)
-  if (d.enqEssai !== undefined) { if (typeof enqEssai === "function") enqEssai(+d.enqEssai, true); return; }   // 🗺️ « Tester ma carte » (v24.26)
+  if (d.enqEssai !== undefined) { if (typeof enqEssai === "function") enqEssai(+d.enqEssai, "jouer"); return; }   // 🗺️ « Tester ma carte » (v24.26)
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)

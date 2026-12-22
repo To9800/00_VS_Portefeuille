@@ -182,15 +182,28 @@ async function enqLancer(id) {
 /* ---------- 🗺️ l'essai à blanc (v24.26, Théo, 22/12/2026) : « Tester ma carte » ouvre la vraie carte du mois comme l'enquête le fera, mesure, et rien d'autre :
    aucune question, aucun chrono, rien n'est demandé ni envoyé au serveur de l'enquête (un échec prévient Théo : enqAlerte) ---------- */
 function enqEssaiHtml(id) {
-  const r = ENQ.essais && ENQ.essais[id];
+  const r = carteTestLu(id);
   return '<div class="enq-essai"><button type="button" class="btn ghost" data-enq-essai="' + id + '">🗺️ Tester ma carte</button><small>' +
-    (r ? (r.ok ? "✅ Testée : ta carte marche sur cet appareil." : "😕 La carte n'est pas venue. Réessaie, ou prends un autre appareil.") : "Sans question ni chrono, autant de fois que tu veux.") + "</small></div>";
+    (r ? (r.ok ? "✅ Testée : ta carte marche sur cet appareil." : "😕 La carte n'est pas venue. Réessaie, ou prends un autre appareil.") : "Sans chrono, rien n'est compté, autant de fois que tu veux.") + "</small></div>";
 }
-async function enqEssai(id, depuisJeux) {
-  if (ENQ.occupe || (enqDe(id) || {}).moi) return;   // une enquête commencée ne se teste plus : on la reprend
+/** 🗺️ v24.27 (Théo, 22/12/2026) : UN seul test dans 🎮 Jouer pour tout ce qui se joue sur la carte du mois (photo, fouille, enquête, orientation : c'est la même carte).
+    Réussi : une ligne discrète. Rien une fois l'enquête du mois commencée ou finie (la carte a servi) */
+function carteTestBande(mois) {
+  if (!(mois >= 202612 && mois <= 202712)) return "";
+  const r = carteTestLu(mois), v = enqDe(mois); let servie = false; try { servie = localStorage.getItem("versus.carteServie") === String(mois); } catch (e) { }
+  if (v && v.moi) { if (!servie) try { localStorage.setItem("versus.carteServie", String(mois)); } catch (e) { } return ""; }
+  if (servie && !v) return "";   // retenu sur l'appareil : rien ne saute à l'écran en attendant le serveur ; remis à zéro par l'admin : le bandeau revient
+  const ok = !!(r && r.ok), L = (mois >= 202701 && mois <= 202711 ? ["la photo"] : []).concat(["la fouille", "l'enquête"], typeof ori27Def === "function" && ori27Def(mois) ? ["l'orientation"] : []);
+  return '<section class="jxf carte-test' + (ok ? " ok" : "") + '" aria-label="Tester la carte 3D du mois"><span><b>' + (ok ? "✅ Carte 3D testée sur cet appareil" : r ? "😕 La carte 3D n'est pas venue" : "🗺️ Ta carte 3D marche ?") + "</b>" +
+    (ok ? "" : "<small>" + (r ? "Réessaie, ou prends un autre appareil." : "La même sert pour " + L.slice(0, -1).join(", ") + " et " + L[L.length - 1] + ". Test sans chrono.") + "</small>") +
+    '</span><button type="button" class="btn ghost" data-enq-essai="' + mois + '">' + (ok ? "Refaire" : r ? "↻ Réessayer" : "Tester ma carte") + "</button></section>";
+}
+/** retour : où revenir ensuite (« jouer » = 🎮 Jouer, « photo » = le concours photo, rien = l'enquête) */
+async function enqEssai(id, retour) {
+  const m0 = (enqDe(id) || {}).moi; if (ENQ.occupe || (ENQ.jeu && ENQ.jeu.etape !== "essai") || (m0 && !m0.fini)) return;   // une enquête commencée ne se teste plus : on la reprend
   ENQ.pause = null; if (ENQ.prep) ENQ.prep.fin("annule");
   enqEcran();
-  const t0 = performance.now(), J = ENQ.jeu = { id, etape: "essai", jeux: !!depuisJeux }, r = await enqVersCarte(id);
+  const t0 = performance.now(), J = ENQ.jeu = { id, etape: "essai", retour: retour || "" }, r = await enqVersCarte(id);
   if (ENQ.jeu !== J) return;
   if (r === "annule") { enqEssaiFin(J); return; }
   if (r !== "ok") { J.echec = r; enqEssaiNote(id, false); enqDessinerJeu(); return; }
@@ -199,7 +212,9 @@ async function enqEssai(id, depuisJeux) {
   J.mesure = true; enqDessinerJeu(); const ips = await enqImagesParS(3000); if (ENQ.jeu !== J) return;
   J.mesure = false; J.res = { ips }; enqEssaiNote(id, true); enqDessinerJeu();
 }
-function enqEssaiNote(id, ok) { (ENQ.essais = ENQ.essais || {})[id] = { ok }; }
+/** le résultat, gardé sur CET appareil seulement (un seul mois à la fois) */
+function enqEssaiNote(id, ok) { try { localStorage.setItem("versus.carteTest", JSON.stringify({ m: +id, ok: !!ok })); } catch (e) { } }
+function carteTestLu(id) { try { const o = JSON.parse(localStorage.getItem("versus.carteTest") || "null"); return o && o.m === +id ? o : null; } catch (e) { return null; } }
 /** images par seconde de l'écran pendant ms, la première demi-seconde à part (0 si l'écran s'est éteint) */
 function enqImagesParS(ms) {
   return new Promise(rendre => { let t0 = 0, n = 0, fini = false; const fin = t => { if (fini) return; fini = true; rendre(t0 && t > t0 && n ? Math.round(n * 1000 / (t - t0)) : 0); };
@@ -209,8 +224,9 @@ function enqImagesParS(ms) {
 function enqEssaiFin(J) {
   ENQ.jeu = null; enqDessinerJeu();
   try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (typeof rendreEcran === "function") rendreEcran(); } catch (e) { }
-  if (!J.jeux) { enqRouvrir(J.id); return; }
-  try { jxChoisir("jeux"); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }   // lancé depuis 🎮 Jouer : on y revient
+  if (J.retour === "photo") { photoRetourCase(false); return; }
+  if (!J.retour) { enqRouvrir(J.id); return; }
+  try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }   // lancé depuis 🎮 Jouer : on y revient
 }
 function enqEssaiPanneau(J) {
   if (J.mesure) return '<div class="enq-jh"><b>🗺️ Test de fluidité…</b></div><p class="enq-jn" role="status">Encore 3 secondes.</p>';
@@ -218,6 +234,17 @@ function enqEssaiPanneau(J) {
   const l = J.res.ips > 0 && J.res.ips < 24;
   return '<div class="enq-jh"><b>✅ Ta carte marche</b></div><p class="enq-jn" role="status">Prête en ' + J.s + " s. " + (l ? "🟠 Elle est un peu lente ici : ferme les autres applis avant l'enquête." : "🟢 Elle est fluide.") + " Rien n'a été compté.</p>" +
     '<div class="btn-row"><button type="button" class="btn acc" data-enq-annule>Terminer le test</button></div>';
+}
+/** 🚨 v24.27 : la même alerte pour la photo et la fouille (elles n'ont pas de panneau d'enquête) */
+function carteAlerte(jeu, quoi) { try { if (window.Mouchard && Mouchard.signaler) Mouchard.signaler("carte", quoi, jeu, "carte|" + jeu + "|" + quoi); } catch (e) { } }
+/** « 🗝️ Fouiller » : la carte est-elle venue en 30 s ? (page quittée ou appli mise de côté : on arrête de regarder) */
+function carteVeilleFouille() {
+  clearInterval(ENQ.vf); const t0 = performance.now(), fin = () => { clearInterval(ENQ.vf); ENQ.vf = 0; };
+  ENQ.vf = setInterval(() => { try {
+    if (document.hidden || vueActive() !== "trophees" || jxMode() !== "bourse" || ENQ.jeu) { fin(); return; }
+    const api = GP_INST && GP_INST.api; if (api && api.type === "3d" && api.images() >= 1) { fin(); return; }
+    if (typeof piste3D === "function" && !piste3D()) { fin(); carteAlerte("fouille", "Cet appareil n'affiche pas la carte 3D"); return; }
+    if (performance.now() - t0 > 30000) { fin(); carteAlerte("fouille", "La carte 3D n'est pas venue en 30 s"); } } catch (e) { fin(); } }, 1000);
 }
 /** 🚨 l'alerte (Théo, 22/12/2026) : une carte qui ne vient pas prévient Théo toute seule (mouchard, type « carte », serveur V199). Jamais une question ni une réponse dedans */
 function enqAlerte(J, quoi) {
@@ -354,7 +381,7 @@ function enqClicJeu(e) {
     const f = document.querySelector(ENQ.plie ? ".enq-jeu .enq-jrevoir" : ".enq-jeu .enq-jplier"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { } }
   else if (d.enqAnnule !== undefined) { if (ENQ.prep) ENQ.prep.fin("annule"); else if (ENQ.jeu.etape === "essai") enqEssaiFin(ENQ.jeu); else enqAbandon(id); }
   else if (d.enqDebout !== undefined) ENQ.debout = true;
-  else if (d.enqEncore !== undefined) { const J0 = ENQ.jeu; enqEcran(); ENQ.jeu = null; try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (GP_INST) { GP_RELANCES = 0; GP_INST.api.detruire(); GP_INST.boite.remove(); GP_INST = null; } } catch (x) { GP_INST = null; } if (J0.etape === "essai") enqEssai(id, J0.jeux); else enqLancer(id); }
+  else if (d.enqEncore !== undefined) { const J0 = ENQ.jeu; enqEcran(); ENQ.jeu = null; try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (GP_INST) { GP_RELANCES = 0; GP_INST.api.detruire(); GP_INST.boite.remove(); GP_INST = null; } } catch (x) { GP_INST = null; } if (J0.etape === "essai") enqEssai(id, J0.retour); else enqLancer(id); }
   else if (d.enqCarte !== undefined) { enqEcran(); enqVersCarte(id).then(() => enqDessinerJeu()); }
   else if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
   else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
@@ -432,12 +459,12 @@ function enqCarte2027(mois, j) {
   const debut = mois * 100 + 16, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
   const jours = "du 16 au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
   const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D, une à une · le plus de bonnes réponses, puis le plus rapide · 🎮 5·3·2·1</small></div>';
-  if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div>" + enqEssaiHtml(mois) + "</section>";
+  if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : " + (v ? enqN(v) : ENQ_N_2027) + " questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
   else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/" + enqN(v) + " répondues"; bt = "Reprendre"; }
   else if (v && v.finie) { det = "L'enquête est fermée"; bt = "Voir"; }
   return '<section class="jxf jxf-ouvert enq27-c" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
-    (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div>" + (v && !v.moi && !v.finie ? enqEssaiHtml(mois) : "") + "</section>";
+    (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div></section>";
 }

@@ -371,7 +371,7 @@ function photoRendre(zone, P, provisoire) {
     h = theme + '<p class="ph-t">Ta plus belle vue de la carte 3D' + (P.carte ? " de " + esc(P.carte) : P.mois ? " du mois" : "") + " en photo : une chacun, à refaire jusqu'au vote.</p>" +   // 13/12/2026 (Théo) : plus court
       '<p class="ph-compte" data-ph-compte>📸 <b>' + phQui(c.photos, c.sur, PH_QUI.photo) + "</b></p>" + phManque(c.sansPhoto, "Il manque") + phHors(P, c) +   // 13/12 (Théo) : une seule ligne, « 1 sur 2 a pris sa photo » (sur = ceux qui peuvent participer), même le jour de la case
       (P.moi ? '<div class="ph-mienne"><button type="button" class="ph-voir" data-ph-grand aria-label="Voir ta photo en grand"><span class="ph-cadre"><img data-ph-tok="' + esc(P.moi.tok) + '" alt="Ta photo"></span><i class="ph-loupe" aria-hidden="true">⤢</i></button><small>✓ Ta photo est envoyée. Les autres ne la verront qu\'au vote.</small></div>' : "") +
-      (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>"
+      (P.peut ? '<div class="btn-row"><button class="btn acc" type="button" data-ph-carte>' + (P.moi ? "🔁 Refaire ma photo" : "📸 Prendre ma photo") + "</button></div>" + (!P.moi && !P.apercu && !PHOTO_ESSAI && typeof enqEssaiHtml === "function" ? enqEssaiHtml(P.mois || 202612) : "")   // 🗺️ v24.27 : tester la carte avant
         : provisoire ? '<p class="ph-att">⏳ Mise à jour…</p>' : '<p class="ph-t">' + pasLa + "participer.</p>") +
       '<p class="ph-quand">🗳️ Vote dès que toutes les photos sont là, au plus tard le ' + phDate(P.dates.voteDe) + ".</p>" + regle;
   } else if (P.phase === "vote") {
@@ -415,6 +415,7 @@ async function photoClic(e, zone) {
   if (b.dataset.phCpvoir !== undefined) { photoVersVitrine(b.dataset.phCpvoir, b.dataset.phCpnom); return; }   // 14/12 (Théo) : la carte postale en grand, d'un toucher
   if (b.dataset.phQui) { PH_QUI_SEL = b.dataset.phQui; zone.querySelectorAll("[data-ph-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
     zone.querySelectorAll("[data-ph-son]").forEach(x => { x.hidden = x.dataset.phSon !== PH_QUI_SEL; }); return; }
+  if (b.dataset.enqEssai !== undefined) { enqEssai(+b.dataset.enqEssai, "photo"); return; }   // 🗺️ js/24-enquete.js
   if (b.dataset.phCarte !== undefined) { photoAllerCarte(); return; }
   if (b.dataset.phEssai !== undefined) { photoEssaiCommencer(); return; }   // 🧪 admin : l'essai, rien n'est envoyé
   if (b.dataset.phClasser) { const t = b.dataset.phClasser, i = PHOTO_VOTE.l.indexOf(t), P = PHOTO, n = Math.min(P.points.length, (P.photos || []).filter(x => !x.mienne).length);
@@ -477,6 +478,7 @@ function photoPPVeiller(R) {
 }
 /** la 3D n'a pas démarré : un message clair (jamais un écran vide), Réessayer ou revenir à la case */
 function photoPPEchec(no3d) {
+  if (typeof carteAlerte === "function" && !PHOTO_ESSAI) carteAlerte("concours photo", no3d ? "Cet appareil n'affiche pas la carte 3D" : "La carte 3D n'est pas venue en 15 s");   // 🚨 v24.27
   const R = photoPPFermer();
   const o = document.createElement("div"); o.className = "ph-apercu ph-pp-err"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "La carte 3D n'a pas démarré");
   o.innerHTML = '<div class="ph-ap-c"><b>📺 La carte 3D n\'a pas démarré</b><small>' + (no3d ? "Ce navigateur n'affiche pas la 3D, et la photo du concours se prend sur la carte en 3D. Essaie avec un autre navigateur à jour (Safari, Chrome ou Firefox)."

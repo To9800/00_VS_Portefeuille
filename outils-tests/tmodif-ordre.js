@@ -79,7 +79,7 @@ function moi(version) {
     types: [{ nom: "Achat", tresorerie: -1, quantite: 1, flux: 0 }, { nom: "Vente", tresorerie: 1, quantite: -1, flux: 0 }, { nom: "Apport", tresorerie: 1, quantite: 0, flux: 1 }],
     actifs: [{ code: "DCAM", nom: "Monde" }], cours: { DCAM: 5.5 }, detenu: [{ env: "PEA Test", code: "DCAM", qte: 300, pru: 5 }],
     journal: [ordre(12, "2026-11-20", "Achat", "DCAM", 10, 55.5, true, 0.2), ordre(11, "2026-11-20", "Apport", "", undefined, 60, true), ordre(10, "2026-10-02", "Achat", "DCAM", 20, 110), ordre(9, "2026-09-01", "Apport", "", undefined, 1000)],
-    raccourcis: [], journalSuite: 0, version };
+    raccourcis: [], journalSuite: 0 };   // comme le vrai fichier : la version est à la racine, pas dans ref
   return { ok: true, version, genere: "2026-11-25T10:00:00", majTexte: "", versusLie: false, anomalies: "", rappel: "", marches: "",
     synthese: { valeur: 2000, apports: 1800, gain: 200, gainPct: 0.1 }, indices: [], enveloppes: [{ nom: "PEA Test", type: "env", valeur: 1700, gain: 0, gainPct: 0, twr: 0 }],
     groupes: [], fiscalite: [], epargne: [], supports: [], histoAV: null, immo: [], versus: null, frais: [], moisParMois: [], cibles: null, objectif: null,

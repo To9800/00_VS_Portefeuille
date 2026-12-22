@@ -6425,3 +6425,8 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
    pendant un défilement ou un changement d'onglet (classe posée puis retirée par le script) ; les jeux ouverts gardent leurs animations. */
 html.calme main *, html.calme main *::before, html.calme main *::after { animation-play-state: paused !important; }
 html.calme .av-case *, html.calme .gp-plein *, html.calme .ver-ov *, html.calme .hib-ov *, html.calme .cq-ov *, html.calme .an-ov *, html.calme .mt-ov *, html.calme .sem-ov * { animation-play-state: running !important; }
+
+/* v24.23 (Théo, 22/12/2026) · iPhone et iPad seulement : sous 16 px, Safari zoome sur la case touchée et décale toute la page */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}

@@ -1464,7 +1464,9 @@ surClicAdmin("#liaison-import", async () => { const rep = await actionLiaison("i
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !(window.Ordi && Ordi.actif())) { $("#saisie").hidden = true;   // v21.34 · ordinateur : js/ordi.js ferme seulement la fenêtre du dessus (avant : les trois d'un coup)
  $("#reglages").hidden = true; $("#notifs").hidden = true; } });
 let attente, largeur = window.innerWidth;
-window.addEventListener("resize", () => { if (window.innerWidth === largeur) return; largeur = window.innerWidth; clearTimeout(attente); attente = setTimeout(() => { if (D) rendreVue(vueActive()); }, 150); });
+window.addEventListener("resize", () => { if (window.innerWidth === largeur) return;
+  { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; }   // v24.23 : l'iPhone qui zoome sur une case n'est pas un écran qui change : redessiner fermait le clavier
+  largeur = window.innerWidth; clearTimeout(attente); attente = setTimeout(() => { if (D) rendreVue(vueActive()); }, 150); });
 if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (D) rendreVue(vueActive()); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) return; verifierMiseAJour(); if (SOURCE) charger(false); if (window.Moi) { if (vueActive() === "moi") window.Moi.rafraichir(false); else window.Moi.prechauffer(); } });
 

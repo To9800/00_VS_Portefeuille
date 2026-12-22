@@ -510,7 +510,7 @@ function lectureApi(c) {
   if (/^(semaine|montagnes|croiseur|coupdefeu|chocolaterie|fuite|traversee|grappin|croquet|anneau|hibou)$/.test(a)) return op !== "partie" && op !== "debut";
   if (a === "ver") return op !== "coup" && op !== "debut" && op !== "pause" && op !== "reprise";   // ⏸ 15/12/2026 : la pause et la reprise sont des écritures (heure du serveur), comme l'orientation
   if (a === "avent") return /^(etat|fantome|historique)$/.test(op);
-  if (a === "enquete") return op !== "debut" && op !== "repondre";
+  if (a === "enquete") return op !== "debut" && op !== "repondre" && op !== "remettre";
   if (a === "photo") return op === "image" || op === "cartes" || op === "etat" || op === "";
   return false;
 }

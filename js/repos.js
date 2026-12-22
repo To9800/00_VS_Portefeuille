@@ -149,7 +149,7 @@
     /** piste.js (api.pause(false) de la piste 2D) : le décor peut-il repartir ? */
     eveil2D: svg => eveillee(svg, svg && svg._api),
     /** piste.js (décor 3D de la course) : secondes de décor animé après l'arrivée ou un toucher sur la piste */
-    decor3D: cv => MODE === "aucune" ? 0 : MODE === "complet" || (cv && cv.closest && cv.closest(".gp-plein")) ? 40 : EVEIL_MS / 1000,
+    decor3D: cv => MODE === "aucune" ? 0 : cv && cv.closest && cv.closest(".gp-plein.net") ? EVEIL_MS / 1000 : MODE === "complet" || (cv && cv.closest && cv.closest(".gp-plein")) ? 40 : EVEIL_MS / 1000,
     /** piste.js : plafond d'images par seconde (30 en Économie et Aucune, 60 en Toutes) */
     ips: () => MODE === "complet" ? 60 : 30,
     toucherPiste: () => { reveil2D = Date.now() + EVEIL_MS; majPistes(); },

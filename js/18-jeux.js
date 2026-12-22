@@ -238,7 +238,7 @@ function jxAllerFouille() {
   try { const F = jxFouilleDe(Math.floor(jxJour() / 100)), L = typeof TRESORS !== "undefined" && TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l : [];
     const t = F && L.find(x => Number(x.saison) * 100 + Number(x.mois) === F.mois); ci = t ? t.circuit : null; } catch (x) { }
   try { FOUILLE_ICI = ci; } catch (x) { }   // 2027 : l'encadré « ▶ Lancer » de la Bourse n'apparaît que pour la fouille ouverte d'ici (js/4-grandprix.js fouilleDansJeux)
-  try { jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (x) { }
+  try { preparerCarteGP(Math.floor(jxJour() / 100)); } catch (x) { }
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (x) { }
   try { const pi0 = document.getElementById("gp-piste");   // le circuit affiché n'est pas celui du trésor : la 🔥 chauffe (décembre 2026 vu de 2027) l'est peut-être
     if (ci && pi0 && pi0.dataset.circuit !== ci && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; rendreTrophees();

@@ -37,7 +37,7 @@ function fauxEnq(o, c) {
   return Object.assign({ ok: true }, etat());
   function etat() {
     const v = { id: E.id, ouvre: E.ouvre, ferme: E.ferme, n: NQ, choix: 5, ouverte: j >= E.ouvre && j <= E.ferme, finie: j > E.ferme }; if (E.avent) v.avent = "enquete";
-    if (j >= E.ouvre) { v.titre = "Titre de test"; v.carte = "carte de test"; v.circuit = "abudhabi";
+    if (j >= E.ouvre) { v.titre = "Titre de test"; v.carte = "carte de test"; v.circuit = o.id === 202701 ? "silverstone" : "abudhabi";
       const x = D[nom]; let fini = false;
       if (x) { const n = x.r.filter(Boolean).length, temps = Math.round(x.r.reduce((t, a, k) => t + (a ? a[1] - x.q[k] : 0), 0) / 1000), k = cour(x); fini = n === NQ;
         v.moi = { debut: x.d, n, temps }; if (k >= 0) v.moi.question = { i: k, q: FAUX[k].q, choix: FAUX[k].choix.slice(), depuis: x.q[k] };
@@ -51,13 +51,13 @@ async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.dsf || 1, hasTouch: !!o.dsf, isMobile: !!o.dsf, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand));
-  o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [], nq: o.nq || ((o.id || 202612) === 202612 ? 5 : 3) };   // 🔢 08/12 : 5 à Noël, 3 en 2027
+  o.enq = o.enq || { id: o.id || 202612, ouvre: o.ouvre || 20261222, ferme: o.ferme || 20261224, avent: (o.id || 202612) === 202612, D: {}, tic: 0, envois: [], nq: o.nq || 5 };   // 🔢 22/12 : 5 partout
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     if (c.action === "enquete") return r.fulfill({ contentType: "application/json", body: JSON.stringify(fauxEnq(o, c)) });
     if (c.action === "aventCase") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, accepte: true, ouvert: true, repart: 1, cases: (o.ouvertes || []).concat([c.jour]), mes: {}, classements: {}, nouveaux: o.inactive ? [] : [22] }) });
     if (c.action === "avent") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, repart: 1, ouvert: true, cases: o.ouvertes || [], mes: {}, classements: {}, nouveaux: o.inactive ? [] : [22] }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : donnees(o.session)) }); });
-  await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", "jouer");
+  await p.addInitScript(f => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.ecurieTeaser", "1"); localStorage.setItem("versus.podMode", "jeux"); localStorage.setItem("versus.jxOnglet", "jouer");
     if (f.ouvertes) localStorage.setItem("versus.avent", JSON.stringify(f.ouvertes)); if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { ouvertes: o.ouvertes, admin: o.admin });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelectorAll(".tuto, .revel").forEach(x => x.remove()));
@@ -69,7 +69,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
 (async () => {
   const ko = [], ok = (c, t) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t); };
   /** ⏩ attend que le panneau montre ce texte (décompte de 3 s ; le minuteur part à la réponse du serveur, l'heure exacte varie avec la charge de la 3D) */
-  const attendreJeu = (p, re, ms) => p.waitForFunction(src => { const j = document.querySelector(".enq-jeu"); return !!j && new RegExp(src).test(j.innerText); }, re.source, { timeout: ms || 6000, polling: 50 }).then(() => true, () => false);
+  const attendreJeu = (p, re, ms) => p.waitForFunction(src => { const d = document.querySelector("[data-enq-debout]"); if (d) d.click(); const j = document.querySelector(".enq-jeu"); return !!j && new RegExp(src).test(j.innerText); }, re.source, { timeout: ms || 6000, polling: 50 }).then(() => true, () => false);
   // 0 · 🔒 les vraies questions et réponses ne sont nulle part dans l'appli (dépôt public) ; on lit le serveur sans rien afficher
   { let vraies = []; try { const ctx = {}; vm.runInNewContext(fs.readFileSync(path.join(S, "versus/Enquete.js"), "utf8") + "\n;this.L = VS_ENQUETES;", ctx);
       ctx.L.forEach(E => E.questions.forEach(Q => { vraies.push(Q.q); Q.choix.filter(c => c.length >= 14).forEach(c => vraies.push(c)); })); } catch (e) { vraies = null; }
@@ -78,13 +78,15 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
       const fuites = fichiers.filter(f => { const t = fs.readFileSync(f, "utf8"); return vraies.some(q => t.includes(q)); }).map(f => path.relative(R, f));
       ok(vraies.length >= 5 && !fuites.length, "🔒 aucune vraie question ni aucun choix long de l'enquête dans le dépôt public (" + vraies.length + " textes vérifiés) " + JSON.stringify(fuites)); } }
   const b = await chromium.launch();
+  // en parallèle : node tenquete.js debut|clair|sombre|couche|debout|exemple|2027 (sans mot : tout)
+  const PART = process.argv[2], si = n => !PART || PART === n, tons = (a, b) => (si(a) ? [false] : []).concat(si(b) ? [true] : []);
   // 1 · le 21/12 : la case 22 reste fermée, le serveur n'a rien dit
-  { const { ctx, p, err } = await page(b, { quand: "2026-12-21T09:00:00", session: JOUEUR, ouvertes: [21] });
+  if (si("debut")) { const { ctx, p, err } = await page(b, { quand: "2026-12-21T09:00:00", session: JOUEUR, ouvertes: [21] });
     const r = await p.evaluate(() => { ouvrirCaseAvent(22); return { c: !!document.querySelector(".av-case"), ouv: caseOuvrable(22), cas: CASES_AVENT[22].jeu, titre: titreCase(22) }; });
     ok(!r.c && !r.ouv && r.cas === "enquete" && /enquête/i.test(r.titre), "21/12 · la case 22 (l'enquête, à la place de la blague des rennes) reste fermée " + JSON.stringify(r));
     ok(!err.length, "21/12 · 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   // 1 bis · 🆕 case 22 pas encore validée par Théo (VS_AVENT_NOUVEAU_22 absent) : le joueur garde la blague des rennes, l'admin ne voit que l'exemple inventé
-  { const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
+  if (si("debut")) { const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => ouvrirAvent()); await p.waitForTimeout(400); await p.click('.av-c[data-av="22"]'); await p.waitForTimeout(1600);
     await p.waitForFunction(() => /blague des rennes|enquête/i.test((document.querySelector(".av-case") || {}).innerText || ""), null, { timeout: 8000 }).catch(() => { });   // la case se remplit (lent sous charge)
@@ -92,7 +94,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     // (seule une lecture « etat » peut partir, 5 s après l'ouverture, pour retrouver une question en cours : js/24-enquete.js ; elle ne lance rien et ne donne aucune question)
     ok(/blague des rennes/i.test(t) && !/enquête/i.test(t) && !o.enq.envois.some(c => c.op !== "etat"), "case 22 pas encore validée : le joueur voit toujours la blague des rennes, rien n'est lancé à l'enquête (au plus une lecture d'état) " + JSON.stringify({ t: t.slice(0, 60), envois: o.enq.envois.map(c => c.op) }));
     ok(!err.length, "0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
-  for (const q of ["2026-12-12T09:00:00", "2026-12-22T09:00:00"]) { const o = { quand: q, session: ADMIN, admin: true, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
+  if (si("debut")) for (const q of ["2026-12-12T09:00:00", "2026-12-22T09:00:00"]) { const o = { quand: q, session: ADMIN, admin: true, ouvertes: [21], inactive: true }, { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => { if (!caseOuvrable(22)) AVENT_APERCU = true; ouvrirCaseAvent(22); });   // avant le 22 : l'aperçu admin de l'Avent
     await p.waitForFunction(() => /Lancer/.test((document.querySelector(".av-case") || {}).innerText || ""), null, { timeout: 8000 }).catch(() => { });   // la case se remplit (plus ou moins vite sous charge)
@@ -102,13 +104,13 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     if (q.startsWith("2026-12-12")) await p.screenshot({ path: DOSSIER + "/0-admin-exemple-case22.png" });
     ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close(); }
   // 2 · le 22/12, Clément, clair puis sombre : le nouveau déroulé (une question à la fois, dans la carte 3D en plein écran)
-  const jeu = () => { const j = document.querySelector(".enq-jeu"); return j ? { t: j.innerText, plein: !!j.closest(".gp-plein"), ch: j.querySelectorAll(".enq-ch .btn").length, pause: !!j.querySelector("[data-enq-pause]"), suite: !!j.querySelector("[data-enq-suite]"), x: !!j.querySelector(".av-x, .gpp-x") } : null; };
+  const jeu = () => { const j = document.querySelector(".enq-jeu"); return j ? { t: j.innerText, plein: !!j.closest(".gp-plein"), ch: j.querySelectorAll(".enq-ch [data-enq-c]").length, pause: !!j.querySelector("[data-enq-pause]"), suite: !!j.querySelector("[data-enq-suite]"), x: !!j.querySelector(".av-x, .gpp-x") } : null; };
   const repondre = async (p, i) => { await p.click('.enq-jeu [data-enq-c$=",' + i + '"]'); await p.waitForTimeout(100); await p.click(".enq-jeu [data-enq-ok]"); await p.waitForTimeout(600); };
   const fermerAnnonces = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()));
   /** l'affichette « Ce mois-ci » (js/5-plateau.js, ouvrirPiegeDuMois) s'ouvre toute seule, un peu après l'ouverture de l'appli (le 1er écran d'un mois) :
    *  on la guette ~2,5 s et on la ferme par son bouton « Compris 🏁 » avant de toucher quoi que ce soit (sinon elle prend le clic) */
   const fermerAffichette = async p => { for (let i = 0; i < 10; i++) { const b = await p.$('.tuto[aria-label="Ce mois-ci"] [data-pg="ok"]'); if (b) { await b.click().catch(() => { }); await p.waitForTimeout(600); } else await p.waitForTimeout(250); } await fermerAnnonces(p); };
-  for (const sombre of [false, true]) {
+  for (const sombre of tons("clair", "sombre")) {
     const tag = sombre ? " (sombre)" : " (clair)", sfx = sombre ? "-sombre" : "", o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21] };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
@@ -198,13 +200,13 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
   const net = () => { const P = typeof GP_PLEIN !== "undefined" && GP_PLEIN, o = P && P.o, vu = s => [...(o ? o.querySelectorAll(s) : [])].some(e => e.getClientRects().length > 0);
     const e = document.elementFromPoint(innerWidth * 0.3, innerHeight * 0.5);
     return o ? { net: o.classList.contains("net"), barre: vu(".gpp-bar"), x: vu(".gpp-fermer"), pastilles: vu(".gp-tags3"), etat: vu(".gp-st"), carte: !!(e && e.closest(".gp-scene")), mode: GP_INST && GP_INST.api.mode() } : null; };
-  for (const [nom, w, h] of [["paysage", 844, 390], ["portrait", 390, 844]]) for (const sombre of [false, true]) {
+  for (const [nom, w, h] of [["paysage", 844, 390], ["portrait", 390, 844]].filter(x => si(x[0] === "paysage" ? "couche" : "debout"))) for (const sombre of [false, true]) {
     const nq = nom === "portrait" && sombre ? 3 : 5, tag = " (" + nom + " " + w + "×" + h + (sombre ? ", sombre" : ", clair") + (nq !== 5 ? ", " + nq + " questions" : "") + ")", sfx = "-" + (sombre ? "sombre" : "clair");
     const o = { quand: "2026-12-22T09:00:00", session: JOUEUR, sombre, ouvertes: [21], w, h, dsf: 2, nq };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => chargerAvent(true)); await p.waitForTimeout(600);
     await p.evaluate(() => ouvrirCaseAvent(22)); await p.waitForTimeout(1500);
-    await p.click("[data-enq-go]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); await p.waitForTimeout(2200); await fermerAnnonces(p);
+    await p.click("[data-enq-go]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); await attendreJeu(p, /Question 1/, 30000); await fermerAnnonces(p);
     await p.click('.enq-jeu [data-enq-c="0,2"]'); await p.waitForTimeout(250);
     let g = await p.evaluate(geo);
     ok(g && !g.plie && g.q && g.pref === "A. B. C. D. E." && new RegExp("Question 1/" + nq).test(g.t2) && /Replier/.test(g.t2), "déplié : la question complète, les choix préfixés A. B. C. D. E., « Replier », « Question 1/" + nq + " » " + JSON.stringify(g && { pref: g.pref, t: g.t2.slice(0, 40) }) + tag);
@@ -248,13 +250,13 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
   { const src = fs.readFileSync(path.join(R, "js/24-enquete.js"), "utf8"), a = src.indexOf("function enqDessinerJeu"), z = src.indexOf("function enqClicJeu"), corps = src.slice(a, z);
     ok(a > 0 && z > a && !/["']\/5|5 choix|Les 5/.test(corps), "le panneau lit le nombre de questions et de choix (v.n, q.choix), aucun « 5 » écrit en dur"); }
   // 3 · 🛠️ l'exemple de l'admin : même déroulé, 2 questions inventées, rien n'est envoyé ; refusé à un joueur
-  for (const sombre of [false, true]) {
+  for (const sombre of si("exemple") ? [false, true] : []) {
     const tag = sombre ? " (sombre)" : " (clair)", o = { quand: "2026-12-10T09:00:00", session: ADMIN, admin: true, sombre };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => enqExemple()); await p.waitForTimeout(300);
     let t = await p.evaluate(corpsCase);
     ok(/Exemple/i.test(t) && /admin seul/i.test(t) && /Lancer/.test(t) && !/inventée/.test(t), "exemple admin : la fenêtre (règle + « Lancer »), aucune question" + tag);
-    await p.click("[data-enq-go]"); await p.waitForTimeout(1500); await fermerAnnonces(p);
+    await p.click("[data-enq-go]"); await attendreJeu(p, /Question 1/, 30000); await fermerAnnonces(p);
     const j1 = await p.evaluate(jeu);
     ok(j1 && /Question 1\/2/.test(j1.t) && /inventée/.test(j1.t) && !j1.pause, "exemple : la question 1 inventée, sur la carte, sans pause" + tag);
     await repondre(p, 1);
@@ -266,24 +268,24 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.screenshot({ path: DOSSIER + "/exemple-fin" + (sombre ? "-sombre" : "") + ".png" });
     ok(!err.length, "exemple · 0 erreur JS " + JSON.stringify(err) + tag); await ctx.close();
   }
-  { const { ctx, p } = await page(b, { quand: "2026-12-10T09:00:00", session: JOUEUR });
+  if (si("exemple")) { const { ctx, p } = await page(b, { quand: "2026-12-10T09:00:00", session: JOUEUR });
     const r = await p.evaluate(() => { enqExemple(); return !!document.querySelector(".enq-ov"); }); ok(!r, "exemple : refusé à un joueur"); await ctx.close(); }
   // 4 · 🎮 2027 : la carte 🔎 de 🎮 Jouer, 🔒 avant le 16, ouverte ensuite
-  for (const [q, ouvert] of [["2027-01-10T09:00:00", false], ["2027-01-16T09:00:00", true]]) {
+  if (si("2027")) for (const [q, ouvert] of [["2027-01-10T09:00:00", false], ["2027-01-16T09:00:00", true]]) {
     const o = { quand: q, session: JOUEUR, id: 202701, ouvre: 20270116, ferme: 20270131 };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => { try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll(".jxf")].find(x => /enquête/i.test(x.textContent)); return s ? { t: s.textContent, b: !!s.querySelector("[data-jxenq]") } : null; });
     ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 16/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 16") + " " + JSON.stringify(r && r.t.slice(0, 160)));
-    ok(r && /3 questions sur la carte 3D/.test(r.t) && !/5 questions/.test(r.t) && (!ouvert || /3 questions t'attendent/.test(r.t)), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 3 questions (jamais 5) " + JSON.stringify(r && r.t.slice(0, 200)));
+    ok(r && /5 questions sur la carte 3D/.test(r.t) && !/3 questions/.test(r.t) && (!ouvert || /5 questions t'attendent/.test(r.t)), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 5 questions " + JSON.stringify(r && r.t.slice(0, 200)));
     if (ouvert && r && r.b) { await fermerAffichette(p); await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »");
-      ok(/3 questions sur des détails de la carte 3D/.test(t) && !/5 questions/.test(t), "2027 · 🔢 la règle de la fenêtre dit « 3 questions »");
+      ok(/5 questions sur des détails de la carte 3D/.test(t) && !/3 questions/.test(t), "2027 · 🔢 la règle de la fenêtre dit « 5 questions »");
       await p.screenshot({ path: DOSSIER + "/2027-fenetre-3-questions.png" });
-      await p.click("[data-enq-go]"); await p.waitForTimeout(400); const c = await p.$('.une-conf [data-uc="oui"]'); if (c) { await c.click(); } await p.waitForTimeout(1800); await fermerAnnonces(p);
-      for (let k = 0; k < 3; k++) { const jj = await p.evaluate(jeu); if (!(jj && /Question \d\/3/.test(jj.t))) { ok(false, "2027 · question " + (k + 1) + "/3 attendue " + JSON.stringify(jj && jj.t.slice(0, 80))); break; } await repondre(p, k); if (k < 2) await attendreJeu(p, new RegExp("Question " + (k + 2) + "/3"), 7000); }
+      await p.click("[data-enq-go]"); await p.waitForTimeout(400); const c = await p.$('.une-conf [data-uc="oui"]'); if (c) { await c.click(); } await attendreJeu(p, /Question 1/, 30000); await fermerAnnonces(p);
+      for (let k = 0; k < 5; k++) { const jj = await p.evaluate(jeu); if (!(jj && /Question \d\/5/.test(jj.t))) { ok(false, "2027 · question " + (k + 1) + "/5 attendue " + JSON.stringify(jj && jj.t.slice(0, 80))); break; } await repondre(p, k); if (k < 4) await attendreJeu(p, new RegExp("Question " + (k + 2) + "/5"), 7000); }
       await p.waitForTimeout(1200);
       const f = await p.evaluate(() => ({ ok: document.querySelectorAll(".enq-cor li.ok").length, ko: document.querySelectorAll(".enq-cor li.ko").length, t: (document.querySelector(".av-case") || {}).innerText || "" }));
-      ok(f.ok + f.ko === 3 && /3\/3/.test(f.t) && !/\/5/.test(f.t) && o.enq.envois.filter(c => c.op === "repondre").length === 3, "2027 · après 3 réponses c'est fini : correction de 3 questions, « 3/3 », jamais « /5 » " + JSON.stringify({ ok: f.ok, ko: f.ko }));
+      ok(f.ok + f.ko === 5 && /\/5/.test(f.t) && !/\/3/.test(f.t) && o.enq.envois.filter(c => c.op === "repondre").length === 5, "2027 · après 5 réponses c'est fini : correction de 5 questions, « …/5 » " + JSON.stringify({ ok: f.ok, ko: f.ko }));
       await p.screenshot({ path: DOSSIER + "/2027-fin-3-questions.png" }); }
     ok(!err.length, q.slice(0, 10) + " · 0 erreur JS " + JSON.stringify(err)); await ctx.close();
   }

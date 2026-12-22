@@ -1,6 +1,6 @@
 /* ==========================================================================
    🔎 L'enquête des cartes 3D (Théo, 05/12/2026)
-   Des questions sur des détails de la carte 3D (5 pour Noël 2026 ; 3 par mois à partir de janvier 2027, Théo 08/12/2026), 5 choix,
+   Des questions sur des détails de la carte 3D (5 à Noël 2026 et 5 par mois en 2027, Théo 22/12/2026), 5 choix,
    une seule bonne réponse, les mêmes pour tous. Pas d'indice, pas de clavier. Le nombre affiché vient du serveur (v.n).
    Classement : le plus de bonnes réponses, puis le temps. Points 5·3·2·1. Noël 2026 : case 22 de l'Avent (à la place de la blague
    des rennes), compte pour le roi de Noël. 2027 : chaque mois du 16 au dernier jour, sur la carte de la fouille du mois.
@@ -15,8 +15,8 @@
    ========================================================================== */
 const ENQ = { srv: null, t: 0, dec: 0, echec: false, occupe: false, sel: {}, ex: null, tic: 0, jeu: null, pause: null };
 const ENQ_NOEL = 202612;
-/** 🔢 08/12/2026 (Théo) : 5 questions pour Noël 2026, 3 par mois en 2027 (le serveur envoie aussi v.n) */
-const ENQ_N_NOEL = 5, ENQ_N_2027 = 3;
+/** 🔢 22/12/2026 (Théo) : 5 questions, à Noël 2026 comme chaque mois de 2027 (le serveur envoie aussi v.n) */
+const ENQ_N_NOEL = 5, ENQ_N_2027 = 5;
 const ENQ_TEASE = "🔎 Ce type d'enquête reviendra chaque mois de 2027, sur la carte du mois.";
 const ENQ_AIDE = "{N} questions sur des détails de la carte 3D. Elles s'affichent une à une, sur la carte 3D en plein écran : explore-la pour trouver. " +
   "Pour chacune, 5 choix et une seule bonne réponse ; une réponse validée est définitive. " +
@@ -94,13 +94,16 @@ function enqExemple() {
 
 /* ---------- la case (ou sa fenêtre) : seulement la règle, « Lancer », puis la fin ---------- */
 function enqN(v) { return v.questions ? v.questions.length : +v.n || (v.id === ENQ_NOEL ? ENQ_N_NOEL : ENQ_N_2027); }
-/** la règle avec le bon nombre de questions (5 à Noël, 3 en 2027, 2 pour l'exemple inventé) */
+/** la règle avec le bon nombre de questions (5, ou 2 pour l'exemple inventé) */
 function enqAide(v) { return ENQ_AIDE.replace("{N}", enqN(v)); }
 function enqRepondues(v) { return v.moi ? +v.moi.n || 0 : 0; }
 /** le temps de MES questions : celles répondues + celle en cours (le chrono ne tourne que pendant une question) */
 function enqTemps(v) { if (!v || !v.moi) return 0; if (v.moi.fini) return v.moi.s; const q = v.moi.question; return (+v.moi.temps || 0) + (q && q.depuis ? Math.max(0, (enqMaintenant() - q.depuis) / 1000) : 0); }
 function enqPoints(v) { return v.avent ? "comme un jeu de Noël, pour le roi : 1er 5 pts · 2e 3 · 3e 2 · 4e 1" : v.exemple ? "exemple : rien n'est compté ni envoyé" : "au classement 🎮 des jeux : 1er 5 pts · 2e 3 · 3e 2 · 4e 1"; }
 function enqHtml(id) {
+  return enqHtml0(id) + enqAdmHtml(enqDe(id));
+}
+function enqHtml0(id) {
   const v = enqDe(id);
   if (!v) return '<p class="av-rang">' + (ENQ.echec ? "📶 L'enquête n'a pas pu être chargée (réseau ?). Elle revient toute seule." : "⏳ L'enquête arrive…") + "</p>";
   if (!v.titre) return '<p class="av-rang">🔒 L\'enquête ouvre le ' + esc(enqJourTxt(v.ouvre)) + ".</p>";
@@ -132,9 +135,9 @@ function enqHtmlClas(v) {
 /** pose le panneau de la case dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */
 function enqPanneau(zone, id) {
   zone.classList.add("enq"); zone.dataset.enq = id; zone.innerHTML = enqHtml(id); zone._h = zone.innerHTML;
-  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-enq-go]"); if (!b || b.disabled) return; const id = enqIdDe(zone.dataset.enq), v = enqDe(id);
-    if (v && !v.moi && !v.exemple && typeof confirmerUneSeule === "function") { confirmerUneSeule({ quoi: "une réponse validée est définitive et l'enquête ne se recommence pas.", chrono: "Le chrono tourne pendant chaque question (pause possible seulement entre deux).", oui: "🔎 Je suis prêt, je lance" }).then(oui => { if (oui) enqLancer(id); }); return; }
-    enqLancer(id); }); }
+  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const z0 = e.target.closest && e.target.closest("[data-enq-raz]"); if (z0) { enqAdmRaz(enqIdDe(zone.dataset.enq), z0.dataset.enqRaz); return; } const b = e.target.closest && e.target.closest("[data-enq-go]"); if (!b || b.disabled) return; const id = enqIdDe(zone.dataset.enq), v = enqDe(id);
+    if (v && !v.moi && !v.exemple && typeof confirmerUneSeule === "function") { confirmerUneSeule({ quoi: "une réponse validée est définitive et l'enquête ne se recommence pas.", chrono: "Le chrono tourne pendant chaque question (pause possible seulement entre deux).", oui: "🔎 Je suis prêt, je lance" }).then(oui => { if (oui) { enqEcran(); enqLancer(id); } }); return; }
+    enqEcran(); enqLancer(id); }); }
   if (id !== "exemple") enqCharger(true);
   enqTic();
   return { stop() { zone.dataset.enq = ""; }, etat() { return enqDe(id); } };
@@ -158,23 +161,79 @@ function enqTic() {
 }
 
 /* ---------- 🗺️ la carte 3D en plein écran, avec la question par-dessus ---------- */
-/** « Lancer » / « Question suivante » / « Retrouver ma question » : le serveur envoie la question (son chrono part), puis la carte en plein écran */
+/** « Lancer » / « Question suivante » / « Retrouver ma question » (v24.25, 22/12/2026, retour de Kévin : « 4 minutes sans que la carte ne s'ouvre ») :
+    la carte 3D D'ABORD ; seulement quand elle est vraiment dessinée, le serveur envoie la question (et son chrono part). Une question déjà
+    commencée s'affiche tout de suite (son chrono tourne au serveur), la carte arrive derrière. */
 async function enqLancer(id) {
   ENQ.pause = null; ENQ.sel = {};
-  const ok = await enqAgir(id, { op: "debut", app: typeof appareilJeu === "function" ? appareilJeu() : "" });
-  if (!ok) return;
-  const v = enqDe(id); if (!v || !v.moi || !v.moi.question) return;
-  ENQ.jeu = { id, etape: "question" }; enqVersCarte(); enqDessinerJeu();
+  const v0 = enqDe(id), deja = !!(v0 && v0.moi && v0.moi.question);
+  if (ENQ.prep) { ENQ.prep.fin("annule"); }
+  if (deja) { ENQ.jeu = { id, etape: "question" }; enqVersCarte(id); enqDessinerJeu(); }
+  else if (!enqCarteOk(id)) {
+    const J = ENQ.jeu = { id, etape: "prep" }, r = await enqVersCarte(id);
+    if (ENQ.jeu !== J) return;
+    if (r === "annule") { enqAbandon(id); return; }
+    if (r !== "ok") { J.echec = r; enqDessinerJeu(); return; }   // « Réessayer » ou « Fermer » : le chrono n'est pas parti
+    await enqAttendrePaysage(J); if (ENQ.jeu !== J) return; if (!GP_PLEIN) { enqAbandon(id); return; }
+  }
+  await enqDebut(id);
 }
-/** ferme la case et le calendrier, ouvre la piste en 📺 Visite 3D, puis son plein écran */
-function enqVersCarte() {
+/** 📱↔️ dans le toucher : vrai plein écran couché tout de suite */
+function enqEcran() { try { if (typeof paysageAuToucher === "function" && piste3D()) paysageAuToucher(); } catch (e) { } }
+/** téléphone encore debout une fois la carte prête (iPhone, rotation bloquée) : on propose de le tourner AVANT que le chrono parte ; « Rester debout » reste possible */
+function enqAttendrePaysage(J) {
+  const mq = matchMedia("(orientation: portrait)"); if (ENQ.debout || !mq.matches || !matchMedia("(pointer: coarse)").matches) return Promise.resolve();
+  J.tourne = true; enqDessinerJeu();
+  return new Promise(fin => { const T = setInterval(() => { if (ENQ.jeu === J && GP_PLEIN && mq.matches && !ENQ.debout) return; clearInterval(T); J.tourne = false; fin(); }, 150); });
+}
+/** demande la question au serveur (son chrono part) */
+async function enqDebut(id) {
+  const ok = await enqAgir(id, { op: "debut", app: typeof appareilJeu === "function" ? appareilJeu() : "" }), v = enqDe(id);
+  if (ok && v && v.moi && v.moi.question) { ENQ.jeu = { id, etape: "question" }; enqDessinerJeu(); return; }
+  if (ENQ.jeu && ENQ.jeu.etape === "prep") enqAbandon(id);   // pas de réseau : rien n'a commencé
+}
+function enqAbandon(id) { ENQ.jeu = null; enqDessinerJeu(); try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (typeof rendreEcran === "function") rendreEcran(); } catch (e) { } enqRouvrir(id); }
+/** la carte 3D de cette enquête est-elle vraiment à l'écran, en grand, avec des images dessinées ? */
+function enqCarteOk(id) {
+  try { const v = enqDe(id), P = GP_PLEIN, api = GP_INST && GP_INST.api, pi = document.getElementById("gp-piste");
+    return !!(P && P.o && pi && P.o.contains(pi) && api && api.type === "3d" && GP_INST.boite.isConnected && (!v || !v.circuit || pi.dataset.circuit === v.circuit) && api.taille().w > 0 && api.images() >= 3); } catch (e) { return false; }
+}
+const ENQ_PREP_MAX = 30000;   // au-delà : « Réessayer » (jamais une question sans sa carte)
+/** ferme la case et le calendrier, ouvre la piste du mois en 📺 Visite 3D puis son plein écran, et insiste jusqu'à ce qu'elle soit dessinée.
+    → « ok », « sans3d » (ce téléphone n'affiche pas la 3D), « lent » (30 s sans carte) ou « annule » (plein écran refermé) */
+function enqVersCarte(id) {
   document.querySelectorAll(".av-case, .enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
-  document.querySelectorAll(".av-ov, .ecu-rev").forEach(x => x.fermer ? x.fermer() : x.remove());   // 07/12 : aussi l'annonce « Ton écurie ouvre ses portes », sinon elle cache la carte pendant le chrono
+  document.querySelectorAll(".av-ov, .ecu-rev").forEach(x => x.fermer ? x.fermer() : x.remove());   // 07/12 : aussi l'annonce « Ton écurie ouvre ses portes », sinon elle cache la carte
   try { if (typeof avToastDessus === "function") avToastDessus(); } catch (e) { }
-  if (typeof GP_PLEIN !== "undefined" && GP_PLEIN) return;
-  try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }
-  try { if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }
-  setTimeout(() => { try { if (!(typeof GP_PLEIN !== "undefined" && GP_PLEIN)) { const b = document.getElementById("gp-plein-gros") || document.getElementById("gp-plein"); if (b) b.click(); } } catch (e) { } enqDessinerJeu(); }, 450);
+  if (ENQ.prep) ENQ.prep.fin("annule");
+  enqDessinerJeu();   // « La carte se prépare » s'affiche avant le gros travail
+  return new Promise(rendre => {
+    const R = ENQ.prep = { t0: performance.now(), clic: -1e9, vu: false, fin(r) { if (R.r) return; R.r = r; clearInterval(R.veille); if (ENQ.prep === R) ENQ.prep = null; rendre(r); } };
+    const dessiner = () => { try { preparerCarteGP(+id || 0); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { } R.dessin = performance.now(); };
+    const voir = () => {
+      if (R.r) return;
+      if (enqCarteOk(id)) { enqDessinerJeu(); R.fin("ok"); return; }
+      const P = typeof GP_PLEIN !== "undefined" ? GP_PLEIN : null, pi = document.getElementById("gp-piste"), now = performance.now();
+      if (P) R.vu = true; else if (R.vu) { R.fin("annule"); return; }   // plein écran refermé (✕, retour)
+      if (typeof piste3D === "function" && !piste3D() || (P && GP_INST && GP_INST.api.type === "2d" && now - R.t0 > 4000)) { R.fin("sans3d"); return; }
+      if (now - R.t0 > ENQ_PREP_MAX) { R.fin("lent"); return; }
+      if (P) return;
+      if (!pi) { if (now - R.dessin > 3000) dessiner(); return; }   // la page a été redessinée ailleurs entre-temps : on recommence
+      if (now - R.clic > 1500 && GP_INST) { R.clic = now; const b = document.getElementById("gp-plein-gros") || document.getElementById("gp-plein"); if (b) { b.click(); enqDessinerJeu(); } }   // GP_INST : la 3D est montée, le bouton est branché
+    };
+    requestAnimationFrame(() => setTimeout(() => { if (R.r) return; if (!(typeof GP_PLEIN !== "undefined" && GP_PLEIN && enqBonneCarte(id))) { try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { } dessiner(); } R.veille = setInterval(voir, 150); voir(); }, 30));
+  });
+}
+function enqBonneCarte(id) { const v = enqDe(id), pi = document.getElementById("gp-piste"); return !!pi && !pi.classList.contains("en2d") && (!v || !v.circuit || pi.dataset.circuit === v.circuit); }
+/** le panneau pendant que la carte arrive (ou n'arrive pas) : le chrono n'est pas parti */
+function enqPrepHtml(J) {
+  if (J.tourne) return '<div class="enq-jh"><b>📱↔️ Tourne ton téléphone</b></div><p class="enq-jn" role="status">La carte est bien plus grande à l\'horizontale. La question arrive dès que c\'est fait ; ton chrono n\'a pas démarré.</p>' +
+    '<div class="btn-row"><button type="button" class="btn ghost" data-enq-debout>Rester debout</button></div>';
+  if (!J.echec) return '<div class="enq-jh"><b>🗺️ La carte se prépare…</b></div><p class="enq-jn" role="status">Ton chrono n\'a pas démarré : il partira avec la question, une fois la carte affichée.</p>' +
+    '<div class="btn-row"><button type="button" class="btn ghost" data-enq-annule>Annuler</button></div>';
+  return '<div class="enq-jh"><b>😕 ' + (J.echec === "sans3d" ? "Cet appareil n\'affiche pas la carte 3D" : "La carte n\'arrive pas") + "</b></div>" +
+    '<p class="enq-jn" role="alert">Ton chrono n\'a pas démarré, rien n\'est perdu. ' + (J.echec === "sans3d" ? "Essaie depuis un autre téléphone ou un ordinateur." : "Ferme les autres applis si besoin, puis réessaie.") + "</p>" +
+    '<div class="btn-row"><button type="button" class="btn acc" data-enq-encore>↻ Réessayer</button><button type="button" class="btn ghost" data-enq-annule>Fermer</button></div>';
 }
 /** 🔤 A. B. C. D. E. : la lettre de chaque choix (la même déplié et replié, pour retrouver la correspondance) */
 const ENQ_LETTRES = "ABCDEFGHIJ";
@@ -192,25 +251,27 @@ function enqNet(on) {
 }
 function enqDessinerJeu() {
   const J = ENQ.jeu; let o = document.querySelector(".enq-jeu");
+  document.body.classList.toggle("enq-seule", !!J);   // v24.25 : aucune annonce ne se pose sur la carte pendant l'enquête (elle attend dessous et reparaît à la pause ou à la fin)
   if (!J) { if (o) o.remove(); enqNet(false); return; }
-  const v = enqDe(J.id); if (!v || !v.moi) { if (o) o.remove(); enqNet(false); return; }
+  const v = enqDe(J.id), prep = J.etape === "prep" && !(v && v.moi && v.moi.question); if (!v || (!v.moi && !prep)) { if (o) o.remove(); enqNet(false); return; }
   const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // dans le plein écran (sinon il serait caché)
   if (!o) { o = document.createElement("div"); o.className = "enq-jeu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Enquête"); o.addEventListener("click", enqClicJeu); }
   if (o.parentNode !== hote) hote.appendChild(o);
+  if (prep) { const hp = enqPrepHtml(J); enqNet(true); o.classList.remove("plie"); o.classList.add("entre"); if (o._h !== hp) { o.innerHTML = hp; o._h = hp; } enqTic(); return; }
   const q = v.moi.question, n = enqN(v), occ = ENQ.occupe ? " disabled" : "", plie = enqPlie();
   const chrono = t => '<span class="enq-jt">⏱️ <b' + (t ? ' data-enq-t="' + J.id + '"' : "") + ">" + esc(enqDuree(enqTemps(v))) + "</b></span>";
   let h;
   if (q) { const s = ENQ.sel[J.id + ":" + q.i], L = i => ENQ_LETTRES[i] || String(i + 1);
-    const valider = court => '<button type="button" class="btn acc enq-jv" data-enq-ok="' + q.i + '"' + (s === undefined ? " disabled" : occ) + ">" +
-      (s === undefined ? (court ? "✓ Valider" : "Choisis une réponse") : court ? "✓ Valider " + L(s) : "✓ Valider « " + L(s) + ". " + esc(q.choix[s]) + " »") + "</button>";
+    const valider = () => '<button type="button" class="btn acc enq-jv" data-enq-ok="' + q.i + '"' + (s === undefined ? " disabled" : occ) + ">" +
+      (s === undefined ? "✓ Valider" : "✓ Valider " + L(s)) + "</button>";
     if (plie) h = '<div class="enq-jbar"><div class="enq-jb1"><b class="enq-jk">🔎 Q' + (q.i + 1) + "/" + n + "</b>" + chrono(1) +
       '<button type="button" class="btn ghost enq-jrevoir" data-enq-plie="0" aria-expanded="false">▴ Revoir la question</button></div>' +
-      '<div class="enq-jb2"><div class="enq-jl" role="group" aria-label="Les ' + q.choix.length + ' choix">' + q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '" aria-label="' + L(i) + ". " + esc(c) + '" title="' + esc(c) + '"' + occ + ">" + L(i) + "</button>").join("") + "</div>" + valider(true) + "</div></div>";
+      '<div class="enq-jb2"><div class="enq-jl" role="group" aria-label="Les ' + q.choix.length + ' choix">' + q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '" aria-label="' + L(i) + ". " + esc(c) + '" title="' + esc(c) + '"' + occ + ">" + L(i) + "</button>").join("") + "</div>" + valider() + "</div></div>";
     else h = '<div class="enq-jh"><b>🔎 Question ' + (q.i + 1) + "/" + n + "</b>" + chrono(1) + '<button type="button" class="btn ghost enq-jplier" data-enq-plie="1" aria-expanded="true" aria-label="Replier la question (voir la carte)">▾ Replier</button></div>' +
       '<div class="enq-jc"><p class="enq-jq">' + esc(q.q) + '</p><div class="enq-ch" role="group" aria-label="Les ' + q.choix.length + ' choix">' +
-      q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '"' + occ + '><b class="enq-jlet">' + L(i) + ".</b> " + esc(c) + "</button>").join("") + "</div>" +
-      '<p class="enq-jn">Explore la carte en 3D pour trouver ; « Replier » libère la vue. Une réponse validée est définitive.</p></div>' +
-      '<div class="btn-row">' + valider(false) + "</div>";
+      q.choix.map((c, i) => '<button type="button" class="btn ghost" data-enq-c="' + q.i + "," + i + '" aria-pressed="' + (s === i) + '"' + occ + '><b class="enq-jlet">' + L(i) + ".</b> " + esc(c) + "</button>").join("") + valider() + "</div>" +   // v24.25 (Théo) : compact, « Valider » dans la même grille que les choix
+      (hote === document.body ? (ENQ.prep ? '<p class="enq-jn" role="status">🗺️ La carte arrive…</p>' : '<button type="button" class="btn ghost" data-enq-carte>🗺️ Ouvrir la carte</button>') : "") +
+      '</div>';
   } else if (v.moi.fini) { h = ""; }
   else {
     if (J.reste === undefined) enqDecompte(J);   // ⏩ la question suivante s'affiche seule au bout de 3 s (le chrono ne tourne pas : elle n'est pas encore envoyée)
@@ -229,6 +290,10 @@ function enqClicJeu(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled || !ENQ.jeu) return; const d = b.dataset, id = ENQ.jeu.id;
   if (d.enqPlie !== undefined) { ENQ.plie = d.enqPlie === "1"; try { stock.set("versus.enqPlie", ENQ.plie ? "1" : "0"); } catch (x) { } enqDessinerJeu();
     const f = document.querySelector(ENQ.plie ? ".enq-jeu .enq-jrevoir" : ".enq-jeu .enq-jplier"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { } }
+  else if (d.enqAnnule !== undefined) { if (ENQ.prep) ENQ.prep.fin("annule"); else enqAbandon(id); }
+  else if (d.enqDebout !== undefined) ENQ.debout = true;
+  else if (d.enqEncore !== undefined) { enqEcran(); ENQ.jeu = null; try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (GP_INST) { GP_RELANCES = 0; GP_INST.api.detruire(); GP_INST.boite.remove(); GP_INST = null; } } catch (x) { GP_INST = null; } enqLancer(id); }
+  else if (d.enqCarte !== undefined) { enqEcran(); enqVersCarte(id).then(() => enqDessinerJeu()); }
   else if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
   else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
   else if (d.enqPause !== undefined) { clearTimeout(ENQ.jeu.minut); ENQ.pause = id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); }
@@ -239,7 +304,7 @@ function enqDecompte(J) {
   const pas = () => {
     if (ENQ.jeu !== J) return;   // pause, fin ou autre enquête : on s'arrête
     if (--J.reste > 0) { J.minut = setTimeout(pas, 1000); enqDessinerJeu(); return; }
-    enqLancer(J.id).then(() => { if (ENQ.jeu === J) { ENQ.pause = J.id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); } });   // échec réseau : en pause, « Reprendre » relancera
+    enqLancer(J.id).then(() => { if (ENQ.jeu === J && !(enqDe(J.id).moi || {}).question) { ENQ.pause = J.id; ENQ.jeu = null; enqDessinerJeu(); enqPill(); } });   // échec réseau : en pause, « Reprendre » relancera
   };
   J.minut = setTimeout(pas, 1000);
 }
@@ -259,7 +324,7 @@ function enqPill() {
   if (!txt || document.querySelector(".enq[data-enq]:not([data-enq=''])")) { if (p) p.remove(); return false; }
   const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // au-dessus du plein écran
   if (p && p.parentNode !== hote) hote.appendChild(p);
-  if (!p) { p = document.createElement("button"); p.type = "button"; p.className = "enq-pill"; p.addEventListener("click", () => { const i = p.dataset.id; p.remove(); enqLancer(enqIdDe(i)); }); hote.appendChild(p); }
+  if (!p) { p = document.createElement("button"); p.type = "button"; p.className = "enq-pill"; p.addEventListener("click", () => { const i = p.dataset.id; p.remove(); enqEcran(); enqLancer(enqIdDe(i)); }); hote.appendChild(p); }
   p.dataset.id = id; p.textContent = txt; enqTic(); return true;
 }
 /** appli rouverte en pleine question : on la retrouve (même question, le chrono a continué au serveur) */
@@ -286,7 +351,18 @@ function enqOuvrir(id) {
   return o;
 }
 
-/* ---------- 🎮 2027 : la carte de 🎮 Jouer (du 16 au dernier jour du mois) ---------- */
+/* ---------- 🛠️ admin (Théo, 22/12/2026) : remettre l'enquête d'UN pilote à zéro (problème technique) ; rien d'autre n'est touché, l'ancienne partie est gardée au serveur ---------- */
+function enqAdmPeut() { try { return gestionAdmin() && adminActif(); } catch (e) { return false; } }
+function enqAdmHtml(v) {
+  if (!v || v.exemple || !v.ouverte || !enqAdmPeut()) return "";
+  return '<div class="enq-adm"><b>🛠️ Admin · remettre à zéro l\'enquête de…</b><div class="btn-row">' + ((typeof D !== "undefined" && D && D.personnes) || []).map(p => '<button type="button" class="btn ghost" data-enq-raz="' + esc(p.nom) + '">' + esc(p.nom) + "</button>").join("") + "</div></div>";
+}
+async function enqAdmRaz(id, nom) {
+  if (!enqAdmPeut() || !confirm("Remettre à zéro l'enquête de " + nom + " ?\n\nSes réponses et son temps sont effacés, il pourra la refaire en entier. Les autres pilotes ne changent pas.")) return;
+  let r = null; try { r = await posterAdmin({ action: "enquete", op: "remettre", id, nom }); } catch (e) { r = null; }
+  if (r && r.ok) { enqRecevoir(r); if (typeof chargerAvent === "function") chargerAvent(true); enqMaj(); }
+  toast((r && r.message) || "📶 Pas de réponse du serveur : réessaie dans un instant.");
+}
 
 /* ---------- 🎮 2027 : la carte de 🎮 Jouer (du 16 au dernier jour du mois) ---------- */
 function enqCarte2027(mois, j) {

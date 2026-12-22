@@ -485,6 +485,19 @@ function etapeParDefaut(etapes, y) {
   return etapes[j].k && !etapes[j].avenir && etapes[j].k > vu ? j : etapes.length - 1;
 }
 let GP_ETAPE = null, GP_ANIM = null;
+/** 🗺️ v24.25 (22/12/2026, enquête de Kévin : la carte ne s'ouvrait jamais) · prépare la page Course sur la carte d'un MOIS (aaaamm ; 202612 = la chauffe) avant de la dessiner,
+    pour tous les jeux sur carte (enquête, fouille, course d'orientation, photo). Deux pièges évités :
+    1. la saison SUIVANTE choisie au Stand (du 20 au 31 décembre, pour poser sa carte) n'a pas de page Course : on revient à la saison du mois ;
+    2. la course du mois d'avant pas encore regardée est l'étape par défaut (donc l'ancienne carte) : on vise l'étape du mois demandé. */
+function preparerCarteGP(mois) {
+  try { if (typeof jxChoisir === "function") jxChoisir("bourse"); } catch (e) { }
+  ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite";
+  try { const d = new Date(), k = +mois || d.getFullYear() * 100 + d.getMonth() + 1, y = Math.floor(k / 100), ys = anneesPodium();
+    if (saisonCourante() !== y && ys.includes(y)) choisirSaison(y);
+    else if (y === SAISON.premiere - 1 && !ys.includes(y) && ys.includes(SAISON.premiere)) { choisirSaison(SAISON.premiere); GP_CHAUFFE = true; }
+    if (saisonCourante() === y && !estChauffe(y)) { const l = etapesGP(y), i = l.findIndex(e => e.k === k); if (i >= 0 && i !== etapeParDefaut(l, y)) GP_ETAPE = i; } } catch (e) { /* étape par défaut */ }
+  garder();
+}
 /* Théo, 26/11 · 🔥 la puce « Chauffe » de la saison 1 : GP_CHAUFFE = on regarde la chauffe (décembre 2026) depuis la page Course de 2027 (le reste de la page, Stand, Écurie, reste en 2027) */
 let GP_CHAUFFE = false;
 /** la rangée des mois de cette page a-t-elle la puce « 🔥 Chauffe » ? (saison 1 jouée pour de vrai, pas en aperçu admin) */
@@ -2593,6 +2606,14 @@ function ouvrirPleinGP(y) {
   const pi0 = document.getElementById("gp-piste"); if (pi0 && pi0.classList.contains("v2")) pleinV2(o, y);
   placerPlein(y);
 }
+/** 📱↔️ v24.25 (Théo, 22/12/2026 : « la carte en paysage par défaut ») · à appeler DANS le toucher qui lance le jeu : le navigateur n'accepte le vrai plein écran et la
+    rotation que dans la seconde qui suit un toucher (Firefox), or la carte met parfois plusieurs secondes à arriver. pleinV2 reprend ensuite ce plein écran. */
+function paysageAuToucher() {
+  try { if (!matchMedia("(pointer: coarse)").matches || document.fullscreenElement || document.webkitFullscreenElement) return; const e = document.documentElement, rq = e.requestFullscreen || e.webkitRequestFullscreen; if (!rq) return;
+    Promise.resolve(rq.call(e, { navigationUI: "hide" })).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape")).catch(() => { }); } catch (e) { }
+}
+/** rend l'écran si la carte ne s'est finalement pas ouverte */
+function rendreEcran() { if (GP_PLEIN) return; try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { } try { if (document.fullscreenElement || document.webkitFullscreenElement) Promise.resolve((document.exitFullscreen || document.webkitExitFullscreen).call(document)).catch(() => { }); } catch (e) { } }
 /* v17.6 · plein écran « V2 » : rien que la piste, un petit sélecteur de vue, ▶ et ✕ ; vrai plein écran + paysage quand le téléphone le permet */
 function pleinV2(o, y) {
   const P = GP_PLEIN; P.v2 = true; o.classList.add("v2");
@@ -2616,17 +2637,19 @@ function pleinV2(o, y) {
   const rq = o.requestFullscreen || o.webkitRequestFullscreen;
   /* v21.50 (Théo, 01/12) : le plein écran peut rester en PORTRAIT (bouton 📱 dans la barre, choix gardé sur l'appareil) ; par défaut, paysage comme avant.
      Le bouton n'apparaît que si le téléphone sait tourner l'écran tout seul (Android) ; sur iPhone, on tourne simplement le téléphone. */
-  const sensVoulu = () => stock.get("versus.pleinSens") === "portrait" ? "portrait" : "landscape";
+  /* v24.25 : pendant une enquête, toujours couché au départ, même si la course se regarde debout (P.sens : le choix du moment, pas gardé) */
+  if (typeof ENQ !== "undefined" && ENQ && ENQ.jeu) P.sens = "landscape";
+  const sensVoulu = () => P.sens || (stock.get("versus.pleinSens") === "portrait" ? "portrait" : "landscape");
   const paysage = () => { try { if (screen.orientation && screen.orientation.lock) return screen.orientation.lock(sensVoulu()).then(() => true, () => false); } catch (e) { } return Promise.resolve(false); };
   const bs = o.querySelector(".gpp-sens"), majSens = () => { const pt = sensVoulu() === "portrait"; bs.textContent = pt ? "↔️ Paysage" : "📱 Portrait"; bs.title = pt ? "Passer en paysage" : "Passer en portrait"; bs.setAttribute("aria-label", bs.title); };
-  bs.addEventListener("click", () => { stock.set("versus.pleinSens", sensVoulu() === "portrait" ? "paysage" : "portrait"); majSens(); const t = o.querySelector(".gpp-tourne"); if (t) t.hidden = true;
+  bs.addEventListener("click", () => { const pt = sensVoulu() !== "portrait"; if (P.sens) P.sens = pt ? "portrait" : "landscape"; else stock.set("versus.pleinSens", pt ? "portrait" : "paysage"); majSens(); const t = o.querySelector(".gpp-tourne"); if (t) t.hidden = true;
     paysage().then(() => { if (GP_INST) { GP_INST.api.redim(); setTimeout(() => GP_INST && GP_INST.api.redim(), 350); } }); });
   majSens();
   const conseil = ok => { if (ok) bs.hidden = false; if (ok || GP_PLEIN !== P || sensVoulu() === "portrait") return; const portrait = matchMedia("(orientation: portrait)").matches, t = o.querySelector(".gpp-tourne"); if (!portrait || !t) return;
     t.hidden = false; const cacher = () => { t.classList.add("fin"); setTimeout(() => { t.hidden = true; }, 400); }; setTimeout(cacher, 3500); P.mq = matchMedia("(orientation: portrait)"); P.mqf = () => { if (!P.mq.matches) cacher(); }; try { P.mq.addEventListener("change", P.mqf); } catch (e) { } };
   // on sort du vrai plein écran (bouton retour, geste, Échap) : on referme aussi la couche ; petit délai pour laisser passer un éventuel « retour » (popstate) qui la fermerait déjà
   P.fsc = () => { if (!(document.fullscreenElement || document.webkitFullscreenElement)) setTimeout(() => { if (GP_PLEIN === P) fermerPleinGP(); }, 250); };
-  if (rq) { try { const r = rq.call(o, { navigationUI: "hide" }); P.natif = true; document.addEventListener("fullscreenchange", P.fsc); document.addEventListener("webkitfullscreenchange", P.fsc);
+  if (rq) { try { const deja = document.fullscreenElement || document.webkitFullscreenElement, r = deja ? null : rq.call(o, { navigationUI: "hide" }); P.natif = true; document.addEventListener("fullscreenchange", P.fsc); document.addEventListener("webkitfullscreenchange", P.fsc);
     Promise.resolve(r).then(() => paysage(), () => { P.natif = false; return false; }).then(conseil); } catch (e) { P.natif = false; conseil(false); } }
   else conseil(false);   // iPhone : pas de plein écran natif → la couche fixe couvre l'écran, et on propose de tourner le téléphone
 }

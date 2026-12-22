@@ -453,7 +453,7 @@ function photoPleinEcran(apercu) {
   document.querySelectorAll(".ph-barre, .ph-apercu:not(.ph-essai-ov), .ph-pp-err").forEach(x => x.remove());
   try { if (GP_PLEIN && !GP_PLEIN.phPrise) fermerPleinGP(); } catch (er) { }   // un autre plein écran (course, fouille) : refermé d'abord
   const R = PH_PP = { t0: performance.now(), apercu: apercu === undefined && avant ? avant.apercu : !!apercu, P: null, clic: -1e9 };
-  try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (er) { }
+  try { preparerCarteGP(); } catch (er) { }
   try { if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (er) { }
   R.veille = setInterval(() => photoPPVeiller(R), 200);
 }

@@ -36,7 +36,7 @@ async function page(b, o) {
     await p.evaluate(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); });
     await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.waitForTimeout(2000);
     const ouvrir = () => p.evaluate(async () => { document.querySelectorAll(".revel,.regles,.tuto,.ba,.ecu-rev").forEach(x => x.remove()); ETAT.podium = "gp"; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500));
-      ouvrirPleinGP(saisonCourante()); await new Promise(r => setTimeout(r, 1000)); const s = document.querySelector(".gpp-sens"), t = document.querySelector(".gpp-tourne");
+      document.querySelectorAll(".revel,.regles,.tuto,.ba,.ecu-rev").forEach(x => x.remove()); ouvrirPleinGP(saisonCourante()); await new Promise(r => setTimeout(r, 1000)); document.querySelectorAll(".tuto").forEach(x => x.remove()); const s = document.querySelector(".gpp-sens"), t = document.querySelector(".gpp-tourne");
       return { vu: !!s && !s.hidden && getComputedStyle(s).display !== "none", txt: s && s.textContent, locks: window.__locks.slice(), tourne: !!t && !t.hidden }; });
     if (android) {
       let r = await ouvrir();

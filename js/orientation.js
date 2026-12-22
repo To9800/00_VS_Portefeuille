@@ -134,7 +134,7 @@ function oriOuvrirCarte(relancer) {
   const P = ORI && ORI_PARCOURS[ORI.jeu]; if (!P) return;
   // 🩹 09/12/2026 (Kévin, sur PC : « la course se joue sur la carte de l'Atelier… ») : comme l'enquête et la photo, on remet d'abord la page Course
   //    sur la carte du mois (mode 🏁 Bourse, manche par défaut, 3D en Visite), quel que soit l'endroit où le joueur l'avait laissée (🎮 Jeux, autre manche, 2D)
-  try { if (typeof jxChoisir === "function") jxChoisir("bourse"); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); } catch (e) { }
+  try { preparerCarteGP(P.mois || 202612); } catch (e) { }
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }
   try { const pi0 = document.getElementById("gp-piste"); if (P.mois && pi0 && pi0.dataset.circuit !== P.circuit && typeof etapesGP === "function") { GP_CHAUFFE = false;   // 🧭 2027 (10/12/2026) : la manche du mois de la course
     const i = etapesGP(Math.floor(P.mois / 100)).findIndex(e => e.k === P.mois); if (i >= 0) { GP_ETAPE = i; rendreTrophees(); } } } catch (e) { }

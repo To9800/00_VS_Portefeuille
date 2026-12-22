@@ -59,6 +59,7 @@
     if (!sansSonde && !GPU.texMax && !window.VERSUS_APPAREIL && typeof document !== "undefined") supporte();   // la carte graphique d'abord (contexte d'essai, une fois)
     const lent = +lireQ("versus.q3dLent"); if (lent && Date.now() - lent < Q3D_LENT) return [true, "la course a saccadé ici ces derniers jours"];
     const a = appareil(), faible = "téléphone peu puissant pour la 3D";
+    try { if (window.Mouchard && Mouchard.fluideActif && Mouchard.fluideActif()) return [true, "l'appli a ramé ici ces derniers jours"]; } catch (e) { /* inconnu */ }   // v24.25
     if (a.reduit) return [true, "« réduire les animations » est demandé sur ce téléphone"];
     if (a.eco) return [true, "économie de données activée"];
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(a.gpu || "")) return [true, faible];   // 3D calculée sans carte graphique

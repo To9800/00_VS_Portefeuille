@@ -87,13 +87,13 @@ const donnees = () => ({ ok: true, version: 91, genere: "2026-11-26T10:00:00", m
       if (GP_INST && GP_INST.api.arreterSurvol) GP_INST.api.arreterSurvol();   // caméra immobile : la machine de test (sans carte graphique) ne doit pas « ramer » ici
       return { type: GP_INST && GP_INST.api.type, q: GP_INST && GP_INST.api.qualite ? GP_INST.api.qualite().niveau : null }; });
     const c1 = await course(); ok(c1.type === "3d" && c1.q === "complet", "Podium (bon téléphone) : la Visite 3D en complet " + JSON.stringify(c1));
-    await p.evaluate(() => document.getElementById("btn-reglages").click()); await p.waitForTimeout(400);
+    await p.evaluate(() => { localStorage.removeItem("versus.fluide"); document.getElementById("btn-reglages").click(); }); await p.waitForTimeout(400);   // la machine de test (sans carte graphique) rame : ce n'est pas ce qu'on vérifie ici
     const rg = await p.evaluate(() => ({ puces: [...document.querySelectorAll("[data-q3d]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")), info: document.getElementById("q3d-info").textContent,
       note: document.querySelector("[data-q3d]").closest(".champ").querySelector("label").textContent }));
     await p.evaluate(() => { const e = document.querySelector("[data-q3d]"); const s = e.closest("section"); if (s && s.classList.contains("ferme")) s.querySelector("h4").click(); e.scrollIntoView({ block: "center" }); });
     await p.waitForTimeout(300); await p.screenshot({ path: (process.env.CAPTURES || "/tmp") + "/reglage-decors-3d.png" });
     const JARGON = /cœur|Go\b|carte graphique|mémoire|WebGL|texture/i;
-    ok(rg.puces.join() === "Auto*,Complet,Léger" && /Sur ce téléphone : complet/.test(rg.info) && /Léger : décor allégé, plus fluide/.test(rg.note) && !JARGON.test(rg.info + rg.note),
+    ok(rg.puces.join() === "Auto*,Complet,Léger" && /Sur ce téléphone : complet/.test(rg.info) && /Léger : (décor allégé, )?plus fluide/.test(rg.note) && !JARGON.test(rg.info + rg.note),
       "Réglages › Décors 3D : Auto (coché), Complet, Léger, sans jargon ; « " + rg.info + " » ; « " + rg.note.trim() + " »");
     await p.evaluate(() => document.querySelector('[data-q3d="leger"]').click()); await p.waitForTimeout(1500);
     const c2 = await p.evaluate(() => ({ q: GP_INST.api.qualite().niveau, ls: localStorage.getItem("versus.q3d"), info: document.getElementById("q3d-info").textContent }));

@@ -63,7 +63,7 @@ function etat() {
   const ENQ = {}; try { const ctx = {}; vm.runInNewContext(lire(path.join(V, "Enquete.js")) + "\n;this.L = VS_ENQUETES.map(E => [E.id, (E.questions || []).length]);", ctx); ctx.L.forEach(([id, n]) => { ENQ[id] = n; }); } catch (e) { }
   const tEnq = existe(path.join(S, "outils/tester-enquete.js"));
   for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) {
-    const n = ENQ[m] || 0, manque = [], attendu = m === 202612 ? 5 : 3;   // 5 questions à Noël, 3 par mois en 2027 (règle validée par Théo)
+    const n = ENQ[m] || 0, manque = [], attendu = 5;   // 5 questions, à Noël comme en 2027 (Théo, 22/12/2026)
     if (n < attendu) manque.push(n ? "questions (" + n + "/" + attendu + ")" : "enquête à écrire"); if (!tEnq) manque.push("test");
     jeux.push({ d: m === 202612 ? 20261222 : m * 100 + 16, type: "enquete", id: String(m), ico: "🔎", nom: "L'enquête " + (m === 202612 ? "de Noël" : (/^[aeiouo]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), q: n, manque });
   }

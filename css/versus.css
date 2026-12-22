@@ -4404,6 +4404,7 @@ body:has(> .nv-bulle) .toast:not(.av-dessus) { bottom: calc(190px + env(safe-are
    Debout : bandeau compact en bas. Couché ou ordinateur : sur le côté droit (comme l'encadré de la fouille), la carte reste libre à gauche.
    Replié (.plie) : une barre fine 🔎 Q2/5 · chrono · A B C D E · ✓ Valider · « Revoir la question ». Toujours sur fond nuit (clair comme sombre). */
 .enq-jeu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2100; box-sizing: border-box; display: flex; flex-direction: column; max-height: 50vh; max-height: 50dvh; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(11,22,52,.95); color: #fff; border-top: 2px solid #F7CF55; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 24px rgba(0,0,0,.4); }
+.enq-essai { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; text-align: center; } .enq-essai .btn { flex: 0 0 auto; margin: 0; min-height: 44px; } .enq-essai small { flex: 1 1 150px; font: 500 12.5px/1.35 var(--f-text); }
 .enq-adm { margin-top: 14px; padding: 10px 12px; border: 1px dashed var(--rule-2); border-radius: 12px; font-size: 13px; text-align: left; } .enq-adm .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .enq-adm .btn { flex: 0 1 auto; min-height: 40px; padding: 6px 12px; font-size: 13px; }
 .enq-jh { flex: none; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font: 700 15px/1.3 var(--f-text); }
 .enq-jh > b:first-child { flex: 1; min-width: 0; white-space: nowrap; }

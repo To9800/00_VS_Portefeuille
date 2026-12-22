@@ -249,6 +249,7 @@ function jxClicJouer(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.jxfPiste !== undefined) { jxAllerFouille(); return; }
   if (d.jxfCl || d.jxsTresor) { if (typeof ouvrirClassementTresor === "function") ouvrirClassementTresor(d.jxfCl || d.jxsTresor); return; }   // ⏱️ 2027 : le classement du trésor, depuis 🎮 Jeux (tuile Effectuée, 🏆 Classement)   // 🗝️ la fouille se joue sur la piste, directement en 3D (Visite)
+  if (d.enqEssai !== undefined) { if (typeof enqEssai === "function") enqEssai(+d.enqEssai, true); return; }   // 🗺️ « Tester ma carte » (v24.26)
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)

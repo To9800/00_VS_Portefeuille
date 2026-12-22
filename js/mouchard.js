@@ -4,6 +4,7 @@
      - « lent »      : une animation (course 2D ou 3D, ver, mini-jeu, carte…) qui saccade : images par seconde, saccades (image > 50 ms), gels (> 1/4 s) ;
      - « demarrage » : l'appli a mis plus de 12 s à afficher ses données ;
      - « refus »     : 🔁 v21.81 · un score de jeu de Noël refusé pour de bon par le serveur (envoyé par js/10-avent.js, avSignalerRefus ; serveur V130).
+     - « carte »     : 🗺️ v24.26 · la carte 3D de l'enquête ne s'affiche pas (envoyé par js/24-enquete.js, enqAlerte ; serveur V199).
    ⏱️ + la vitesse du serveur (partie 4 en bas : compteurs par jour et par type d'appel, envoyés une fois par jour ; serveur V133).
    Rien de financier n'est envoyé : l'écran, la version, l'appareil (système, navigateur, cœurs, mémoire, écran, réseau) et la mesure.
    Sobre : la mesure de fluidité ne tourne QUE pendant qu'une animation est à l'écran ET bouge (v21.64 : pas au repos, pas sur une course 3D endormie) ; un même souci part au plus une fois par jour et par appareil,
@@ -53,7 +54,7 @@
       ec = String(ec || ecran()).slice(0, 80);
       const j = jour(), m = lire(); if (m.j !== j) { m.j = j; m.n = 0; m.vu = []; }
       const k = cleDoublon || (type + "|" + ec + "|" + detail.slice(0, 120));
-      if (m.vu.indexOf(k) >= 0 || m.n >= MAX_JOUR) return;
+      if (m.vu.indexOf(k) >= 0 || (m.n >= MAX_JOUR && type !== "carte")) return;   // 🗺️ v24.26 : une carte d'enquête qui ne vient pas passe toujours
       m.vu.push(k); m.n++; ecrire(m);
       file.push({ type: type, ecran: ec, detail: detail });
       clearTimeout(minu); minu = setTimeout(envoyer, 4000);

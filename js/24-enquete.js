@@ -121,7 +121,7 @@ function enqHtml0(id) {
   const enCours = v.moi && !v.moi.fini, q = enCours && v.moi.question;
   const etat = enCours ? '<p class="enq-res">' + (q ? "⏱️ Question " + (q.i + 1) + " en cours : le chrono tourne !" : "⏸️ En pause") + " · " + enqRepondues(v) + "/" + enqN(v) + " répondue" + (enqRepondues(v) > 1 ? "s" : "") +
     " · ⏱️ <b data-enq-t=\"" + id + '">' + esc(enqDuree(enqTemps(v))) + "</b></p>" : "";
-  return regle + etat + '<div class="btn-row"><button class="btn acc" type="button" data-enq-go' + (ENQ.occupe ? " disabled" : "") + ">" + (q ? "▶ Retrouver ma question" : enCours ? "▶ Question suivante" : "🔎 Lancer l'enquête") + "</button></div>";
+  return regle + etat + '<div class="btn-row"><button class="btn acc" type="button" data-enq-go' + (ENQ.occupe ? " disabled" : "") + ">" + (q ? "▶ Retrouver ma question" : enCours ? "▶ Question suivante" : "🔎 Lancer l'enquête") + "</button></div>" + (enCours || v.exemple ? "" : enqEssaiHtml(id));
 }
 function enqHtmlClas(v) {
   const l = Array.isArray(v.classement) ? v.classement.filter(x => x && typeof x.nom === "string") : [], moi = enqMoi(), i = l.findIndex(x => x.nom === moi), MED = ["🥇", "🥈", "🥉"], P = [5, 3, 2, 1];
@@ -135,7 +135,7 @@ function enqHtmlClas(v) {
 /** pose le panneau de la case dans une zone ; renvoie de quoi l'arrêter (comme un jeu de l'Avent) */
 function enqPanneau(zone, id) {
   zone.classList.add("enq"); zone.dataset.enq = id; zone.innerHTML = enqHtml(id); zone._h = zone.innerHTML;
-  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const z0 = e.target.closest && e.target.closest("[data-enq-raz]"); if (z0) { enqAdmRaz(enqIdDe(zone.dataset.enq), z0.dataset.enqRaz); return; } const b = e.target.closest && e.target.closest("[data-enq-go]"); if (!b || b.disabled) return; const id = enqIdDe(zone.dataset.enq), v = enqDe(id);
+  if (!zone._enq) { zone._enq = true; zone.addEventListener("click", e => { const es = e.target.closest && e.target.closest("[data-enq-essai]"); if (es) { enqEssai(enqIdDe(zone.dataset.enq)); return; } const z0 = e.target.closest && e.target.closest("[data-enq-raz]"); if (z0) { enqAdmRaz(enqIdDe(zone.dataset.enq), z0.dataset.enqRaz); return; } const b = e.target.closest && e.target.closest("[data-enq-go]"); if (!b || b.disabled) return; const id = enqIdDe(zone.dataset.enq), v = enqDe(id);
     if (v && !v.moi && !v.exemple && typeof confirmerUneSeule === "function") { confirmerUneSeule({ quoi: "une réponse validée est définitive et l'enquête ne se recommence pas.", chrono: "Le chrono tourne pendant chaque question (pause possible seulement entre deux).", oui: "🔎 Je suis prêt, je lance" }).then(oui => { if (oui) { enqEcran(); enqLancer(id); } }); return; }
     enqEcran(); enqLancer(id); }); }
   if (id !== "exemple") enqCharger(true);
@@ -154,7 +154,8 @@ function enqTic() {
   ENQ.tic = setInterval(() => {
     let vu = false;
     document.querySelectorAll("[data-enq-t]").forEach(x => { const v = enqDe(enqIdDe(x.dataset.enqT)); if (v && v.moi && v.moi.question) { vu = true; x.textContent = enqDuree(enqTemps(v)); } });
-    if (ENQ.jeu) { vu = true; const o = document.querySelector(".enq-jeu"), h = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body; if (!o || o.parentNode !== h) enqDessinerJeu(); }   // plein écran fermé ou ouvert : le panneau suit
+    if (ENQ.jeu) { vu = true; enqVeilleCarte(); if (ENQ.jeu.res && !(typeof GP_PLEIN !== "undefined" && GP_PLEIN)) { enqEssaiFin(ENQ.jeu); return; }   // test fini, plein écran refermé par « retour »
+      const o = document.querySelector(".enq-jeu"), h = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body; if (!o || o.parentNode !== h) enqDessinerJeu(); }   // plein écran fermé ou ouvert : le panneau suit
     if (enqPill()) vu = true;
     if (!vu) { clearInterval(ENQ.tic); ENQ.tic = 0; }
   }, 1000);
@@ -177,6 +178,60 @@ async function enqLancer(id) {
     await enqAttendrePaysage(J); if (ENQ.jeu !== J) return; if (!GP_PLEIN) { enqAbandon(id); return; }
   }
   await enqDebut(id);
+}
+/* ---------- 🗺️ l'essai à blanc (v24.26, Théo, 22/12/2026) : « Tester ma carte » ouvre la vraie carte du mois comme l'enquête le fera, mesure, et rien d'autre :
+   aucune question, aucun chrono, rien n'est demandé ni envoyé au serveur de l'enquête (un échec prévient Théo : enqAlerte) ---------- */
+function enqEssaiHtml(id) {
+  const r = ENQ.essais && ENQ.essais[id];
+  return '<div class="enq-essai"><button type="button" class="btn ghost" data-enq-essai="' + id + '">🗺️ Tester ma carte</button><small>' +
+    (r ? (r.ok ? "✅ Testée : ta carte marche sur cet appareil." : "😕 La carte n'est pas venue. Réessaie, ou prends un autre appareil.") : "Sans question ni chrono, autant de fois que tu veux.") + "</small></div>";
+}
+async function enqEssai(id, depuisJeux) {
+  if (ENQ.occupe || (enqDe(id) || {}).moi) return;   // une enquête commencée ne se teste plus : on la reprend
+  ENQ.pause = null; if (ENQ.prep) ENQ.prep.fin("annule");
+  enqEcran();
+  const t0 = performance.now(), J = ENQ.jeu = { id, etape: "essai", jeux: !!depuisJeux }, r = await enqVersCarte(id);
+  if (ENQ.jeu !== J) return;
+  if (r === "annule") { enqEssaiFin(J); return; }
+  if (r !== "ok") { J.echec = r; enqEssaiNote(id, false); enqDessinerJeu(); return; }
+  J.s = Math.max(1, Math.round((performance.now() - t0) / 1000));
+  await enqAttendrePaysage(J); if (ENQ.jeu !== J) return; if (!GP_PLEIN) { enqEssaiFin(J); return; }
+  J.mesure = true; enqDessinerJeu(); const ips = await enqImagesParS(3000); if (ENQ.jeu !== J) return;
+  J.mesure = false; J.res = { ips }; enqEssaiNote(id, true); enqDessinerJeu();
+}
+function enqEssaiNote(id, ok) { (ENQ.essais = ENQ.essais || {})[id] = { ok }; }
+/** images par seconde de l'écran pendant ms, la première demi-seconde à part (0 si l'écran s'est éteint) */
+function enqImagesParS(ms) {
+  return new Promise(rendre => { let t0 = 0, n = 0, fini = false; const fin = t => { if (fini) return; fini = true; rendre(t0 && t > t0 && n ? Math.round(n * 1000 / (t - t0)) : 0); };
+    const d = performance.now(), pas = t => { if (fini) return; if (t - d > 500) { if (!t0) t0 = t; else n++; } if (t - d >= ms) fin(t); else requestAnimationFrame(pas); };
+    requestAnimationFrame(pas); setTimeout(() => fin(performance.now()), ms + 3000); });
+}
+function enqEssaiFin(J) {
+  ENQ.jeu = null; enqDessinerJeu();
+  try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (typeof rendreEcran === "function") rendreEcran(); } catch (e) { }
+  if (!J.jeux) { enqRouvrir(J.id); return; }
+  try { jxChoisir("jeux"); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }   // lancé depuis 🎮 Jouer : on y revient
+}
+function enqEssaiPanneau(J) {
+  if (J.mesure) return '<div class="enq-jh"><b>🗺️ Test de fluidité…</b></div><p class="enq-jn" role="status">Encore 3 secondes.</p>';
+  if (!J.res) return enqPrepHtml(J);
+  const l = J.res.ips > 0 && J.res.ips < 24;
+  return '<div class="enq-jh"><b>✅ Ta carte marche</b></div><p class="enq-jn" role="status">Prête en ' + J.s + " s. " + (l ? "🟠 Elle est un peu lente ici : ferme les autres applis avant l'enquête." : "🟢 Elle est fluide.") + " Rien n'a été compté.</p>" +
+    '<div class="btn-row"><button type="button" class="btn acc" data-enq-annule>Terminer le test</button></div>';
+}
+/** 🚨 l'alerte (Théo, 22/12/2026) : une carte qui ne vient pas prévient Théo toute seule (mouchard, type « carte », serveur V199). Jamais une question ni une réponse dedans */
+function enqAlerte(J, quoi) {
+  try { if (!window.Mouchard || !Mouchard.signaler || J.id === "exemple") return; const essai = J.etape === "essai";
+    Mouchard.signaler("carte", quoi + (essai ? " · pendant « Tester ma carte »" : ""), "enquête", "carte|" + J.id + "|" + (essai ? "essai|" : "") + quoi); } catch (e) { }
+}
+const ENQ_ALERTE_S = 15;   // chrono en marche sans la carte à l'écran, sans interruption : on prévient
+/** chaque seconde pendant une question : la carte est-elle bien là ? (l'appli mise de côté ne compte pas) */
+function enqVeilleCarte() {
+  const J = ENQ.jeu; if (!J || J.etape !== "question" || J.alerte) return;
+  const v = enqDe(J.id); if (document.hidden || !v || !v.moi || !v.moi.question || enqCarteOk(J.id)) { J.sans = 0; if (v && v.moi && enqCarteOk(J.id)) J.vue = true; return; }
+  if (J.vue && !GP_PLEIN) { J.sans = 0; return; }   // il a vu la carte puis l'a refermée lui-même : pas un souci
+  const t = performance.now(); if (!J.sans) { J.sans = t; return; }
+  if (t - J.sans >= ENQ_ALERTE_S * 1000) { J.alerte = true; enqAlerte(J, "Le chrono tourne sans la carte 3D depuis " + ENQ_ALERTE_S + " s"); }
 }
 /** 📱↔️ dans le toucher : vrai plein écran couché tout de suite */
 function enqEcran() { try { if (typeof paysageAuToucher === "function" && piste3D()) paysageAuToucher(); } catch (e) { } }
@@ -208,7 +263,9 @@ function enqVersCarte(id) {
   if (ENQ.prep) ENQ.prep.fin("annule");
   enqDessinerJeu();   // « La carte se prépare » s'affiche avant le gros travail
   return new Promise(rendre => {
-    const R = ENQ.prep = { t0: performance.now(), clic: -1e9, vu: false, fin(r) { if (R.r) return; R.r = r; clearInterval(R.veille); if (ENQ.prep === R) ENQ.prep = null; rendre(r); } };
+    const R = ENQ.prep = { t0: performance.now(), clic: -1e9, vu: false, fin(r) { if (R.r) return; R.r = r; clearInterval(R.veille); if (ENQ.prep === R) ENQ.prep = null;
+      const J = ENQ.jeu; if (J) { if (r === "lent") enqAlerte(J, "La carte 3D n'est pas venue en 30 s"); else if (r === "sans3d") enqAlerte(J, "Cet appareil n'affiche pas la carte 3D"); else if (r === "annule" && performance.now() - R.t0 >= 10000) enqAlerte(J, "Le joueur a renoncé après plus de 10 s sans la carte 3D"); }
+      rendre(r); } };
     const dessiner = () => { try { preparerCarteGP(+id || 0); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { } R.dessin = performance.now(); };
     const voir = () => {
       if (R.r) return;
@@ -227,12 +284,13 @@ function enqVersCarte(id) {
 function enqBonneCarte(id) { const v = enqDe(id), pi = document.getElementById("gp-piste"); return !!pi && !pi.classList.contains("en2d") && (!v || !v.circuit || pi.dataset.circuit === v.circuit); }
 /** le panneau pendant que la carte arrive (ou n'arrive pas) : le chrono n'est pas parti */
 function enqPrepHtml(J) {
-  if (J.tourne) return '<div class="enq-jh"><b>📱↔️ Tourne ton téléphone</b></div><p class="enq-jn" role="status">La carte est bien plus grande à l\'horizontale. La question arrive dès que c\'est fait ; ton chrono n\'a pas démarré.</p>' +
+  const E = J.etape === "essai";   // 🗺️ essai à blanc : pas de chrono, on n'en parle pas
+  if (J.tourne) return '<div class="enq-jh"><b>📱↔️ Tourne ton téléphone</b></div><p class="enq-jn" role="status">La carte est bien plus grande à l\'horizontale. ' + (E ? "Le test continue dès que c'est fait." : "La question arrive dès que c'est fait ; ton chrono n'a pas démarré.") + '</p>' +
     '<div class="btn-row"><button type="button" class="btn ghost" data-enq-debout>Rester debout</button></div>';
-  if (!J.echec) return '<div class="enq-jh"><b>🗺️ La carte se prépare…</b></div><p class="enq-jn" role="status">Ton chrono n\'a pas démarré : il partira avec la question, une fois la carte affichée.</p>' +
+  if (!J.echec) return '<div class="enq-jh"><b>🗺️ La carte se prépare…</b></div><p class="enq-jn" role="status">' + (E ? "Test à blanc : ni question ni chrono." : "Ton chrono n'a pas démarré : il partira avec la question, une fois la carte affichée.") + '</p>' +
     '<div class="btn-row"><button type="button" class="btn ghost" data-enq-annule>Annuler</button></div>';
   return '<div class="enq-jh"><b>😕 ' + (J.echec === "sans3d" ? "Cet appareil n\'affiche pas la carte 3D" : "La carte n\'arrive pas") + "</b></div>" +
-    '<p class="enq-jn" role="alert">Ton chrono n\'a pas démarré, rien n\'est perdu. ' + (J.echec === "sans3d" ? "Essaie depuis un autre téléphone ou un ordinateur." : "Ferme les autres applis si besoin, puis réessaie.") + "</p>" +
+    '<p class="enq-jn" role="alert">' + (E ? "Mieux vaut le savoir avant l'enquête. " : "Ton chrono n'a pas démarré, rien n'est perdu. ") + (J.echec === "sans3d" ? "Essaie depuis un autre téléphone ou un ordinateur." : "Ferme les autres applis si besoin, puis réessaie.") + "</p>" +
     '<div class="btn-row"><button type="button" class="btn acc" data-enq-encore>↻ Réessayer</button><button type="button" class="btn ghost" data-enq-annule>Fermer</button></div>';
 }
 /** 🔤 A. B. C. D. E. : la lettre de chaque choix (la même déplié et replié, pour retrouver la correspondance) */
@@ -253,6 +311,10 @@ function enqDessinerJeu() {
   const J = ENQ.jeu; let o = document.querySelector(".enq-jeu");
   document.body.classList.toggle("enq-seule", !!J);   // v24.25 : aucune annonce ne se pose sur la carte pendant l'enquête (elle attend dessous et reparaît à la pause ou à la fin)
   if (!J) { if (o) o.remove(); enqNet(false); return; }
+  if (J.etape === "essai") { const h0 = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body, he = enqEssaiPanneau(J);
+    if (!o) { o = document.createElement("div"); o.className = "enq-jeu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Test de la carte"); o.addEventListener("click", enqClicJeu); }
+    if (o.parentNode !== h0) h0.appendChild(o);
+    enqNet(true); o.classList.remove("plie"); o.classList.add("entre"); if (o._h !== he) { o.innerHTML = he; o._h = he; } enqTic(); return; }
   const v = enqDe(J.id), prep = J.etape === "prep" && !(v && v.moi && v.moi.question); if (!v || (!v.moi && !prep)) { if (o) o.remove(); enqNet(false); return; }
   const hote = (typeof GP_PLEIN !== "undefined" && GP_PLEIN && GP_PLEIN.o) || document.body;   // dans le plein écran (sinon il serait caché)
   if (!o) { o = document.createElement("div"); o.className = "enq-jeu"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Enquête"); o.addEventListener("click", enqClicJeu); }
@@ -290,9 +352,9 @@ function enqClicJeu(e) {
   const b = e.target.closest && e.target.closest("button"); if (!b || b.disabled || !ENQ.jeu) return; const d = b.dataset, id = ENQ.jeu.id;
   if (d.enqPlie !== undefined) { ENQ.plie = d.enqPlie === "1"; try { stock.set("versus.enqPlie", ENQ.plie ? "1" : "0"); } catch (x) { } enqDessinerJeu();
     const f = document.querySelector(ENQ.plie ? ".enq-jeu .enq-jrevoir" : ".enq-jeu .enq-jplier"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { } }
-  else if (d.enqAnnule !== undefined) { if (ENQ.prep) ENQ.prep.fin("annule"); else enqAbandon(id); }
+  else if (d.enqAnnule !== undefined) { if (ENQ.prep) ENQ.prep.fin("annule"); else if (ENQ.jeu.etape === "essai") enqEssaiFin(ENQ.jeu); else enqAbandon(id); }
   else if (d.enqDebout !== undefined) ENQ.debout = true;
-  else if (d.enqEncore !== undefined) { enqEcran(); ENQ.jeu = null; try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (GP_INST) { GP_RELANCES = 0; GP_INST.api.detruire(); GP_INST.boite.remove(); GP_INST = null; } } catch (x) { GP_INST = null; } enqLancer(id); }
+  else if (d.enqEncore !== undefined) { const J0 = ENQ.jeu; enqEcran(); ENQ.jeu = null; try { if (typeof fermerPleinGP === "function") fermerPleinGP(); if (GP_INST) { GP_RELANCES = 0; GP_INST.api.detruire(); GP_INST.boite.remove(); GP_INST = null; } } catch (x) { GP_INST = null; } if (J0.etape === "essai") enqEssai(id, J0.jeux); else enqLancer(id); }
   else if (d.enqCarte !== undefined) { enqEcran(); enqVersCarte(id).then(() => enqDessinerJeu()); }
   else if (d.enqC) { const [q, c] = d.enqC.split(",").map(Number); ENQ.sel[id + ":" + q] = c; enqDessinerJeu(); }
   else if (d.enqOk !== undefined) { const q = +d.enqOk, c = ENQ.sel[id + ":" + q]; if (c === undefined) return; delete ENQ.sel[id + ":" + q]; enqAgir(id, { op: "repondre", q, choix: c }); }
@@ -370,12 +432,12 @@ function enqCarte2027(mois, j) {
   const debut = mois * 100 + 16, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
   const jours = "du 16 au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
   const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D, une à une · le plus de bonnes réponses, puis le plus rapide · 🎮 5·3·2·1</small></div>';
-  if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
+  if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div>" + enqEssaiHtml(mois) + "</section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : " + (v ? enqN(v) : ENQ_N_2027) + " questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
   else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/" + enqN(v) + " répondues"; bt = "Reprendre"; }
   else if (v && v.finie) { det = "L'enquête est fermée"; bt = "Voir"; }
   return '<section class="jxf jxf-ouvert enq27-c" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
-    (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div></section>";
+    (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div>" + (v && !v.moi && !v.finie ? enqEssaiHtml(mois) : "") + "</section>";
 }

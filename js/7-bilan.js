@@ -1369,8 +1369,8 @@ document.addEventListener("change", async ev => {
 });
 /* 🩺 14/12/2026 (Théo : « lisible ») · Santé de l'appli : une phrase en haut, les soucis identiques regroupés (×12, dernier le 14/12 à 21 h 03, appareils),
    « ✅ Traité » par souci (il disparaît, gardé au serveur) et « 🧹 Tout ranger » (avec confirmation, rien n'est effacé). Heures lisibles même si le serveur renvoie encore « Sat Dec 30 1899 … ». */
-const SANTE_ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫" }, SANTE_LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé" };
-const SANTE_PLUR = { erreur: "erreurs", lent: "lenteurs", demarrage: "ouvertures lentes", refus: "scores refusés" };
+const SANTE_ICO = { erreur: "🔴", lent: "🐢", demarrage: "⏳", refus: "🚫", carte: "🗺️" }, SANTE_LIB = { erreur: "erreur", lent: "lenteur", demarrage: "ouverture lente", refus: "score refusé", carte: "carte 3D pas affichée" };
+const SANTE_PLUR = { erreur: "erreurs", lent: "lenteurs", demarrage: "ouvertures lentes", refus: "scores refusés", carte: "cartes 3D pas affichées" };
 let SANTE_REP = null, SANTE_GROUPES = [];
 /** « 17:16 » à partir de ce que le serveur a pu renvoyer (« 17:16 », « '9:05 », « Sat Dec 30 1899 17:16:00 GMT+0009 … ») ; "" si rien de lisible */
 function santeHeure(h) { const m = /\b(\d{1,2}):(\d{2})\b/.exec(String(h == null ? "" : h)); return m ? ("0" + m[1]).slice(-2) + ":" + m[2] : ""; }
@@ -1402,7 +1402,7 @@ function santePhrase(gr, pilotePb) {   // pilotePb : le pilote signale un probl�
 }
 function santeCarte(x, i) {
   const noms = Object.keys(x.app), depuis = x.premier.q !== x.dernier.q && x.premier.jour !== x.dernier.jour ? " · depuis " + santeQuand(x.premier.jour, "") : "";
-  return '<div class="sante sante-gr' + (x.type === "erreur" || x.type === "refus" ? " rouge" : " attente") + '" data-souci="' + i + '"><span class="sante-ico" aria-hidden="true">' + (SANTE_ICO[x.type] || "•") + "</span>" +
+  return '<div class="sante sante-gr' + (x.type === "erreur" || x.type === "refus" || x.type === "carte" ? " rouge" : " attente") + '" data-souci="' + i + '"><span class="sante-ico" aria-hidden="true">' + (SANTE_ICO[x.type] || "•") + "</span>" +
     "<p><b>" + esc((SANTE_LIB[x.type] || x.type).replace(/^./, c => c.toUpperCase())) + " · " + esc(x.ecran || "?") + "</b>" + (x.fois > 1 ? ' <span class="sante-fois">×' + x.fois + "</span>" : "") +
     '<span class="sante-detail">' + esc(x.detail) + "</span>" +
     "<small>" + esc((x.fois > 1 ? "dernier " : "") + santeQuand(x.dernier.jour, x.dernier.heure) + depuis) + "</small>" +

@@ -7270,11 +7270,16 @@ function brancherComparer(z) {
     detailsOuverts = true; etape = 2; rendreFormulaire();
   }));
 }
+/* v24.30 (Théo, 23/12/2026 : « construis la question dans la saisie ») · en assurance-vie, l'assureur remet les dividendes en parts : l'achat n'est payé ni par un virement
+   ni par les espèces. 3e réponse à l'étape Versement : « un dividende réinvesti » → on enregistre le dividende (Intérêts), puis l'achat. Jamais compté comme un versement. */
+function envEstAV(nom) { const e = (refData().enveloppes || []).find(x => x.nom === nom); return !!e && (e.regime === "AV" || /assurance.vie/i.test(e.regime || "")); }
+function peutDividende() { return !!F && F.type === "Achat" && envEstAV(F.env) && (refData().types || []).some(t => t.nom === "Intérêts") && !(F.imp && IMP && IMP.ops && IMP.ops.some(o => o.type === "Intérêts")); }   // avis « Distribution » : le dividende y est déjà, à part
+function payeDividende() { return !!F && !!F.divid && !F.apport && peutDividende(); }
 function especesEnv(env) { const g = ((M && M.groupes) || []).find(x => x.env === env), le = g && (g.lignes || []).find(l => l.especes); return le && typeof le.valeur === "number" ? le.valeur : null; }
 /** bascule vente + achat du même avis : la vente, déjà enregistrée, crédite les espèces tant que le fichier n'a pas été relu (sinon elle y est déjà) */
 function creditImport(env, valeur) {
   if (!F || !F.imp || !IMP || !IMP.ops) return 0;
-  return IMP.ops.reduce((a, o) => a + (o.fait && o.type === "Vente" && o.envEnvoi === env && o.especesAvant === valeur ? lireNombre(o.montant) || 0 : 0), 0);
+  return IMP.ops.reduce((a, o) => a + (o.fait && (o.type === "Vente" || o.type === "Intérêts") && o.envEnvoi === env && o.especesAvant === valeur ? lireNombre(o.montant) || 0 : 0), 0);
 }
 /** après l'envoi réussi d'une opération importée : la suivante se pré-remplit (toujours à relire et valider) */
 function suiteImport(S) {
@@ -7377,13 +7382,14 @@ function rendreFormulaire() {
       aideE(bourse && !F.imp ? "Tout est sur ton <b>avis d'opéré</b>, dans cet ordre (jamais le cours de l'appli). Pas encore reçu ? Chez Fortuneo il arrive souvent le lendemain : reviens plus tard." : F.type === "Relevé" ? "Sur ton relevé : la <b>valeur totale</b> de la ligne, à la date du relevé." : "") +
       '<div class="recap" id="m-recap"></div>';
   else if (etape === 3) { const esp = especesEnv(F.env), m = lireNombre(F.montant), garde = F.imp ? gardeImport() : F.refait ? "Le versement d'origine est une ligne à part : choisis « Oui » seulement si tu as viré de l'argent pour cet achat." : "";
-    corps = '<div class="m-q" role="group" aria-labelledby="m-q-t"><b class="m-q-t" id="m-q-t">As-tu viré de l\'argent pour payer cet achat ?</b>' +
-      '<button type="button" class="m-choix" data-apport="1" aria-pressed="' + !!F.apport + '"><b>Oui, un virement</b><small>On enregistre aussi ce virement, juste avant l\'achat' + (m > 0 && !discretE ? " (" + euros(m) + " sauf si tu indiques un autre montant)" : "") + ".</small></button>" +
+    corps = '<div class="m-q" role="group" aria-labelledby="m-q-t"><b class="m-q-t" id="m-q-t">' + (peutDividende() ? "Qu\'est-ce qui a payé cet achat ?" : "As-tu viré de l\'argent pour payer cet achat ?") + "</b>" +
+      '<button type="button" class="m-choix" data-apport="1" aria-pressed="' + !!F.apport + '"><b>' + (peutDividende() ? "Un virement" : "Oui, un virement") + '</b><small>On enregistre aussi ce virement, juste avant l\'achat' + (m > 0 && !discretE ? " (" + euros(m) + " sauf si tu indiques un autre montant)" : "") + ".</small></button>" +
       (F.apport ? '<div class="champ m-vers-m"><label for="f-mapport">Montant viré, s\'il diffère (€)</label><input id="f-mapport" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="' + esc(F.montantApport) + '" placeholder="Le même que l\'achat" aria-describedby="f-mapport-err">' + err("f-mapport") + "</div>" : "") +
-      '<button type="button" class="m-choix" data-apport="0" aria-pressed="' + !F.apport + '"><b>Non, l\'argent était déjà sur le compte</b><small>' + (esp !== null ? "Espèces sur " + esc(F.env) + " : " + euros(esp) + " (virement fait avant, vente…)." : "Virement fait avant, vente, dividende…") + "</small></button>" +
+      (peutDividende() ? '<button type="button" class="m-choix" data-apport="d" aria-pressed="' + payeDividende() + '"><b>Un dividende réinvesti</b><small>Ton assureur l\'a remis en parts. On enregistre aussi le dividende : ce n\'est pas un versement.</small></button>' : "") +
+      '<button type="button" class="m-choix" data-apport="0" aria-pressed="' + (!F.apport && !payeDividende()) + '"><b>' + (peutDividende() ? "L\'argent déjà sur le compte" : "Non, l\'argent était déjà sur le compte") + '</b><small>' + (esp !== null ? "Espèces sur " + esc(F.env) + " : " + euros(esp) + " (virement fait avant, vente…)." : "Virement fait avant, vente, dividende…") + "</small></button>" +
       (garde ? '<span class="aide lie m-garde">' + esc(garde) + "</span>" : "") + "</div>"; }
   else { const ma = lireNombre(F.montantApport), m = lireNombre(F.montant), im = F.imp || {};
-    const vers = F.type !== "Achat" ? "" : '<p class="m-vers-l">' + (F.apport ? "💶 + versement de " + euros(ma > 0 ? ma : m > 0 ? m : 0) : "💶 Sans versement : " + (im.versDoc ? "déjà enregistré avec le 1er support du document" : im.bascule ? "payé par la vente du même avis" : "payé par les espèces du compte")) + "</p>" + (F.imp && (im.versDoc ? F.apport : !(im.bascule && !F.apport)) ? '<span class="aide lie m-garde">' + esc(gardeImport()) + "</span>" : "");
+    const vers = F.type !== "Achat" ? "" : '<p class="m-vers-l">' + (F.apport ? "💶 + versement de " + euros(ma > 0 ? ma : m > 0 ? m : 0) : payeDividende() ? "💶 + dividende réinvesti de " + euros(m > 0 ? m : 0) : "💶 Sans versement : " + (im.versDoc ? "déjà enregistré avec le 1er support du document" : im.bascule ? "payé par la vente du même avis" : "payé par les espèces du compte")) + "</p>" + (F.imp && (im.versDoc ? F.apport : !(im.bascule && !F.apport)) ? '<span class="aide lie m-garde">' + esc(gardeImport()) + "</span>" : "");
     corps = (IMP && IMP.ops && F.imp && IMP.ops.length > 1 ? '<p class="m-imp-n petit">📄 Opération ' + (F.imp.i + 1) + "/" + IMP.ops.length + " de l'avis</p>" : F.imp ? '<p class="m-imp-n petit">📄 Lu dans ton avis : relis, puis enregistre.</p>' : "") +
       '<div class="m-relire"><p class="phrase-ordre" id="m-phrase"></p>' + champPrix + vers + '<p class="m-pru" id="m-pru" hidden></p>' +
       '<div class="m-relire-a"><button class="lien" type="button" data-etape="2">Modifier les chiffres</button>' + (F.type === "Achat" ? '<button class="lien" type="button" data-etape="3">Modifier le versement</button>' : "") + "</div></div>" +
@@ -7426,13 +7432,13 @@ function rendreFormulaire() {
   if ($f("f-actif")) $f("f-actif").addEventListener("change", e => { if (F.imp && IMP && IMP.ops && e.target.value !== "__nouvel") { IMP.ops[F.imp.i].choix.actif = e.target.value; F = formulaireImport(F.imp.i); rendreFormulaire(); return; }   // v17.76 : choisi à la main = confirmé
     if (e.target.value === "__nouvel") { e.target.value = F.actif; F.na = F.imp ? Object.assign(nouvelNA(F.env), { nom: F.imp.nom || "", isin: F.imp.isin || "", code: (ISIN_CONNUS[F.imp.isin] || [])[0] || "", ticker: (ISIN_CONNUS[F.imp.isin] || [])[1] || "" }) : nouvelNA(F.env); rendreFormulaire(); setTimeout(() => { const el = $f("fn-code"); if (el) el.focus(); }, 30); return; } F = formulaire({ type: F.type, date: F.date, dateChoisie: F.dateChoisie, env: F.env, envChoisi: F.envChoisi, actif: e.target.value, montant: F.montantAuto ? "" : F.montant, frais: F.frais, fraisAuto: F.fraisAuto, apport: F.apport, montantApport: F.montantApport, refait: F.refait, qte: F.qteTape ? F.qte : "", qteTape: F.qteTape, auto: false }); synchroniser(); rendreFormulaire(); });
   if ($f("f-apport")) $f("f-apport").addEventListener("change", e => { F.apport = e.target.checked; F.okDoublon = false; rendreFormulaire(); });
-  form.querySelectorAll("[data-apport]").forEach(b => b.addEventListener("click", () => { const v = b.dataset.apport === "1"; if (v === !!F.apport) return; F.apport = v; F.okDoublon = false; F.okEspeces = false; rendreFormulaire();
-    setTimeout(() => { const el = v ? $f("f-mapport") : null; const c = form.querySelector('[data-apport="' + (v ? 1 : 0) + '"]'); if (c) c.focus(); }, 20); }));
+  form.querySelectorAll("[data-apport]").forEach(b => b.addEventListener("click", () => { const v = b.dataset.apport === "1", dv = b.dataset.apport === "d"; if (v === !!F.apport && dv === payeDividende()) return; F.apport = v; F.divid = dv; F.okDoublon = false; F.okEspeces = false; rendreFormulaire();
+    setTimeout(() => { const el = v ? $f("f-mapport") : null; const c = form.querySelector('[data-apport="' + (v ? 1 : dv ? "d" : 0) + '"]'); if (c) c.focus(); }, 20); }));
   form.querySelectorAll("[data-etape]").forEach(b => b.addEventListener("click", () => allerEtape(+b.dataset.etape)));
   if ($f("f-hab")) $f("f-hab").addEventListener("click", () => { F.montant = saisieNombre(hab, 2); F.montantHab = true; rendreFormulaire(); });
   if ($f("f-prix-voir")) $f("f-prix-voir").addEventListener("click", () => { F.prixVu = true; rendreFormulaire(); setTimeout(() => { const el = $f("f-prix"); if (el) el.focus(); }, 30); });
   form.querySelectorAll("[data-date]").forEach(b => b.addEventListener("click", () => { F.date = b.dataset.date; F.dateChoisie = true; F.forcer = null; F.erreur = "";
-    if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.apport = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // même remise à zéro qu'à la frappe, après un « partiel »
+    if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.dividEcrit = payeDividende(); F.apport = false; F.divid = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // même remise à zéro qu'à la frappe, après un « partiel »
     rendreFormulaire(); }));
   // 14.5 : le nouvel actif se crée ici même, sans quitter la saisie d'ordre
   if ($f("f-nouvel-actif")) $f("f-nouvel-actif").addEventListener("click", () => { F.na = nouvelNA(F.env); rendreFormulaire(); setTimeout(() => { const el = $f("fn-code"); if (el) el.focus(); }, 30); });
@@ -7443,7 +7449,7 @@ function rendreFormulaire() {
     if (id === "f-date") el.addEventListener("change", () => { if (el.value !== F.date) el.dispatchEvent(new Event("input")); });   // (10/12/2026, signalement de Devlin) iPhone : certains Safari ne signalent le choix d'une date que par « change »
     el.addEventListener("input", () => {
       F[k] = el.value; F.forcer = null; F.erreur = ""; F.okCoherence = false; F.okDoublon = false; F.okEspeces = false;
-      if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.apport = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // 17/12/2026 : saisie modifiée après un « partiel » : le versement déjà écrit ne repart pas
+      if (F.renvoyer) { F.renvoyer = false; if (F.versEcrit) { F.dividEcrit = payeDividende(); F.apport = false; F.divid = false; F.versDejaEcrit = true; } F.versEcrit = false; }   // 17/12/2026 : saisie modifiée après un « partiel » : le versement déjà écrit ne repart pas
       if (k === "date") { F.dateChoisie = true; form.querySelectorAll("[data-date]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.date === F.date))); }
       if (k === "qte" || k === "prix") F.pilote = k;
       if (k === "qte") F.qteTape = !!el.value.trim();
@@ -7594,9 +7600,9 @@ function analyser() {
     if (F.type === "Achat" && !F.okEspeces) {
       const g = (M.groupes || []).find(x => x.env === F.env), le = g && (g.lignes || []).find(l => l.especes);
       if (le && typeof le.valeur === "number") {
-        const vers = F.apport ? (lireNombre(F.montantApport) > 0 ? lireNombre(F.montantApport) : m) : 0, dispo = le.valeur + vers + creditImport(F.env, le.valeur);   // v17.76 (lot59) : vente du même avis déjà enregistrée
+        const vers = F.apport ? (lireNombre(F.montantApport) > 0 ? lireNombre(F.montantApport) : m) : payeDividende() ? m : 0, dispo = le.valeur + vers + creditImport(F.env, le.valeur);   // v17.76 (lot59) : vente du même avis déjà enregistrée
         if (m - dispo > .01) { bloque = true; if (!manque) manque = "Les espèces ne couvrent pas cet achat";
-          msg.push(["conf", "Il n'y a que " + (discret ? "•••" : nf(2, 2).format(le.valeur)) + " € d'espèces sur " + esc(F.env) + (F.apport ? " (+ le versement)" : "") + " : il manque " + (discret ? "•••" : nf(2, 2).format(m - dispo)) + " €. " + (F.apport ? "Vérifie le montant du versement." : "Choisis « Oui, un virement », ou saisis d'abord ton virement.") + " Confirme seulement si tes espèces dans l'appli ne sont pas à jour.", "especes"]); }
+          msg.push(["conf", "Il n'y a que " + (discret ? "•••" : nf(2, 2).format(le.valeur)) + " € d'espèces sur " + esc(F.env) + (F.apport ? " (+ le versement)" : "") + " : il manque " + (discret ? "•••" : nf(2, 2).format(m - dispo)) + " €. " + (F.apport ? "Vérifie le montant du versement." : peutDividende() ? "Qu'est-ce qui l'a payé ?" : "Choisis « Oui, un virement », ou saisis d'abord ton virement.") + (F.apport || !peutDividende() ? " Confirme seulement si tes espèces dans l'appli ne sont pas à jour." : ""), "especes"]); }
       }
     }
     /* écart au cours : seulement si le nombre de parts a été TAPÉ (sinon un « écart 0 % » rassurerait à tort) */
@@ -7664,7 +7670,7 @@ function phraseOrdre(sansVers) {   // v17.78 (lot60) : sansVers = relecture d'un
       if (pu > 0 && q > 0 && !discret) titres += " à " + B(nbCours(pu)); }
       if (F.type === "Vente") { t = "Vente " + titres + " pour " + e(m) + frais + " sur " + env + le + "."; break; }
       if (sansVers) { t = "Achat " + titres + " pour " + e(m) + frais + " sur " + env + le + "."; break; }
-      t = (F.apport ? B("+ un versement de " + (discret ? "•••" + NB + "€" : nf(Number.isInteger(+(ma > 0 ? ma : m).toFixed(2)) ? 0 : 2, 2).format(ma > 0 ? ma : m) + NB + "€")) + ", puis achat " : "Achat ") + titres + " pour " + e(m) + frais + " sur " + env + le + "." + (F.apport ? "" : " Sans versement (argent déjà sur le compte)."); break;
+      t = (F.apport ? B("+ un versement de " + (discret ? "•••" + NB + "€" : nf(Number.isInteger(+(ma > 0 ? ma : m).toFixed(2)) ? 0 : 2, 2).format(ma > 0 ? ma : m) + NB + "€")) + ", puis achat " : payeDividende() ? B("+ un dividende de " + (discret ? "•••" + NB + "€" : nf(Number.isInteger(+m.toFixed(2)) ? 0 : 2, 2).format(m) + NB + "€")) + ", puis achat " : "Achat ") + titres + " pour " + e(m) + frais + " sur " + env + le + "." + (F.apport || payeDividende() ? "" : " Sans versement (argent déjà sur le compte)."); break;
     case "Apport": t = "Versement de " + e(m) + " sur " + env + le + "."; break;
     case "Retrait": t = "Retrait de " + e(m) + " sur " + env + le + "."; break;
     case "Intérêts": t = "Dividende ou intérêts de " + e(m) + " reçus sur " + env + le + "."; break;
@@ -7701,12 +7707,12 @@ function majRecap() {
   if ($f("f-prix") && !F.prixTape) { const n = netOrdre(), q = lireNombre(F.qte); $f("f-prix").placeholder = n > 0 && q > 0 && ETAT.discret !== "oui" ? "≈ " + nf(2, 4).format(n / q) : "0,00"; }
   if ($f("f-pu")) { const c = controleAvis(); $f("f-pu").textContent = c.t; $f("f-pu").hidden = !c.t; $f("f-pu").className = "m-pu" + (c.c ? " " + c.c : ""); }
   let al = a.msg.filter(m => !sousChamp(m)).map(m => m[0] === "conf"
-    ? '<div class="alerte warn">' + esc(m[1]) + '<br><button class="btn" type="button" data-conf="' + m[2] + '">' + (m[2] === "doublon" ? "Enregistrer quand même" : m[2] === "especes" ? "Mes espèces ne sont pas à jour" : "C'est bien mon avis") + '</button> <button class="btn ghost" type="button" data-corr="' + m[2] + '">Corriger</button></div>'
+    ? '<div class="alerte warn">' + esc(m[1]) + "<br>" + (m[2] === "especes" && !F.apport && peutDividende() ? '<button class="btn acc" type="button" data-paye="d">Un dividende réinvesti</button> <button class="btn acc" type="button" data-paye="1">Un virement</button> ' : "") + '<button class="btn" type="button" data-conf="' + m[2] + '">' + (m[2] === "doublon" ? "Enregistrer quand même" : m[2] === "especes" && !F.apport && peutDividende() ? "Autre : mes espèces ne sont pas à jour" : m[2] === "especes" ? "Mes espèces ne sont pas à jour" : "C'est bien mon avis") + '</button> <button class="btn ghost" type="button" data-corr="' + m[2] + '">Corriger</button></div>'
     : '<div class="alerte ' + m[0] + '">' + esc(m[1]) + "</div>").join("");
   (a.doutes || []).forEach(([k]) => { const t = String(F[k]).trim(), l = lectureMilliers(t);
     al += '<div class="alerte warn">« ' + esc(t) + ' » veut dire ' + esc((+l.milliers).toLocaleString("fr-FR")) + NB + '€ ?<br><button class="btn" type="button" data-millier="' + k + '" data-mv="' + esc(l.milliers) + '">Oui, ' + esc((+l.milliers).toLocaleString("fr-FR")) + NB + "€</button>" +
       (l.virgule ? ' <button class="btn ghost" type="button" data-millier="' + k + '" data-mv="' + esc(l.virgule) + '">Non, ' + esc(l.virgule) + NB + "€</button>" : "") + "</div>"; });
-  if (F.versDejaEcrit && F.type === "Achat" && !F.apport) al += '<div class="alerte">💶 Le versement est déjà enregistré dans ton fichier : seul l\'achat partira.</div>';
+  if (F.versDejaEcrit && F.type === "Achat" && !F.apport) al += '<div class="alerte">💶 Le ' + (F.dividEcrit ? "dividende" : "versement") + ' est déjà enregistré dans ton fichier : seul l\'achat partira.</div>';
   if (F.erreur) al += '<div class="alerte err">' + esc(F.erreur) + "</div>";
   if (F.forcer) al += '<div class="alerte warn">' + esc(F.forcer) + "</div>";
   $f("m-alertes").innerHTML = al;
@@ -7716,6 +7722,7 @@ function majRecap() {
   btn.classList.toggle("manque", !!a.bloque);
   if ($f("tout-vendre")) $f("tout-vendre").addEventListener("click", () => { F.qte = saisieNombre(quantiteTenue(F.env, F.actif), 8); F.pilote = "qte"; F.qteTape = true; synchroniser(); $f("f-qte").value = F.qte; majRecap(); });
   $f("m-alertes").querySelectorAll("[data-conf]").forEach(b => b.addEventListener("click", () => { if (b.dataset.conf === "doublon") F.okDoublon = true; else if (b.dataset.conf === "especes") F.okEspeces = true; else F.okCoherence = true; majRecap(); }));
+  $f("m-alertes").querySelectorAll("[data-paye]").forEach(b => b.addEventListener("click", () => { F.apport = b.dataset.paye === "1"; F.divid = !F.apport; F.okEspeces = false; F.okDoublon = false; rendreFormulaire(); }));
   $f("m-alertes").querySelectorAll("[data-corr]").forEach(b => b.addEventListener("click", () => { const el = $f(b.dataset.corr === "doublon" ? "f-date" : "f-montant"); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } }));
   $f("m-alertes").querySelectorAll("[data-millier]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.millier, id = { montant: "f-montant", frais: "f-frais", montantApport: "f-mapport" }[k];
@@ -7726,7 +7733,7 @@ function majRecap() {
 }
 /* v16.83 · le bouton dit ce qu'on enregistre (un Relevé n'est pas un « ordre ») ; v17.34 : et pour combien (••• en mode discret) */
 function libBoutonOrdre(montant) {
-  const lib = F.type === "Achat" && F.apport ? "Enregistrer le versement et l'achat" : ({ "Relevé": "Enregistrer la valeur", "Apport": "Enregistrer le versement", "Retrait": "Enregistrer le retrait", "Intérêts": "Enregistrer les intérêts", "Frais": "Enregistrer les frais", "Solde initial": "Enregistrer le solde", "Achat": "Enregistrer l'achat", "Vente": "Enregistrer la vente", "Frais en parts": "Enregistrer les frais", "Ajustement espèces": "Enregistrer l'ajustement" })[F.type] || "Enregistrer l'ordre";
+  const lib = F.type === "Achat" && F.apport ? "Enregistrer le versement et l'achat" : payeDividende() ? "Enregistrer le dividende et l'achat" : ({ "Relevé": "Enregistrer la valeur", "Apport": "Enregistrer le versement", "Retrait": "Enregistrer le retrait", "Intérêts": "Enregistrer les intérêts", "Frais": "Enregistrer les frais", "Solde initial": "Enregistrer le solde", "Achat": "Enregistrer l'achat", "Vente": "Enregistrer la vente", "Frais en parts": "Enregistrer les frais", "Ajustement espèces": "Enregistrer l'ajustement" })[F.type] || "Enregistrer l'ordre";
   const m = lireNombre(F.montant);
   if (!montant || !(m !== null && isFinite(m) && m !== 0)) return lib;
   return lib + " · " + (ETAT.discret === "oui" ? "•••" : nf(Number.isInteger(+m.toFixed(2)) ? 0 : 2, 2).format(m) + NB + "€");
@@ -7743,6 +7750,7 @@ async function envoyerOrdre(forcer) {
     const ma = lireNombre(F.montantApport);
     ordres.push(Object.assign({}, base, { type: "Apport", montant: ma === null ? lireNombre(F.montant) : ma }));
   }
+  else if (payeDividende()) ordres.push(Object.assign({}, base, { type: "Intérêts", montant: lireNombre(F.montant) }));   // v24.30
   ordres.push(Object.assign({}, base, {
     type: F.type, actif: AVEC_ACTIF.includes(F.type) ? F.actif : "",
     quantite: AVEC_QTE.includes(F.type) ? lireNombre(F.qte) : null,
@@ -7766,7 +7774,7 @@ async function envoyerOrdre(forcer) {
   /* 17/12/2026 (check-up) : une 2e saisie entamée pendant l'envoi n'est plus écrasée : elle reste à l'écran, et l'ordre refusé est rangé
      en brouillon avec son explication (« ✎ ta saisie est gardée » sur son type, dans « Quoi ? ») */
   const msgErr = rep.erreur === "partiel" ? textePartiel(ordres, rep) : rep.message || "Erreur inattendue.";
-  if (rep.erreur === "partiel") { sauvegarde.renvoyer = true; sauvegarde.okDoublon = true; sauvegarde.versEcrit = sauvegarde.type === "Achat" && !!sauvegarde.apport && ordres.length === 2 && ((rep.details || {}).ecrites || []).includes(0); charger(true); }   // versement + achat coupé par une panne : ce qui est passé, ce qui manque, « Renvoyer »
+  if (rep.erreur === "partiel") { sauvegarde.renvoyer = true; sauvegarde.okDoublon = true; sauvegarde.versEcrit = sauvegarde.type === "Achat" && ordres.length === 2 && ((rep.details || {}).ecrites || []).includes(0); charger(true); }   // versement + achat coupé par une panne : ce qui est passé, ce qui manque, « Renvoyer »
   if (rep.erreur === "avertissement") sauvegarde.forcer = rep.message; else sauvegarde.erreur = msgErr;   // « structure » (colonnes d'Ordres déplacées) : le message du fichier tel quel
   const s2 = $f("m-saisie"), autre = s2 && !s2.hidden && F && F !== sauvegarde && paneCourant === "ordre" && entame();
   if (autre) {
@@ -7793,7 +7801,7 @@ function textePartiel(ordres, rep) {
 /** le versement saisi avec un achat (même date, même compte, saisi dans l'appli) : supprimer l'achat ne le supprime pas */
 function versementJumeau(j, i) {
   const o = j[i]; if (!o || o.type !== "Achat") return -1;
-  return j.findIndex((x, k) => k !== i && !x.envoi && x.app && x.type === "Apport" && x.date === o.date && x.enveloppe === o.enveloppe);
+  return j.findIndex((x, k) => k !== i && !x.envoi && x.app && (x.type === "Apport" || (x.type === "Intérêts" && Math.abs(x.montant - o.montant) < .005 && envEstAV(o.enveloppe))) && x.date === o.date && x.enveloppe === o.enveloppe);
 }
 let confirmeRV = false;
 /* (préparé, Théo 25/11) · « Voir plus anciens » : pages d'ordres plus anciens demandées au fichier (action « journal », serveur du 25/11).
@@ -7845,7 +7853,7 @@ function rendreJournal() {
       (modifJ === i && !o.envoi ? formModifOrdre(o, i) :
       o.envoi || (!refaire && !o.app && !peutModifier()) ? "" : '<div class="ja">' + (peutModifier() ? '<button class="lien" type="button" data-modif="' + i + '">Modifier</button>' : "") + (refaire ? '<button class="lien" type="button" data-refaire="' + i + '">Refaire</button>' : "") +
       (!o.app ? "" : confirmeSuppr !== i ? '<button class="lien danger" type="button" data-suppr="' + i + '">Supprimer</button>'
-        : jum >= 0 ? '<span class="jconf">Le versement de ' + eur(j[jum].montant, 2) + ' lié reste enregistré.</span><button class="lien danger" type="button" data-suppr="' + i + '">Supprimer l\'achat seul</button><button class="lien danger" type="button" data-suppr2="' + i + '" data-jum="' + jum + '">Supprimer aussi le versement</button>'
+        : jum >= 0 ? '<span class="jconf">Le ' + (j[jum].type === "Apport" ? "versement" : "dividende") + ' de ' + eur(j[jum].montant, 2) + ' lié reste enregistré.</span><button class="lien danger" type="button" data-suppr="' + i + '">Supprimer l\'achat seul</button><button class="lien danger" type="button" data-suppr2="' + i + '" data-jum="' + jum + '">Supprimer aussi le ' + (j[jum].type === "Apport" ? "versement" : "dividende") + '</button>'
         : '<button class="lien danger" type="button" data-suppr="' + i + '">Confirmer la suppression</button>') + "</div>") + "</div>";
   }).join("");
   const plus = A.charge ? '<p class="m-jplus">Lecture des ordres plus anciens…</p>'
@@ -7903,8 +7911,8 @@ function rendreJournal() {
     const r1 = await supprimer(o, "Achat");
     if (!r1.ok) { remettre(); if (!$f("m-saisie").hidden) rendreJournal(); return; }
     oublierVerifPru(null, o);
-    const r2 = await supprimer(v, "Achat supprimé, mais pas le versement");
-    if (r2.ok) toast("Achat et versement supprimés.");
+    const r2 = await supprimer(v, "Achat supprimé, mais pas le " + (v.type === "Intérêts" ? "dividende" : "versement"));
+    if (r2.ok) toast("Achat et " + (v.type === "Intérêts" ? "dividende" : "versement") + " supprimés.");
     charger(true);
   }));
 }
@@ -10375,6 +10383,7 @@ function rendreSimple() {
 window.Moi = {
   prefDepuis(o) { if (o && typeof o === "object") Object.assign(PREF, o); },   // 🧠 v23.8 : un réglage d'affichage changé sur un autre appareil (js/memoire.js)
   rendre: rendreAuto,
+  __saisie: o => { if (navigator.webdriver) ouvrirSaisieM(o); },   // tests seulement
   __ix: { noteCourte, svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, triXirr, triDietz, triSerie, triDebut, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },
   notifications: htmlNotifications,

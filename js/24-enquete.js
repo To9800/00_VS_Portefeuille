@@ -199,8 +199,21 @@ async function enqEssai(id, retour) {
   if (r !== "ok") { J.echec = r; enqEssaiNote(id, false); enqDessinerJeu(); return; }
   J.s = Math.max(1, Math.round((performance.now() - t0) / 1000));
   await enqAttendrePaysage(J); if (ENQ.jeu !== J) return; if (!GP_PLEIN) { enqEssaiFin(J); return; }
-  J.mesure = true; enqDessinerJeu(); const ips = await enqImagesParS(3000); if (ENQ.jeu !== J) return;
-  J.mesure = false; J.res = { ips }; enqEssaiNote(id, true); enqDessinerJeu();
+  J.mesure = true; enqDessinerJeu(); let ips = await enqImagesParS(3000); if (ENQ.jeu !== J) return;
+  // v24.30 (Théo, 23/12/2026 : « oui, allégé si c'est lent ») : carte lente → l'appli l'allège d'un cran, la redessine sur place et remesure (2 crans au plus)
+  const avant = ips; let crans = 0;
+  while (crans < 2 && ips > 0 && ips < CARTE_IPS_MIN && window.Piste && Piste.qualite.alleger && Piste.qualite.alleger()) {
+    crans++; J.allege = true; enqDessinerJeu(); const ok = await enqCarteRefaire(J); if (ENQ.jeu !== J) return;
+    if (ok !== "ok") { if (ok === "annule") { enqEssaiFin(J); return; } J.mesure = J.allege = false; J.echec = ok; enqEssaiNote(id, false); enqDessinerJeu(); return; }
+    ips = await enqImagesParS(3000); if (ENQ.jeu !== J) return; }
+  J.mesure = J.allege = false; J.res = { ips, avant, crans }; enqEssaiNote(id, true); enqDessinerJeu();
+}
+const CARTE_IPS_MIN = 24;   // en dessous, la carte est jugée lente
+/** redessine la carte du test au niveau allégé, sans quitter le grand écran (y revenir demanderait un nouveau toucher) */
+function enqCarteRefaire(J) {
+  try { GP_RELANCES = 0; if (GP_INST) { GP_INST.api.detruire(); GP_INST.boite.remove(); } } catch (e) { } GP_INST = null;
+  try { rendreTrophees(); } catch (e) { }
+  return enqVersCarte(J.id);
 }
 /** le résultat, gardé sur CET appareil seulement (un seul mois à la fois) */
 function enqEssaiNote(id, ok) { try { localStorage.setItem("versus.carteTest", JSON.stringify({ m: +id, ok: !!ok })); } catch (e) { } }
@@ -220,10 +233,11 @@ function enqEssaiFin(J) {
   try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees"); } catch (e) { }   // la fouille : sa tuile est dans 🎮 Jouer
 }
 function enqEssaiPanneau(J) {
+  if (J.allege) return '<div class="enq-jh"><b>🪶 J\'allège ta carte…</b></div><p class="enq-jn" role="status">Elle est lente ici : moins de détails, plus de fluidité. Quelques secondes.</p>';
   if (J.mesure) return '<div class="enq-jh"><b>🗺️ Test de fluidité…</b></div><p class="enq-jn" role="status">Encore 3 secondes.</p>';
   if (!J.res) return enqPrepHtml(J);
-  const s = enqEssaiSuite(J), l = J.res.ips > 0 && J.res.ips < 24;
-  return '<div class="enq-jh"><b>✅ Ta carte marche</b></div><p class="enq-jn" role="status">Prête en ' + J.s + " s. " + (l ? "🟠 Elle est un peu lente ici : ferme les autres applis avant de jouer." : "🟢 Elle est fluide.") + " Rien n'a été compté.</p>" +
+  const s = enqEssaiSuite(J), l = J.res.ips > 0 && J.res.ips < CARTE_IPS_MIN;
+  return '<div class="enq-jh"><b>✅ Ta carte marche</b></div><p class="enq-jn" role="status">Prête en ' + J.s + " s. " + (J.res.crans ? "🪶 Elle était lente : je l'ai allégée. " : "") + (l ? "🟠 Elle " + (J.res.crans ? "reste" : "est") + " un peu lente ici : ferme les autres applis avant de jouer." : "🟢 Elle est fluide" + (J.res.crans ? " maintenant" : "") + ".") + " Rien n'a été compté.</p>" +
     '<div class="btn-row">' + (s ? '<button type="button" class="btn acc" data-enq-suite>' + ENQ_SUITES[s] + '</button><button type="button" class="btn ghost" data-enq-annule>Terminer</button>' : '<button type="button" class="btn acc" data-enq-annule>Terminer le test</button>') + "</div>";
 }
 /** ▶ v24.28 (Théo, 23/12/2026) : le test réussi enchaîne sur le jeu d'où l'on vient, sans refermer la carte ; « » si ce jeu n'est pas jouable */

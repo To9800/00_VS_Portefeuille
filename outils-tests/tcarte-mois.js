@@ -73,6 +73,22 @@ const SUITES = {
     await p.waitForFunction(() => /La carte n'arrive pas|n'affiche pas/.test((document.querySelector(".enq-jeu") || {}).innerText || ""), null, { timeout: 45000 }).catch(() => { }); const t = await texte(p);
     ok(/n'arrive pas/.test(t) && /Réessayer/.test(t) && !X.posts.some(x => x.op === "debut"), "carte qui n'arrive jamais : message clair, « Réessayer », chrono jamais parti", t); await p.screenshot({ path: CAP + "/enq-echec.png" });
     await p.evaluate(() => { Piste.monter = window.__m; document.querySelector("[data-enq-encore]").click(); }); ok(await question(p), "« Réessayer » : la carte puis la question"); await X.ctx.close(); },
+  async allege(b) {   // 🪶 v24.30 (23/12/2026) : test lent → la carte s'allège toute seule (complet → léger → très léger), redessinée sur place, retenue pour la suite ; « Complet » choisi à la main est respecté
+    const FORT = { memoire: 12, coeurs: 8, gpu: "Essai GPU", texMax: 16384, tactileEtroit: true, reduit: false, eco: false };
+    const cas = async (nom, mesures, o, voulu) => {
+      const X = await ouvrir(b, { id: 202612, quand: "2026-12-22T17:30:00" }), p = X.p;
+      await p.evaluate(([F, m, o]) => { window.VERSUS_APPAREIL = F; if (o.choix) localStorage.setItem("versus.q3d", o.choix); ENQ.debout = true; window.__ips = m.slice(); window.__n = []; window.__p = [];
+        window.enqImagesParS = async () => { await new Promise(f => setTimeout(f, 350)); const q = GP_INST.api.qualite(); window.__n.push(q.niveau + (q.mini ? "+mini" : "") + ":" + Math.round(q.qPleine * 100) / 100); window.__p.push(!!GP_PLEIN); return window.__ips.shift(); }; enqEssai(202612); }, [FORT, mesures, o]);
+      await p.waitForFunction(() => /Ta carte marche/.test((document.querySelector(".gp-plein .enq-jeu") || {}).innerText || ""), null, { timeout: 90000 }).catch(() => { });
+      const r = await p.evaluate(() => ({ n: window.__n, plein: window.__p.every(x => x), t: (document.querySelector(".gp-plein .enq-jeu") || {}).innerText || "", cv: document.querySelectorAll("#gp-piste canvas").length, ok: enqCarteOk(202612), mini: !!localStorage.getItem("versus.q3dMini"), lent: !!localStorage.getItem("versus.q3dLent"), suite: Piste.qualite.niveau() }));
+      await p.screenshot({ path: CAP + "/allege-" + nom.replace(/[^a-z]/gi, "").slice(0, 12) + ".png" });
+      ok(r.n.map(x => x.split(":")[0]).join(">") === voulu.n && voulu.t.test(r.t) && r.plein && r.ok && r.mini === voulu.mini && r.lent === voulu.lent, nom + " : " + r.n.join(" → "), r);
+      ok(!X.err.length && !X.posts.some(x => x.op === "debut"), nom + " : 0 erreur JS, rien de compté", X.err); await X.ctx.close(); };
+    await cas("fluide", [55], {}, { n: "complet", t: /🟢 Elle est fluide\./, mini: false, lent: false });
+    await cas("lente puis fluide", [12, 40], {}, { n: "complet>leger", t: /je l'ai allégée.*fluide maintenant/, mini: false, lent: true });
+    await cas("très lente", [8, 14, 30], {}, { n: "complet>leger>leger+mini", t: /je l'ai allégée.*fluide maintenant/, mini: true, lent: true });
+    await cas("toujours lente", [6, 7, 9], {}, { n: "complet>leger>leger+mini", t: /je l'ai allégée.*reste un peu lente/, mini: true, lent: true });
+    await cas("Complet à la main", [10], { choix: "complet" }, { n: "complet", t: /est un peu lente ici/, mini: false, lent: false }); },
   async essai(b) {   // 🗺️ v24.26 : « Tester ma carte », jamais la question ni le chrono, même après un échec et « Réessayer »
     const X = await ouvrir(b, { id: 202612, quand: "2026-12-22T17:30:00", saison: 2027 }), p = X.p; await p.evaluate(() => { enqOuvrir(202612); }); await p.waitForTimeout(400); await p.screenshot({ path: CAP + "/essai-bouton.png" });
     await p.click(".enq-ov [data-enq-essai]"); await p.waitForTimeout(250); const t0 = await texte(p); ok(/Test à blanc/.test(t0) && !/chrono n'a pas/.test(t0), "test : « ni question ni chrono »", t0);

@@ -82,6 +82,17 @@
     if (window.VERSUS_LEGER !== undefined || choixQualite() !== "auto" || Q3D.niveau !== "complet") return false;
     Q3D.niveau = "leger"; Q3D.raison = "la course a saccadé : léger dès la prochaine ouverture"; Q3D.descendu = true; ecrireQ("versus.q3dLent", String(Date.now())); return true;
   }
+  /* 23/12/2026 (Théo : « oui, allégé si c'est lent ») · un 3e cran, « très léger », pour les téléphones que « Tester ma carte » trouve encore lents en léger :
+     deux fois moins de pixels calculés et de particules. Jamais choisi d'office, retenu 30 jours sur l'appareil, oublié quand on touche « Auto » dans les Réglages. */
+  const AL_PIX_MINI = .55e6, AL_QMIN_MINI = .5;
+  function tresLeger() { const t = Q3D.mini || +lireQ("versus.q3dMini"); return !!t && Date.now() - t < Q3D_LENT; }
+  /** un cran de moins pour la PROCHAINE carte montée : « leger », « mini », ou « » (déjà au plus bas, ou « Complet » choisi à la main : on respecte ce choix) */
+  function allegerCran() {
+    if (choixQualite() === "complet") return "";
+    if (niveauQualite() === "complet") return descendreQualite() ? "leger" : "";
+    if (tresLeger()) return "";
+    Q3D.mini = Date.now(); ecrireQ("versus.q3dMini", String(Q3D.mini)); return "mini";
+  }
   /** mode léger (nom d'avant, gardé partout dans les décors) */
   function leger() { try { return niveauQualite() === "leger"; } catch (e) { return false; } }
   /** Réglages › Affichage › Décors 3D : les puces Auto / Complet / Léger (index.html, data-q3d) et la ligne qui dit ce que l'automatique a choisi */
@@ -92,7 +103,7 @@
       const n = window.VERSUS_LEGER !== undefined || Q3D.niveau ? niveauQualite() : (niveauAuto(true)[0] ? "leger" : "complet"), r = Q3D.niveau ? Q3D.raison : niveauAuto(true)[1];
       i.textContent = (c === "auto" ? "Sur ce téléphone : " + (n === "leger" ? "léger" : "complet") + (r ? " (" + r + ")" : "") + "." : "Choisi à la main sur ce téléphone. Touche Auto pour laisser l'appli décider.") + (Q3D.nonGarde ? " Choix non mémorisé sur ce téléphone." : ""); };
     bs.forEach(b => b.addEventListener("click", () => { const v = b.dataset.q3d; Q3D.choix = v;
-      Q3D.nonGarde = !ecrireQ("versus.q3d", v === "auto" ? null : v); if (v === "auto") { ecrireQ("versus.q3dLent", null); ecrireQ("versus.q3dPx", null); }   // « Auto » : on oublie aussi la définition allégée retenue
+      Q3D.nonGarde = !ecrireQ("versus.q3d", v === "auto" ? null : v); if (v === "auto") { ecrireQ("versus.q3dLent", null); ecrireQ("versus.q3dPx", null); ecrireQ("versus.q3dMini", null); Q3D.mini = 0; if (Q3D.descendu) { Q3D.niveau = null; Q3D.descendu = false; } }   // « Auto » : on oublie aussi la définition allégée retenue
       // la piste du Podium suit tout de suite, sauf pendant une course ou en plein écran (alors à la prochaine ouverture de la vue Course)
       maj(); try { if (typeof window.vueActive === "function" && window.vueActive() === "trophees" && typeof window.permettreQualiteGP === "function" && window.permettreQualiteGP()) window.rendreVue("trophees"); } catch (e) { /* la piste suivra à la prochaine ouverture */ } }));
     const rg = document.getElementById("btn-reglages"); if (rg) rg.addEventListener("click", maj);
@@ -13064,7 +13075,7 @@
     boite.appendChild(cv);
     const def = TRACES[o.circuit] || TRACES.melbourne, T = echantillonner(def), A = ambiance(def, null, o.ambiance), Z = zones(T);
     Z.atoutCol = o.atoutCol || null; Z.piegeCol = o.piegeCol || null;
-    const LGR = leger(), NIV = LGR ? "leger" : "complet";   // qualité 3D : décidée ici, avant la 1re image, et gardée pour toute cette vue
+    const LGR = leger(), MINI = LGR && tresLeger(), NIV = LGR ? "leger" : "complet";   // qualité 3D : décidée ici, avant la 1re image, et gardée pour toute cette vue
     const t0c = performance.now();
     const S = sceneDe([o.circuit, o.ambiance || "", A.nuit, Z.atoutCol, Z.piegeCol, NIV].join("|"), () => construire(def, T, A, Z));
     const B = { sol: tampon(gl, S.sol), solOv: tampon(gl, S.solOv), piste: tampon(gl, S.piste), pisteOv: tampon(gl, S.pisteOv), eau: S.eau ? tampon(gl, S.eau) : null };
@@ -13327,7 +13338,7 @@
           trMorceau(k, o, wa, wb, cb, al * fa, al * fb, false); trMorceau(k, o, wa * .8, wb * .8, cb, al * .8 * fa, al * .8 * fb, true); } }   // cœur fin et vif, en croix
     }
     /** flocons (particules du thème) dessinés : la moitié quand la définition est déjà au plus bas (allègement automatique) */
-    function nbPVus() { return I.qEff <= qBas() + .01 && I.qEff < Math.min(I.qPlein, DPR) - .01 ? nbP >> 1 : nbP; }
+    function nbPVus() { return MINI || I.qEff <= qBas() + .01 && I.qEff < Math.min(I.qPlein, DPR) - .01 ? nbP >> 1 : nbP; }
     // ----- boucle -----
     /* 14/12/2026 · UNE SEULE BOUCLE D'IMAGES (cause n° 1 des saccades de la course d'orientation, tablette de Théo et 3D de Clément) :
        avant, un reveiller() appelé PENDANT une image (redim() quand la définition baissait, plein écran « net » de la course d'orientation…)
@@ -13599,8 +13610,8 @@
     function qBas() { return Math.min(I.qMin, Math.min(I.qPlein, DPR) * AL_BAS); }
     function redim() {
       const r = boite.getBoundingClientRect(); I.cssW = Math.max(1, r.width); I.cssH = Math.max(1, r.height);
-      if (LGR) I.qMin = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 600 ? AL_QMIN_TEL : AL_QMIN_LEGER;   // 14/12 : plancher 0,7 sur téléphone, 0,6 sur tablette et grand écran
-      I.qPlein = Math.sqrt((LGR ? AL_PIX_LEGER : AL_PIX_COMPLET) / (I.cssW * I.cssH));   // jamais plus de 1,5 million de pixels à calculer (1,1 million en léger)
+      if (LGR) I.qMin = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) < 600 ? AL_QMIN_TEL : AL_QMIN_LEGER; if (MINI) I.qMin = AL_QMIN_MINI;   // 14/12 : plancher 0,7 sur téléphone, 0,6 sur tablette et grand écran
+      I.qPlein = Math.sqrt((MINI ? AL_PIX_MINI : LGR ? AL_PIX_LEGER : AL_PIX_COMPLET) / (I.cssW * I.cssH));   // jamais plus de 1,5 million de pixels à calculer (1,1 million en léger)
       if (I.pxDepart) { I.q = Math.min(I.q, Math.max(qBas(), Math.sqrt(I.pxDepart / (I.cssW * I.cssH)))); I.pxDepart = 0; }   // la définition retenue la dernière fois sur cet appareil
       const q = I.qEff = Math.max(qBas(), Math.min(I.q, I.qPlein));
       const w = Math.max(2, Math.round(I.cssW * q)), h = Math.max(2, Math.round(I.cssH * q));
@@ -13666,7 +13677,7 @@
       /** recette waouh en cours (tests) : null sans recette ; sinon ce qui est allumé */
       waouh: () => RW ? { brume: !!RW.brume, sol: !!RW.sol, rayons: RW.rayons > 0 && !!(BV[2]), force: RW.rayons, brumeCol: RW.brume ? RW.brume.slice() : null, voile: !!BV[0], lueur: !!BV[1], evite: !!I.evite } : null,
       /** qualité 3D de cette vue (tests) : niveau décidé avant la 1re image, et si une descente est prévue pour la vue suivante */
-      qualite: () => ({ niveau: NIV, suivante: niveauQualite(), descente: I.descente === true, ips: Math.round(1000 / Math.max(1, I.ft)), q: I.qEff, qPleine: Math.min(I.qPlein, DPR), qMin: I.qMin,
+      qualite: () => ({ niveau: NIV, mini: MINI, suivante: niveauQualite(), descente: I.descente === true, ips: Math.round(1000 / Math.max(1, I.ft)), q: I.qEff, qPleine: Math.min(I.qPlein, DPR), qMin: I.qMin,
         allege: I.qEff < Math.min(I.qPlein, DPR) - .01, flocons: nbPVus(), changements: I.al.chgt ? I.al.echecs + "/" + Math.round(I.al.attente / 1000) + "s" : "" }),
       /** un éclair du décor tout de suite (Monde à l'envers, Olympe : captures) */
       eclair() { if (A.eclairs) { I.flash = 1; I.prochainEclair = 4; reveiller(); } },
@@ -14789,7 +14800,7 @@
     atelier: { kit, polyg, etoile, cadrer, mixHex, alea, KU, ECH, DEMI, COULEURS_5, NOMS_5,
       ajouter(id, def, peindre) { if (TRACES[id] || PEINTS[def.peint]) return false; TRACES[id] = def; PEINTS[def.peint] = { peindre }; return true; } },
     /** 26/11/2026 · qualité 3D (un seul réglage pour tous les circuits) : niveau() = "complet" | "leger" pour la prochaine vue ; choix() = "auto" | "complet" | "leger" ; raison() en clair */
-    qualite: { niveau: niveauQualite, choix: choixQualite, raison: () => Q3D.raison },
+    qualite: { niveau: niveauQualite, choix: choixQualite, raison: () => Q3D.raison, alleger: allegerCran, tresLeger },
     /** v20.53 · réponse sans ouvrir de contexte 3D (boutons, choix de la vue) : le vrai test n'a lieu qu'en montant la 3D */
     supporteVite: () => SUPPORTE !== null ? SUPPORTE : !!(window.WebGLRenderingContext),
     /** v20.48 · showroom de l'Écurie : la voiture de la course sur un plateau tournant (v = { nom, couleur, casque, casqueModele, livree, finition, numero }) */

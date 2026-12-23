@@ -20,7 +20,7 @@ const moi = (coutLx, coutNote) => ({ ok: true, version: 15, genere: "2026-12-22T
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], posts = [];
     p.on("pageerror", e => err.push(e.message)); await p.clock.setFixedTime(new Date("2026-12-22T10:00:00"));
     await p.route("https://script.google.com/**", r => { const q = r.request(); let c = null; try { c = JSON.parse(q.postData() || "null"); } catch (e) {}
-      if (/FAUXMOI/.test(q.url()) && c && (c.action === "ordre" || c.ordre)) { posts.push(c); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, message: "Enregistré." }) }); }
+      if (/FAUXMOI/.test(q.url()) && c && (c.action === "ordre" || c.ordre)) { posts.push(c); if (posts.partiel) { posts.partiel = false; return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: false, erreur: "partiel", message: "Une seule ligne écrite.", details: { ecrites: [0], ratees: [1] } }) }); } return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, message: "Enregistré." }) }); }
       r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(q.url()) ? data : versus) }); });
     await p.addInitScript(() => { for (const [k, v] of [["versus.cle", "x"], ["versus.q3dAffichette", "1"], ["versus.tuto1", "1"], ["versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"], ["versus.moi.cle", "x"], ["versus.etat", '{"ouverture":"moi"}']]) localStorage.setItem(k, v); });
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForTimeout(3000);
@@ -65,6 +65,35 @@ const moi = (coutLx, coutNote) => ({ ok: true, version: 15, genere: "2026-12-22T
     ok(o.length === 1 && o[0].type === "Intérêts" && +o[0].montant === 20.37 && o[0].enveloppe === ENV && String(o[0].date).startsWith("2026-12-08") && !err.length, nom + " : un seul envoi, le dividende du 08/12", { posts, err, t: x ? "" : await p.evaluate(() => document.querySelector("#m-saisie").innerText.slice(0, 500)) }); await ctx.close();
   };
   await Promise.all([["dividende oublié (clair)", -20.37, 20.37, true, false], ["dividende oublié (sombre, 2 anomalies)", -20.37, 20.37, true, true, true], ["achat d'un autre montant", -20.37, 55, false, false]].map(oubli));
+  // v24.30 : « Qu'est-ce qui a payé cet achat ? » à la saisie (assurance-vie) : virement, dividende réinvesti, ou argent déjà là ; ailleurs, la question d'avant
+  const paye = async ([nom, choix, attendu, sombre, regime]) => {
+    const d = moi(3600); if (regime) d.ref.enveloppes[0].regime = regime; d.groupes[0].lignes.push({ code: "", nom: "Espèces", especes: true, valeur: 3 });
+    const { ctx, p, err, posts } = await ouvrir(d, sombre), av = !regime;
+    await p.evaluate(() => Moi.__saisie({ type: "Achat", env: "Assurance-vie", actif: "WLD", date: "2026-12-08", dateChoisie: true, qte: "0,05", qteTape: true, montant: "20,37" })); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove())); await p.click("#f-envoyer"); await p.waitForTimeout(400);
+    const q = await p.evaluate(() => ({ t: document.querySelector("#m-q-t").textContent, n: [...document.querySelectorAll("[data-apport]")].map(x => x.dataset.apport).join(), large: document.documentElement.scrollWidth <= innerWidth }));
+    ok(q.large && (av ? /Qu'est-ce qui a payé/.test(q.t) && q.n === "1,d,0" : /As-tu viré/.test(q.t) && q.n === "1,0"), nom + " : la question", q);
+    if (choix === "alerte") { await p.click('[data-apport="0"]'); await p.waitForTimeout(300); const t = await p.evaluate(() => document.querySelector("#m-alertes").innerText); await p.screenshot({ path: path.join(CAP, "paye-alerte" + (av ? "" : "-pea") + ".png") });
+      if (!av) { ok(!(await p.$("[data-paye]")) && /il manque 17,37/.test(t), nom + " : l'alerte d'avant", t); await ctx.close(); return; }
+      ok(/il manque 17,37.*Qu'est-ce qui l'a payé/s.test(t) && (await p.$$("[data-paye]")).length === 2 && await p.evaluate(() => document.querySelector("#f-envoyer").disabled), nom + " : rien ne le paie → l'alerte propose les deux réponses", t); await p.click('[data-paye="d"]'); }
+    else await p.click('[data-apport="' + choix + '"]');
+    await p.waitForTimeout(300); await p.screenshot({ path: path.join(CAP, "paye-1-" + (sombre ? "sombre" : "clair") + ".png") });
+    await p.click("#f-envoyer"); await p.waitForTimeout(400); const ph = await p.evaluate(() => document.querySelector("#m-pane-ordre").innerText); await p.screenshot({ path: path.join(CAP, "paye-2-" + (sombre ? "sombre" : "clair") + ".png") });
+    await p.click("#f-envoyer"); await p.waitForTimeout(1500); const o = posts.flatMap(x => x.ordres || []);
+    ok(o.map(x => x.type + ":" + x.montant).join() === attendu && !err.length && (choix === "1" || /dividende réinvesti de 20,37/.test(ph) && !/versement/i.test(ph.replace(/Modifier le versement|Versement/g, ""))), nom + " : enregistré " + attendu, { o, err, ph }); await ctx.close(); };
+  await Promise.all([["dividende (clair)", "d", "Intérêts:20.37,Achat:20.37", false], ["dividende (sombre)", "d", "Intérêts:20.37,Achat:20.37", true], ["virement", "1", "Apport:20.37,Achat:20.37", false], ["argent déjà là, mais trop peu", "alerte", "Intérêts:20.37,Achat:20.37", false], ["PEA", "alerte", "", false, "PEA"]].map(paye));
+  // v24.30 : coupure à mi-chemin (dividende écrit, achat non) → modifier puis renvoyer : seul l'achat repart ; suppression d'un tel achat : le dividende lié est proposé aussi
+  const coupe = async () => { const d = moi(3600); d.groupes[0].lignes.push({ code: "", nom: "Espèces", especes: true, valeur: 3 }); const { ctx, p, err, posts } = await ouvrir(d, false); posts.partiel = true;
+    await p.evaluate(() => Moi.__saisie({ type: "Achat", env: "Assurance-vie", actif: "WLD", date: "2026-12-08", dateChoisie: true, qte: "0,05", qteTape: true, montant: "20,37" })); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove())); await p.click("#f-envoyer"); await p.waitForTimeout(300); await p.click('[data-apport="d"]'); await p.waitForTimeout(300); await p.click("#f-envoyer"); await p.waitForTimeout(300); await p.click("#f-envoyer"); await p.waitForTimeout(2000);
+    const t1 = await p.evaluate(() => (document.querySelector("#m-saisie") || {}).innerText); await p.evaluate(() => { const l = document.querySelector('#m-saisie [data-etape="2"]'); if (l) l.click(); }); await p.waitForTimeout(300);
+    await p.fill("#f-qte", "0,06"); await p.waitForTimeout(300); for (let k = 0; k < 3 && posts.length < 2; k++) { const c = await p.$('[data-conf]'); if (c) await c.click(); await p.waitForTimeout(200); const b = await p.$("#f-envoyer:not([disabled])"); if (b) await b.click(); await p.waitForTimeout(700); }
+    const l = posts.map(x => (x.ordres || []).map(o => o.type).join("+")); ok(l.join(" | ") === "Intérêts+Achat | Achat" && !err.length, "coupure à mi-chemin : le dividende n'est jamais écrit deux fois", { l, err, t1, t: await p.evaluate(() => document.querySelector("#m-saisie").innerText) }); await ctx.close(); };
+  const efface = async () => { const d = moi(3600); d.ref.journal = [{ ligne: 12, type: "Achat", enveloppe: "Assurance-vie", actif: "WLD", quantite: .05, date: "2026-12-08", montant: 20.37, app: true }, { ligne: 11, type: "Intérêts", enveloppe: "Assurance-vie", date: "2026-12-08", montant: 20.37, app: true }];
+    const { ctx, p, err, posts } = await ouvrir(d, false); await p.evaluate(() => Moi.__saisie({ type: "Achat", env: "Assurance-vie" })); await p.waitForTimeout(400); await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); document.querySelectorAll("#m-seg button")[1].click(); }); await p.waitForTimeout(400);
+    await p.click('[data-suppr="0"]'); await p.waitForTimeout(300); const t = await p.evaluate(() => [...document.querySelectorAll(".ja")].map(x => x.innerText).join(" ")); await p.click("[data-suppr2]"); await p.waitForTimeout(1500);
+    ok(/Le dividende de 20,37/.test(t) && /Supprimer aussi le dividende/.test(t) && posts.filter(x => x.action === "supprimer" ).map(x => x.ordre.type).join() === "Achat,Intérêts" && !err.length, "supprimer l'achat : « Supprimer aussi le dividende »", { t, posts, err }); await ctx.close(); };
+  await Promise.all([coupe(), efface()]);
   await Promise.all([theme(false), theme(true), ...[["même prix de revient", moi(3600)], ["écart trop grand pour un dividende (300 €)", moi(3900)], ["Moi au-dessus de Linxea", moi(3560)], ["déjà corrigé à la main depuis le point", moi(3640, 3560)]].map(rien)]);
   await b.close(); console.log(nko ? nko + " NON" : "tout OUI"); process.exit(nko ? 1 : 0);
 })();

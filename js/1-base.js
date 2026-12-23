@@ -960,7 +960,6 @@ function rendreClassement() {
   glisserTour(v, avantTour);
   bandesDefilantes(v);
   expliquerBadges(v);
-  if (typeof annoncerLutin === "function") annoncerLutin();   // 🧝 v21.61 : l'annonce, une seule fois
   if (typeof annoncerNouveauxObjets === "function") setTimeout(annoncerNouveauxObjets, 600);   // ✨ v22.07 : la bulle « Nouveau » (js/19-vitrine.js)
   if (animer) compterChiffres(v.querySelector(".tour"));
   v.querySelectorAll(".pos[data-nom]").forEach(el => {

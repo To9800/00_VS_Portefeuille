@@ -1224,37 +1224,12 @@ function choixBadgesDe(nom, e, fam) { const f = fam === "jeux" ? "jeux" : "bours
   if (!basesSeules()) return cf; const d = cf.filter(id => id === LUTIN.id); return d.length ? d : null; }
 /** v21.69 (Théo) · les badges qu'on peut épingler : pendant le tour de chauffe, seulement ceux vraiment possédés de décembre (le Lutin) ; rien de 2027 ne fuit */
 function badgesChoix(nom, fam) { const l = basesSeules() ? (aLutin(nom) ? [badgeLutin()] : []) : badgesPossedes(nom); return fam ? l.filter(b => familleBadge(b.id) === fam) : l; }   // 🏅🎮 v23.78 : fam = « bourse » ou « jeux » (rien = tous)
-/** la remise à zéro est arrivée du serveur : le Lutin est distribué (une fois pour toutes), annoncé, et la vue se redessine */
+/** la remise à zéro est arrivée du serveur : le Lutin est distribué (une fois pour toutes ; sa fenêtre d'annonce est retirée depuis la v24.28, Théo), et la vue se redessine */
 function distribuerLutin(rp) {
   try { rp = Number(rp); if (!(rp > 0) || simulation() || (typeof aventApercu === "function" && aventApercu()) || lutinOffert()) return;
     stock.set("versus.lutin", String(rp));
-    if (D && document.readyState !== "loading") setTimeout(() => { try { const v = vueActive(); if ((v === "classement" || v === "fiche") && !document.querySelector(".av-ov")) rendreVue(v); else annoncerLutin(); } catch (e) { } }, 0);
+    if (D && document.readyState !== "loading") setTimeout(() => { try { const v = vueActive(); if ((v === "classement" || v === "fiche") && !document.querySelector(".av-ov")) rendreVue(v); } catch (e) { } }, 0);
   } catch (e) { /* jamais bloquant */ }
-}
-/** une seule fois par appareil, à la première apparition : la fenêtre d'annonce (même fenêtre que les succès dorés, « revel excl-an »).
- *  Jamais en simulation ni en aperçu admin ; attend qu'aucune autre fenêtre ne soit ouverte (calendrier, cérémonie, règles). Le bouton retour la ferme (fermerFenetreOuverte). */
-function annoncerLutin() {
-  try { if (typeof f1Apres === "function" && f1Apres(annoncerLutin)) return;   // 📬 après la file du 1er
-    if (!lutinOffert() || simulation() || apercuSaison() || (typeof aventApercu === "function" && aventApercu()) || stock.get("versus.lutinVu")) return;
-    if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d") || (typeof BA_OUVERTE !== "undefined" && BA_OUVERTE)) return;   // une autre fenêtre : ce sera au prochain affichage du Classement
-    stock.set("versus.lutinVu", "1");
-    const o = document.createElement("div"); o.className = "revel excl-an lutin-an"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Nouveau départ des jeux de Noël");
-    o.innerHTML = '<div class="rv-c"><span class="tuto-k">🔧 Nouveau départ des jeux de Noël</span>' +
-      '<p class="lt-txt">Les scores et les essais des jeux de Noël repartent à zéro, avec le même parcours pour tout le monde. Merci pour votre patience !</p>' +
-      '<div class="ea-l" style="--i:0"><span class="ea-ico lt-grand" aria-hidden="true">' + lutinSvg("grand") + "</span><b>" + esc(LUTIN.nom) + "</b><small>Offert à tous les pilotes</small></div>" +
-      '<p class="lt-txt">Il est maintenant à côté de ton nom, et de celui de chaque pilote, dans le Classement.</p>' +
-      '<div class="btn-row"><button class="btn acc" type="button" data-lt="voir">' + lutinSvg("bouton") + ' Voir mon badge</button><button class="btn ghost" type="button" data-lt="ok" aria-label="Fermer">Fermer</button></div></div>';
-    document.body.appendChild(o);
-    const fermer = () => o.remove();
-    o.querySelector('[data-lt="ok"]').addEventListener("click", fermer);
-    o.querySelector('[data-lt="voir"]').addEventListener("click", () => { fermer(); voirLutin(); });
-  } catch (e) { /* jamais bloquant */ }
-}
-/** « Voir mon badge » : le Classement, et la ligne du pilote brille quelques secondes */
-function voirLutin() {
-  try { const moi = moiPilote(); if (vueActive() !== "classement") allerA("classement");
-    setTimeout(() => { const l = [...document.querySelectorAll("#v-classement .pos[data-nom]")].find(x => x.dataset.nom === moi); if (!l) return;
-      l.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); l.classList.add("lutin-vu"); setTimeout(() => l.classList.remove("lutin-vu"), 3600); }, 250); } catch (e) { /* rien */ }
 }
 /* ---------- ✨ L'ANNONCE D'UNE LÉGENDE (Théo, 08/12/2026 : « le jour où on décroche une Légende, il faut que quelqu'un s'affiche… c'est rare ») ----------
    À l'ouverture de l'appli, une fois par Légende et par appareil (versus.legVues, stockage local protégé), chaque joueur voit qui vient de décrocher

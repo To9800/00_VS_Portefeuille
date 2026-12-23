@@ -193,7 +193,7 @@ function annoncerNouveauxObjets() {
     if (typeof roiNoelAVoir === "function" && roiNoelAVoir()) return;   // 👑 la cérémonie du Roi de Noël passe d'abord (elle montre déjà ses objets ; js/43-roi-noel.js)
     const qui = quiEcurie(); if (!qui || document.querySelector(".nv-bulle")) return;
     try { if (VUE_AFFICHEE === "trophees" && jxMode() === "vitrine") return; } catch (e) { }   // v22.09 : déjà dans la Vitrine, pas de bulle par-dessus
-    if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d, .tuto, .lutin-an")) return;   // une autre fenêtre : au prochain affichage
+    if (document.querySelector(".revel, .regles, .nvs, .av-ov, .av-case, .af3d, .tuto")) return;   // une autre fenêtre : au prochain affichage
     const o = nvBulleVus(), vus = new Set(Array.isArray(o[qui]) ? o[qui] : []), l = nouveauxEcurie(qui).filter(k => !vus.has(k)); if (!l.length) return;
     o[qui] = [...vus].concat(l).slice(-300); stock.set("versus.nvBulle", JSON.stringify(o));   // annoncé une seule fois
     const [s, id] = l[0].split("."), un = l.length === 1, e = equipDe(qui);

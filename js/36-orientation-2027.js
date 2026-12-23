@@ -94,8 +94,15 @@ function ori27Html(mois) {
   const etat = fini ? "✅ Course courue : <b>" + esc(oriTempsCourt(v.moi.s)) + "</b>" : refus ? "❌ Ton temps (" + esc(oriDuree(c.s)) + ") a été refusé : " + esc(c.refus) : attente ? "🏁 Arrivé en <b>" + esc(oriDuree(c.s)) + "</b>, mais ton temps n'est pas encore parti." :
     lancee ? "⏱️ Ta course est lancée : le chrono tourne, reprends-la vite !" : ap ? "👁️ Aperçu admin : balises d'exemple inventées, rien n'est envoyé." : !v ? (O27.echec ? "📶 La course n'a pas pu être chargée (réseau ?)." : "⏳ La course arrive…") : "Tu n'as pas encore couru : prends ton temps avant de partir.";
   return '<p class="ori-une">⚠️ Une seule tentative</p><p class="av-t ori-regle">' + esc(oriAide(jeu)) + "</p>" + oriVoici() + '<p class="ori-rec">' + etat + "</p>" +
-    (bouton ? '<div class="btn-row ori-go">' + bouton + "</div>" : "") + ori27HtmlClas(v, mois, ap);
+    (bouton ? '<div class="btn-row ori-go">' + bouton + "</div>" : "") + (ori27Testable(mois) && typeof enqEssaiHtml === "function" ? enqEssaiHtml(mois) : "") + ori27HtmlClas(v, mois, ap);
 }
+/** ⚠️ « Une seule tentative » (la même question depuis la fenêtre ou depuis la carte testée) */
+function ori27Confirmer() { const ap = ori27Apercu(); return confirmerUneSeule({ quoi: ap ? "pour les joueurs, une fois partis, leur course compte, même s'ils s'arrêtent en route. (👁️ Aperçu : rien n'est envoyé.)" : "une fois parti, ta course compte, même si tu t'arrêtes en route.",
+      plein: "📱 La course se joue en plein écran : la carte s'ouvre tout de suite, et le chrono ne part que quand tu touches le gros ▶ Partir.",
+      chrono: "Le chrono s'arrête à la dernière balise. ⏸️ Pause possible " + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout (la carte est cachée pendant la pause). Si tu quittes, le chrono continue.",
+      oui: ap ? "🧭 Oui, je pars (aperçu)" : "🧭 Oui, je pars" }); }
+/** 🗺️ v24.28 : la carte se teste avant de partir, jamais une fois la course lancée */
+function ori27Testable(mois) { const v = ori27Vue(mois); return !ori27Apercu() && !!v && !!v.ouverte && !v.moi && !oriCourseLue("ori" + mois); }
 function ori27HtmlClas(v, mois, ap) {
   const MED = ["🥇", "🥈", "🥉"], PTS = [5, 3, 2, 1], moi = ori27Moi(), l = v && Array.isArray(v.classement) ? v.classement.filter(x => x && typeof x.nom === "string") : [], i = l.findIndex(x => x.nom === moi);
   const L = ap ? '<p class="av-vide">👁️ Aperçu : le classement des joueurs s\'affiche ici (meilleur temps d\'abord).</p>' : l.length ? '<ol class="av-clas-l">' + l.map((x, k) => '<li class="' + (x.nom === moi ? "moi" : "") + (k < 3 ? " m" + (k + 1) : "") + '"><span class="av-pl">' + (MED[k] || k + 1 + "e") +
@@ -115,14 +122,12 @@ function ori27Ouvrir(mois) {
   const fermer = () => o.remove();
   o.addEventListener("click", async e => {
     if (e.target === o || (e.target.closest && e.target.closest(".av-x, [data-av-fermer]"))) { fermer(); return; }
+    const te = e.target.closest && e.target.closest("[data-enq-essai]"); if (te) { enqEssai(mois, "ori"); return; }
     const b = e.target.closest && e.target.closest("[data-ori27-partir], [data-ori27-renvoyer]"); if (!b || b.disabled) return;
     const jeu = "ori" + mois;
     if (b.dataset.ori27Renvoyer !== undefined) { renvoyerOrientation(jeu, b); return; }
     const ap = ori27Apercu();
-    if (!oriCourseLue(jeu) && !(ori27Vue(mois) && ori27Vue(mois).moi) && !(await confirmerUneSeule({ quoi: ap ? "pour les joueurs, une fois partis, leur course compte, même s'ils s'arrêtent en route. (👁️ Aperçu : rien n'est envoyé.)" : "une fois parti, ta course compte, même si tu t'arrêtes en route.",
-      plein: "📱 La course se joue en plein écran : la carte s'ouvre tout de suite, et le chrono ne part que quand tu touches le gros ▶ Partir.",
-      chrono: "Le chrono s'arrête à la dernière balise. ⏸️ Pause possible " + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout (la carte est cachée pendant la pause). Si tu quittes, le chrono continue.",
-      oui: ap ? "🧭 Oui, je pars (aperçu)" : "🧭 Oui, je pars" }))) return;
+    if (!oriCourseLue(jeu) && !(ori27Vue(mois) && ori27Vue(mois).moi) && !(await ori27Confirmer())) return;
     lancerOrientation(jeu, b);
   });
   ori27Charger(true);

@@ -1,7 +1,6 @@
 /* Test (02/12/2026, décision de Théo) · 🧝 « Lutin impatient » (v21.61) : badge offert à TOUS les pilotes en excuse pour le nouveau départ des jeux de Noël.
    Gagné dès que le serveur envoie la remise à zéro de l'Avent (V121, « repart »), gardé pour toujours sur l'appareil ; seule exception au tour de chauffe
-   (visible en décembre à côté du nom, sans les autres badges) ; annoncé une seule fois par une fenêtre (« 🔧 Nouveau départ des jeux de Noël »,
-   boutons « 🧝 Voir mon badge » et « Fermer », bouton retour du téléphone). Fausses données uniquement (serveur Google intercepté).
+   (visible en décembre à côté du nom, sans les autres badges) ; sa fenêtre d'annonce est supprimée depuis la v24.28 (Théo, 23/12). Fausses données uniquement (serveur Google intercepté).
    🏅🎮 v23.78 (Théo, 15/12) : le Lutin est un badge des JEUX : il n'est plus sur la ligne du Classement de la Bourse, il s'affiche à côté du nom
    dans les classements des jeux (nomJeuxLigne, posé ici dans une bande de test « .pos-jx » sous le Classement pour les contrôles de dessin et de toucher).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tlutin.js   (PORT=… pour un autre port ; CAPTURES=dossier pour les captures) */
@@ -41,12 +40,6 @@ const TXT = "🎄 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   const lutinBourse = p => p.evaluate(() => document.querySelectorAll(".pos[data-nom] .bdg.lutin").length);
   const lignes = p => poserJx(p).then(() => p.evaluate(() => [...document.querySelectorAll(".pos-jx[data-nom]")].map(el => ({ nom: el.dataset.nom, lutin: el.querySelectorAll(".bdg.lutin").length, bdg: el.querySelectorAll(".bdg").length, t: (el.querySelector(".bdg.lutin") || {}).dataset ? el.querySelector(".bdg.lutin").dataset.bdg : "" }))));
   const annonces = p => p.evaluate(() => window.__annonces);
-  const debordeAn = pp => pp.evaluate(() => { const c = document.querySelector(".lutin-an .rv-c"); if (!c) return false; const r = c.getBoundingClientRect();
-    return document.documentElement.scrollWidth <= window.innerWidth + 1 && r.left >= 0 && r.right <= window.innerWidth + 1 && [...c.querySelectorAll("*")].every(e => { const q = e.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1; }); });
-  const contenuAn = pp => pp.evaluate(() => { const o = document.querySelector(".lutin-an"); if (!o) return null; const t = o.textContent, ico = o.querySelector(".ea-ico");
-    return { titre: /🔧 Nouveau départ des jeux de Noël/.test(t), zero: /repartent à zéro/.test(t), parcours: /même parcours pour tout le monde/.test(t), merci: /Merci pour votre patience/.test(t),
-      grand: !!ico && !!ico.querySelector("svg.lutin-svg") && parseFloat(getComputedStyle(ico.querySelector("svg.lutin-svg")).width) >= 90 && !/🧝/.test(o.innerText), nom: /Lutin impatient/.test(t) && /Offert à tous les pilotes/.test(t),
-      phrase: /Il est maintenant à côté de ton nom, et de celui de chaque pilote, dans le Classement/.test(t), voir: !!o.querySelector('[data-lt="voir"]'), fermer: !!o.querySelector('[data-lt="ok"]') }; });
 
   // 1 · serveur pas encore à jour : aucun 🧝 nulle part
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, serviceWorkers: "block" });
@@ -63,14 +56,7 @@ const TXT = "🎄 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   ok(await lutinBourse(p) === 0, "Classement de la Bourse : aucun 🧝 (c'est un badge des jeux, v23.78)");
   ok(L.every(x => x.bdg === 1), "en décembre, aucun autre badge sur les lignes " + JSON.stringify(L.map(x => x.bdg)));
   ok(await p.evaluate(() => badgesPossedes("Théo").length === 0 && badgesAffiches("Kévin").length === 0 && badgesAffiches("Kévin", null, "jeux").map(b => b.id).join() === "lutin" && basesSeules()), "en décembre : rien dans les badges possédés (onglet Badges), seul le Lutin affiché (côté Jeux)");
-  ok(await annonces(p) === 1 && !!(await p.$(".lutin-an")), "la fenêtre d'annonce est apparue");
-  const C = await contenuAn(p);
-  ok(C && Object.values(C).every(Boolean), "annonce : titre, 3 lignes, badge en grand, phrase du Classement, 2 boutons " + JSON.stringify(C));
-  await p.clock.runFor(1500);
-  const capA = CAP + "/tlutin-annonce-clair.png"; await p.screenshot({ path: capA });
-  ok(await debordeAn(p), "annonce 390 px clair : rien ne déborde (" + capA + ")");
-  await p.evaluate(() => history.back()); await p.clock.runFor(800);
-  ok(!(await p.$(".lutin-an")) && await p.evaluate(() => vueActive()) === "classement", "le bouton retour du téléphone ferme l'annonce (on reste sur le Classement)");
+  ok(await annonces(p) === 0 && !(await p.$(".revel")), "v24.28 (Théo, 23/12) : plus aucune fenêtre d'annonce du Lutin");
   await poserJx(p);
   const bouge = pp => pp.evaluate(() => [...document.querySelectorAll(".bdg.lutin")].filter(x => x.classList.contains("tape") || x.getAnimations().length).length);
   const P = await p.evaluate(() => [...document.querySelectorAll(".pos-jx .bdg.lutin")].map(x => { const c = getComputedStyle(x), r = x.getBoundingClientRect();
@@ -95,10 +81,6 @@ const TXT = "🎄 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   await p.evaluate(() => ouvrirFicheDe("Clément")); await p.clock.runFor(2000);
   ok(await p.evaluate(() => document.querySelectorAll(".f-tete .bdg.lutin").length === 1 && document.querySelectorAll(".f-tete .bdg").length === 1), "vitrine : 🧝 à côté du nom dans l'en-tête de la fiche, seul");
   await p.evaluate(() => allerA("classement")); await p.clock.runFor(2000);
-
-  // 3 · une seule annonce : nouvel état du serveur, nouveau rendu → pas de 2e annonce
-  await p.evaluate(() => chargerAvent(true)); await p.clock.runFor(3000); await p.evaluate(() => rendreVue("classement")); await p.clock.runFor(2000);
-  ok(await annonces(p) === 1 && !(await p.$(".lutin-an")), "l'annonce une seule fois (après un nouvel état et un nouveau rendu)");
 
   // captures 390 px, clair
   const capt = async (pp, nom) => { await poserJx(pp); const el = await pp.$('.pos-jx[data-nom="Théo"]'); const f = CAP + "/" + nom; await (el ? el.screenshot({ path: f }) : pp.screenshot({ path: f })); await pp.screenshot({ path: f.replace(".png", "-page.png") }); return f; };
@@ -133,26 +115,15 @@ const TXT = "🎄 Lutin impatient : offert à tous les pilotes le 2 décembre 20
   const ctxJ = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
   await ctxJ.addInitScript(() => { if (!localStorage.getItem("versus.lutin")) localStorage.setItem("versus.lutin", "1796300000000"); });
   p = await page(ctxJ, "2027-01-05T19:00:00");
-  ok(!!(await p.$(".lutin-an")), "annonce pas encore vue sur cet appareil : elle s'affiche");
-  await p.click('.lutin-an [data-lt="ok"]'); await p.clock.runFor(500);
-  ok(!(await p.$(".lutin-an")) && await p.evaluate(() => stock.get("versus.lutinVu") === "1"), "« Fermer » ferme l'annonce (vue pour toujours)");
+  ok(await annonces(p) === 0, "janvier, appareil neuf : pas d'annonce");
   ok(await p.evaluate(() => saisonJouee() && badgesPossedes("Nicolas").some(b => b.id === "lutin") && badgesAffiches("Nicolas", { badgesj: ["lutin"] }, "jeux").map(b => b.id).join() === "lutin" && !badgesAffiches("Nicolas", { badges: ["lutin"] }).some(b => b.id === "lutin")), "janvier : 🧝 parmi les badges possédés, épinglable côté Jeux (jamais côté Bourse)");
   await p.close(); await ctxJ.close();
 
-  // 5 bis · sombre, depuis l'onglet Mois : « 🧝 Voir mon badge » ferme, emmène au Classement et fait briller la ligne du pilote
+  // 5 bis · sombre, « réduire les animations »
   const ctxV = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", reducedMotion: "reduce" });
   await ctxV.addInitScript(() => { if (!localStorage.getItem("versus.lutin")) localStorage.setItem("versus.lutin", "1796300000000"); });
   p = await page(ctxV, "2026-12-04T10:00:00", "dark");
-  ok(await annonces(p) === 1 && !!(await p.$(".lutin-an")), "sombre : l'annonce s'affiche");
-  await p.clock.runFor(1500);
-  const capS = CAP + "/tlutin-annonce-sombre.png"; await p.screenshot({ path: capS });
-  ok(await debordeAn(p), "annonce 390 px sombre : rien ne déborde (" + capS + ")");
-  await p.evaluate(() => allerA("mois")); await p.clock.runFor(800);
-  await p.click('.lutin-an [data-lt="voir"]'); await p.clock.runFor(600);
-  const V = await p.evaluate(() => ({ an: !!document.querySelector(".lutin-an"), vue: vueActive(), brille: [...document.querySelectorAll("#v-classement .pos.lutin-vu")].map(x => x.dataset.nom) }));
-  ok(!V.an && V.vue === "classement" && V.brille.join() === "Kévin", "« 🧝 Voir mon badge » : fenêtre fermée, Classement, la ligne de Kévin brille " + JSON.stringify(V));
-  await p.clock.runFor(4000);
-  ok(await p.evaluate(() => !document.querySelector(".pos.lutin-vu")), "la ligne arrête de briller après quelques secondes");
+  await p.evaluate(() => allerA("classement")); await p.clock.runFor(800);
   await poserJx(p); await p.click('.pos-jx[data-nom="Clément"] .bdg.lutin'); const rm = await p.evaluate(() => { const x = document.querySelector('.pos-jx[data-nom="Clément"] .bdg.lutin'), t = document.querySelector("#toast"); return { tape: x.classList.contains("tape"), n: x.getAnimations().length, bulle: !!t && !t.hidden }; });
   ok(!rm.tape && !rm.n && rm.bulle, "« réduire les animations » : pas de rebond, seulement la bulle " + JSON.stringify(rm));
   await p.close(); await ctxV.close();

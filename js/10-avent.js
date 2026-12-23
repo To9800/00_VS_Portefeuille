@@ -1763,8 +1763,8 @@ function demanderJetonAvent(id, G, deja) {   // deja = 🔑 v21.86 : la demande 
     if (!aventEnLigne()) { if (!avJetonPossible()) return; const pid = G.pid, e = avJx(pid, id, G.tj || Date.now()); e.G = G;
       if (G.jeton === undefined) G.jeton = ""; avPatcherJeton(id, pid, ""); avPlanifierJeton(pid); return; }
     const pid = G.pid, e = avJx(pid, id, G.tj || Date.now()); e.G = G;
-    const demander = () => posterAdmin({ action: "avent", op: "debut", jeu: id }, 25000);   // 🔑 v21.71 (relecture) : 25 s (le verrou du serveur peut attendre 20 s)
-    AV_DEBUTS[pid] = (deja || demander()).then(rep => rep && !rep.ok && rep.erreur === "occupe" ? demander() : rep).catch(() => null).then(rep => {   // serveur occupé : un seul réessai
+    const demander = encore => posterAdmin(Object.assign({ action: "avent", op: "debut", jeu: id }, encore ? { retard: Math.round(Math.max(0, Date.now() - e.tj) / 100) / 10 } : {}), 25000);   // 🔑 v21.71 (relecture) : 25 s (le verrou du serveur peut attendre 20 s)
+    AV_DEBUTS[pid] = (deja || demander()).then(rep => rep && !rep.ok && rep.erreur === "occupe" ? demander(true) : rep).catch(() => null).then(rep => {   // serveur occupé : un seul réessai
       const j = avJetonDe(rep);   // null = serveur d'avant les jetons (il répond par l'état) : le record part sans
       if (j !== undefined) { if (G.pid === pid && G.jeton === undefined) G.jeton = j; e.ok = true; avPatcherJeton(id, pid, j); return j; }   // partie déjà finie (très courte) : le jeton rejoint son record et ses essais en file
       // 🔁 v21.81 (03/12, Devlin) : la demande a échoué (réseau faible, serveur occupé 2 fois, 25 s dépassées) : on la refait en silence, avec le retard
@@ -1952,6 +1952,8 @@ async function envoyerFileAvent() {
       const f = fileAvent(), y = f[jeu];
       if (rep && rep.ok) { if (y && y.s === x.s) delete f[jeu]; if (ess) retirerEssaisAvent(jeu, ess, tps); recevoirAvent(rep); }
       else if (rep && rep.erreur === "saisie" && /impossible/i.test(rep.message || "")) { if (y) y.apres = Date.now() + 20 * 60000; relancerAventDans(20 * 60000 + 500); }   // 02/12 (Théo) : un serveur pas encore à jour refuse un vrai score à 3 vies (ancien plafond) : il reste en file, chez soi, et repart toutes les 20 min jusqu'à la mise à jour du serveur
+      else if (rep && rep.erreur === "saisie" && /pour le temps écoulé/.test(rep.message || "") && y && y.s === x.s && (y.te || 0) < 4) {   // ⏱️ v24.31 (Nicolas, 23/12) : la demande de départ est arrivée tard au serveur : le départ n'est pas perdu, on renvoie un peu plus tard (30 s, 4 fois au plus) au lieu d'abandonner un vrai record
+        y.te = (y.te || 0) + 1; y.apres = Date.now() + 30000; relancerAventDans(30500); }
       else if (rep && ["saisie", "fini", "tot", "refus", "manquee"].includes(rep.erreur)) { if (y && y.s === x.s) delete f[jeu]; avSignalerRefus(jeu, x, rep);   // 🔁 v21.81 : noté dans 🩺 Santé
         if (rep.erreur === "saisie" || rep.erreur === "manquee") {   // Avent 26/11 : un record d'une case que le serveur n'a pas comptée ne reste pas affiché chez soi
         avRefusGarde(jeu, x.s);   // v21.71 (relecture) : jamais effacé sans rester affiché (« gardé sur ton téléphone »)

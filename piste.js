@@ -14470,6 +14470,9 @@
     }
     function boucle(now) {
       raf = 0; if (!svg.isConnected) return; const a = I.anim; if (!a || I.suspendu) return;
+      // v24.29 (Théo, 23/12/2026 : « le défilement saccade ») : pendant qu'on fait défiler la page, les voitures attendent puis repartent d'où elles étaient (jamais pendant une course scénarisée ni en plein écran)
+      if (!a.scen && window.BATTERIE && BATTERIE.defile && BATTERIE.defile() && !svg.closest(".gp-plein")) { a.att = a.att || now; raf = requestAnimationFrame(boucle); return; }
+      if (a.att) { a.t0 += now - a.att; a.att = 0; }
       const e = clamp((now - a.t0) / a.duree, 0, 1), k = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
       I.e = e; if (a.scen) { I.pts = a.scen(e); if (EV && EV.permuter) try { EV.permuter(e, I.pts); } catch (er) { } } else Object.keys(a.a).forEach(n => I.pts[n] = (a.de[n] || 0) + ((a.a[n] || 0) - (a.de[n] || 0)) * k); poser();
       if (e < 1) raf = requestAnimationFrame(boucle); else { I.anim = null; poser(); if (a.fin) a.fin(); }   // v22.18 : à l'arrivée, l'ordre d'affichage final (le 1er dessus) tout de suite

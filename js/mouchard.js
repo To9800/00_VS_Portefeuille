@@ -265,7 +265,10 @@
       } else if (c.t >= 20) delete F.cumul[ec];   // assez de mesure sans souci : on repart de zéro
     } catch (e) { }
   }
-  document.addEventListener("scroll", () => debut("defilement", 350), { capture: true, passive: true });
+  // v24.29 (Théo, 23/12/2026 : « le défilement des fois saccade ») : le contrôle complet une seule fois par geste ; ensuite, à chaque cran, on note juste l'heure
+  F.vu = 0; F.garde = 0;
+  const garder = () => { const r = F.vu + 350 - performance.now(); if (r > 20) { F.garde = setTimeout(garder, r); return; } F.garde = 0; debut("defilement", 0); };
+  document.addEventListener("scroll", () => { F.vu = performance.now(); if (F.garde) return; debut("defilement", 60000); F.garde = setTimeout(garder, 350); }, { capture: true, passive: true });
   document.addEventListener("click", e => { try { if (e.target && e.target.closest && e.target.closest(ONGLETS)) debut("onglet", 1000); } catch (x) { } }, { capture: true, passive: true });
 
   window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P, _F: F, mesure: mesure, envoyerMesures: envoyerMesures, BORNES: BORNES, fluideActif: marque };

@@ -848,6 +848,7 @@ $("#corps-notifs").addEventListener("click", e => {
   const fe = e.target.closest("[data-notif-fe]"); if (fe && window.Moi) { window.Moi.feVerifie(); $("#corps-notifs").innerHTML = window.Moi.notifications(); toast("Noté : je te le redemande dans 3 mois."); return; }
   const pt = e.target.closest("[data-notif-pt]"); if (pt && window.Moi && window.Moi.voirPoint) { $("#notifs").hidden = true; window.Moi.voirPoint(pt.dataset.notifPt); return; }   // 📍 11/12 : point dont un PRU ne colle plus
   const ig = e.target.closest("[data-notif-ign]"); if (ig && window.Moi && window.Moi.ignorerRappel) { window.Moi.ignorerRappel(ig.dataset.notifIgn); $("#corps-notifs").innerHTML = window.Moi.notifications(); toast("Rappel mis de côté : je ne t'en parle plus avant 45 jours."); return; }   // v24.11
+  if (e.target.closest("[data-notif-div]")) { $("#notifs").hidden = true; if (window.Moi && Moi.noterDividende) Moi.noterDividende(); return; }   // v24.29 : dividende réinvesti, saisie pré-remplie
   const b = e.target.closest("[data-notif-faire],[data-notif-tard],[data-notif-maj]"); if (!b || !window.Moi) return;
   if (b.dataset.notifTard !== undefined) { window.Moi.reporterRappel(b.dataset.notifTard); $("#corps-notifs").innerHTML = window.Moi.notifications(); toast("C'est noté : je te le rappelle demain."); return; }
   $("#notifs").hidden = true;

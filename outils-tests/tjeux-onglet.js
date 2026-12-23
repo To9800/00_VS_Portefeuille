@@ -38,7 +38,7 @@ const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures"
 try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
-const donnees = session => ({ ok: true, version: 87, genere: "2026-12-03T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"],
+const donnees = session => ({ ok: true, version: 9999, genere: "2026-12-03T10:00:00", majTexte: "", enveloppes: ["Portefeuille", "PEA", "Assurance vie", "CTO", "Crypto"],
   personnes: NOMS.map((n, i) => ({ nom: n, rows: [ligne(202610, 990, 0.01), ligne(202611, 1000, 0.004 + i / 1000)] })),
   marche: { indices: ["S&P 500"], mois: [[202610, 0.01], [202611, 0.005]], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" },
   marchesMoi: null, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
@@ -763,7 +763,8 @@ const ANCIEN_STATS = false;
       L.push(await gl(".jx-stats", -120, 0, 900));   // trop lent
       L.push(await gl(".jx-stats", -120, 0));    // → butin
       L.push(await gl(".jx-stats", 120, 0));     // ← classement
-      L.push(await gl(".jx-stats", -120, 0)); L.push(await gl(".jx-stats", -120, 0));   // butin, puis 🗄️ Vitrine (pas de tour complet)
+      L.push(await gl(".jx-stats", -120, 0));   // butin
+      { const nb = await p.evaluate(() => [...document.querySelectorAll(".jx-butin-tabs [data-jx-sous]")].filter(x => x.offsetParent && !x.disabled).length); let der = "objets"; for (let k = 0; k < Math.max(1, nb) && der === "objets"; k++) der = await gl(".jx-stats", -120, 0); L.push(der); }   // 23/12/2026 : le Butin a ses propres sous-onglets, on les traverse, puis 🗄️ Vitrine (pas de tour complet)
       await p.evaluate(() => { jxChoisir("bourse"); ETAT.podium = "stand"; rendreTrophees(); }); await p.waitForTimeout(500);
       const bo = await p.evaluate(() => [...document.querySelectorAll("#v-trophees .saison .pod-tabs button")].filter(x => x.offsetParent).map(x => x.dataset.pod).join());
       const B = [await gl("#v-trophees .saison .s-corps", 120, 0), await gl("#v-trophees .saison .pod-tabs", -120, 0)];

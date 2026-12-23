@@ -411,7 +411,7 @@ function injecterStyle() {
 .nt.rouge .nt-ic { background: color-mix(in srgb, var(--down) 18%, transparent); color: var(--down); } .nt.rouge { border-color: color-mix(in srgb, var(--down) 45%, var(--rule)); }
 .nt.vert .nt-ic { background: var(--up-bg, color-mix(in srgb, var(--up) 18%, transparent)); color: var(--up); }
 .nt .nt-t { flex: 1; min-width: 0; display: grid; gap: 2px; } .nt .nt-t b { font-size: 14.5px; } .nt .nt-t small { font-size: 12.5px; color: var(--ink-2); }
-.nt .nt-a { display: grid; gap: 4px; justify-items: end; flex: none; }
+.nt .nt-a { display: grid; gap: 4px; justify-items: end; flex: none; } .nt.nt-col { flex-wrap: wrap; } .nt.nt-col .nt-t { flex-basis: 70%; } .nt.nt-col .nt-a { flex-basis: 100%; }
 .nt-rep { margin: 0; font-size: 12px; color: var(--ink-3); }
 .nt-tous { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px; margin-top: 4px; border-radius: 12px; border: 1px dashed var(--rule); font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
 .nt-tous span { font-size: 18px; }
@@ -1771,6 +1771,24 @@ function anomaliesVues() {
   if (!enAttenteLignes() && !photoArretee()) return a;   // 17/12/2026 : bandeau « photo du soir » affiché → pas une 2e alerte pour la même panne
   const parts = a.replace(/^[⚠\s]+/u, "").split(/\s+▸\s+/).filter(p => !/^Relevé automatique en retard/.test(p.trim()));
   return parts.length ? "⚠ " + parts.join("     ▸ ") : "";
+}
+/** v24.29 (23/12/2026) · espèces négatives d'une assurance-vie, égales au centime à un achat récent : ce n'est presque sûrement pas un virement oublié mais un
+    DIVIDENDE réinvesti par l'assureur dont seul l'achat des parts a été noté. L'ajouter comme « Apport » (conseil du fichier) gonflerait à tort le versé.
+    null, ou { env, montant, date, actif } */
+function dividendeOublie() {
+  if (!M || M.simple || simulationM() || !M.ref || enAttenteLignes() || !/Espèces négatives/i.test(anomaliesVues())) return null;
+  for (const g of M.groupes || []) {
+    const e = (M.ref.enveloppes || []).find(x => x.nom === g.env); if (!e || !(/^AV\b|assurance/i.test(e.regime || "") || /assurance.vie|^AV\b/i.test(e.nom))) continue;
+    const l = (g.lignes || []).find(x => x.especes); if (!l || !(l.valeur < -.01)) continue;
+    const L = (M.ref.journal || []).filter(o => o.enveloppe === g.env && o.type === "Achat" && !o.envoi && Math.abs(o.montant + (+o.frais || 0) + l.valeur) < .015 && /^\d{4}-\d\d-\d\d/.test(String(o.date || "")))
+      .sort((x, y) => String(y.date).localeCompare(String(x.date)));
+    if (L.length) return { env: g.env, montant: -l.valeur, date: String(L[0].date).slice(0, 10), actif: L[0].actif || "" };
+  }
+  return null;
+}
+/** le texte des anomalies sans le conseil « Apport » quand c'est un dividende oublié */
+function texteDividendeOublie(d) {
+  return "Il manque " + (ETAT.discret === "oui" ? "•••" : nf(2, 2).format(d.montant)) + " € sur " + d.env + " : c'est le montant exact de ton achat" + (d.actif ? " de " + d.actif : "") + " du " + jjmm(d.date) + ". Si c'était un dividende réinvesti, il reste à noter le dividende lui-même (pas un versement).";
 }
 /* v21.06 (Théo, 26/11) · bandeau « cours qui ne se met plus à jour » : envoyé par le fichier (coursAlerte : code, nom, date, source ; jamais un montant).
    Boursorama muet depuis plus de 5 jours (cours de secours, dernier cours ou cours manuel) ou cours Google figé / en erreur plus de 5 jours de bourse.
@@ -9956,7 +9974,10 @@ function htmlNotifications() {
   const sansListe = !rappelsFichier().length && /À mettre à jour/.test(M.rappel || "");   // profil simple : un seul texte de rappel
   const carte = (cls, ic, titre, sous, actions) => '<div class="nt ' + cls + '"><span class="nt-ic">' + ic + '</span><div class="nt-t"><b>' + titre + "</b>" + (sous ? "<small>" + sous + "</small>" : "") + "</div>" + (actions || "") + "</div>";
   const items = [];
-  if (anomalie) items.push(carte("rouge", "!", "Anomalie dans tes saisies", propre(anomalie)));
+  const divO = anomalie ? dividendeOublie() : null;   // v24.29 : le bon conseil, et la saisie pré-remplie
+  if (divO) { items.push(carte("rouge nt-col", "!", "Un dividende à noter\u00a0?", esc(texteDividendeOublie(divO)), '<div class="nt-a"><button class="mini-btn" type="button" data-notif-div>Ajouter le dividende</button></div>'));
+    const reste = anomalie.replace(/^[⚠\s]+/u, "").split(/\s+▸\s+/).filter(x => !(/^Espèces négatives/i.test(x.trim()) && x.includes(divO.env))); if (reste.join("").trim()) items.push(carte("rouge", "!", "Anomalie dans tes saisies", propre(reste.join("     ▸ ")))); }
+  else if (anomalie) items.push(carte("rouge", "!", "Anomalie dans tes saisies", propre(anomalie)));
   { const Dv = dVersus(), l = Dv && Dv.liaison;   // v17.97 (Théo) : relevés automatiques du Versus éteints → rappel à l'admin jusqu'à l'activation
     if (l && l.active === false && typeof vraiAdmin === "function" && vraiAdmin()) items.push(carte("rouge", "⚠", "Relevés automatiques de fin de mois désactivés", "sans eux, le Versus ne lira pas vos fichiers le dernier jour ouvré du mois", '<div class="nt-a"><button class="mini-btn" type="button" data-notif-liaison>Activer</button></div>')); }
   alertes.forEach(a => items.push(carte("rouge", "🔔", "Alerte de cours", esc(a))));
@@ -10357,6 +10378,7 @@ window.Moi = {
   __ix: { noteCourte, svgBaisses, svgProjection, courbeAV, dessinerPret, isoJour, gardeFouRetrait, fiscEnveloppe, triXirr, triDietz, triSerie, triDebut, prets: p => { if (M && navigator.webdriver) M.prets = Object.assign({}, M.prets || {}, p); } },   // tests seulement (v21.43 : graphiques interactifs)
   prechauffer() { injecterStyle(); if (!configure()) { signalerCloche(); return; } lireCache(); signalerCloche(); if (Date.now() - dernierAppel > 5 * 60e3) charger(false); },
   notifications: htmlNotifications,
+  noterDividende() { const d = dividendeOublie(); if (d) ouvrirSaisieM({ type: "Intérêts", env: d.env, date: d.date, dateChoisie: true, montant: saisieNombre(d.montant, 2) }); },   // v24.29 : rien n'est écrit sans validation
   retour() { if (fermerBulleVs()) return true;   // v21.01 : la bulle d'explication du Vestiaire se ferme d'abord
     if (PREF.onglet === "artema") { PREF.onglet = "patrimoine"; garderPref(); rendre(); window.scrollTo(0, 0); return true; } if (PREF.onglet && PREF.onglet !== "jour") { PREF.onglet = "jour"; garderPref(); rendre(); window.scrollTo(0, 0); return true; } return false; },
   faireRappel(k) { lireCache(); if (M) faireRappel(k); },

@@ -49,6 +49,22 @@ const moi = (coutLx, coutNote) => ({ ok: true, version: 15, genere: "2026-12-22T
   const rien = async ([nom, d]) => {
     const { ctx, p, err } = await ouvrir(d); ok(!!(await p.$(".lx-pt")) && !(await p.$(".lx-div")) && !err.length, nom + " : rien de proposé"); await ctx.close();
   };
+  // 23/12/2026 : dividende réinvesti dont seul l'achat des parts a été noté → espèces négatives ; la cloche propose le dividende (jamais un « Apport »)
+  const NEG = "⚠ Espèces négatives sur " + ENV + " (-30 €) : un achat a été saisi sans le virement qui le finance → dans Ordres, ajoute une ligne « Apport » sur cette enveloppe";
+  const oubli = async ([nom, cash, achat, attendu, sombre, autre]) => {
+    const d = moi(3600); d.anomalies = NEG + (autre ? "     ▸ Autre chose à voir" : ""); d.groupes[0].lignes.push({ code: "", nom: "Espèces", especes: true, valeur: cash });
+    d.ref.journal = [{ ligne: 9, date: "2026-12-08", enveloppe: ENV, type: "Achat", actif: "WLD", quantite: .05, montant: achat, frais: null }];
+    const { ctx, p, err, posts } = await ouvrir(d, sombre); await p.evaluate(() => { const c = [...document.querySelectorAll("button")].find(x => /notif/i.test(x.id + x.getAttribute("aria-label"))); c.click(); }); await p.waitForTimeout(600);
+    const t = await p.evaluate(() => document.querySelector("#corps-notifs").innerText); 
+    if (!attendu) { ok(/Anomalie dans tes saisies/.test(t) && /Apport/.test(t) && !(await p.$("[data-notif-div]")), nom + " : l'alerte habituelle", t.slice(0, 300)); await ctx.close(); return; }
+    ok(/Un dividende à noter/.test(t) && /20,37/.test(t) && !/Apport/.test(t) && /Autre chose/.test(t) === !!autre, nom + " : la cloche propose le dividende, plus l'« Apport »", t.slice(0, 400));
+    await p.screenshot({ path: path.join(CAP, "dividende-oublie-" + (sombre ? "sombre" : "clair") + ".png") });
+    await p.click("[data-notif-div]"); await p.waitForTimeout(900); await p.evaluate(() => document.querySelectorAll(".tuto").forEach(x => x.remove())); ok(!posts.length, nom + " : toucher le bouton n'écrit rien");
+    await p.screenshot({ path: path.join(CAP, "dividende-oublie-2-" + (sombre ? "sombre" : "clair") + ".png") });
+    const x = await p.$("#m-saisie button[type=submit], #f-envoyer, #f-ok"); if (x) { await x.click(); await p.waitForTimeout(1900); } const o = posts.flatMap(z => z.ordres || (z.ordre ? [z.ordre] : []));
+    ok(o.length === 1 && o[0].type === "Intérêts" && +o[0].montant === 20.37 && o[0].enveloppe === ENV && String(o[0].date).startsWith("2026-12-08") && !err.length, nom + " : un seul envoi, le dividende du 08/12", { posts, err, t: x ? "" : await p.evaluate(() => document.querySelector("#m-saisie").innerText.slice(0, 500)) }); await ctx.close();
+  };
+  await Promise.all([["dividende oublié (clair)", -20.37, 20.37, true, false], ["dividende oublié (sombre, 2 anomalies)", -20.37, 20.37, true, true, true], ["achat d'un autre montant", -20.37, 55, false, false]].map(oubli));
   await Promise.all([theme(false), theme(true), ...[["même prix de revient", moi(3600)], ["écart trop grand pour un dividende (300 €)", moi(3900)], ["Moi au-dessus de Linxea", moi(3560)], ["déjà corrigé à la main depuis le point", moi(3640, 3560)]].map(rien)]);
   await b.close(); console.log(nko ? nko + " NON" : "tout OUI"); process.exit(nko ? 1 : 0);
 })();

@@ -67,12 +67,12 @@
   }
   function majPistes() {
     try {
+      if (DEFILE) return;   // v24.29 : rien ne change pendant un défilement (changer l'état de la piste recalculait le style de ses ~2 000 dessins) ; remis à jour 1 s après
       // arrivée sur la page de la course : une piste vient d'apparaître (onglet, sous-onglet, ouverture de l'appli) → 5 s de décor animé
       const pi = document.getElementById("gp-piste"), p = affiche(pi);
       if (p && !present2D) reveil2D = Date.now() + EVEIL_MS;
       present2D = p;
-      const defile = DEFILE;   // pendant un défilement : rien ne repart
-      svgs().forEach(s => { const on = !defile && eveillee(s, s._api);
+      svgs().forEach(s => { const on = eveillee(s, s._api);
         try { const pa = s.animationsPaused(); if (on && pa) s.unpauseAnimations(); else if (!on && !pa) s.pauseAnimations(); } catch (e) { }
         const b = s.parentNode; if (b && b.classList) b.classList.toggle("p2-dort", !on); });
       if (pi) pi.classList.toggle("p2-dort", !eveillee(pi, null));
@@ -81,11 +81,18 @@
   /** un toucher sur la piste elle-même (le dessin, ses têtes) : 5 s de décor animé ; un toucher ailleurs ne la réveille pas */
   function toucherPiste(ev) {
     try { const t = ev.target; if (!t || !t.closest || !t.closest("#gp-scene, .gp-rendu, .gp-tags3, svg.p2-svg")) return;
-      reveil2D = Date.now() + EVEIL_MS; majPistes(); } catch (e) { }
+      // v24.29 (Théo, 23/12/2026 : « le défilement saccade ») : on attend que le doigt se lève (ou reste posé 0,45 s) ; s'il fait défiler la page, le décor n'est pas réveillé pour rien
+      clearTimeout(toucheP); toucheP = setTimeout(reveilTouche, 450); } catch (e) { }
   }
+  const reveilTouche = () => { toucheP = 0; reveil2D = Date.now() + EVEIL_MS; if (DEFILE) { clearTimeout(finDefile); derDefile = -1e9; finD(); } else majPistes(); };   // un vrai toucher juste après un défilement : le geste est fini, tout repart tout de suite
+  ["pointerup", "touchend"].forEach(t => document.addEventListener(t, () => { if (toucheP) { clearTimeout(toucheP); reveilTouche(); } }, { capture: true, passive: true }));
+  let toucheP = 0; const oublierTouche = () => { if (toucheP) { clearTimeout(toucheP); toucheP = 0; } };
+  ["touchmove", "touchcancel", "pointercancel", "scroll"].forEach(t => document.addEventListener(t, oublierTouche, { capture: true, passive: true }));   // le doigt bouge : c'est un défilement, pas un toucher
 
   /* ---------- 1 bis. les têtes hors de l'écran (listes plus bas, podium défilé) : leurs animations s'arrêtent (dans tous les modes : on ne les voit pas) ---------- */
-  const vues = new WeakSet(), ioTetes = window.IntersectionObserver ? new IntersectionObserver(l => l.forEach(e => e.target.classList.toggle("hors-ecran", !e.isIntersecting))) : null;
+  // v24.29 : une tête qui ENTRE à l'écran pendant un défilement reste immobile jusqu'à la fin du geste (elles se remettaient toutes à bouger sous le doigt : la 1re cause de saccades du Classement)
+  const arrivees = new Set(), reveillerTetes = () => { arrivees.forEach(t => t.classList.remove("hors-ecran")); arrivees.clear(); };
+  const vues = new WeakSet(), ioTetes = window.IntersectionObserver ? new IntersectionObserver(l => l.forEach(e => { const t = e.target; if (e.isIntersecting && DEFILE) { arrivees.add(t); return; } arrivees.delete(t); t.classList.toggle("hors-ecran", !e.isIntersecting); })) : null;
   function suivreTetes() { if (!ioTetes) return; try { document.querySelectorAll(".tete").forEach(t => { if (!vues.has(t)) { vues.add(t); ioTetes.observe(t); } }); } catch (e) { } }
 
   /* ---------- 2. le mode repos (Économie et Aucune) ---------- */
@@ -153,6 +160,8 @@
     /** piste.js : plafond d'images par seconde (30 en Économie et Aucune, 60 en Toutes) */
     ips: () => MODE === "complet" ? 60 : 30,
     toucherPiste: () => { reveil2D = Date.now() + EVEIL_MS; majPistes(); },
+    /** piste.js : la page défile en ce moment (les voitures de la carte 2D attendent la fin du geste) */
+    defile: () => DEFILE,
     majPistes
   };
 
@@ -160,15 +169,20 @@
   ["pointerdown", "touchstart"].forEach(t => document.addEventListener(t, toucherPiste, { capture: true, passive: true }));
   // Théo, 02/12 (nuit) : « on ne peut pas défiler le Podium » → pendant qu'on fait défiler, TOUT le décor animé se met en pause (rien ne se redessine
   // sous le doigt) ; 0,3 s après le dernier défilement, il reprend s'il est éveillé. Le défilement ne réveille plus le décor à lui seul.
-  let finDefile = 0, DEFILE = false;
+  const FIN_MS = 1000;   // v24.29 : 1 s (avant 0,3 s) : entre deux coups de pouce, le décor ne repart plus pour s'arrêter aussitôt (chaque bascule bloquait l'écran jusqu'à 0,2 s sur un téléphone lent)
+  let finDefile = 0, DEFILE = false, derDefile = 0;
+  /** les voitures avancent sur la carte 2D de la page (l'animation d'arrivée) : ce n'est pas un jeu, le décor peut se figer pendant qu'on fait défiler */
+  const courseSurPage = () => { const pi = document.getElementById("gp-piste"); return !!pi && course2DPage(pi); };
+  const finD = () => { const r = derDefile + FIN_MS - performance.now(); if (r > 10) { finDefile = setTimeout(finD, r); return; } DEFILE = false; dernier = Date.now(); relancerCss(); reveillerTetes(); majPistes(); };
   // v24.05 (Théo, 17/12/2026 : « fluide comme une vraie appli ») : pendant le défilement, les animations CSS décoratives (têtes qui bougent, clignements,
   // étincelles, icônes) se mettent aussi en pause, une par une (sans classe sur la page : aucun recalcul de style global), et reprennent au lâcher.
   let figeesD = [];
   const figerCss = () => { try { figeesD = document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("main") && !a.effect.target.closest("canvas, .mj-plein, .gp-plein, .av-ov")); figeesD = figeesD.map(posePause); } catch (e) { figeesD = []; } };
   const relancerCss = () => { const l = figeesD; figeesD = []; l.forEach(a => { try { finPause(a); } catch (e) { } }); };   // (une classe sur body forçait un recalcul de style de toute la page à chaque défilement : on ne touche qu'aux pistes)
   document.addEventListener("scroll", () => {
-    try { if (!DEFILE && !enJeu()) figerCss(); DEFILE = true; svgs().forEach(sv => { try { if (!sv.animationsPaused()) sv.pauseAnimations(); } catch (e) { } });
-      clearTimeout(finDefile); finDefile = setTimeout(() => { DEFILE = false; dernier = Date.now(); relancerCss(); majPistes(); }, 300); } catch (e) { }
+    try { derDefile = performance.now(); if (DEFILE) return;   // le travail une seule fois par geste, pas à chaque cran
+      if (!enJeu() || (courseSurPage() && !jeuOuvert())) figerCss(); DEFILE = true; svgs().forEach(sv => { try { if (!sv.animationsPaused()) sv.pauseAnimations(); } catch (e) { } });
+      finDefile = setTimeout(finD, FIN_MS); } catch (e) { }
   }, { capture: true, passive: true });
   document.addEventListener("scroll", () => { if (!majPistes.f) majPistes.f = setTimeout(() => { majPistes.f = 0; majPistes(); }, 250); }, { capture: true, passive: true });   // une piste qui sort de l'écran s'arrête vite
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { reveiller(); majPistes(); } });

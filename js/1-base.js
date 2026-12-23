@@ -755,9 +755,11 @@ function tracer(box, conf) {
   if (ANIM && !TRACES_ANIMES.has(cleAnim)) { TRACES_ANIMES.add(cleAnim); devoiler(svg.querySelector(".revele"), m.l, W); }
   else { const rv = svg.querySelector(".revele"); if (rv) rv.setAttribute("width", W); }
   const cross = svg.querySelector(".cross"), dots = svg.querySelector(".dots"), hit = svg.querySelector(".hit");
+  let dernI = -1;
   const montrer = ev => {
     const r = svg.getBoundingClientRect();
     const i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left) * W / r.width - m.l) / iw * (n - 1))));
+    if (i === dernI && !tip.hidden) return; dernI = i;   // v24.29 : même point, rien à redessiner
     const x = X(i);
     cross.setAttribute("x1", x); cross.setAttribute("x2", x); cross.setAttribute("visibility", "visible");
     dots.innerHTML = conf.series.filter(s => ok(s.v[i])).map(s => '<circle cx="' + x.toFixed(1) + '" cy="' + Y(s.v[i]).toFixed(1) + '" r="4" fill="' + C(s.c) + '" stroke="' + C("var(--panel)") + '" stroke-width="2"/>').join("");
@@ -769,8 +771,13 @@ function tracer(box, conf) {
     let left = px + 14; if (left + tw > bx.width - 6) left = px - tw - 14;
     tip.style.left = Math.max(6, left) + "px"; tip.style.top = "38px";
   };
-  hit.addEventListener("pointermove", montrer); hit.addEventListener("pointerdown", montrer);
-  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); dots.innerHTML = ""; tip.hidden = true; });
+  /* v24.29 (Théo, 23/12/2026 : « le défilement saccade ») : au doigt, la bulle attend 0,09 s ; si c'était pour faire défiler la page, le navigateur annule le toucher et rien n'est dessiné.
+     Une seule mise à jour par image. À la souris : tout de suite, comme avant. */
+  let evT = null, attT = 0, rafT = 0; const oubli = () => { clearTimeout(attT); attT = 0; evT = null; if (rafT) { cancelAnimationFrame(rafT); rafT = 0; } };
+  hit.addEventListener("pointerdown", ev => { if (ev.pointerType !== "touch") { montrer(ev); return; } oubli(); evT = { clientX: ev.clientX }; attT = setTimeout(() => { attT = 0; if (evT) montrer(evT); }, 90); });
+  hit.addEventListener("pointermove", ev => { evT = { clientX: ev.clientX }; if (attT || rafT) return; rafT = requestAnimationFrame(() => { rafT = 0; if (evT) montrer(evT); }); });
+  hit.addEventListener("pointercancel", oubli);
+  hit.addEventListener("pointerleave", () => { oubli(); dernI = -1; cross.setAttribute("visibility", "hidden"); dots.innerHTML = ""; tip.hidden = true; });
   /* v21.34 (Théo, 01/12) · version ordinateur : molette = zoom sur la période, glisser = se déplacer, double-clic ou « ↺ Tout » = toute la période */
   const full = box._conf, z0 = conf._zoom || [0, full.x.length - 1], N = full.x.length;
   const zoomer = (a, b) => { const w = Math.max(5, b - a); if (a < 0) { b = w; a = 0; } if (b > N - 1) { a = N - 1 - w; b = N - 1; } a = Math.max(0, Math.round(a)); b = Math.min(N - 1, Math.round(b));

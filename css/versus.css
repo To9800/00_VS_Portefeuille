@@ -2959,7 +2959,7 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .rg-schema .gp-schema-l { padding: 0; margin: 8px 0; }
 .gp-schema-p { margin: 0 10px 12px; padding: 8px 10px; border-radius: 10px; background: var(--bg); border: 1px solid var(--rule); font: 600 12.5px/1.35 var(--f-text); color: var(--ink); }
 .rg-schema .gp-schema-p { margin: 0 0 8px; }
-.gp-h .gp-hb { flex-direction: column; align-items: stretch; }
+.gp-h .gp-hb { flex-direction: column; align-items: stretch; } .gp-h .gp-hb:has(> .gp-pause:not([hidden])) > .gp-rejouer { display: none; }   /* v24.29 : pendant que les voitures roulent, « Pause » prend la place de « Revoir » (il passait dessous et poussait toute la page de 45 px, puis elle remontait) */
 .gp-piste.v2 .gp-st .gp-tour:empty { display: none; }
 .gp-piste.v2 .gp-st .gp-pop { align-items: center; gap: 4px; padding: 2px 7px 2px 2px; border-radius: 999px; }
 .gp-piste.v2 .gp-st .gp-pop .av { width: 18px; height: 18px; flex: none; }

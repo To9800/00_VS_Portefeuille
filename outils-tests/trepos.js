@@ -25,7 +25,7 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   const cpu = async ms => { const m = async () => (await cdp.send("Performance.getMetrics")).metrics.find(x => x.name === "TaskDuration").value; const a = await m(); await p.waitForTimeout(ms); return Math.round((await m() - a) / (ms / 1000) * 100); };
   const etat = () => p.evaluate(() => ({ repos: document.body.classList.contains("repos"), svg: [...document.querySelectorAll("svg.p2-svg")].map(s => s.animationsPaused()) }));
   const nSvg = await p.evaluate(() => document.querySelectorAll("svg.p2-svg").length);
-  await p.evaluate(() => document.querySelector("svg.p2-svg").dispatchEvent(new Event("touchstart", { bubbles: true })));   // 02/12 : repos à 5 s, la mesure « active » part d'un toucher SUR la piste
+  await p.evaluate(() => ["touchstart", "touchend"].forEach(t => document.querySelector("svg.p2-svg").dispatchEvent(new Event(t, { bubbles: true }))));   // 02/12 : repos à 5 s, la mesure « active » part d'un toucher SUR la piste
   const actif = await cpu(3500); let e = await etat();
   ok(nSvg > 0 && !e.repos && e.svg.every(x => !x), "page de la course, on vient de toucher : animations en marche (" + actif + " % du processeur) " + JSON.stringify(e));
   await p.waitForTimeout(6000); await p.waitForFunction(() => document.body.classList.contains("repos"), null, { timeout: 20000 }).catch(() => null);   // v21.64 : le délai repart de la fin d'une course (course en direct à l'arrivée)
@@ -34,7 +34,7 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   ok(repos <= Math.max(5, actif * 0.15), "au repos, le processeur ne travaille presque plus : " + repos + " % (contre " + actif + " %)");
   await p.evaluate(() => document.dispatchEvent(new Event("touchstart"))); await p.waitForTimeout(300); e = await etat();
   ok(!e.repos && e.svg.every(x => x), "un toucher ailleurs : le reste repart aussitôt, mais pas la piste (v21.64, 🔋 Économie) " + JSON.stringify(e));
-  await p.evaluate(() => document.querySelector("svg.p2-svg").dispatchEvent(new Event("touchstart", { bubbles: true }))); await p.waitForTimeout(300); e = await etat();
+  await p.evaluate(() => ["touchstart", "touchend"].forEach(t => document.querySelector("svg.p2-svg").dispatchEvent(new Event(t, { bubbles: true })))); await p.waitForTimeout(300); e = await etat();
   ok(!e.repos && e.svg.every(x => !x), "un toucher sur la piste : elle repart aussitôt (v21.64) " + JSON.stringify(e));
   // une piste sortie de l'écran est en pause même sans repos
   await p.evaluate(() => { const s = document.querySelector("svg.p2-svg"); if (!s) return; window.scrollTo(0, s.getBoundingClientRect().bottom + scrollY + 50); }); await p.waitForTimeout(2600);

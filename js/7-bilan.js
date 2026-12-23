@@ -1388,7 +1388,7 @@ function santeGrouper(soucis) {
     x.fois += Number(s.fois) || 1;
     if (!x.dernier || q > x.dernier.q) x.dernier = { q: q, jour: s.jour, heure: s.heure };
     if (!x.premier || q < x.premier.q) x.premier = { q: q, jour: s.jour, heure: s.heure };
-    const a = x.app[s.nom]; if (!a || q > a.q) x.app[s.nom] = { q: q, appareil: s.appareil, version: s.version };
+    const a = x.app[s.nom]; if (!a || q > a.q) x.app[s.nom] = { q: q, appareil: s.appareil, version: s.version, acc: s.acc };
   });
   return Object.keys(g).map(k => g[k]).sort((a, b) => a.dernier.q < b.dernier.q ? 1 : a.dernier.q > b.dernier.q ? -1 : 0);
 }
@@ -1401,6 +1401,14 @@ function santePhrase(gr, pilotePb) {   // pilotePb : le pilote signale un probl�
   const grave = gr.some(x => x.type === "erreur" || x.type === "refus");
   return '<p class="sante-phrase ' + (grave ? "rouge" : "att") + '">' + (grave ? "⚠️" : "🐢") + " <b>" + gr.length + " souci" + (gr.length > 1 ? "s" : "") + " à regarder</b> : " + corps + ".</p>";
 }
+/** ⚖️ v24.32 (Théo, 23/12/2026) · un score refusé : le serveur dit s'il peut être accepté (acc, versus/Arbitre.js), avec de quoi juger ; sinon pourquoi */
+function santeArbitre(x) {
+  if (x.type !== "refus") return "";
+  return Object.keys(x.app).map(n => { const a = x.app[n].acc; if (!a) return "";
+    if (!a.ok) return '<small class="sante-arb">🔒 ' + esc(a.motif || "") + "</small>";
+    return '<small class="sante-arb"><b>' + esc(n) + " · " + esc(a.nomJeu) + " : " + esc(a.texte) + "</b><br>" + (a.avant ? "Son record compté : " + esc(a.avant) + ". " : "Aucun record compté. ") + "Partie de " + a.duree + " s" + (a.mini > 0 ? ", minimum possible " + a.mini + " s" : "") + ".</small>" +
+      '<button type="button" class="sante-btn sante-ok" data-sante-accepte="' + esc(n) + '">✅ Accepter ce score</button>'; }).join("");
+}
 function santeCarte(x, i) {
   const noms = Object.keys(x.app), depuis = x.premier.q !== x.dernier.q && x.premier.jour !== x.dernier.jour ? " · depuis " + santeQuand(x.premier.jour, "") : "";
   return '<div class="sante sante-gr' + (x.type === "erreur" || x.type === "refus" || x.type === "carte" ? " rouge" : " attente") + '" data-souci="' + i + '"><span class="sante-ico" aria-hidden="true">' + (SANTE_ICO[x.type] || "•") + "</span>" +
@@ -1408,7 +1416,7 @@ function santeCarte(x, i) {
     '<span class="sante-detail">' + esc(x.detail) + "</span>" +
     "<small>" + esc((x.fois > 1 ? "dernier " : "") + santeQuand(x.dernier.jour, x.dernier.heure) + depuis) + "</small>" +
     noms.map(n => { const a = x.app[n]; return '<small class="sante-app">📱 <b>' + esc(n) + "</b> · " + esc(a.appareil || "appareil inconnu") + (a.version ? " · v" + esc(a.version) : "") + "</small>"; }).join("") +
-    '</p><button type="button" class="sante-btn" data-sante-traite="' + i + '" aria-label="Marquer comme traité : ' + esc(SANTE_LIB[x.type] || x.type) + " sur " + esc(x.ecran) + '">✅ Traité</button></div>';
+    santeArbitre(x) + '</p><button type="button" class="sante-btn" data-sante-traite="' + i + '" aria-label="Marquer comme traité : ' + esc(SANTE_LIB[x.type] || x.type) + " sur " + esc(x.ecran) + '">✅ Traité</button></div>';
 }
 /* 🤖 16/12/2026 (Théo : « un e-mail seulement si quelque chose casse ») · le pilote automatique (serveur PiloteAuto.js) : sa ronde du matin en une ligne,
    et ses problèmes du moment (🟡 = alerte douce). Rien d'autre : le détail part par e-mail. */
@@ -1441,6 +1449,32 @@ surClicAdmin("[data-sante-traite]", async e => {
   if (!rep.ok || !rep.soucis) { bt.disabled = false; bt.textContent = "✅ Traité"; toast(rep.message || "Pas enregistré : réessaie."); return; }
   rendreSante(rep);
   toast(rep.fait && rep.fait.traites ? "✅ Rangé : il ne s'affiche plus (gardé au serveur)" : "Le serveur n'a rien rangé : il n'est peut-être pas encore à jour.");
+});
+surClicAdmin("[data-sante-accepte]", async e => {   // ⚖️ v24.32 : le serveur relit tout dans sa ligne et revérifie ; l'appli n'envoie jamais le score
+  const bt = e.target.closest("[data-sante-accepte]"), n = bt.dataset.santeAccepte, x = SANTE_GROUPES[+bt.closest("[data-souci]").dataset.souci], a = x && x.app[n] && x.app[n].acc; if (!a || bt.disabled) return;
+  if (!confirm("✅ Accepter ce score ?\n\n" + n + " · " + a.nomJeu + " : " + a.texte + "\n\nIl comptera au classement pour tout le monde, à l'heure où il a été joué.")) return;
+  bt.disabled = true; bt.textContent = "⏳";
+  const rep = await posterAdmin({ action: "mouchard", op: "accepter", nom: n, ecran: x.ecran, detail: x.detail });
+  if (!rep.ok || !rep.soucis) { bt.disabled = false; bt.textContent = "✅ Accepter ce score"; toast(rep.message || "Pas enregistré : réessaie."); return; }
+  rendreSante(rep); toast((rep.fait && rep.fait.accepte ? "✅ " : "") + (rep.fait && rep.fait.message || "Le serveur n'a rien changé : il n'est peut-être pas encore à jour."));
+});
+/* 🗺️ v24.32 (Théo, 23/12/2026) · « Qui est prêt ? » : le dernier « Tester ma carte » de chacun (js/24-enquete.js, enqEssaiNote → serveur Arbitre.js), sur la carte du mois */
+function pretsHtml(rep) {
+  const m0 = new Date(rep.maintenant || Date.now()), k = m0.getFullYear() * 100 + m0.getMonth() + 1, nm = m => new Date(Math.floor(m / 100), m % 100 - 1, 1).toLocaleDateString("fr-FR", { month: "long" });
+  const de = m => (/^[ao]/.test(nm(m)) ? "d'" : "de ") + nm(m), lim = typeof CARTE_IPS_MIN === "number" ? CARTE_IPS_MIN : 24;
+  const etat = e => !e ? ["⚪", "Pas encore testée", 0] : !e.ok ? ["🔴", "La carte ne s'affiche pas", -1] : e.m !== k ? ["⚪", "Testée sur la carte " + de(e.m) + ", pas celle " + de(k), 0]
+    : !e.ips ? ["🟢", "La carte marche", 1] : e.ips < lim ? ["🟠", "Marche, mais lente" + (e.cr ? " même allégée" : ""), 1] : ["🟢", "Fluide" + (e.cr ? " (carte allégée)" : ""), 1];
+  const l = (rep.personnes || []).map(n => { const P = (rep.prets || {})[n] || {}, t = [P.t, P.o].filter(Boolean).sort((a, b) => b.ms - a.ms); return { n, t, e: (t.length ? t : [null]).map(etat) }; });
+  const pret = l.filter(x => x.e.some(e => e[2] > 0)).length, non = l.filter(x => !x.e.some(e => e[2] > 0)).map(x => x.n);
+  return '<p class="sante-phrase ' + (non.length ? "att" : "ok") + '" id="prets-phrase">🗺️ <b>' + pret + " prêt" + (pret > 1 ? "s" : "") + " sur " + l.length + "</b> pour la carte " + esc(de(k)) + "." + (non.length ? " À relancer : " + esc(non.join(", ")) + "." : " Tout le monde peut jouer.") + "</p>" +
+    l.map(x => '<div class="sante sante-gr" data-pret="' + esc(x.n) + '"><span class="sante-ico" aria-hidden="true">' + x.e[0][0] + "</span><p><b>" + esc(x.n) + "</b>" + x.e.map((e, i) => { const a = x.t[i]; if (!a) return "<br>" + esc(e[1]); const d = new Date(a.ms);
+      return "<br>" + (i ? e[0] + " " : "") + esc(e[1]) + "<small>" + esc([a.app, a.ok && a.ips ? a.ips + " images/s" : "", a.ok && a.s ? "prête en " + a.s + " s" : "", "testée le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "numeric" })].filter(Boolean).join(" · ")) + "</small>"; }).join("") + "</p></div>").join("") +
+    '<p class="info">Chacun teste avec « 🗺️ Tester ma carte », dans les jeux de la carte. Le résultat arrive ici tout seul.</p>';
+}
+surClicAdmin("#liaison-prets", async () => {
+  const b = $("#liaison-prets"); b.disabled = true; $("#liaison-res").innerHTML = '<p class="info">⏳ Lecture…</p>';
+  const rep = await posterAdmin({ action: "mouchard", op: "prets" }); b.disabled = false;
+  $("#liaison-res").innerHTML = rep.ok && rep.prets ? pretsHtml(rep) : '<p class="info">' + esc(rep.message || "Le serveur n'est pas encore à jour.") + "</p>";
 });
 surClicAdmin("[data-sig-traite]", async e => {   // 🐞 v24.13 (Théo, 18/12) : cocher « Traité » un signalement de joueur : il quitte la liste (la ligne reste dans l'onglet Bugs)
   const bt = e.target.closest("[data-sig-traite]"), x = SANTE_REP && Array.isArray(SANTE_REP.signalements) ? SANTE_REP.signalements[+bt.dataset.sigTraite] : null; if (!x || bt.disabled) return;

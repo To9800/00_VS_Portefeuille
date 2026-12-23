@@ -36,6 +36,7 @@ function admRub(id, ico, titre, sous, corps, badge) {
 function squeletteAdmin() {
   const sante = '<div id="regl-liaison" class="adm-pile">' +
     admTuile('id="liaison-mouchard"', "🩺", "Santé de l'appli", "erreurs et lenteurs repérées chez chacun", '<em class="fin" id="adm-fin-mouchard">›</em>') +
+    admTuile('id="liaison-prets"', "🗺️", "Qui est prêt ?", "la carte 3D testée chez chacun : fluide, lente ou absente") +   // v24.32 (Théo, 23/12/2026) js/7-bilan.js
     admTuile('id="liaison-rangement"', "🧹", "Rangement du serveur", "remplissage, ce qui part dans « Archives », ranger maintenant") +   // 🧹 (05/12/2026, serveur V145) js/journal.js
     admTuile('id="liaison-sante"', "📋", "État des relevés", "photos, relevé prêt, envoi reçu (jusqu'à 2 min). Rien n'affiche de montant.", '<em class="fin" id="adm-fin-releves">›</em>') +
     '<div class="adm-boite"><b>🔗 Relevés automatiques</b><p class="info" id="liaison-etat"></p><div class="btn-row"><button class="btn ghost" type="button" id="liaison-bascule">Activer</button>' +
@@ -336,6 +337,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.qcNom) qcRegler(ds.qcNom, ds.qcCompte === "1");   // 🎚️ Qui compte
     else if (t.id === "liaison-mouchard") ADM_SANTE.dernier = "mouchard";
     else if (t.id === "liaison-sante") ADM_SANTE.dernier = "releves";
+    else if (t.id === "liaison-prets") ADM_SANTE.dernier = "prets";
     else if (ds.adminOn !== undefined) {
       if ((ds.adminOn === "1") === adminActif()) return;
       try { if (ds.adminOn === "1") sessionStorage.setItem("versus.adminOn", "1"); else sessionStorage.removeItem("versus.adminOn"); } catch (e) { /* indisponible */ }

@@ -271,5 +271,11 @@
   document.addEventListener("scroll", () => { F.vu = performance.now(); if (F.garde) return; debut("defilement", 60000); F.garde = setTimeout(garder, 350); }, { capture: true, passive: true });
   document.addEventListener("click", e => { try { if (e.target && e.target.closest && e.target.closest(ONGLETS)) debut("onglet", 1000); } catch (x) { } }, { capture: true, passive: true });
 
-  window.Mouchard = { signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P, _F: F, mesure: mesure, envoyerMesures: envoyerMesures, BORNES: BORNES, fluideActif: marque };
+  /** 🗺️ v24.32 : le résultat de « Tester ma carte » (js/24-enquete.js) ; → true si le serveur l'a gardé */
+  function essai(e) {
+    if ((navigator.webdriver && !window.__MOUCHARD_TEST) || (typeof simulation === "function" && simulation()) || navigator.onLine === false) return Promise.resolve(false);
+    const cle = localStorage.getItem("versus.cle"), url = typeof apiUrl === "function" ? apiUrl() : ""; if (!cle || !url) return Promise.resolve(false);
+    return fetch(url, { method: "POST", body: JSON.stringify({ cle: cle, action: "bug", auto: true, version: (window.VERSUS_VERSION || {}).app || "", appareil: appareil(), items: [], essai: e }), keepalive: true }).then(x => x.json()).then(r => !!(r && r.ok && r.essai !== undefined)).catch(() => false);
+  }
+  window.Mouchard = { essai: essai, signaler: signaler, envoyer: envoyer, appareil: appareil, _P: P, _F: F, mesure: mesure, envoyerMesures: envoyerMesures, BORNES: BORNES, fluideActif: marque };
 })();

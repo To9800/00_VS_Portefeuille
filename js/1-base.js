@@ -481,6 +481,7 @@ async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 
   /* jamais pour un départ de partie (op « debut ») : son heure d'arrivée compte au serveur (jeton), et chaque jeu a déjà sa propre relance avec « retard » ;
      ni pour les balises et pauses de la course d'orientation (heure du serveur) */
   const jamais = REESSAI_JAMAIS.test(action) || (corps && corps.op === "debut") || (/^(avent|orientation)$/.test(action) && /^(balise|pause|reprise)$/.test(corps.op));
+  await attendreDepart(corps);   // ⏱️ v24.31
   if (!env.rid && !jamais && rejeuServeur() && !lectureApi(corps)) env.rid = nouveauRid();
   const debut = Date.now(); let r;
   for (let essai = 0; ; essai++) {
@@ -492,8 +493,18 @@ async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 
     if (!permis || essai >= 2 || jamais || Date.now() - debut > 40000) break;
     await new Promise(x => setTimeout(x, essai ? 4000 : 1500));
   }
+  if (corps && corps.op === "debut" && r && r.ok) noterDepart(r, Date.now() - debut);
   if (r && r._g) { const x = Object.assign({}, r); delete x._g; return x; }
   return r;
+}
+/* ⏱️ v24.31 (23/12/2026, Nicolas : 26 manches de « Où est le cadeau ? » refusées, « trop rapide pour le temps écoulé ») · le serveur note le départ d'une partie quand
+   la demande lui ARRIVE. Si elle a traîné (réseau faible, Google lent), la partie lui paraît plus courte que la vraie et il refusait un vrai score.
+   On retient combien de temps la demande a pris, et la partie attend d'autant (moins 4 s, la marge du serveur) avant de partir. D'habitude : 0 s d'attente. */
+const DEPARTS_LENTS = {};   // identifiant du départ → attente due (ms)
+function noterDepart(r, duree) { const id = r.jeton || r.id || r.depart, ms = duree - 4000; if (typeof id === "string" && id && ms > 0) DEPARTS_LENTS[id] = Math.min(ms, 45000); }
+async function attendreDepart(c) {
+  if (!c || !/^(partie|score|degats|coup)$/.test(c.op)) return; const id = c.jeton || c.depart, ms = typeof id === "string" ? DEPARTS_LENTS[id] : 0; if (!ms) return;
+  delete DEPARTS_LENTS[id]; await new Promise(f => setTimeout(f, ms));
 }
 /** ⏱️ 14/12 · actions jamais réessayées toutes seules (gestion : un code régénéré deux fois, une clé changée deux fois…) */
 const REESSAI_JAMAIS = /^(initialiser|changerCle|genererCode|revoquerCode|rangement|mailsAdmin|testerLiaison|parametres|liaison|importer)$/;

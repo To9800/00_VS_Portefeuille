@@ -191,7 +191,7 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     await fermer(p); toutesErr.push(...err); await ctx.close(); }
   // ---------- 6 · (relecture jeu-code-donnees) partie très courte finie AVANT l'échec de la 1re demande (réponse en erreur après 3 s) ----------
   { const { ctx, p, err, envois } = await page(b, { srv });
-    srv.lent = c => c.op === "debut" && c.retard === undefined;
+    let nEchecs = 0; srv.lent = c => c.op === "debut" && nEchecs++ < 2;   // v24.31 : les 2 premières demandes échouent (la 2e porte déjà son retard)
     await ouvrirPile(p); const n0 = envois.length; await p.click(".av-case [data-avj='go']"); await p.waitForTimeout(300);
     { const at = await p.evaluate(() => { const b = document.querySelector(".av-case [data-avj='go']"); return { t: b ? b.textContent : null, enJeu: !!document.querySelector(".av-case").jeu.etat().enJeu }; });
       ok(at.t === "⏳ Connexion…" && !at.enJeu, "6 · v21.86 : jeton demandé avant la partie, « ⏳ Connexion… » sur le bouton, la partie attend", at); }
@@ -206,7 +206,7 @@ async function attendre(f, ms) { const t = Date.now(); while (Date.now() - t < m
     srv.lent = null;
     const arrive = await attendre(async () => ecrits().some(l => l[0] === "pile" && l[1] === 50), 15000);
     const tard = envois.slice(n0).filter(c => c.op === "debut" && c.retard !== undefined), sc = envois.slice(n0).filter(c => c.op === "score" && c.score === 50);
-    ok(arrive && tard.length >= 1 && tard[0].retard >= 8 && sc.length && sc.every(c => typeof c.jeton === "string" && c.jeton.length === 16), "6 · une demande avec retard part, puis le record est compté (jamais envoyé sans jeton)", { arrive, retards: tard.map(c => c.retard), sc: sc.map(c => !!c.jeton) });
+    ok(arrive && tard.length >= 1 && tard[tard.length - 1].retard >= 8 && sc.length && sc.every(c => typeof c.jeton === "string" && c.jeton.length === 16), "6 · une demande avec retard part, puis le record est compté (jamais envoyé sans jeton)", { arrive, retards: tard.map(c => c.retard), sc: sc.map(c => !!c.jeton) });
     await fermer(p); toutesErr.push(...err); await ctx.close(); }
 
   // ---------- 8 · appli fermée puis rouverte : dans les 2 h, la demande tardive repart ; au-delà, le record part sans jeton (refusé, gardé) ----------

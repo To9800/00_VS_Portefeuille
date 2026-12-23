@@ -1496,6 +1496,9 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .liaison-res div.sante-gr small.sante-app b { color: var(--ink-2); font-weight: 600; }
 .liaison-res .sante-btn { flex: none; align-self: center; min-height: 36px; padding: 6px 10px; border-radius: 9px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: 600 12.5px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
 .liaison-res .sante-btn:disabled { opacity: .6; cursor: default; }
+.liaison-res div.sante-gr small.sante-arb { margin-top: 6px; padding: 7px 9px; border-radius: 9px; background: var(--panel-2); color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }   /* ⚖️ v24.32 : accepter un score refusé */
+.liaison-res div.sante-gr small.sante-arb b { color: var(--ink); }
+.liaison-res .sante-ok { display: block; margin-top: 6px; min-height: 44px; border-color: var(--up, #1f9d55); }
 .liaison-res .sante-vider { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; padding-top: 8px; border-top: 1px solid var(--rule-2); }
 .liaison-res .sante-vider small { color: var(--ink-3); font-size: 11.5px; line-height: 1.3; }
 .liaison-res div.vitesse { display: block; padding: 4px 0 10px; }   /* ⏱️ Vitesse du serveur (Santé de l'appli, admin) */

@@ -206,7 +206,7 @@ async function enqEssai(id, retour) {
     crans++; J.allege = true; enqDessinerJeu(); const ok = await enqCarteRefaire(J); if (ENQ.jeu !== J) return;
     if (ok !== "ok") { if (ok === "annule") { enqEssaiFin(J); return; } J.mesure = J.allege = false; J.echec = ok; enqEssaiNote(id, false); enqDessinerJeu(); return; }
     ips = await enqImagesParS(3000); if (ENQ.jeu !== J) return; }
-  J.mesure = J.allege = false; J.res = { ips, avant, crans }; enqEssaiNote(id, true); enqDessinerJeu();
+  J.mesure = J.allege = false; J.res = { ips, avant, crans }; enqEssaiNote(id, true, { ips, cr: crans, s: J.s }); enqDessinerJeu();
 }
 const CARTE_IPS_MIN = 24;   // en dessous, la carte est jugée lente
 /** redessine la carte du test au niveau allégé, sans quitter le grand écran (y revenir demanderait un nouveau toucher) */
@@ -216,7 +216,15 @@ function enqCarteRefaire(J) {
   return enqVersCarte(J.id);
 }
 /** le résultat, gardé sur CET appareil seulement (un seul mois à la fois) */
-function enqEssaiNote(id, ok) { try { localStorage.setItem("versus.carteTest", JSON.stringify({ m: +id, ok: !!ok })); } catch (e) { } }
+function enqEssaiNote(id, ok, r) { try { localStorage.setItem("versus.carteTest", JSON.stringify(Object.assign({ m: +id, ok: !!ok, env: 0 }, r || {}))); } catch (e) { } carteTestEnvoyer(); }
+/** 🗺️ v24.32 (Théo, 23/12/2026 : tableau « Qui est prêt ? » de l'admin) · ce résultat part au serveur : la carte vient ou pas, images par seconde, appareil ; rien d'autre.
+    Sans réseau, il repart à la prochaine ouverture ; un test fait avant la v24.32 part aussi (sans sa fluidité). */
+function carteTestEnvoyer() {
+  try { const o = JSON.parse(localStorage.getItem("versus.carteTest") || "null"); if (!o || !o.m || o.env === 1 || !window.Mouchard || !Mouchard.essai) return;
+    Mouchard.essai({ m: o.m, ok: !!o.ok, ips: o.ips || 0, cr: o.cr || 0, s: o.s || 0, o: typeof appareilJeu === "function" && appareilJeu() === "o" ? 1 : 0 }).then(ok => { if (!ok) return;
+      const x = JSON.parse(localStorage.getItem("versus.carteTest") || "null"); if (x && x.m === o.m && x.ok === o.ok && x.ips === o.ips) { x.env = 1; localStorage.setItem("versus.carteTest", JSON.stringify(x)); } }).catch(() => null); } catch (e) { }
+}
+setTimeout(carteTestEnvoyer, 15000);
 function carteTestLu(id) { try { const o = JSON.parse(localStorage.getItem("versus.carteTest") || "null"); return o && o.m === +id ? o : null; } catch (e) { return null; } }
 /** images par seconde de l'écran pendant ms, la première demi-seconde à part (0 si l'écran s'est éteint) */
 function enqImagesParS(ms) {

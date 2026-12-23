@@ -81,6 +81,7 @@ async function faPoster(id, x) {
   let r = null; try { r = await posterAdmin(Object.assign({ action: "failles", op: "score", jeu: id, score: x.score, jeton: x.jeton, duree: x.duree }, x.trace ? { trace: x.trace } : {}), 20000); } catch (e) { r = null; }
   if (r && r.ok) { FA_SRV = r; faCalerRecords(r); faRedessiner(); return { ok: true, message: r.message }; }
   if (!r || r.erreur === "reseau" || r.erreur === "occupe" || !r.erreur) return { ok: false };
+  try { if (window.Mouchard) Mouchard.signaler("refus", id + " · score " + x.score + (typeof x.duree === "number" ? " · partie " + Math.round(x.duree) + " s" : "") + " · refus « " + r.erreur + " » : " + String(r.message || "").slice(0, 200), "failles · " + id, "refus|fa|" + id + "|" + x.score + "|" + r.erreur); } catch (e) { }   // ⚖️ v24.32 : comme l'Avent 2026, l'admin le voit dans 🩺 Santé et peut l'accepter (serveur Arbitre.js)
   return { refus: true, message: r.message || "Score refusé par le serveur." };
 }
 

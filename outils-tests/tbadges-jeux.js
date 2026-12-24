@@ -77,8 +77,9 @@ const POSER_CLASSEMENT = () => {
         b: [...z.querySelectorAll("[data-vit-bdg]")].map(x => x.dataset.vitBdg + (x.classList.contains("on") ? "*" : "") + "@" + x.dataset.vitBchamp), m: [...z.querySelectorAll("[data-vit-bdg-mode]")].map(x => x.dataset.vitBdgMode + "@" + x.dataset.vitBchamp),
         uneLigne: !pied || (pied.getBoundingClientRect().height <= 44 && pm.every(x => Math.abs((x.top + x.bottom) / 2 - (pa.top + pa.bottom) / 2) < 12)), piedH: pied ? Math.round(pied.getBoundingClientRect().height) : 0,
         deb: document.documentElement.scrollWidth - innerWidth, vieux: !!z.querySelector("h3.s-h3:not(.vit-bdh)") && /Mes badges/.test([...z.querySelectorAll("h3.s-h3:not(.vit-bdh)")].map(x => x.textContent).join()) }; });
-    let v = await lire();
-    ok(v.n === 1 && !v.vieux && v.o.join("|") === "Tout|🏁 Bourse|🎮 Jeux*", "Vitrine : un seul « 🏅 Mes badges » à deux sous-onglets ; en décembre (que le Lutin), l'onglet 🎮 Jeux s'ouvre d'abord" + s, v.o);
+    let v = await lire(); ok(v.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux", "v24.35 : « Tout » d'office en arrivant" + s, v.o);
+    await p.evaluate(() => document.querySelector('[data-vit-bdgong="badgesj"]').click()); await p.waitForTimeout(400); v = await lire();
+    ok(v.n === 1 && !v.vieux && v.o.join("|") === "Tout|🏁 Bourse|🎮 Jeux*", "Vitrine : un seul « 🏅 Mes badges » à deux sous-onglets ; toucher 🎮 Jeux" + s, v.o);
     ok(v.b.join() === "lutin*@badgesj" && v.m.join() === "aucun@badgesj,auto@badgesj", "🎮 Jeux : le Lutin épinglé, « 🚫 Aucun » et « ✨ L'appli choisit » pour les Jeux" + s, { b: v.b, m: v.m });
     ok(v.uneLigne, "l'aide et les deux boutons tiennent sur une seule ligne (390 px)" + s, v.piedH);
     ok(v.deb <= 0, "rien ne déborde de l'écran" + s, v.deb);

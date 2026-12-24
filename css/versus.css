@@ -6322,6 +6322,8 @@ html.ordi #v-trophees .s-corps > :is(.cs-bloc-cl, .cs-bloc-cl ~ *) { grid-column
 /* 🏅🎮 v23.78 (Théo, 15/12, 21 h 30) · badges Bourse / Jeux : l'aide et « 🚫 Aucun » / « ✨ L'appli choisit » sur une seule ligne ;
    les badges Jeux à côté du nom dans les classements des jeux (nomJeuxLigne), petits, après la plaque Jeux (c'est la plaque qui se réduit d'abord) */
 .vit-bdh { display: flex; align-items: center; gap: 8px; }
+.vit-fam { margin: 12px 0 6px; font: 700 13px/1.2 var(--f-text); color: var(--ink-2); } .vit-plh + .vit-fam, .vit-bdh + .vit-fam { margin-top: 2px; }   /* v24.33 : « Tout », un titre par famille */
+@media (max-width: 400px) { .vit-plo button { padding: 0 9px; } .vit-plh, .vit-bdh { gap: 6px; } }
 .vit-bdg-pied { flex-wrap: nowrap; gap: 6px; }
 .vit-bdg-pied .vit-aide { flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.25; }
 .vit-bdg-pied .vit-modes { flex-wrap: nowrap; flex: 0 0 auto; gap: 4px; }

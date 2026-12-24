@@ -78,7 +78,7 @@ const POSER_CLASSEMENT = () => {
         uneLigne: !pied || (pied.getBoundingClientRect().height <= 44 && pm.every(x => Math.abs((x.top + x.bottom) / 2 - (pa.top + pa.bottom) / 2) < 12)), piedH: pied ? Math.round(pied.getBoundingClientRect().height) : 0,
         deb: document.documentElement.scrollWidth - innerWidth, vieux: !!z.querySelector("h3.s-h3:not(.vit-bdh)") && /Mes badges/.test([...z.querySelectorAll("h3.s-h3:not(.vit-bdh)")].map(x => x.textContent).join()) }; });
     let v = await lire();
-    ok(v.n === 1 && !v.vieux && v.o.join("|") === "🏁 Bourse|🎮 Jeux*", "Vitrine : un seul « 🏅 Mes badges » à deux sous-onglets ; en décembre (que le Lutin), l'onglet 🎮 Jeux s'ouvre d'abord" + s, v.o);
+    ok(v.n === 1 && !v.vieux && v.o.join("|") === "Tout|🏁 Bourse|🎮 Jeux*", "Vitrine : un seul « 🏅 Mes badges » à deux sous-onglets ; en décembre (que le Lutin), l'onglet 🎮 Jeux s'ouvre d'abord" + s, v.o);
     ok(v.b.join() === "lutin*@badgesj" && v.m.join() === "aucun@badgesj,auto@badgesj", "🎮 Jeux : le Lutin épinglé, « 🚫 Aucun » et « ✨ L'appli choisit » pour les Jeux" + s, { b: v.b, m: v.m });
     ok(v.uneLigne, "l'aide et les deux boutons tiennent sur une seule ligne (390 px)" + s, v.piedH);
     ok(v.deb <= 0, "rien ne déborde de l'écran" + s, v.deb);
@@ -100,8 +100,13 @@ const POSER_CLASSEMENT = () => {
     ok(JSON.stringify(d.equip.badgesj) === '["lutin"]', "le retoucher l'épingle : badgesj = [lutin]" + s, d.equip);
     await p.evaluate(() => document.querySelector('[data-vit-bdgong="badges"]').click()); await p.waitForTimeout(500);
     v = await lire();
-    ok(v.o.join("|") === "🏁 Bourse*|🎮 Jeux" && !v.b.length && /Pas encore de badge de la Bourse/.test(v.t), "🏁 Bourse en décembre : pas encore de badge (rien de 2027)" + s, { o: v.o, b: v.b });
+    ok(v.o.join("|") === "Tout|🏁 Bourse*|🎮 Jeux" && !v.b.length && /Pas encore de badge de la Bourse/.test(v.t), "🏁 Bourse en décembre : pas encore de badge (rien de 2027)" + s, { o: v.o, b: v.b });
     await nettoyer(p); await p.screenshot({ path: DOSSIER + "/2-vitrine-badges-bourse-decembre" + suf + ".png" });
+    // 4 bis. v24.33 « Tout » : les deux familles, chacune ses réglages
+    await p.evaluate(() => document.querySelector('[data-vit-bdgong="tout"]').click()); await p.waitForTimeout(500); v = await lire();
+    ok(v.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux" && v.b.join() === "lutin*@badgesj" && /Pas encore de badge de la Bourse/.test(v.t) && v.deb <= 0, "Tout : Bourse puis Jeux, l'une sous l'autre" + s, { o: v.o, b: v.b });
+    { const n = posts.length; await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(600); const q = posts[posts.length - 1].equip; ok(posts.length === n + 1 && q.badgesj.length === 0 && q.badges === null && (await lire()).o[0] === "Tout*", "Tout : retirer le Lutin ne touche que les Jeux, on reste sur Tout" + s, q);
+      await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(600); }
     // 5. classements des jeux : badges + plaque Jeux, sans déborder
     await p.evaluate(() => { VIT.bdgOng = "badgesj"; });
     const rows = await p.evaluate(POSER_CLASSEMENT); await p.waitForTimeout(300);

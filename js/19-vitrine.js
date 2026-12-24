@@ -13,7 +13,9 @@
    ============================================================ */
 const VIT_ADMIN_SEUL = false;   // v22.09 (Théo, 04/12) : ouverte à tous, sans rien de 2027
 function vitrineActive() { try { return ecurieOuverte() && typeof jxActif === "function" && jxActif() && (!VIT_ADMIN_SEUL || (roleAdminServeur() && !vueJoueur())); } catch (e) { return false; } }   // 3e bouton du haut : 🏁 Bourse · 🎮 Jeux · 🗄️ Vitrine (Théo, 04/12)
-const VIT = { sous: "montrer", q: "", choix: false, fam: (() => { try { const f = stock.get("versus.vitFam"); return f === "bourse" || f === "jeux" ? f : "tout"; } catch (e) { return "tout"; } })(), nouv: null };   // v22.08 : le filtre gardé sur l'appareil (comme l'Écurie)
+const VIT = { sous: "montrer", q: "", choix: false, fam: "tout", nouv: null };
+/** v24.35-36 (Théo, 24/12/2026 : « par défaut mettre tout à chaque fois », Collection comprise) : badges, plaque et Collection repartent sur « Tout » (avant : filtre de la Collection gardé sur l'appareil) */
+function vitTout() { VIT.bdgOng = VIT.plOng = ""; VIT.fam = "tout"; }
 const VIT_CAT = { casque: "casque", finition: "finition", fond: "fond d'avatar", livree: "livrée", trainee: "traînée", klaxon: "klaxon", plaque: "plaque", circuit: "filtre de course" };
 function vitNomObjet(slot, id) { const n = ITEMS[slot] && ITEMS[slot][id]; return (VIT_CAT[slot] || slot) + " « " + (n || id) + " »"; }
 function cheminVitrine() { return "Podium › 🗄️ Vitrine"; }
@@ -39,7 +41,7 @@ function garderVitrine(patch, msg) {
 function ouvrirVitrine(sous, q) {
   try { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); } catch (e) { }
   jxChoisir("vitrine");
-  VIT.bdgOng = VIT.plOng = ""; VIT.sous = sous || "montrer"; VIT.q = q || ""; VIT.choix = false; VIT.nouv = null;
+  vitTout(); VIT.sous = sous || "montrer"; VIT.q = q || ""; VIT.choix = false; VIT.nouv = null;
   ECU_NOUV = null; garder();
   if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
   try { window.scrollTo(0, 0); } catch (e) { }
@@ -47,7 +49,7 @@ function ouvrirVitrine(sous, q) {
 
 /* ---------- l'onglet ---------- */
 function htmlVitrinePerso() {
-  { const z = document.querySelector(".mvit"); if (!z) VIT.bdgOng = VIT.plOng = ""; }   // v24.35 : on arrive (la Vitrine n'était pas là) → « Tout » (aussi en changeant d'onglet : montrerVue, js/7-bilan.js) ; un simple réaffichage garde l'onglet choisi
+  { const z = document.querySelector(".mvit"); if (!z) vitTout(); }   // v24.35 : on arrive (la Vitrine n'était pas là) → « Tout » (aussi en changeant d'onglet : montrerVue, js/7-bilan.js) ; un simple réaffichage garde l'onglet choisi
   const qui = quiEcurie();
   if (!qui || !D.personnes.some(p => p.nom === qui)) return '<div class="vide">Choisis ton nom dans les réglages pour monter ta vitrine.</div>';
   const e = equipDe(qui), col = vitCollection(qui);
@@ -147,7 +149,7 @@ function brancherVitrinePerso(v) {
     const b = ev.target.closest("button"); if (!b || !z.contains(b)) return;
     const d = b.dataset, e = equipDe(qui);
     if (d.vitSous) { VIT.sous = d.vitSous; VIT.q = ""; VIT.choix = false; rendreTrophees(); return; }
-    if (d.vitFam) { VIT.fam = d.vitFam; try { stock.set("versus.vitFam", d.vitFam); } catch (e) { } VIT.q = ""; rendreTrophees(); return; }
+    if (d.vitFam) { VIT.fam = d.vitFam; VIT.q = ""; rendreTrophees(); return; }
     if (d.vitMaitreChoisir !== undefined) { VIT.sous = "collection"; VIT.choix = true; VIT.q = ""; rendreTrophees(); return; }
     if (d.vitEcurie !== undefined) { jxChoisir("bourse"); ETAT.podium = "ecurie"; garder(); rendreTrophees(); try { const t = document.querySelector("#v-trophees"); if (t) t.scrollIntoView({ block: "start" }); else scrollTo(0, 0); } catch (x) { } return; }   // 🏎️ → 🏁 Bourse › Écurie
     if (d.vitPortrait !== undefined) { if (typeof ouvrirPortrait === "function") ouvrirPortrait(); return; }

@@ -605,6 +605,7 @@ function souvenirOuvert(nom) {
   if (j >= 20261225) return true; if (j < 20261224) return false;   // dès le 25 : tout le monde (la case 24 manquée ne se rouvre plus)
   // le 24 : ce que le pilote porte déjà fait foi (le serveur l'a accepté) : un 2e téléphone avant la réponse de l'Avent, ou la voiture d'un autre pilote
   try { const eq = (((D || {}).ecurie || {})[nom] || {}).equip || {}; if (GAINS_SOUVENIR.some(g => eq[g[0]] === g[1])) return true; } catch (e) { /* rien */ }
+  try { if (nom && typeof aventDore === "function" && aventDore(nom)) return true; } catch (e) { /* rien */ }   // v24.34 (Théo, 24/12 : « pourquoi Devlin a que 2/4 ») : 24 cases sur 24 (liste du serveur) = la 24e est ouverte, même s'il ne porte rien
   let moi = ""; try { moi = typeof moiVrai === "function" ? moiVrai() : ""; } catch (e) { moi = ""; }
   if (nom && moi && nom !== moi) return false;
   try { return typeof aventOuvertes === "function" && aventOuvertes().includes(24); } catch (e) { return false; }

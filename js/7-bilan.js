@@ -1354,7 +1354,7 @@ function blocSignalements(l) {
     (l.length > 15 ? '<p class="info">… et ' + (l.length - 15) + " plus anciens dans l'onglet « Bugs » du classeur.</p>" : "");
 }
 /* ✉️ 10/12/2026 (Théo : « il ne faut pas que je reçoive des mails tout le temps ») · couper / rallumer chaque mail automatique de l'admin */
-const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], journal: ["📜", "Résumé de la semaine", "le lundi"], pilote: ["🤖", "Pilote automatique", "quand quelque chose casse, puis quand c'est réparé"] };
+const MAILS_ADMIN_LIB = { bug: ["🐞", "Un joueur signale un souci", "1 mail par jour au plus"], mouchard: ["🩺", "Souci repéré tout seul par l'appli", "1 mail par jour au plus"], score: ["⚖️", "Un score refusé peut être accepté", "1 mail par score"], journal: ["📜", "Résumé de la semaine", "le lundi"], pilote: ["🤖", "Pilote automatique", "quand quelque chose casse, puis quand c'est réparé"] };
 function blocMailsAdmin(m) {
   if (!m || typeof m !== "object") return "";
   return '<div class="mails-adm"><p class="info sante-titre">✉️ Mes mails</p>' + Object.keys(MAILS_ADMIN_LIB).map(k => { const [i, t, q] = MAILS_ADMIN_LIB[k], on = m[k] !== false;

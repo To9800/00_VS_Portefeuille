@@ -46,6 +46,10 @@ const vu = p => p.evaluate(() => { const moi = moiVrai(), autre = D.personnes.ma
       D.ecurie[autre] = Object.assign({}, D.ecurie[autre], { equip: Object.assign({}, (D.ecurie[autre] || {}).equip, { plaque: "hiver26" }) });
       return { sans, moi: souvenirOuvert(moi), autre: souvenirOuvert(autre), case24: aventOuvertes().includes(24) }; });
     ok(!v.sans.moi && !v.sans.autre && v.moi && v.autre && !v.case24, "24/12 : sans la case 24 sur ce téléphone, un souvenir déjà porté reste (moi et un autre pilote) ; rien sinon", v); ok(!err.length, "24/12 porté : 0 erreur JS", err); await ctx.close(); }
+  // v24.34 (Théo, 24/12 : Devlin « 2/4 ») : un autre pilote aux 24 cases sur 24 (liste « dores » du serveur) a le souvenir complet, sans rien porter ; un autre non
+  { QUAND = "2026-12-24T11:00:00Z"; const { ctx, p, err } = await page(b, false); const v = await p.evaluate(() => { const l = D.personnes.map(x => x.nom).filter(n => n !== moiVrai()); aventDores = () => [l[0]];
+      const n = x => ["plaque.hiver26", "trainee.flocons", "plaque.hiverdore"].filter(k => debloques(x).has(k)).length; return [n(l[0]), n(l[1])]; });
+    ok(v[0] === 3 && v[1] === 0 && !err.length, "24/12 : 24 cases sur 24 chez un autre pilote → Hiver 2026, Flocons et la dorée ; rien chez qui n'a pas ouvert la 24", v); await ctx.close(); }
   QUAND = "2027-02-05T09:00:00Z"; { const { ctx, p } = await page(b, false); const v = await p.evaluate(() => ({ j: saisonJouee(), m: debloques(moiVrai()).has("plaque.hiver26") }));
     ok(!v.j || v.m, "saison 2027 jouée : tout le monde l'a", v); await ctx.close(); }
   await b.close(); console.log(ko ? "\n" + ko + " NON" : "\nTout est OUI"); process.exit(ko ? 1 : 0);

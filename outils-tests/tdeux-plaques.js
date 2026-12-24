@@ -61,14 +61,23 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), bl = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')].map(x => x.dataset.vitPlaque);
       return { t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), onJ: (z.querySelector('[data-vit-champ="plaquej"].on') || {}).dataset, h: [...z.querySelectorAll(".vit-plh")].length, o: [...z.querySelectorAll("[data-vit-plong]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")) }; });
     const vb = await lire();
-    ok(vb.h === 1 && /Ma plaque/i.test(vb.t) && vb.o.join("|") === "🏁 Bourse*|🎮 Jeux", "🗄️ Vitrine : un seul « 🏷️ Ma plaque » avec deux sous-onglets, 🏁 Bourse d'abord (Théo, 15/12)" + s, vb.o);
+    ok(vb.h === 1 && /Ma plaque/i.test(vb.t) && vb.o.join("|") === "Tout|🏁 Bourse*|🎮 Jeux", "🗄️ Vitrine : un seul « 🏷️ Ma plaque » avec Tout, 🏁 Bourse, 🎮 Jeux, 🏁 Bourse d'abord (Théo, 15/12)" + s, vb.o);
     ok(!vb.b.includes("aucune") && vb.b.includes("recrue") && !vb.b.some(x => /chercheur|hiver/.test(x)) && !vb.j.length, "🏁 Bourse : seulement les plaques de la Bourse, sans case « Aucune »" + s, vb.b);
     ok(vb.m.join() === "plaque", "« 🚫 Ne rien afficher » dans la rangée de la plaque Bourse" + s, vb.m);
     await p.evaluate(() => { const h = document.querySelector(".mvit .vit-plh"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 260); }); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/2-vitrine-plaque-bourse" + suf + ".png" });
+    // v24.33 « Tout » (Théo, 24/12/2026) : les deux plaques l'une sous l'autre, chacune son choix
+    await p.evaluate(() => { VIT.bdgOng = "tout"; document.querySelector('[data-vit-plong="tout"]').click(); }); await p.waitForTimeout(500);
+    for (const L of [390, 360]) { await p.setViewportSize({ width: L, height: 844 }); await p.waitForTimeout(500);
+      const t = await p.evaluate(() => { const z = document.querySelector(".mvit"), q = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')], h = [...z.querySelectorAll(".vit-plh, .vit-bdh")].map(x => { const o = x.querySelector(".vit-plo").getBoundingClientRect(), g = document.createRange(); g.selectNode(x.firstChild); const r = g.getBoundingClientRect(); return [Math.round(o.left - r.right), Math.round(innerWidth - o.right), Math.round(r.height)]; });
+        return { b: q("plaque").filter(x => x.classList.contains("on")).length, j: q("plaquej").filter(x => x.classList.contains("on")).length, ti: [...z.querySelectorAll(".vit-fam")].map(x => x.textContent).join(), m: z.querySelectorAll("[data-vit-masquer]").length, med: z.querySelectorAll("[data-vit-medaillon]").length, deb: document.documentElement.scrollWidth - innerWidth, h }; });
+      ok(t.b === 1 && t.j === 1 && t.ti === "🏁 Bourse,🎮 Jeux,🏁 Bourse,🎮 Jeux" && t.m === 2 && t.med === 1, "Tout (" + L + " px) : mes deux plaques portées, un seul réglage du logo" + s, t);
+      ok(t.deb <= 0 && t.h.every(x => x[0] >= 0 && x[1] >= 8 && x[2] <= 34), "Tout (" + L + " px) : les 3 boutons tiennent à côté du titre, rien ne déborde" + s, t.h);
+      await p.evaluate(() => { document.querySelectorAll(".tuto, .nv-bulle, .revel").forEach(x => x.remove()); scrollTo(0, document.querySelector(".vit-bdh").getBoundingClientRect().top + scrollY - 120); }); await p.waitForTimeout(200); await p.screenshot({ path: DOSSIER + "/tout-" + L + suf + ".png" }); }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => { VIT.bdgOng = undefined; }); await p.waitForTimeout(400);
     await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(500);
     const v = await lire();
-    ok(v.o.join("|") === "🏁 Bourse|🎮 Jeux*" && !v.b.length, "toucher 🎮 Jeux : on passe aux plaques des jeux" + s, v.o);
+    ok(v.o.join("|") === "Tout|🏁 Bourse|🎮 Jeux*" && !v.b.length, "toucher 🎮 Jeux : on passe aux plaques des jeux" + s, v.o);
     ok(!v.j.includes("aucune") && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue"), "🎮 Jeux : seulement les plaques des jeux, sans case « Aucune »" + s, v.j);
     ok(!vb.b.concat(v.j).some(x => PL_2027.includes(x) && x !== "recrue"), "rien de 2027 ne fuit dans les deux listes" + s, vb.b.concat(v.j));
     ok(/choisi ta plus belle plaque/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée « ✨ L'appli a choisi ta plus belle plaque »" + s, v.onJ);

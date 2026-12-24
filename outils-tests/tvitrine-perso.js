@@ -144,6 +144,9 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     await clic(p, "[data-vit-fam=jeux]"); await p.waitForTimeout(500);
     const f2 = await p.evaluate(() => [...document.querySelectorAll("[data-vit-q]")].map(x => x.dataset.vitQ));
     ok(!f1.includes("trainee.flocons") && f2.includes("trainee.flocons") && f2.includes("plaque.chercheur"), "Collection : 🏁 Bourse / 🎮 Jeux trient les objets" + tag, { f1, f2 });
+    { const f = () => p.evaluate(() => document.querySelector('[data-vit-fam][aria-pressed="true"]').dataset.vitFam), a = await f(); await p.evaluate(() => rendreTrophees()); await p.waitForTimeout(300); const r = await f();
+      await p.evaluate(() => allerA("classement")); await p.waitForTimeout(500); await p.evaluate(() => allerA("trophees")); await p.waitForTimeout(700); const c = await f();
+      ok(a === "jeux" && r === "jeux" && c === "tout", "v24.36 : filtre de la Collection gardé pendant la visite, « Tout » au retour" + tag, [a, r, c]); }
     await clic(p, "[data-vit-fam=tout]"); await p.waitForTimeout(400);
     await clic(p, "[data-vit-q='plaque.chercheur']"); await p.waitForTimeout(600);
     const d1 = await p.evaluate(() => { const x = document.querySelector("#vit-det"); return x ? x.innerText.replace(/\s+/g, " ") : ""; });

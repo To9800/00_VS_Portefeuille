@@ -60,8 +60,13 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     await p.evaluate(() => { ouvrirVitrine("montrer"); }); await p.waitForTimeout(1000);
     const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), bl = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')].map(x => x.dataset.vitPlaque);
       return { t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), onJ: (z.querySelector('[data-vit-champ="plaquej"].on') || {}).dataset, h: [...z.querySelectorAll(".vit-plh")].length, o: [...z.querySelectorAll("[data-vit-plong]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")) }; });
+    { const v0 = await lire(), rev = async f => { await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(400); const j = (await lire()).o.join("|"); await f(); await p.waitForTimeout(900); return j === "Tout|🏁 Bourse|🎮 Jeux*" && (await lire()).o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux"; };
+      ok(v0.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux" && v0.m.join() === "plaque,plaquej", "v24.35 : « Tout » d'office en arrivant" + s, v0.o);
+      ok(await rev(async () => { await p.evaluate(() => allerA("classement")); await p.waitForTimeout(400); await p.evaluate(() => allerA("trophees")); }), "Jeux choisi, puis un autre onglet et retour : « Tout »" + s);
+      ok(await rev(async () => { await p.evaluate(() => { jxChoisir("jeux"); rendreTrophees(); }); await p.waitForTimeout(400); await p.evaluate(() => { jxChoisir("vitrine"); rendreTrophees(); }); }), "Jeux choisi, puis 🎮 Jeux et retour à la Vitrine : « Tout »" + s); }
+    await p.evaluate(() => document.querySelector('[data-vit-plong="plaque"]').click()); await p.waitForTimeout(400);
     const vb = await lire();
-    ok(vb.h === 1 && /Ma plaque/i.test(vb.t) && vb.o.join("|") === "Tout|🏁 Bourse*|🎮 Jeux", "🗄️ Vitrine : un seul « 🏷️ Ma plaque » avec Tout, 🏁 Bourse, 🎮 Jeux, 🏁 Bourse d'abord (Théo, 15/12)" + s, vb.o);
+    ok(vb.h === 1 && /Ma plaque/i.test(vb.t) && vb.o.join("|") === "Tout|🏁 Bourse*|🎮 Jeux", "🗄️ Vitrine : un seul « 🏷️ Ma plaque » avec Tout, 🏁 Bourse, 🎮 Jeux ; toucher 🏁 Bourse" + s, vb.o);
     ok(!vb.b.includes("aucune") && vb.b.includes("recrue") && !vb.b.some(x => /chercheur|hiver/.test(x)) && !vb.j.length, "🏁 Bourse : seulement les plaques de la Bourse, sans case « Aucune »" + s, vb.b);
     ok(vb.m.join() === "plaque", "« 🚫 Ne rien afficher » dans la rangée de la plaque Bourse" + s, vb.m);
     await p.evaluate(() => { const h = document.querySelector(".mvit .vit-plh"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 260); }); await p.waitForTimeout(300);

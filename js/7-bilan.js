@@ -903,6 +903,7 @@ function montrerVue(v) {
     try { if (V3D.inst) { V3D.yaw = V3D.inst.yaw(); V3D.inst.stop(); V3D.inst = null; } if (V3D.gar) { V3D.gar.stop(); V3D.gar = null; } } catch (e) { /* rien à arrêter */ }
   }
   if (v !== "trophees") endormirGP();   // v20.53
+  if (v !== "trophees") try { VIT.bdgOng = VIT.plOng = ""; } catch (e) { /* Vitrine pas encore chargée */ }   // v24.35 : on revient toujours sur « Tout »
   if (v !== "fiche" && typeof arreterVoitureFiche === "function") { arreterVoitureFiche(); FICHE_2D = false; FICHE_OUVERTS.clear(); }   // Théo, 26/11 : on quitte la vitrine → sa F1 3D s'arrête
   document.body.classList.toggle("vue-moi", v === "moi");
   document.querySelectorAll(".onglet").forEach(t => t.setAttribute("aria-current", t.dataset.vue === v || (v === "fiche" && t.dataset.vue === "classement") ? "page" : "false"));

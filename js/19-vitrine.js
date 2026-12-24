@@ -39,7 +39,7 @@ function garderVitrine(patch, msg) {
 function ouvrirVitrine(sous, q) {
   try { document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); } catch (e) { }
   jxChoisir("vitrine");
-  VIT.sous = sous || "montrer"; VIT.q = q || ""; VIT.choix = false; VIT.nouv = null;
+  VIT.bdgOng = VIT.plOng = ""; VIT.sous = sous || "montrer"; VIT.q = q || ""; VIT.choix = false; VIT.nouv = null;
   ECU_NOUV = null; garder();
   if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
   try { window.scrollTo(0, 0); } catch (e) { }
@@ -47,6 +47,7 @@ function ouvrirVitrine(sous, q) {
 
 /* ---------- l'onglet ---------- */
 function htmlVitrinePerso() {
+  { const z = document.querySelector(".mvit"); if (!z) VIT.bdgOng = VIT.plOng = ""; }   // v24.35 : on arrive (la Vitrine n'était pas là) → « Tout » (aussi en changeant d'onglet : montrerVue, js/7-bilan.js) ; un simple réaffichage garde l'onglet choisi
   const qui = quiEcurie();
   if (!qui || !D.personnes.some(p => p.nom === qui)) return '<div class="vide">Choisis ton nom dans les réglages pour monter ta vitrine.</div>';
   const e = equipDe(qui), col = vitCollection(qui);
@@ -73,8 +74,8 @@ function htmlVitMontrer(qui, e, col) {
   // 👀 ce que les autres voient : la vraie ligne du Classement (avatar, nom en livrée, médaillon, badges)
   const ligne = '<div class="vit-ligne" aria-label="Ta ligne au Classement">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '<b class="vit-ln">' + nomLivree(qui, e) + "</b>" + pastillePlaque(qui) + '<span class="vit-lb">' + badgesLigne(qui, e) + "</span></div>";
   // 🏅🎮 v23.78 (Théo, 15/12, 21 h 30) · un seul « 🏅 Mes badges », deux sous-onglets 🏁 Bourse / 🎮 Jeux (comme la plaque) : 3 badges au plus par famille,
-  // « 🚫 Aucun » / « ✨ L'appli choisit » pour chacune. Sans choix d'onglet : la Bourse, sauf si on n'a que des badges des jeux (décembre : le Lutin)
-  const bSel = ["tout", "badgesj", "badges"].includes(VIT.bdgOng) ? VIT.bdgOng : (!badgesChoix(qui, "bourse").length && badgesChoix(qui, "jeux").length ? "badgesj" : "badges");
+  // « 🚫 Aucun » / « ✨ L'appli choisit » pour chacune. v24.35 (Théo, 24/12/2026 : « par défaut mettre tout à chaque fois ») : « Tout » d'office à chaque arrivée dans la Vitrine
+  const bSel = ["tout", "badgesj", "badges"].includes(VIT.bdgOng) ? VIT.bdgOng : "tout";
   // v24.33 (Théo, 24/12/2026 : « ce serait bien d'avoir un tout ») · « Tout » : les deux familles l'une sous l'autre, chacune avec son titre et SES réglages (rien n'est mélangé)
   const vitDeux = (sel, a, b, corps) => sel !== "tout" ? corps(sel) : '<h4 class="vit-fam">🏁 Bourse</h4>' + corps(a) + '<h4 class="vit-fam">🎮 Jeux</h4>' + corps(b);
   const corpsB = bOng => { const bFam = bOng === "badgesj" ? "jeux" : "bourse", tous = badgesChoix(qui, bFam), vus = badgesAffiches(qui, e, bFam).map(b => b.id), cB = choixBadgesDe(qui, e, bFam), auto = !Array.isArray(cB), aucun = !auto && !cB.length;
@@ -106,7 +107,7 @@ function htmlVitMontrer(qui, e, col) {
       : '<p class="vit-aide">' + (j ? "Pas encore de plaque des jeux : elles se gagnent au calendrier, aux trésors et aux grands jeux." : "Pas encore de plaque de la Bourse : elles se gagnent avec les succès et les titres de la saison.") + "</p>") +
       '<p class="vit-aide vit-pl-ou">' + (e.medaillon === false && !m ? (j ? "🎮 Logo caché : seulement sur ta fiche." : "🏁 Logo caché : seulement sur ta F1.") : j ? "🎮 À côté de ton nom dans les classements des jeux." : "🏁 Au Classement, à la course de la Bourse et sur ta F1.") + (m ? " Rien ne s'affiche, même une plaque dorée." : auto ? " ✨ L'appli a choisi ta plus belle plaque (or, puis argent, puis bronze)." : "") + "</p>"; };
   // 🔘 le médaillon : expliqué en une phrase, avec son dessin
-  const ong = VIT.plOng === "plaquej" || VIT.plOng === "tout" ? VIT.plOng : "plaque", mise = c => { const x = e[c + "Masquee"] ? "" : e[c]; return x && x !== "aucune" ? x : ""; };
+  const ong = VIT.plOng === "plaquej" || VIT.plOng === "plaque" ? VIT.plOng : "tout", mise = c => { const x = e[c + "Masquee"] ? "" : e[c]; return x && x !== "aucune" ? x : ""; };
   const pOng = ong === "tout" ? mise("plaque") || mise("plaquej") : mise(ong), md = medaillonDe(pOng, true), on = e.medaillon !== false;   // 🏷️ v23.77 : le médaillon de la plaque de l'onglet (le réglage montré / caché vaut pour les deux)
   const med = pOng && pOng !== "aucune" ? '<div class="vit-med"><span class="vit-mdi" aria-hidden="true">' + (md || "🏷️") + '</span><span class="vit-mt"><b>Logo dans les classements</b><small>le petit rond de ' + (ong === "tout" ? "tes plaques" : "ta plaque " + (ong === "plaquej" ? "Jeux" : "Bourse")) + '</small></span>' +
       '<span class="vit-swl"><button type="button" class="vit-sw" role="switch" data-vit-medaillon aria-checked="' + on + '" aria-label="Montrer le logo de ta plaque dans les classements"><i></i></button><small>' + (on ? "Montré" : "Caché") + "</small></span></div>" : "";   // 🏷️ v23.77 : une ligne ; relecture 16/12 : « Logo dans les classements », pour toute plaque portée (rien sans plaque)

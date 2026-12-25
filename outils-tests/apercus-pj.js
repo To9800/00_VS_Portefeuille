@@ -37,7 +37,8 @@ const donnees = () => ({ ok: true, version: 125, genere: "2027-01-09T10:00:00", 
     await p.waitForTimeout(800); await p.evaluate(async ms => { document.querySelectorAll(".tuto, .revel, .regles, .bulle-portrait, .ba, .nvs").forEach(x => x.remove()); SEM_DECAL = ms - Date.now(); await chargerSemaine(0); }, sb.vsSemMs_());
     await p.evaluate(c => ouvrirSemaine(c), mois + "-" + s); await p.waitForSelector(".sem-ov [data-semj='go']", { timeout: 10000 });
     await p.click(".sem-ov [data-semj='go']"); await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 15000 });
-    await p.waitForTimeout(9000);
+    if (id === "panier") await p.evaluate(() => { const o = document.querySelector(".sem-ov"), f = () => { if (!o.isConnected) return; const G = o.jeu.etat(), a = G.E.l.filter(q => !q.botte).sort((x, y) => x.T1 - y.T1)[0]; if (G.enJeu && a) G.noter([a.x]); requestAnimationFrame(f); }; f(); });   // sans personne, la partie serait finie avant la photo
+    await p.waitForTimeout(id === "panier" ? 13000 : 9000);
     const url = await p.evaluate(() => { const t = document.querySelector(".sem-ov canvas"), c = document.createElement("canvas"); c.width = 320; c.height = 200;
       c.getContext("2d").drawImage(t, 0, t.height * .25, t.width, t.height * .5, 0, 0, 320, 200); return c.toDataURL("image/webp", .5); });
     const buf = Buffer.from(url.split(",")[1], "base64"), f = path.join(SORTIE, id + ".webp");

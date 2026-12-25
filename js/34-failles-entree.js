@@ -3,7 +3,7 @@
    Ce petit fichier est chargé au démarrage, chez tout le monde. Il ne contient AUCUN jeu, aucun texte de faille, aucun dessin du calendrier :
    · le verrou FA_JOUEURS (le seul endroit où il vit ; avant, dans js/29-failles.js, qu'un joueur ne charge jamais : il n'aurait donc
      jamais vu de porte) ;
-   · chargerFailles : le chargement à la demande de js/29-failles.js, puis js/30-failles-evts.js (les 5 événements), puis
+   · chargerFailles : le chargement à la demande de js/29-failles.js (et ses photos et jeux préférés, 44 et 45), puis js/30-failles-evts.js (les 5 événements), puis
      js/33-failles-finale.js (le Réveil du Fléau) ; sorti de js/admin.js pour servir aussi aux joueurs ;
    · la carte « 🌀 La guerre des Failles » de 🎮 Jeux › Jouer (là où était le grand jeu du mois : décembre 2027 n'en a pas, Théo 05/12/2026)
      et sa ligne dans l'affichette du 1er décembre 2027.
@@ -31,12 +31,12 @@ function chargerFailles(apres, echec) { try {
   FPE_ATTENTE.push([apres, echec]); if (window.__faCharge) return; window.__faCharge = true;
   const v = encodeURIComponent((self.VERSUS_VERSION || {}).app || ""), servir = k => FPE_ATTENTE.splice(0).forEach(x => { try { if (x[k]) x[k](); } catch (e) { console.error(e); } });
   const ko = () => { window.__faCharge = false; try { toast("La guerre des Failles ne répond pas : vérifie ta connexion et réessaie."); } catch (e) { } servir(1); };
-  const un = (f, suite) => { if (f === "29-failles" ? typeof faOuvrir === "function" : f === "30-failles-evts" ? typeof faEvtOuvrir === "function" : false) { suite(); return; }   // déjà là (un essai précédent à moitié réussi)
+  const un = (f, suite) => { if (f === "29-failles" ? typeof faOuvrir === "function" : f === "44-failles-photos" ? typeof FA_PHOTOS !== "undefined" : f === "45-failles-preferes" ? typeof FA_RECOUD !== "undefined" : f === "30-failles-evts" ? typeof faEvtOuvrir === "function" : false) { suite(); return; }   // déjà là (un essai précédent à moitié réussi)
     const s = document.createElement("script"); s.src = "js/" + f + ".js?v=" + v; s.onload = suite; s.onerror = ko; document.head.appendChild(s); };
-  un("29-failles", () => un("30-failles-evts", () => un("33-failles-finale", () => {   // ⚡ puis ses 5 événements, 💀 puis la grande finale
+  un("29-failles", () => un("44-failles-photos", () => un("45-failles-preferes", () => un("30-failles-evts", () => un("33-failles-finale", () => {   // ⚡ puis ses 5 événements, 💀 puis la grande finale
     window.__faCharge = false;
     try { if (typeof ouvrirVerrous === "function") ouvrirVerrous(); } catch (e) { /* 🎮 verrous : jamais bloquant */ }
-    servir(0); })));
+    servir(0); })))));
 } catch (e) { /* jamais bloquant */ } }
 /** la phase du jour : « calendrier » (1-20), « fleau » (21-23), « denouement » (24), « fini » (25-31) */
 function fpePhase() { const j = fpeNum() % 100; return j >= FPE.fleau && j <= FPE.finFleau ? "fleau" : j === FPE.derniere ? "denouement" : j > FPE.derniere ? "fini" : "calendrier"; }

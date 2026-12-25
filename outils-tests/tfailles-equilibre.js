@@ -9,8 +9,9 @@
    Lancer : python3 -m http.server 18996 &  PORT=18996 node outils-tests/tfailles-equilibre.js */
 const { chromium } = require("playwright"), fs = require("fs");
 const PORT = process.env.PORT || 18996, PARTIES = +(process.env.PARTIES || 8), SEULS = process.env.JEUX ? process.env.JEUX.split(",") : null, SANS_VAR = process.env.VARIANTE === "0";
-const NOEL = { decollage: "feux", portails: "boules", sbire: "renne", mondes: "biscuits", lessive: "chaussettes", marteau: "pile", compte: "rennes", reacteurs: "livraison", surf: "luge",
-  fragments: "flocons", poing: "bonshommes", ecussons: "memory", soucoupe: "cheminees", gemme: "gobelets", sequence: "guirlande", toile: "cadeaux" };
+// 25/12/2026 : les 4 jeux nés du vote de Noël (détail, photo déchirée, étoiles, recouds) n’ont pas de jumeau de Noël : leur difficulté est dans tavent2027.js
+const NOEL = { portails: "boules", sbire: "renne", mondes: "biscuits", lessive: "chaussettes", compte: "rennes", reacteurs: "livraison", surf: "luge",
+  fragments: "flocons", poing: "bonshommes", gemme: "gobelets", sequence: "guirlande", toile: "cadeaux" };
 const PROFILS = ["debutant", "moyen", "bon"];
 const src = fs.readFileSync(__dirname + "/tavent2027.js", "utf8"), installer = src.slice(src.indexOf("function installer() {"), src.indexOf("\nconst med = "));
 const med = l => { const t = l.slice().sort((a, b) => a - b); return t[Math.floor(t.length / 2)]; };

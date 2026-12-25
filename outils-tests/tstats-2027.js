@@ -121,7 +121,7 @@ const lire = p => p.evaluate(() => { const z = document.querySelector("#v-trophe
     await p.evaluate(s => document.querySelector(s).click(), '[data-jxc-p="saison"]'); await p.waitForTimeout(200);
     await p.evaluate(s => { const b = document.querySelector(s); if (b) b.click(); }, '[data-jxc-ouv="menent"]'); await p.waitForTimeout(200);
     const S = await lire(p);
-    ok(/Le chat sous les tasses/.test(S.texte + S.html) && !/Khazad|Le pont|l'Anneau|Na'vi|sabre|pièce montée|lueur|courants|bulle|nuque/i.test(S.html), "secrets : aucun jeu d'avril ou après nommé" + tag);
+    ok(/Le chat sous les tasses/.test(S.texte + S.html) && !/Khazad|Le pont|l'Anneau|Na'vi|sabre|pièce montée|panier du chef|lueur|courants|bulle|nuque/i.test(S.html), "secrets : aucun jeu d'avril ou après nommé" + tag);
     ok(!/€/.test(S.texte + S.html), "aucun montant (pas un seul €)" + tag);
     await p.evaluate(() => window.scrollTo(0, document.querySelector(".jx-tabs").getBoundingClientRect().top + scrollY - 8)); await p.screenshot({ path: DOSS + "/5-mars-2027-joueur" + suf + ".png" });
     ok(!(await debord(p)).length, "rien ne déborde (mars, joueur)" + tag, await debord(p));

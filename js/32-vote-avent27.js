@@ -15,10 +15,10 @@
 let VA27_JOUEURS = true;   // validé par Théo le 09/12 : pour tout le monde (ne s'ouvre que le 25/12/2027)
 const VA = { ouvre: 20271225, ferme: 20271231, resultats: 20280101, annonceFin: 20280107, bandeauFin: 20280107, statsHaut: 20280131 };
 /** les 18 jeux, dans l'ordre des cases : [id, icône, nom, case] (= FA_DEFS / FA_JEUX_CASES ; = VS_VA27_JEUX au serveur) */
-const VA_JEUX_L = [["decollage", "🚀", "Le décollage", 1], ["portails", "🌀", "Les portails", 2], ["sbire", "🤖", "Le sbire différent", 3], ["mondes", "🌗", "Chacun son monde", 5],
-  ["lessive", "🧺", "La lessive des héros", 6], ["marteau", "🔨", "Le marteau de la forgeronne", 7], ["compte", "🔢", "Compte les héros", 9], ["reacteurs", "🔋", "Les réacteurs", 10],
-  ["surf", "🏄", "Le surf des failles", 11], ["fragments", "💠", "Les fragments du multivers", 13], ["poing", "👊", "Le poing géant", 14], ["ecussons", "🃏", "Le memory des écussons", 15],
-  ["soucoupe", "🛸", "Le vol de la soucoupe", 17], ["gemme", "💎", "Où est la gemme ?", 18], ["sequence", "💡", "La séquence du portail", 19], ["toile", "🕸️", "La toile entre les mondes", 21],
+const VA_JEUX_L = [["toile", "🕸️", "La toile entre les mondes", 1], ["portails", "🌀", "Les portails", 2], ["sbire", "🤖", "Le sbire différent", 3], ["mondes", "🌗", "Chacun son monde", 5],
+  ["lessive", "🧺", "La lessive des héros", 6], ["detail", "🔎", "Le détail qui cloche", 7], ["compte", "🔢", "Compte les héros", 9], ["reacteurs", "🔋", "Les réacteurs", 10],
+  ["surf", "🏄", "Le surf des failles", 11], ["fragments", "💠", "Les fragments du multivers", 13], ["poing", "👊", "Le poing géant", 14], ["dechiree", "🧩", "La photo déchirée", 15],
+  ["etoiles", "🌠", "Les étoiles dans le vent", 17], ["gemme", "💎", "Où est la gemme ?", 18], ["sequence", "💡", "La séquence du portail", 19], ["recoud", "🧵", "Recouds la faille", 21],
   ["suisfaille", "⚡", "Suis la faille", 22], ["pluie", "🧱", "La pluie de blocs", 23]];
 const VA_JEUX = VA_JEUX_L.map(x => x[0]), VA_NDUELS = VA_JEUX.length - 1;
 const VA_J = Object.fromEntries(VA_JEUX_L.map(x => [x[0], { ico: x[1], nom: x[2], n: x[3] }]));

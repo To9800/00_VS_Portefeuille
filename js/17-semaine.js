@@ -8,7 +8,7 @@
    · Ce fichier : le calendrier (SEM_JEUX = { aaaamm: id }, le même que VS_SEM_JEUX du serveur), la carte « 🎲 Le petit jeu du mois »
      (🎮 Jeux › Jouer), la fenêtre du jeu, le jeton de départ, l'envoi, la file hors réseau, le classement en direct.
    · Mai → août 2027 (Théo, 05/12/2026) : les 4 jeux de la réserve (fleches, embuscade, cartes, vif) reviennent HABILLÉS d'un nouveau décor
-     (même moteur, mêmes gestes) : 🏹 arcnavi (Pandora), ⚔️ sabrelance (les Étoiles), 🎂 piecemontee (Petit Chef), 🔦 lueur (le Monde à
+     (même moteur, mêmes gestes) : 🏹 arcnavi (Pandora), ⚔️ sabrelance (les Étoiles), (🎂 piecemontee, en réserve depuis le 25/12/2026 : 🥕 panier en juillet), 🔦 lueur (le Monde à
      l'envers) ; voir pjHabiller (js/23-pj.js). Les jeux d'origine restent en réserve (hors calendrier).
    · Les jeux eux-mêmes : js/23-pj.js (la base commune, son interface y est décrite) + un fichier par jeu, js/pj/<id>.js, chargé à la demande.
      Le serveur REJOUE chaque partie à partir des gestes, avec le même moteur (le modèle de l'Anneau invisible).
@@ -27,7 +27,7 @@
 const SEM_DEBUT = 20270101, SEM_TOL_MIN = 5;
 /** le petit jeu de chaque mois : { aaaamm: id } (le même que le serveur, VS_SEM_JEUX ; Théo, 05/12/2026 ; mai → août : les habillages) ; un
     mois sans jeu construit n'a pas de ligne (rien ne s'affiche ce mois-là) */
-const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont", 202705: "arcnavi", 202706: "sabrelance", 202707: "piecemontee", 202708: "lueur", 202709: "courants", 202710: "bulle", 202711: "nuque" };
+const SEM_JEUX = { 202701: "marteleurs", 202702: "sortileges", 202703: "tasses", 202704: "pont", 202705: "arcnavi", 202706: "sabrelance", 202707: "panier", 202708: "lueur", 202709: "courants", 202710: "bulle", 202711: "nuque" };
 /** ses jours (Théo, 05/12/2026) : du 8 au dernier jour du mois (31 = le dernier jour, même en février ; comme le serveur, VS_SEM_JOURS) */
 const SEM_JOURS = [8, 31];
 /** 🎁 un petit jeu à venir est-il une surprise (ni nom ni icône avant son 1er jour) ? Réglage unique : false (Théo, 05/12/2026 : nom, icône

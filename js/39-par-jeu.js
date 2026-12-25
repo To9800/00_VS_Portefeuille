@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    Comme le calendrier de Noël : chaque jeu du mois a son classement en direct, puis le classement 🎮 du mois et de la saison.
    ① 🎮 Jeux › Jouer : sous chaque carte de jeu OUVERTE du mois (🎮 grand jeu, 🎲 petit jeu, 📸 concours photo, 🗝️ fouille, 🔎 enquête,
-     🧭 orientation les mois pairs), une ligne « Toi : 2e · 3 pts pour l'instant » (rien si pas joué) et un bouton « 🏆 classement ».
+     🧭 orientation), une ligne « Toi : 2e · 3 pts pour l'instant » (rien si pas joué) et un bouton « 🏆 classement ».
      Une carte verrouillée (🔒) n'a rien.
    ② Ce bouton ouvre UNE fenêtre commune (le bas de l'écran) : « 🦉 Le hibou · mars », « 🏆 Classement en direct · … · provisoire »,
      un cadre « Toi : … », puis chaque pilote : place, nom, score du jeu (son unité, un temps, des bonnes réponses), points 5·3·2·1
@@ -78,7 +78,7 @@ function pjxDef(k, mois, ex) {
     if (!ex) try { const v = typeof enqDe === "function" ? enqDe(mois) : null; if (v && Array.isArray(v.classement)) { const n = typeof enqN === "function" ? enqN(v) : 3;
       o.l = v.classement.filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: (x.bonnes || 0) + "/" + n + " · " + enqDuree(x.s), v: x.s, b: x.bonnes || 0 }));
       o.ecart = (a, b) => b.b > a.b ? esc(b.nom) + " a " + (b.b - a.b) + " bonne" + (b.b - a.b > 1 ? "s" : "") + " réponse" + (b.b - a.b > 1 ? "s" : "") + " de plus" : "à <b>" + esc(enqDuree(Math.max(1, a.v - b.v))) + "</b> du 1er"; } } catch (e) { } }
-  else if (k === "orientation") { o = { ico: "🧭", nom: "La course d'orientation", debut: 22, mode: "une course chacun", note: "le meilleur temps sur les 6 balises." };
+  else if (k === "orientation") { o = { ico: "🧭", nom: "La course d'orientation", debut: 22, mode: "une course chacun", note: "le meilleur temps : 6 balises, puis l'arrivée secrète." };
     if (!ex) try { const v = typeof ori27Vue === "function" ? ori27Vue(mois) : null; if (v && Array.isArray(v.classement)) {
       o.l = v.classement.filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: oriTempsCourt(x.s), v: x.s }));
       o.ecart = (a, b) => "à <b>" + esc(oriTempsCourt(Math.max(1, a.v - b.v))) + "</b> du 1er"; } } catch (e) { } }
@@ -192,7 +192,7 @@ function htmlPjxTableau(MM) {
       return '<td class="' + (v ? "" : "z") + '">' + (v ? (k === "photo" ? "+" + v : v) : "·") + "</td>"; }).join("") + '<td class="pjx-tt">' + x.pts + "</td></tr>"; }).join("");
   const icos = ks.map(k => { const d = pjxDef(k, mois, "x"); return d ? d.ico : ""; }).join(" ");
   return '<div class="jx-bloc pjx-tab" data-jxb="pjx-tab"><h4>🏆 ' + esc(jx27Maj(MOIS_L[mois % 100 - 1])) + " 2027 · " + (M.fige ? "final" : "en direct") + '</h4><div class="pjx-tw"><table class="pjx-t"><thead><tr><th class="pjx-tn">Pilote</th>' + th + '<th class="pjx-tt">Total</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-    '<p class="pjx-leg">Touche une icône (' + icos + ") : le classement en direct de ce jeu. Chaque jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1 ; 📸 🥇 +3, 🥈 +1 ; « · » = 0." + (ks.indexOf("orientation") < 0 ? " 🧭 seulement les mois pairs." : "") + "</p></div>";
+    '<p class="pjx-leg">Touche une icône (' + icos + ") : le classement en direct de ce jeu. Chaque jeu : 1er 5 pts · 2e 3 · 3e 2 · 4e 1 ; 📸 🥇 +3, 🥈 +1 ; « · » = 0." + "</p></div>";
 }
 /* les touchers (n'importe où : 🎮 Jouer, 🏆 Classement) */
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pjx]"); if (!b) return; const [k, m] = b.dataset.pjx.split("|"); e.stopPropagation(); pjxOuvrir(k, +m); }, true);

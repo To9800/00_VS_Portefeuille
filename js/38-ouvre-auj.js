@@ -2,7 +2,7 @@
    🆕 « ÇA S'OUVRE AUJOURD'HUI » (Théo, 15/12/2026, 17 h : « oui vas-y » ; docs/jeu/A_FAIRE.md n° 19)
    En 2027, les jeux du mois s'ouvrent à des jours différents : 🎮 le grand jeu le 1er (il a sa fenêtre, js/26-file-du-1er.js) ;
    🎲 le petit jeu et 📸 le concours photo le 8 (photo : janvier → novembre) ; 🗝️ la fouille et 🔎 l'enquête le 16 (fouille de
-   décembre 2027 : le 5) ; 🧭 la course d'orientation le 22 (mois pairs). Rien ne signalait ces ouvertures.
+   décembre 2027 : le 5) ; 🧭 la course d'orientation le 22. Rien ne signalait ces ouvertures.
    · Une PETITE BANNIÈRE en haut de l'appli (comme celle des titres, .titres-bd), qui ne bloque rien :
        « 🆕 Ça s'ouvre aujourd'hui · 🗝️ la fouille et 🔎 l'enquête de janvier » le jour même ;
        « 🆕 Ouvert depuis le 16 · … » les jours suivants, tant que la personne ne l'a ni touchée ni fermée (seule la DERNIÈRE ouverture du mois).
@@ -13,7 +13,7 @@
      orientation) n'a jamais été ouvert : toucher son bouton sur sa carte de 🎮 Jouer suffit (clé « versus.ouvertsVus.<aaaamm> », liste).
      Le petit jeu a déjà sa propre pastille (pas encore joué).
    · Rien avant sa date : jamais avant le 1/1/2027 (joueurs), seulement les jeux qui existent ce mois-là (pas de photo en décembre 2027,
-     orientation les mois pairs) ; la fouille seulement si le serveur la dit ouverte (TRESORS.prochain ≠ ce mois-ci).
+     orientation) ; la fouille seulement si le serveur la dit ouverte (TRESORS.prochain ≠ ce mois-ci).
    · Admin : en date simulée (vue joueur) la bannière et la pastille marchent comme pour un joueur, avec une mémoire de session (rien
      n'est noté pour de vrai) ; en « Tout afficher », l'aperçu des jeux de 2027 a « 🆕 La bannière » (exemple, rien n'est noté).
    Jamais un montant. Test : outils-tests/touvre-auj.js

@@ -2249,7 +2249,21 @@ button.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
 .ori-ind .ori-i1 { color: #FFD24D; }
 .ori-ind .ori-i2 { color: #FF9A55; }
 .gp-plein.net .ori-ind { bottom: calc(env(safe-area-inset-bottom, 0px) + 54px); left: calc(env(safe-area-inset-left, 0px) + 10px); }
-.gp-piste.ori-enpause :is(.ori-zone, .ori-ind) { display: none !important; }
+.gp-piste.ori-enpause :is(.ori-zone, .ori-ind, .ori-ph) { display: none !important; }
+/* 📸 la photo mystère de la course d'orientation (25/12/2026) : petite en haut à droite, grande au toucher */
+.ori-ph { position: absolute; right: 10px; top: 10px; z-index: 6; width: 118px; padding: 4px; border: 0; border-radius: 12px; background: #FFF9EC; color: #2A2118; font: 700 11.5px/1.2 var(--f-text); box-shadow: 0 4px 16px rgba(0,0,0,.45); cursor: pointer; touch-action: manipulation; transition: width .25s ease; }
+.ori-ph.grand { width: min(300px, calc(100% - 20px)); font-size: 13.5px; }
+.gp-plein.net .ori-ph { top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); }
+.ori-ph-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; aspect-ratio: 3 / 2; border-radius: 8px; overflow: hidden; background: #C9BBA0; }
+.ori-ph-g i { display: flex; align-items: center; justify-content: center; background-color: #4B4337; background-size: 300% 200%; color: #D9CBB0; font: 800 14px/1 var(--f-text); }
+.ori-ph-g i.vu { color: transparent; }
+.ori-ph-g i.neuf { animation: ori-neuf .7s ease-out; }
+.ori-ph.complete .ori-ph-g { gap: 0; }
+.ori-ph small { display: block; padding: 4px 2px 1px; }
+@keyframes ori-neuf { from { filter: brightness(2.6); transform: scale(.7); } to { filter: none; transform: none; } }
+.ori-fin .ori-fin-ph { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0; border-radius: 10px; }
+@media (orientation: landscape) and (max-height: 500px) { .ori-ph.grand { width: 188px; font-size: 12px; } .ori-fin .ori-fin-ph { width: 150px; margin: 6px auto; } }
+@media (prefers-reduced-motion: reduce) { .ori-ph { transition: none; } .ori-ph-g i.neuf { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .ori-zone path { animation: none !important; } }
 .gp-piste.ori-erreur :is(.ori-dep, .ori-go) { display: none; }
 .gp-piste.ori-erreur .gp-scene { visibility: hidden; }   /* carte 3D coupée : fond sombre et le message, jamais une page blanche */   /* en pause : le bandeau (chrono figé, ✕) reste par-dessus le voile */
@@ -4362,6 +4376,7 @@ html.ordi .aw-duo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); a
 .vt-n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 11.5px/1.25 var(--f-text); color: var(--ink); overflow-wrap: normal; word-break: normal; hyphens: none; }
 .vt-e { position: absolute; right: 3px; bottom: 3px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; font-style: normal; line-height: 1; background: rgba(14,22,44,.78); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .vt-eq { font: 500 11px/1.1 var(--f-text); color: var(--ink-3); }
+.vn-expl.vn-expl { margin: 8px 2px 14px; }
 .vn-leg { margin: 0 2px 8px; color: var(--ink-3); font: 500 12.5px/1.3 var(--f-text); text-align: center; }
 .vt-gout { margin: 8px 2px 0; color: var(--ink-2); font: 500 13px/1.3 var(--f-text); } .vt-gout b { color: var(--ink); }
 .vt-rien { margin: 6px 2px 0; color: var(--ink-3); font: 500 12px/1.3 var(--f-text); }

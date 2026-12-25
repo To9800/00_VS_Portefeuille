@@ -38,7 +38,7 @@ async function page(b, o) {
     if (c.action === "tresors") { const ferme = o.prochain !== undefined ? o.prochain : mois >= 202701 && j % 100 < (mois === 202712 ? 5 : 16);
       return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
     if (c.action === "enquete") return rep({ ok: true, maintenant: t.getTime(), aujourdhui: j, enquetes: j % 100 >= 16 && mois >= 202701 ? [{ id: mois, ouvre: mois * 100 + 16, ferme: mois * 100 + 28, n: 5, choix: 5, ouverte: true, finie: false, titre: "EXEMPLE", carte: "EXEMPLE", circuit: "abudhabi", classement: [] }] : [] });
-    if (c.action === "orientation") return rep({ ok: true, aujourdhui: j, courses: j % 100 >= 22 && mois % 2 === 0 ? [{ mois, ouverte: true, classement: [] }] : [] });
+    if (c.action === "orientation") return rep({ ok: true, aujourdhui: j, courses: j % 100 >= 22 ? [{ mois, ouverte: true, classement: [] }] : [] });
     if (c.action === "photo") return rep({ ok: false, message: "EXEMPLE : pas de concours dans ce test" });
     if (c.action === "mj") return rep({ ok: true, ouvert: false });
     rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : c.action === "memoire" ? { ok: true, memoire: {} } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });
@@ -82,7 +82,8 @@ const lire = p => p.evaluate(() => {
     ["2027-01-10", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille et 🔎 l'enquête de janvier/],
     ["2027-01-17", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],
-    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],   // janvier : pas de course d'orientation
+    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],
+    ["2027-01-22", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de janvier/],
     ["2027-01-15", null],   // v24.03 (check-up 17/12/2026) : « Ouvert depuis le … » 3 jours au plus
     ["2027-02-07", null],
     ["2027-02-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de février/],

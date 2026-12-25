@@ -2,7 +2,7 @@
    A. Un joueur (Clément), verrou ANN_JOUEURS ouvert, fait défiler les dates : 19/1, 20/1, 21/1, puis le 20 de chaque mois jusqu'au 20/11/2027, puis 20/12/2027.
       · l'annonce s'ouvre le bon jour (petite fenêtre « Février se prépare » + 👀 Voir), une seule fois (rien à la réouverture ni le lendemain) ;
       · « Voir » (11/12/2026 : 2 cartes) : 🏁 la Bourse (carte du mois, pronostic et pole quand ils jouent, jusqu'au dernier jour, bouton vers le Stand)
-        puis 🎮 les jeux (noms du grand et du petit jeu + images floutées, 📸 sauf décembre, fouille + enquête, 🧭 5·3·2·1 les mois pairs) ;
+        puis 🎮 les jeux (noms du grand et du petit jeu + images floutées, 📸 sauf décembre, fouille + enquête, 🧭 5·3·2·1) ;
         rien ne déborde à 390 px ; le serveur reçoit « annonce du mois K vue » une fois ; « J'y vais » mène au Stand ;
       · 🎮 Jeux › 🏆 Classement › 📣 Annonces : seulement les annonces parues, janvier (20/12/2026) compris (jamais une future) ; « Voir » la rouvre ;
       · 20/12/2027 : aucune annonce (janvier 2028 n'existe pas).
@@ -119,13 +119,13 @@ async function lirePaquet(p, tag, captures) {
       ok(!/J'y vais/.test(Bo.t) && /Suite : les jeux du mois/.test(Bo.t), "[" + th + "] " + M + " : 1re carte : « Suite : les jeux du mois › » (pas de « J'y vais » qui ferait sauter la 2e, Théo 12/12)");
       // 🎮 les jeux : noms montrés dès le 20 (Théo, 11/12/2026), images floutées
       const J = await p.evaluate(k => (typeof PREPA !== "undefined" ? PREPA.jeux : []).filter(j => Math.floor(j.d / 100) === k).map(j => ({ type: j.type, nom: j.nom, id: j.id })), k);
-      const gj = J.find(j => j.type === "grand"), pj = J.find(j => j.type === "petit"), pair = k % 2 === 0 && k <= 202710;
+      const gj = J.find(j => j.type === "grand"), pj = J.find(j => j.type === "petit"), pair = true;
       ok(k === 202712 ? /mois spécial/i.test(Je.t) && !pj && !/petit jeu/i.test(Je.t) : !!gj && Je.t.includes(gj.nom) && !!pj && Je.t.includes(pj.nom), "[" + th + "] " + M + " : les noms du grand et du petit jeu", { g: gj && gj.nom, p: pj && pj.nom, t: Je.t });
       const srcs = Je.imgs.map(i => i.src);
       ok(k === 202712 ? !srcs.length : srcs.includes("img/awards/jeu-" + k + ".webp") && srcs.some(x => /^img\/pj\/[a-z0-9-]+\.webp$/.test(x)) && Je.imgs.every(i => /blur\(\d+px\)/.test(i.flou)), "[" + th + "] " + M + " : images floutées", Je.imgs);
       ok(/concours photo/i.test(Je.t) === (k !== 202712), "[" + th + "] " + M + " : 📸 concours photo " + (k !== 202712 ? "annoncé" : "absent (décembre)"));
       ok(/fouille/i.test(Je.t) && /enquête/i.test(Je.t) && (k === 202712 ? /le 5/.test(Je.t) : /le 16/.test(Je.t)), "[" + th + "] " + M + " : fouille et enquête (" + (k === 202712 ? "fouille le 5" : "le 16") + ")", Je.lignes);
-      ok(/orientation/i.test(Je.t) === pair && (!pair || /le 22/.test(Je.t) && /5·3·2·1/.test(Je.t)), "[" + th + "] " + M + " : 🧭 orientation " + (pair ? "le 22, 5·3·2·1" : "absente (mois impair ou décembre)"), Je.lignes);
+      ok(/orientation/i.test(Je.t) === pair && (!pair || /le 22/.test(Je.t) && /5·3·2·1/.test(Je.t)), "[" + th + "] " + M + " : 🧭 orientation " + (pair ? "le 22, 5·3·2·1" : "absente"), Je.lignes);
       ok(/Compris 🏁/.test(Je.t) && /J'y vais \(le Stand\)/.test(Je.t) && !/Toutes les règles|À toi de jouer/.test(Je.t), "[" + th + "] " + M + " : « J'y vais (le Stand) » et « Compris 🏁 » à la fin");
       const txt = P.cartes.map(c => c.t).join(" ");
       ok(!/€|\d+[  ]?euros?/i.test(txt), "[" + th + "] " + M + " : aucun montant");

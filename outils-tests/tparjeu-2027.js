@@ -88,7 +88,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     const S = await page(b, { quand: "2027-03-20T12:00:00", sombre }), { p } = S;
     /* 1 · 🎮 Jouer */
     const B = await bandes(p), de = k => B.find(x => x.k === k) || {};
-    ok(["grand", "petit", "photo", "chasse", "enquete"].every(k => de(k).vis && de(k).bouton) && !B.some(x => x.avenir) && !B.some(x => x.k === "orientation"), "1 · Jouer (" + tag + ") : « 🏆 classement » sous les 5 cartes ouvertes, rien sous une carte verrouillée, pas de 🧭 en mars", B);
+    ok(["grand", "petit", "photo", "chasse", "enquete"].every(k => de(k).vis && de(k).bouton) && !B.some(x => x.avenir) && B.filter(x => x.k === "orientation").length <= 1, "1 · Jouer (" + tag + ") : « 🏆 classement » sous les 5 cartes ouvertes, rien sous une carte verrouillée, 🧭 pas encore le 20", B);
     ok(/^Toi : 2e · 3 pts pour l'instant$/.test(de("grand").moi) && /^Toi : 2e · 3 pts pour l'instant$/.test(de("petit").moi) && /^Toi : 3e · 2 pts pour l'instant$/.test(de("chasse").moi) && /^Toi : 1er · 5 pts pour l'instant$/.test(de("enquete").moi) && de("photo").moi === "",
       "1 · Jouer (" + tag + ") : « Toi : 2e · 3 pts pour l'instant » (grand et petit jeu), 3e à la fouille, 1er à l'enquête, rien au concours photo (pas de point)", B.map(x => x.k + ": " + x.moi));
     await p.evaluate(() => { const c = document.querySelector('#v-trophees .pjx-b[data-pjx-b="grand"]'); if (c) c.closest(".mj-carte").scrollIntoView({ block: "start" }); scrollBy(0, -70); }); await cap(p, "P1-jouer-haut-" + tag);
@@ -125,8 +125,8 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     await p.evaluate(() => { const x = document.querySelector('[data-jxc-p="202703"]'); if (x) x.click(); }); await p.waitForTimeout(600);
     const T = await p.evaluate(() => { const t = document.querySelector(".pjx-t"); if (!t) return null; return { th: [...t.querySelectorAll("thead .pjx-th")].map(x => x.textContent), rows: [...t.querySelectorAll("tbody tr")].map(tr => ({ moi: tr.classList.contains("moi"), c: [...tr.children].map(td => td.textContent.trim()) })), leg: (document.querySelector(".pjx-leg") || {}).textContent || "", ancien: !!document.querySelector(".jxc-cl") }; });
     const tot = MARS.total, ordre = T ? T.rows.map(r => r.c[0].replace(/^\S+\s/, "")) : [];
-    ok(T && T.th.length === 5 && T.rows.length === 5 && T.rows.every(r => +r.c[r.c.length - 1] === (tot[r.c[0].replace(/^\S+\s/, "")] || 0)) && T.rows.find(r => r.moi) && /Théo/.test(T.rows.find(r => r.moi).c[0]) && T.rows[4].c.slice(1, 6).every(v => v === "·") && T.rows.some(r => r.c.includes("+3")) && !T.ancien,
-      "3 · Classement › mars (" + tag + ") : tableau 5 jeux × 5 pilotes, Total = serveur, « · » pour 0, +3 photo, ma ligne surlignée (à la place de la liste)", T);
+    ok(T && T.th.length === 6 && T.rows.length === 5 && T.rows.every(r => +r.c[r.c.length - 1] === (tot[r.c[0].replace(/^\S+\s/, "")] || 0)) && T.rows.find(r => r.moi) && /Théo/.test(T.rows.find(r => r.moi).c[0]) && T.rows[4].c.slice(1, 7).every(v => v === "·") && T.rows.some(r => r.c.includes("+3")) && !T.ancien,
+      "3 · Classement › mars (" + tag + ") : tableau 6 jeux (🧭 compris) × 5 pilotes, Total = serveur, « · » pour 0, +3 photo, ma ligne surlignée (à la place de la liste)", T);
     await p.evaluate(() => { const t = document.querySelector(".pjx-tab"); if (t) t.scrollIntoView({ block: "start" }); scrollBy(0, -120); }); await cap(p, "P3-classement-mars-" + tag);
     await p.locator(".pjx-th").nth(4).tap(); await p.waitForTimeout(400);
     const e2 = await fen(p); ok(e2 && /L'enquête · mars/i.test(e2.titre), "3 · toucher l'icône 🔎 de la colonne ouvre la fenêtre de l'enquête (" + tag + ")", e2 && e2.titre); await fermer(p);

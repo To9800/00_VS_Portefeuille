@@ -161,9 +161,8 @@ const PJ_CAT = {
   // même rythme ; js/pj/<id>.js ne contient que le décor, les textes et les sons ; voir pjHabiller plus bas)
   arcnavi: { nom: "L'arc des Na'vi", ico: "🏹", unite: "points", champs: 1, base: "fleches", apercu: [["Pilote A", 91], ["Pilote C", 47], ["Pilote B", 22]] },            // mai · Pandora
   sabrelance: { nom: "Le sabre lancé", ico: "⚔️", unite: "points", champs: 3, base: "embuscade", apercu: [["Pilote C", 231], ["Pilote B", 118], ["Pilote A", 52]] },       // juin · Étoiles (le Côté obscur)
-  // juillet 2027 (« Petit Chef ») : js/pj/panier.js (attraper, 25/12/2026, après le vote de Noël) ; « La pièce montée » reste en réserve
-  panier: { nom: "Le panier du chef", ico: "🥕", unite: "points", champs: 2, apercu: [["Pilote B", 142], ["Pilote A", 96], ["Pilote C", 41]] },
-  piecemontee: { nom: "La pièce montée", ico: "🎂", unite: "étages", champs: 1, base: "cartes", apercu: [["Pilote B", 88], ["Pilote A", 55], ["Pilote C", 30]] },       // en réserve (Petit Chef)
+  panier: { nom: "Le panier du chef", ico: "🥕", unite: "points", champs: 2, apercu: [["Pilote B", 142], ["Pilote A", 96], ["Pilote C", 41]] },       // en réserve (Petit Chef, attraper ; 25/12/2026)
+  piecemontee: { nom: "La pièce montée", ico: "🎂", unite: "étages", champs: 1, base: "cartes", apercu: [["Pilote B", 88], ["Pilote A", 55], ["Pilote C", 30]] },       // juillet · Petit Chef
   lueur: { nom: "La lueur dans le noir", ico: "🔦", unite: "points", champs: 2, base: "vif", apercu: [["Pilote A", 3010], ["Pilote C", 1985], ["Pilote B", 740]] }     // août · Monde à l'envers
 };
 /** le jeu : le catalogue (toujours là), et le jeu complet une fois chargé */

@@ -1,6 +1,6 @@
-/* Versus · 🥕 LE PANIER DU CHEF (petit jeu de juillet 2027, du 8 à la fin du mois · univers « Petit Chef ») · base commune : js/23-pj.js
-   Né du vote de Noël 2026 (Théo, 25/12/2026 : « Oui, remplace les 5 jeux ») : attraper des cadeaux a été adoré, taper au bon moment non. Il remplace
-   🎂 « La pièce montée » (js/pj/piecemontee.js, gardée en réserve).
+/* Versus · 🥕 LE PANIER DU CHEF (petit jeu EN RÉSERVE depuis le 25/12/2026 : Théo a préféré garder la pièce montée en juillet · univers « Petit Chef ») · base commune : js/23-pj.js
+   Né du vote de Noël 2026 (Théo, 25/12/2026 : « Oui, remplace les 5 jeux ») : attraper des cadeaux a été adoré, taper au bon moment non.
+   Pour le remettre : SEM_JEUX (js/17-semaine.js) et VS_SEM_JEUX (serveur) ; tests outils-tests/tpj-panier.js, outils/tester-pj-panier.js.
    Le geste : GLISSER. Le petit chef rat court sur le plan de travail, son panier sur la tête, sous les ingrédients qui tombent des étagères.
    · Ingrédient attrapé = 1 point ; 👨‍🍳 l'ingrédient du chef (doré, un sur dix) = 3 points. Ingrédient tombé à côté = −1 ❤️.
    · Dès le 9e : de vieilles bottes tombent aussi : une botte dans le panier = −1 ❤️.

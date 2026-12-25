@@ -3,7 +3,9 @@
    la pluie de blocs comprise ; pas les 5 événements cosmiques ni la case 24). Deux images, on touche le jeu préféré, il passe au tour suivant : 17 duels, ~2 min.
    Même moteur que les Awards et le vote de Noël (js/22-awards.js : awTournoi, awDuel, awChoisir) et mêmes habits (classes vn-*, css/versus.css).
    Du 25/12/2027 0 h au 31/12/2027 23 h 59 (heure de Paris, celle du serveur : aventNum ; 5 min de tolérance au serveur) : un bandeau dans 🎮 Jeux › Jouer et une
-   pastille sur 🎮 Jeux tant qu'on n'a pas voté ; « ✅ Tu as voté » ensuite. On peut revoter (le dernier compte). Anonyme.
+   pastille sur 🎮 Jeux tant qu'on n'a pas voté ; « ✅ Tu as voté » ensuite. On peut revoter (le dernier compte).
+   🔁 + 👀 + ✏️ (Théo, 14 et 25/12/2026) : comme Noël 2026, un petit repêchage après la finale, et le top 5 de chacun visible APRÈS le résultat (jamais avant) ;
+   à la fin, on peut ajuster son top 5 à la main (facultatif : js/22-awards.js, t5Html). Le classement général reste le % des duels du tournoi.
    🏁 Si TOUS les joueurs du championnat (liste du Sheet) ont voté avant le 31/12 : vote fermé, résultats annoncés tout de suite, une fois.
    Sinon, le 1/1/2028 : annonce une fois (dans la file du 1er, rang 24 : juste après les 🏆 Awards, rang 23, avant le bilan et la nouvelle saison),
    podium 🥇🥈🥉 + classement en % dans 🎮 Jeux › 📊 Stats (en haut en janvier, en bas ensuite), bandeau des résultats jusqu'au 7/1.
@@ -36,7 +38,7 @@ function vaImg(id) { return "img/failles/" + id + ".webp"; }
 function vaCase(id) { const j = VA_J[id]; return j ? "faille du " + j.n + " déc." : ""; }
 function vaSansEnvoi() { return !!(VAV && VAV.apercu) || (typeof simulation === "function" && simulation()); }
 function vaMonChoix() {
-  const m = VAS.srv && VAS.srv.monVote; if (m && Array.isArray(m.d) && m.d.length) return m.d[m.d.length - 1][2];
+  const m = VAS.srv && VAS.srv.monVote; if (m && Array.isArray(m.d) && m.d.length) return awTop5Ok(m.t, VA_JEUX) ? m.t[0] : m.d[m.d.length - 1][2];
   try { const v = stock.get("versus.vaVote2027"); return v && VA_JEUX.indexOf(v) >= 0 ? v : ""; } catch (e) { return ""; }
 }
 /** à faire : le vote est ouvert et je n'ai pas encore voté (pastille de 🎮 Jeux) */
@@ -56,7 +58,7 @@ function vaHtmlBandeau() {
   const ph = vaPhase(), a = vaAuj();
   if (ph === "vote") { const c = vaMonChoix();
     return c ? '<button type="button" class="vn-band va-band fait" data-va-ouvrir><span class="vn-bi" aria-hidden="true">✅</span><span class="vn-bt"><b>Tu as voté pour ton jeu des Failles préféré</b><small>' + esc(vaIco(c) + " " + vaNom(c)) + " · tu peux changer jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>"
-      : '<button type="button" class="vn-band va-band" data-va-ouvrir><span class="vn-bi" aria-hidden="true">🌀</span><span class="vn-bt"><b>Vote pour ton jeu des Failles préféré</b><small>' + VA_NDUELS + " duels, 2 minutes, anonyme · jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>"; }
+      : '<button type="button" class="vn-band va-band" data-va-ouvrir><span class="vn-bi" aria-hidden="true">🌀</span><span class="vn-bt"><b>Vote pour ton jeu des Failles préféré</b><small>' + VA_NDUELS + " duels, 2 minutes · jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>"; }
   if (ph === "res" && a <= VA.bandeauFin && VAS.srv && VAS.srv.res) { const g = VAS.srv.res.jeux && VAS.srv.res.jeux[0];
     return '<button type="button" class="vn-band va-band fait" data-va-res><span class="vn-bi" aria-hidden="true">🌀</span><span class="vn-bt"><b>Le jeu des Failles préféré : les résultats</b><small>' + (g ? "🥇 " + esc(vaIco(g.j) + " " + vaNom(g.j)) + " · tout le classement" : "le podium et le classement en %") + '</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
   return "";
@@ -92,7 +94,7 @@ function vaAnnonceUneFois() {
 function ouvrirVoteAvent(o) {
   o = o || {}; document.querySelectorAll(".va-ov").forEach(x => x._fermer ? x._fermer() : x.remove());
   if (!VAV || VAV.apercu !== !!o.apercu) VAV = { apercu: !!o.apercu, etape: "intro", T: null, pile: [] };
-  VAV.etape = o.etape || (VAV.etape === "fin" || VAV.etape === "merci" || VAV.etape === "res" ? "intro" : VAV.etape);
+  VAV.etape = o.etape || (VAV.etape === "top" ? "fin" : VAV.etape === "fin" || VAV.etape === "merci" || VAV.etape === "res" ? "intro" : VAV.etape);
   if (!o.etape && !VAV.apercu && vaPhase() === "res") VAV.etape = "res";
   VAV.annonce = !!o.annonce;
   const ov = document.createElement("div"); ov.className = "regles va-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Le jeu des Failles préféré");
@@ -108,10 +110,11 @@ function ouvrirVoteAvent(o) {
 }
 function vaRendre(ov) {
   const c = ov.querySelector(".va-corps"), e = VAV.etape;
-  c.innerHTML = e === "intro" ? vaHtmlIntro() : e === "duel" ? vaHtmlDuel() : e === "fin" ? vaHtmlChamp() : e === "merci" ? vaHtmlMerci() : e === "res" ? vaHtmlResOv() : "";
+  c.innerHTML = e === "intro" ? vaHtmlIntro() : e === "duel" ? vaHtmlDuel() : e === "rep" ? vaHtmlRep() : e === "top" ? t5Html(VAV.ed, VA_T5) : e === "fin" ? vaHtmlChamp() : e === "merci" ? vaHtmlMerci() : e === "res" ? vaHtmlResOv() : "";
   c.scrollTop = 0;
   if (e === "res" && !VAV.apercu && VAS.srv && VAS.srv.res) try { stock.set("versus.vaRes2027", "1"); } catch (x) { }   // vus : pas d'autre annonce
   if (e === "duel") { const T = VAV.T; [T.tour[T.i + 2], T.tour[T.i + 3]].filter(Boolean).forEach(x => { const i = new Image(); i.src = vaImg(x); }); }
+  if (e === "rep" && !VAV.T.r) awRepListe(VAV.T.duels).forEach(x => { const i = new Image(); i.src = vaImg(x); });
   const f = c.querySelector("[data-va-focus]"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { /* rien */ }
 }
 function vaHtmlIntro() {
@@ -119,8 +122,9 @@ function vaHtmlIntro() {
   return '<div class="aw-intro vn-intro"><p class="aw-tag">🌀 La guerre des Failles · Avent 2027</p><h4>Quel jeu des Failles as-tu préféré ?</h4>' +
     '<p class="vn-icos" aria-hidden="true">' + VA_JEUX.map(vaIco).join(" ") + "</p>" +
     '<ol class="aw-etapes"><li><span aria-hidden="true">⚔️</span><b>Deux jeux à la fois</b><small>touche celui que tu as préféré : il passe au tour suivant</small></li>' +
-    '<li><span aria-hidden="true">👑</span><b>' + VA_JEUX.length + " jeux, " + VA_NDUELS + " duels</b><small>environ 2 minutes, jusqu'à ton préféré</small></li></ol>" +
-    '<p class="info">🤫 Anonyme : personne ne voit ton vote, seulement les totaux en %. ' + (VAV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vaNbJoueurs() + " ont voté (le vote se ferme alors).") +
+    '<li><span aria-hidden="true">👑</span><b>' + VA_JEUX.length + " jeux, " + VA_NDUELS + " duels + jusqu'à " + awRepMax(VA_NDUELS) + " de 🔁 repêchage</b><small>environ 2 minutes, jusqu'à ton préféré</small></li>" +
+    '<li><span aria-hidden="true">✏️</span><b>Ton top 5, si tu veux</b><small>déjà rempli par tes duels ; tu peux le changer à la main</small></li></ol>' +
+    '<p class="info">👀 Après le résultat (pas avant), chacun pourra voir ton top 5. ' + (VAV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats, ou dès que " + vaNbJoueurs() + " ont voté (le vote se ferme alors).") +
     "</p>" + (!VAV.apercu && S && S.joueurs ? '<p class="ph-compte">🗳️ <b>' + (typeof phQui === "function" ? phQui(S.participants || 0, S.joueurs, PH_QUI.vote) : (S.participants || 0) + " sur " + S.joueurs) + "</b></p>" + (typeof phManque === "function" ? phManque(S.manquent, "Pas encore voté") : "") : "") +   // 14/12/2026 (Théo) : le compteur et les noms qui manquent
     (choix ? '<p class="aw-ok">✅ Tu as voté · ton préféré : <b>' + esc(vaIco(choix) + " " + vaNom(choix)) + "</b></p>" : "") +
     (clos ? '<p class="info">Le vote est clos.</p>' : '<button class="btn acc aw-go" type="button" data-va="go" data-va-focus>' + (choix ? "Revoter" : "C'est parti") + " ▸</button>") +
@@ -137,21 +141,33 @@ function vaHtmlDuel() {
     '<p class="aw-q">Lequel as-tu préféré ? Touche-le.</p><div class="vn-duo va-duo">' + vaCarte(d[0]) + '<span class="vn-vs" aria-hidden="true">VS</span>' + vaCarte(d[1]) + "</div>" +
     (VAV.pile.length ? '<button type="button" class="aw-lien" data-va="annuler">↩︎ Revenir au duel d\'avant</button>' : "");
 }
-function vaFinaliste(T) { const f = T.duels[T.duels.length - 1]; return f ? (f[2] === f[0] ? f[1] : f[0]) : ""; }
+/** 🔁 un duel du repêchage (comme le vote de Noël 2026) */
+function vaHtmlRep() {
+  const T = VAV.T, e = awRepEtat(T), d = e.duel, n = VA_NDUELS + e.n, t = VA_NDUELS + e.total, J = id => esc(vaIco(id) + " " + vaNom(id));
+  return '<div class="aw-duel-t" tabindex="-1" data-va-focus aria-label="' + (e.second ? "Ta 2e place" : "Repêchage") + ", duel " + n + " sur " + t + '"><b>' + (e.second ? "🥈 Ta 2<sup>e</sup> place" : "🔁 Repêchage") + "</b><small>duel " + n + " / " + t + "</small></div>" +
+    '<div class="aw-barre vt-rbarre" aria-hidden="true"><i style="width:' + Math.round(100 * (n - 1) / t) + '%"></i></div>' +
+    (e.second ? '<p class="vt-rep">🥈 <b>Pour ta 2<sup>e</sup> place</b> : ' + J(d[1]) + " (battu en finale par ton n°1) contre " + J(d[0]) + (e.total > 1 ? " (gagnant du repêchage)" : " (repêché)") + ".</p>"
+      : '<p class="vt-rep">Ces jeux n\'ont perdu que contre ton n°1 (👑 ' + J(T.champ) + ") : on les rejoue pour ne pas perdre un jeu que tu aimes.</p>") +
+    '<div class="vn-duo va-duo">' + vaCarte(d[0]) + '<span class="vn-vs" aria-hidden="true">VS</span>' + vaCarte(d[1]) + "</div>" +
+    '<button type="button" class="aw-lien" data-va="annuler">↩︎ Revenir au duel d\'avant</button>';
+}
+const VA_T5 = { liste: VA_JEUX, nom: id => vaIco(id) + " " + vaNom(id), img: vaImg, cle: "va", titre: "Ton top 5 des jeux des Failles" };
+/** l'étape d'après l'état du tournoi : duels, 🔁 repêchage, ou fini */
+function vaEtapeDe(T) { return !T.champ ? "duel" : awRepEtat(T).duel ? "rep" : "fin"; }
 function vaHtmlChamp() {
-  const T = VAV.T, c = T.champ, f = vaFinaliste(T);
+  const T = VAV.T, c = awTop5(T)[0];
   return '<div class="aw-champ vn-champ va-champ"><p class="aw-tag">👑 Ton jeu des Failles préféré</p><img src="' + vaImg(c) + '" alt="" width="320" height="200"><h4>' + esc(vaIco(c) + " " + vaNom(c)) + "</h4><small>" + esc(vaCase(c)) + "</small>" +
-    (f ? '<p class="vn-fin">🥈 Juste derrière : ' + esc(vaIco(f) + " " + vaNom(f)) + "</p>" : "") +
+    t5HtmlFin(T, VA_T5.nom, "va") +
     '<button class="btn acc" type="button" data-va="envoyer" data-va-focus>' + (vaSansEnvoi() ? "Terminer (aperçu : rien n'est envoyé)" : "🌀 Envoyer mon vote") + "</button>" +
     '<button type="button" class="aw-lien" data-va="annuler">↩︎ Revenir au dernier duel</button></div>';
 }
 function vaHtmlMerci() {
-  const c = VAV.T && VAV.T.champ, img = c ? '<img src="' + vaImg(c) + '" alt="" width="320" height="200"><h4>' + esc(vaIco(c) + " " + vaNom(c)) + "</h4>" : "";
+  const c = VAV.T && VAV.T.champ && awTop5(VAV.T)[0], img = c ? '<img src="' + vaImg(c) + '" alt="" width="320" height="200"><h4>' + esc(vaIco(c) + " " + vaNom(c)) + "</h4>" : "";
   if (!VAV.apercu && vaComplet()) return '<div class="aw-champ vn-champ va-champ"><p class="aw-tag">✅ Tu as voté !</p>' + img +
     '<p class="info">🏁 Tu étais le dernier : ' + vaNbJoueurs() + " ont voté, le vote est fermé. Les résultats sont arrivés !</p>" +
     '<button class="btn acc" type="button" data-va="res" data-va-focus>📊 Voir les résultats</button></div>';
   return '<div class="aw-champ vn-champ va-champ"><p class="aw-tag">' + (VAV.apercu ? "Fin de l'aperçu" : "✅ Tu as voté !") + "</p>" + img +
-    '<p class="info">' + (VAV.apercu ? "Aperçu : rien n'a été envoyé." : "Ton vote est secret. Tu peux revoter jusqu'au 31 décembre (le dernier compte).") + " Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.</p>" +
+    '<p class="info">' + (VAV.apercu ? "Aperçu : rien n'a été envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier compte). 👀 Après le résultat (pas avant), chacun pourra voir ton top 5.") + " Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 📊 Stats.</p>" +
     (VAV.apercu ? '<button class="btn" type="button" data-va="res">📊 Les résultats (inventés)</button>' : "") + '<button class="btn acc" type="button" data-va="fermer" data-va-focus>Fermer ✓</button></div>';
 }
 
@@ -159,21 +175,32 @@ function vaHtmlMerci() {
 function vaResInventes() {
   const h = s => { let x = 13; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) % 9973; return x; };
   const l = VA_JEUX.map(j => ({ j, pct: 12 + h(j) % 80, champ: 0 })).sort((a, b) => b.pct - a.pct); l[0].champ = 3; l[1].champ = 1; l[2].champ = 1;
-  return { participants: 5, jeux: l, invente: true };
+  const ch = {}; (typeof D !== "undefined" && D && D.personnes ? D.personnes.map(p => p.nom) : ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"]).slice(0, 5).forEach((nom, k) => {   // 🗳️ le vote de chacun, inventé
+    const g = VA_JEUX.slice().sort((a, b) => h(nom + a) - h(nom + b)), v = awSimuler(VA_JEUX, g); ch[nom] = { d: v.d, r: v.r, t: k % 2 ? null : g.slice(0, 5) }; });
+  return { participants: 5, jeux: l, invente: true, chacun: ch };
 }
-function htmlVaRes(r) {
+/** 🗳️ APRÈS le résultat seulement (le serveur n'envoie « chacun » qu'à ce moment-là) : toucher un nom → son top 5 (à la main, sinon ses duels) */
+function htmlVaChacun(ch, manquent) {
+  if (!ch || typeof ch !== "object") return "";
+  const noms = Object.keys(ch).filter(n => ch[n] && Array.isArray(ch[n].d) && ch[n].d.length).sort((a, b) => a.localeCompare(b)); if (!noms.length) return "";
+  if (noms.indexOf(VA_QUI) < 0) VA_QUI = noms[0];
+  return '<section class="vt-chacun va-chacun" aria-label="Le vote de chacun"><p class="vt-t"><b>🗳️ Le vote de chacun</b> <small>touche un nom</small></p>' + vtNoms(noms, VA_QUI, "va") +
+    noms.map(n => '<div class="vt-son" data-vt-son="' + esc(n) + '"' + (n === VA_QUI ? "" : " hidden") + '><p class="vt-cat">🌀 Son top 5' + (awTop5Ok(ch[n].t, VA_JEUX) ? " <small>✏️ ajusté à la main</small>" : "") + "</p>" +
+      vtVignettes(awTopDe(ch[n].d, ch[n].r, ch[n].t, 5, VA_JEUX).map(x => ({ img: vaImg(x.c), e: vaIco(x.c), nom: vaNom(x.c), pl: x.pl, eq: x.eq })), false, 3) + "</div>").join("") + vtSans(manquent, noms) + "</section>";
+}
+function htmlVaRes(r, ch, manquent) {
   if (!r || !r.participants || !Array.isArray(r.jeux) || !r.jeux.length) return '<p class="info">Personne n\'a voté.</p>';
   const MED = ["🥇", "🥈", "🥉"], L = r.jeux.filter(x => VA_JEUX.indexOf(x.j) >= 0);
   return '<p class="info">' + r.participants + " pilote" + (r.participants > 1 ? "s ont" : " a") + " voté ; chacun a fait " + VA_NDUELS + " duels. 👑 = le préféré d'un pilote." + (r.invente ? " <b>Résultats inventés (aperçu).</b>" : "") + "</p>" +
     '<div class="vn-pod va-pod">' + L.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + '"><img src="' + vaImg(x.j) + '" alt="" loading="lazy" width="320" height="200"><figcaption><b>' + MED[i] + " " + esc(vaIco(x.j) + " " + vaNom(x.j)) + "</b><small>" +
       (x.champ ? "👑 préféré de " + x.champ + " pilote" + (x.champ > 1 ? "s" : "") + " · " : "") + x.pct + " % de duels gagnés</small></figcaption></figure>").join("") + "</div>" +
-    (L.length > 3 ? '<h5 class="vn-lt">Tout le classement</h5><ol class="aw-l vn-l" start="4">' + L.slice(3).map(x => "<li><span>" + esc(vaIco(x.j) + " " + vaNom(x.j)) + (x.champ ? " 👑" : "") + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol>" : "");
+    (L.length > 3 ? '<h5 class="vn-lt">Tout le classement</h5><ol class="aw-l vn-l" start="4">' + L.slice(3).map(x => "<li><span>" + esc(vaIco(x.j) + " " + vaNom(x.j)) + (x.champ ? " 👑" : "") + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol>" : "") + htmlVaChacun(ch || r.chacun, manquent);
 }
 function vaHtmlResOv() {
   const r = VAV.apercu ? vaResInventes() : VAS.srv && VAS.srv.res;
   return (VAV.annonce ? '<p class="aw-tag">📣 Les résultats sont arrivés' + (vaComplet() && vaAuj() <= VA.ferme ? " : " + vaNbJoueurs() + " ont voté" : "") + "</p>" : "") + '<div class="aw-duel-t" tabindex="-1" data-va-focus><b>📊 Le jeu des Failles préféré</b><small>Avent 2027</small></div>' +
     (VAV.apercu ? '<button type="button" class="aw-lien" data-va="retour">‹ Retour</button>' : "") +
-    (r ? htmlVaRes(r) : '<p class="info">' + (vaPhase() === "res" ? "Chargement…" : "Les résultats arrivent le 1<sup>er</sup> janvier.") + "</p>") +
+    (r ? htmlVaRes(r, VAV.apercu ? null : VAS.srv.chacun, VAV.apercu ? null : VAS.srv.manquent) : '<p class="info">' + (vaPhase() === "res" ? "Chargement…" : "Les résultats arrivent le 1<sup>er</sup> janvier.") + "</p>") +
     (VAV.apercu ? "" : '<button class="btn acc vn-ferme" type="button" data-va="fermer">Fermer ✓</button>');
 }
 /** 📊 dans 🎮 Jeux › Stats, à partir du 1er janvier 2028 (ou dès que tout le monde a voté) : en haut tout janvier, puis en bas */
@@ -182,17 +209,21 @@ function htmlVoteAventStats(bas) {
   const S = VAS.srv; if (!S || !S.res) vaCharger().then(s => { const el = document.getElementById("va-stats"); if (el && s && s.res) el.innerHTML = vaStatsCorps(s); });
   return '<section class="jx-bloc vn-stats va-stats" id="va-stats" data-jxb="va-stats">' + (S && S.res ? vaStatsCorps(S) : '<h4>🌀 Le jeu des Failles préféré</h4><p class="info">Chargement…</p>') + "</section>";
 }
-function vaStatsCorps(S) { return "<h4>🌀 Le jeu des Failles préféré <small>vote de l'Avent 2027" + (S.complet && vaAuj() <= VA.ferme ? " · tout le monde a voté" : "") + "</small></h4>" + htmlVaRes(S.res); }
+function vaStatsCorps(S) { return "<h4>🌀 Le jeu des Failles préféré <small>vote de l'Avent 2027" + (S.complet && vaAuj() <= VA.ferme ? " · tout le monde a voté" : "") + "</small></h4>" + htmlVaRes(S.res, S.chacun, S.manquent); }
 
 /* ---------- les gestes ---------- */
 function vaClic(ev, ov) {
+  if (VAV.etape === "top" && t5Clic(ev, ov.querySelector(".va-corps"), VAV.ed, VA_T5)) return;   // ✏️ le top 5 à la main
   const b = ev.target.closest("[data-va], [data-va-pick]"); if (!b || !ov.contains(b)) return;
   const a = b.dataset.va;
-  if (b.dataset.vaPick) { if (VAV.etape !== "duel" || ov.querySelector(".vn-c.pris")) return;   // un seul choix à la fois (double toucher rapide)
+  if (b.dataset.vaPick) { const e = VAV.etape; if ((e !== "duel" && e !== "rep") || ov.querySelector(".vn-c.pris")) return;   // un seul choix à la fois (double toucher rapide)
     VAV.pile.push(JSON.stringify(VAV.T)); b.classList.add("pris"); ov.querySelectorAll(".vn-c").forEach(x => { if (x !== b) x.classList.add("perdu"); });
-    setTimeout(() => { awChoisir(VAV.T, b.dataset.vaPick); if (VAV.T.champ) VAV.etape = "fin"; if (ov.isConnected) vaRendre(ov); }, ANIM ? 260 : 0); return; }
+    setTimeout(() => { if (e === "duel") awChoisir(VAV.T, b.dataset.vaPick); else awRepChoisir(VAV.T, b.dataset.vaPick); VAV.etape = vaEtapeDe(VAV.T); if (ov.isConnected) vaRendre(ov); }, ANIM ? 260 : 0); return; }
   if (a === "go") { VAV.T = awTournoi(VA_JEUX); VAV.pile = []; VAV.etape = "duel"; }
-  else if (a === "annuler") { const p = VAV.pile.pop(); if (p) { VAV.T = JSON.parse(p); VAV.etape = "duel"; } }
+  else if (a === "annuler") { const p = VAV.pile.pop(); if (p) { VAV.T = JSON.parse(p); VAV.etape = vaEtapeDe(VAV.T); } }
+  else if (a === "top5") { VAV.ed = awTop5(VAV.T).slice(); VAV.etape = "top"; }
+  else if (a === "top5ok") { if (!awTop5Ok(VAV.ed, VA_JEUX)) return; VAV.T.t = VAV.ed.slice(); VAV.etape = "fin"; }
+  else if (a === "top5non") { delete VAV.T.t; VAV.etape = "fin"; }
   else if (a === "res") { VAV.retour = VAV.etape; VAV.etape = "res"; }
   else if (a === "retour") VAV.etape = VAV.retour || "intro";
   else if (a === "envoyer") { vaEnvoyer(ov, b); return; }
@@ -202,8 +233,8 @@ function vaClic(ev, ov) {
 async function vaEnvoyer(ov, b) {
   if (vaSansEnvoi()) { VAV.etape = "merci"; vaRendre(ov); return; }
   b.disabled = true; b.textContent = "Envoi…";
-  const r = await posterAdmin({ action: "voteAvent", op: "voter", d: VAV.T.duels });
-  if (r && r.ok) { if (r.voteAvent) { VAS.srv = r.voteAvent; VAS.t = Date.now(); } try { stock.set("versus.vaVote2027", VAV.T.champ); if (vaComplet()) stock.set("versus.vaRes2027", "1"); } catch (e) { }   // 🏁 le dernier votant voit les résultats tout de suite : pas d'autre annonce
+  const r = await posterAdmin({ action: "voteAvent", op: "voter", d: VAV.T.duels, r: VAV.T.r || [], t: VAV.T.t || null });
+  if (r && r.ok) { if (r.voteAvent) { VAS.srv = r.voteAvent; VAS.t = Date.now(); } try { stock.set("versus.vaVote2027", awTop5(VAV.T)[0]); if (vaComplet()) stock.set("versus.vaRes2027", "1"); } catch (e) { }   // 🏁 le dernier votant voit les résultats tout de suite : pas d'autre annonce
     toast(r.message || "Vote enregistré."); VAV.etape = "merci"; if (ov.isConnected) vaRendre(ov); vaPoser(); try { if (typeof jxMajPastille === "function") jxMajPastille(); } catch (e) { } }
   else { toast((r && r.message) || "Envoi impossible : réessaie."); b.disabled = false; b.textContent = "🌀 Envoyer mon vote"; }
 }

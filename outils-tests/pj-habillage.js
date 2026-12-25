@@ -20,7 +20,7 @@ const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "s
 /** les jeux d'origine : leur fichier, leur moteur, le test d'où vient leur pilote, leurs robots (outils/tester-semaine.js) */
 const BASES = {
   // 🥕 (25/12/2026) un jeu à lui, pas un habillage (base = lui-même) : mêmes contrôles, sauf ceux qui comparent à un jeu d'origine
-  panier: { fichier: "js/pj/panier.js", serveur: "versus/PJ_Panier.js", bloc: "MOTEUR-PANIER", fab: "pjMoteurPanier_", test: "pilote-panier.js", bot: "botPanier1", robots: ["outils/tester-pj-juillet.js", "ROBOTS-PANIER"],
+  panier: { fichier: "js/pj/panier.js", serveur: "versus/PJ_Panier.js", bloc: "MOTEUR-PANIER", fab: "pjMoteurPanier_", test: "pilote-panier.js", bot: "botPanier1", robots: ["outils/tester-pj-panier.js", "ROBOTS-PANIER"],
     niv: [{ sig: 20, reac: 520, vent: .9, voit: .6 }, { sig: 14, reac: 400, vent: .6, voit: .85 }, { sig: 9, reac: 300, vent: .35, voit: .96 }], parfait: { sig: 0, reac: 250, vent: 0, voit: 1 },
     pilote: { stop: 45, sig: 8, seed: 5 }, court: { stop: 5, sig: 5, seed: 1 }, fluide: { stop: 60, sig: 3, seed: 2 }, cible: "" },
   fleches: { fichier: "js/pj/fleches.js", serveur: "versus/PJ_Fleches.js", bloc: "MOTEUR-FLECHES", fab: "pjMoteurFleches_", test: "tpj-avril.js", bot: "botFleches",

@@ -24,6 +24,7 @@ const donnees = session => ({ ok: true, version: 170, genere: "2027-12-20T10:00:
 const aaaammjj = q => { const d = new Date(q); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const RES = { participants: 5, jeux: [{ j: "surf", pct: 89, champ: 3 }, { j: "pluie", pct: 81, champ: 1 }, { j: "portails", pct: 72, champ: 1 }].concat(JEUX.filter(j => !/^(surf|pluie|portails)$/.test(j)).map((j, i) => ({ j, pct: 66 - i * 4, champ: 0 }))) };
 const RES_AW = { participants: 5, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [], titres: [] };
+let FAIT5 = false;   // le prochain vote ajuste son top 5 à la main
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 const valide = l => { if (!Array.isArray(l) || l.length !== 17) return false; let t = l.slice(0, 9).flatMap(d => [d[0], d[1]]); if (new Set(t).size !== 18) return false;
   t = t.concat(JEUX.filter(j => !t.includes(j))); let k = 0, s = [], i = 0;   // le tournoi rejoué comme au serveur
@@ -66,6 +67,9 @@ const deborde = p => p.evaluate(() => { const W = document.documentElement.clien
 const etape = p => p.evaluate(() => VAV && VAV.etape);
 const bandeau = p => p.evaluate(() => { const z = document.querySelector("#v-trophees > .va-zone"), bd = z && z.querySelector(".va-band");
   return { band: !!bd && bd.getClientRects().length > 0, txt: bd ? bd.innerText.replace(/\s+/g, " ") : "", fait: !!bd && bd.classList.contains("fait"), pas: jxAFaire(), autres: ["aventCaseAttend", "jxSemaineAFaire", "mjAFaire", "vnAFaire", "awAFaire", "fpeAFaire", "oaAFaire"].filter(n => { try { return window[n](); } catch (e) { return false; } }), aFaire: vaAFaire() }; });   // autres : ce qui attend encore le joueur ce jour-là (Awards jusqu'au 31/12, orientation du mois…)
+/** le 🔁 repêchage jusqu'au bout */
+async function rep(p) { for (let i = 0; i < 12 && await etape(p) === "rep"; i++) { await nettoyer(p); await p.click(".va-ov .vn-c >> nth=0"); await p.waitForTimeout(320); } }
+const top5 = p => p.evaluate(() => ({ noms: [...document.querySelectorAll(".t5-l li:not(.vide) [data-t5=non]")].map(x => x.dataset.t5C), vides: document.querySelectorAll(".t5-l .vide").length, reste: document.querySelectorAll(".t5-g .t5-c").length, ok: !document.querySelector('[data-va="top5ok"]').disabled }));
 async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer(p); await p.click(".va-ov .vn-c >> nth=" + (autre && i % 2 ? 1 : 0)); await p.waitForTimeout(320); } }
 
 (async () => {
@@ -91,7 +95,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer
     if (!sombre) ok(!!tuile && /jeu des Failles préféré/.test(tuile) && /25 au 31 décembre 2027/.test(tuile), "Réglages › Aperçus : la tuile « 🌀 Le jeu des Failles préféré »", tuile);
     await p.waitForTimeout(400);
     const intro = await p.evaluate(() => document.querySelector(".va-ov").innerText);
-    ok(/Quel jeu des Failles as-tu préféré/i.test(intro) && /18 jeux, 17 duels/.test(intro) && /Anonyme/.test(intro) && /rien n'est envoyé/.test(intro) && !/Noël/.test(intro), "intro : 18 jeux, 17 duels, anonyme, aperçu : rien n'est envoyé" + tag, intro.slice(0, 300));
+    ok(/Quel jeu des Failles as-tu préféré/i.test(intro) && /18 jeux, 17 duels/.test(intro) && !/Anonyme|secret/i.test(intro) && /Après le résultat \(pas avant\), chacun pourra voir ton top 5/.test(intro) && /top 5, si tu veux/i.test(intro) && /rien n'est envoyé/.test(intro) && !/Noël/.test(intro), "intro : 18 jeux, 17 duels, top 5 facultatif et visible après le résultat, aperçu : rien n'est envoyé" + tag, intro.slice(0, 300));
     ok(!(await deborde(p)).length, "intro : rien ne déborde" + tag, await deborde(p));
     await p.screenshot({ path: OUT + "/A1-apercu-intro" + suf + ".png" });
     await p.click('[data-va="go"]'); await p.waitForTimeout(300);
@@ -103,13 +107,29 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer
     await duels(p, 2); await p.click('[data-va="annuler"]'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => VAV.T.duels.length === 2), "« Revenir au duel d'avant » : un duel en moins" + tag);
     await duels(p, 15, true);
+    ok(await etape(p) === "rep" && /Repêchage/i.test(await p.evaluate(() => document.querySelector(".va-ov").innerText)) && !(await deborde(p)).length, "après la finale : 🔁 le repêchage, rien ne déborde" + tag);
+    { const bas = await p.evaluate(() => Math.max(...[...document.querySelectorAll(".va-ov .vn-c")].map(x => x.getBoundingClientRect().bottom))); ok(bas <= 844, "repêchage : les deux jeux visibles en entier sans défiler" + tag, bas); }
+    await p.screenshot({ path: OUT + "/A2a-repechage" + suf + ".png" }); await rep(p);
     const ch = await p.evaluate(() => ({ e: VAV.etape, n: VAV.T.duels.length, vus: new Set(VAV.T.duels.flatMap(d => [d[0], d[1]])).size, t: document.querySelector(".va-ov").innerText }));
-    ok(ch.e === "fin" && ch.n === 17 && ch.vus === 18 && /Ton jeu des Failles préféré/.test(ch.t) && /Juste derrière/.test(ch.t), "17 duels, les 18 jeux vus → « 👑 Ton jeu des Failles préféré » + le finaliste" + tag, ch);
+    ok(ch.e === "fin" && ch.n === 17 && ch.vus === 18 && /Ton jeu des Failles préféré/.test(ch.t) && /🥈/.test(ch.t) && /🥉/.test(ch.t) && /5e/.test(ch.t) && /Ajuster mon top 5 \(facultatif\)/.test(ch.t), "17 duels, les 18 jeux vus → « 👑 Ton jeu des Failles préféré », les places 2 à 5 et « ✏️ Ajuster mon top 5 (facultatif) »" + tag, ch);
     await p.screenshot({ path: OUT + "/A2-apercu-prefere" + suf + ".png" });
+    { await nettoyer(p); const auto = await p.evaluate(() => awTop5(VAV.T)); await p.click('.va-ov [data-va="top5"]'); await p.waitForTimeout(250);
+      const a = await top5(p); ok(a.noms.join() === auto.join() && a.reste === 13 && a.ok && !(await deborde(p)).length, "✏️ top 5 : prérempli par les duels, les 13 autres jeux en dessous, rien ne déborde" + tag, a);
+      await p.screenshot({ path: OUT + "/A2b-top5" + suf + ".png" });
+      const petit = await p.evaluate(() => [...document.querySelectorAll(".t5-b, .t5-c")].filter(x => { const r = x.getBoundingClientRect(); return r.width < 40 || r.height < 40; }).length); ok(!petit, "✏️ top 5 : boutons assez grands pour le doigt" + tag, petit);
+      await p.click('[data-t5="haut"][data-t5-c="' + auto[1] + '"]'); await p.click('[data-t5="non"][data-t5-c="' + auto[4] + '"]'); const m = await top5(p);
+      ok(m.noms.join() === [auto[1], auto[0], auto[2], auto[3]].join() && m.vides === 1 && !m.ok, "✏️ monter, enlever : l'ordre suit ; « Valider » attend le 5e" + tag, m);
+      const neuf = await p.evaluate(() => document.querySelectorAll(".t5-g .t5-c")[7].dataset.t5C); await p.click('.t5-g [data-t5-c="' + neuf + '"]'); await p.click('[data-va="top5ok"]'); await p.waitForTimeout(250);
+      const t = await p.evaluate(() => ({ e: VAV.etape, t: VAV.T.t, fig: document.querySelector(".va-ov .vn-gagne, .va-ov figcaption, .va-ov .aw-champ").innerText, x: document.querySelector(".va-ov").innerText, n: vaNom(VAV.T.t[0]) }));
+      ok(t.e === "fin" && t.t.join() === [auto[1], auto[0], auto[2], auto[3], neuf].join() && t.x.toLowerCase().indexOf(t.n.toLowerCase()) >= 0 && /Changer encore mon top 5/.test(t.x), "✏️ validé : le n°1 choisi à la main devient le préféré affiché" + tag, t);
+      await nettoyer(p); await p.click('.va-ov [data-va="top5"]'); await p.click('[data-va="top5non"]'); await p.waitForTimeout(200);
+      ok(await p.evaluate(a => VAV.etape === "fin" && !VAV.T.t && awTop5(VAV.T).join() === a, auto.join()), "✏️ « Garder l'ordre de mes duels » : retour aux duels" + tag); }
     await p.click('[data-va="envoyer"]'); await p.waitForTimeout(300);
     ok(await etape(p) === "merci" && /rien n'a été envoyé/.test(await p.evaluate(() => document.querySelector(".va-ov").innerText)), "« Terminer » : fin de l'aperçu, rien envoyé" + tag);
     await nettoyer(p); await p.click('.va-ov [data-va="res"]'); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => ({ t: document.querySelector(".va-ov").innerText, img: document.querySelectorAll(".va-pod img").length }));
+    const r = await p.evaluate(() => ({ t: document.querySelector(".va-ov").innerText, img: document.querySelectorAll(".va-pod img").length, ch: document.querySelectorAll(".va-ov .vt-chacun .vt-nom").length, v: document.querySelectorAll(".va-ov .vt-son:not([hidden]) .vt-v li").length }));
+    ok(r.ch === 5 && r.v === 5, "🗳️ « Le vote de chacun » (inventé) : 5 noms, un top 5" + tag, r);
+    await nettoyer(p); await p.evaluate(() => document.querySelector(".va-ov .vt-chacun").scrollIntoView({ block: "start" })); await p.click(".va-ov .vt-nom >> nth=1"); await p.waitForTimeout(300); ok(await p.evaluate(() => { const s = [...document.querySelectorAll(".va-ov .vt-son:not([hidden])")]; return s.length === 1 && s[0] === document.querySelectorAll(".va-ov .vt-son")[1]; }), "🗳️ toucher un autre nom : son vote" + tag); await p.screenshot({ path: OUT + "/A4-chacun" + suf + ".png" });
     ok(/inventés/.test(r.t) && /🥇/.test(r.t) && /% de duels gagnés/.test(r.t) && r.img === 3 && /Tout le classement/.test(r.t) && !/€/.test(r.t), "résultats inventés : podium 🥇🥈🥉 avec images, classement en %" + tag, r.t.slice(0, 200));
     ok(!(await deborde(p)).length, "résultats : rien ne déborde" + tag, await deborde(p));
     await p.screenshot({ path: OUT + "/A3-apercu-resultats" + suf + ".png" });
@@ -142,23 +162,23 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer
     ok(d1.w.length === 2 && d1.w.every(x => x >= 300) && d1.vus, "un duel : les deux images s'affichent, les deux jeux visibles en entier sans défiler" + tag, d1);
     ok(!(await deborde(p)).length, "duel : rien ne déborde" + tag, await deborde(p));
     await p.screenshot({ path: OUT + "/C2-duel" + suf + ".png" });
-    await duels(p, 17, true);
+    await duels(p, 17, true); await rep(p);
     ok(await etape(p) === "fin", "17 duels → le préféré" + tag);
     await nettoyer(p); await p.click('.va-ov [data-va="envoyer"]'); await p.waitForTimeout(900);
     const v1 = va.filter(x => x.op === "voter");
-    ok(v1.length === 1 && valide(v1[0].d), "le vote part au serveur (vrai chemin « voteAvent » / « voter ») : 17 duels valides" + tag, v1[0] && v1[0].d.length);
+    ok(v1.length === 1 && v1[0].t === null && Array.isArray(v1[0].r) && valide(v1[0].d), "le vote part au serveur (vrai chemin « voteAvent » / « voter ») : 17 duels valides" + tag, v1[0] && v1[0].d.length);
     ok(await etape(p) === "merci" && /Tu as voté/.test(await p.evaluate(() => document.querySelector(".va-ov").innerText)), "« ✅ Tu as voté ! »" + tag);
     await p.evaluate(() => document.querySelector(".va-ov .rg-x").click()); await p.waitForTimeout(800);
     const e1 = await bandeau(p);
     ok(e1.band && e1.fait && /Tu as voté pour ton jeu des Failles préféré/.test(e1.txt) && !e1.aFaire && (!e1.pas || e1.autres.length > 0), "après le vote : « ✅ Tu as voté », plus de pastille du vote (reste à faire ailleurs : " + (e1.autres.join(", ") || "rien") + ")" + tag, e1);
     await nettoyer(p); await p.evaluate(() => document.querySelector(".va-zone").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
     await p.screenshot({ path: OUT + "/C3-tu-as-vote" + suf + ".png" });
-    if (!pc && !sombre) { await nettoyer(p); await p.click(".va-band"); await p.waitForTimeout(500); await nettoyer(p); await p.click('.va-ov [data-va="go"]'); await p.waitForTimeout(300); await duels(p, 17); await nettoyer(p); await p.click('.va-ov [data-va="envoyer"]'); await p.waitForTimeout(800);
-      const v2 = va.filter(x => x.op === "voter"); ok(v2.length === 2 && valide(v2[1].d), "revote : un 2e envoi (le dernier compte)", v2.length); }
+    if (!pc && !sombre) { FAIT5 = true; await nettoyer(p); await p.click(".va-band"); await p.waitForTimeout(500); await nettoyer(p); await p.click('.va-ov [data-va="go"]'); await p.waitForTimeout(300); await duels(p, 17); await rep(p); await nettoyer(p); if (FAIT5) { await p.click('.va-ov [data-va="top5"]'); await p.click('.t5-l li:nth-child(3) [data-t5="haut"]'); await p.click('[data-va="top5ok"]'); await p.waitForTimeout(200); await nettoyer(p); } FAIT5 = false; await p.click('.va-ov [data-va="envoyer"]'); await p.waitForTimeout(800);
+      const v2 = va.filter(x => x.op === "voter"); ok(v2.length === 2 && valide(v2[1].d) && Array.isArray(v2[1].t) && v2[1].t.length === 5, "revote : un 2e envoi, avec un top 5 à la main (le dernier compte)", v2.length); }
     ok(!err.length, "vrai joueur : 0 erreur JS" + tag, err.slice(0, 3)); await ctx.close(); }
   // F · 🏁 tout le monde a voté le 27/12/2027
   { const { ctx, p, err, S } = await ouvrir(b, "2027-12-27T20:00:00", { role: "perso", nom: "Kévin" }, { verrous: true, serveur: { dernier: true } });
-    await nettoyer(p); await p.click(".va-band"); await p.waitForTimeout(500); await nettoyer(p); await p.click('.va-ov [data-va="go"]'); await p.waitForTimeout(300); await duels(p, 17); await nettoyer(p); await p.click('.va-ov [data-va="envoyer"]'); await p.waitForTimeout(900);
+    await nettoyer(p); await p.click(".va-band"); await p.waitForTimeout(500); await nettoyer(p); await p.click('.va-ov [data-va="go"]'); await p.waitForTimeout(300); await duels(p, 17); await rep(p); await nettoyer(p); if (FAIT5) { await p.click('.va-ov [data-va="top5"]'); await p.click('.t5-l li:nth-child(3) [data-t5="haut"]'); await p.click('[data-va="top5ok"]'); await p.waitForTimeout(200); await nettoyer(p); } FAIT5 = false; await p.click('.va-ov [data-va="envoyer"]'); await p.waitForTimeout(900);
     const m = await p.evaluate(() => document.querySelector(".va-ov").innerText);
     ok(S.complet && /Tu étais le dernier/.test(m) && /les 5 pilotes ont voté/.test(m), "🏁 le dernier votant : « Tu étais le dernier : les 5 pilotes ont voté »", m.slice(0, 200));
     await nettoyer(p); await p.click('.va-ov [data-va="res"]'); await p.waitForTimeout(400);

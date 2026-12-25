@@ -118,6 +118,11 @@ async function bout(p, autre) { for (let i = 0; i < 30 && /^(d2|d3|r2|r3)$/.test
     const f2 = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
     ok(await etape(p) === "fin2" && await p.evaluate(() => AWV.d2.duels.length === 12 && !!AWV.d2.champ && (AWV.d2.r || []).length === awRepListe(AWV.d2.duels).length) && /🥈/.test(f2) && /🥉/.test(f2), "12 duels + repêchage → « 👑 Ta préférée en 2D », 🥈 et 🥉" + tag, f2.slice(0, 300));
     await p.screenshot({ path: OUT + "/3-preferee" + suf + ".png" });
+    { await p.click('[data-aw="top5"]'); await p.waitForTimeout(200); const a = await p.evaluate(() => ({ e: AWV.etape, ed: AWV.ed.slice(), auto: awTop5(AWV.d2), li: document.querySelectorAll(".t5-l li").length, g: document.querySelectorAll(".t5-g .t5-c").length }));
+      ok(a.e === "t2" && a.ed.join() === a.auto.join() && a.li === 5 && a.g === 8 && !(await p.evaluate(deborde)).length, "✏️ top 5 des cartes 2D (facultatif) : prérempli par les duels, rien ne déborde" + tag, a);
+      await p.screenshot({ path: OUT + "/3b-top5" + suf + ".png" });
+      await p.click('[data-t5="bas"][data-t5-c="' + a.ed[0] + '"]'); await p.click('[data-aw="top5ok"]'); await p.waitForTimeout(200);
+      const f = await p.evaluate(() => ({ e: AWV.etape, t: AWV.d2.t, x: document.querySelector(".aw-ov").innerText, n: awNomCarte(AWV.d2.t[0]) })); ok(f.e === "fin2" && f.t[0] === a.ed[1] && f.t[1] === a.ed[0] && f.x.toLowerCase().indexOf(f.n.toLowerCase()) >= 0, "✏️ validé : la nouvelle n°1 est la préférée" + tag, f); }
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await duels(p, 12); await bout(p);
     ok(await etape(p) === "fin3" && await p.evaluate(() => AWV.d3.duels.length === 12 && new Set(AWV.d3.duels.flatMap(d => [d[0], d[1]])).size === 13), "3D : 12 duels, les 13 cartes vues" + tag);
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);

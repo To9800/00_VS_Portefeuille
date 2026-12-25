@@ -4328,6 +4328,18 @@ html.ordi .aw-duo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); a
 .vn-c:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .vn-c.pris { border-color: var(--gold); transform: scale(1.03); } .vn-c.perdu { opacity: .35; transform: scale(.96); }
 .aw-champ.vn-champ img { width: 62%; max-width: 230px; margin: 6px auto 0; aspect-ratio: 4 / 5; }
+@media (max-width: 1099px) { .va-ov .vt-rep ~ .va-duo .vn-c img { width: 100%; height: min(20dvh, 170px); object-fit: cover; } }   /* 🔁 le petit texte en plus : les deux jeux restent visibles sans défiler */
+/* ✏️ (25/12/2026) le top 5 à la main, facultatif : Awards (cartes) et vote de l'Avent 2027 */
+.t5-fin { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; color: var(--ink-2); font-size: 14px; } .t5-fin i { font-style: normal; display: inline-block; min-width: 24px; }
+.t5-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.t5-l li { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 6px; border-radius: 12px; background: var(--panel-2); color: var(--ink); }
+.t5-l li.vide { background: none; border: 1.5px dashed var(--ink-3); color: var(--ink-3); }
+.t5-l .t5-p { flex: none; width: 26px; text-align: center; font: normal 800 18px/1 var(--f-text); } .t5-l img { flex: none; width: 56px; height: 35px; object-fit: cover; border-radius: 6px; } .t5-l span { flex: 1; min-width: 0; font: 700 13.5px/1.25 var(--f-text); text-align: left; }
+.t5-b { all: unset; box-sizing: border-box; flex: none; width: 44px; height: 44px; margin: 0 -3px; display: grid; place-items: center; cursor: pointer; color: var(--ink); font-size: 15px; border-radius: 10px; -webkit-tap-highlight-color: transparent; } .t5-b:active { background: color-mix(in srgb, var(--ink) 14%, transparent); } .t5-b[disabled] { opacity: .25; cursor: default; }
+.t5-t { margin: 10px 2px 6px; color: var(--ink-2); font-size: 13.5px; }
+.t5-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .t5-g.plein { opacity: .5; }
+.t5-c { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; align-content: start; padding: 5px; border-radius: 10px; background: var(--panel-2); color: var(--ink); -webkit-tap-highlight-color: transparent; } .t5-c[disabled] { cursor: default; } .t5-c img { width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 6px; } .t5-c span { font: 600 12px/1.25 var(--f-text); overflow-wrap: anywhere; }
+.t5-b:focus-visible, .t5-c:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .vn-fin { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; }
 .vn-pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 6px; margin: 8px 0 4px; }
 .vn-pod figure { margin: 0; min-width: 0; } .vn-pod .p1 { order: 2; } .vn-pod .p2 { order: 1; } .vn-pod .p3 { order: 3; }

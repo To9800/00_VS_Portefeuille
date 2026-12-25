@@ -36,7 +36,7 @@ const PREPA = { jeux: [
   {"d":20270616,"type":"fouille","id":"montreal","ico":"🗝️","nom":"La fouille de juin","manque":[]},
   {"d":20270622,"type":"orientation","id":"ori202706","ico":"🧭","nom":"La course d'orientation de juin","manque":[]},
   {"d":20270701,"type":"grand","id":"coupdefeu","ico":"🍳","nom":"Le coup de feu","manque":[]},
-  {"d":20270708,"type":"petit","id":"panier","ico":"🥕","nom":"Le panier du chef","manque":[]},
+  {"d":20270708,"type":"petit","id":"piecemontee","ico":"🎂","nom":"La pièce montée","manque":[]},
   {"d":20270716,"type":"enquete","id":"202707","ico":"🔎","nom":"L'enquête de juillet","q":5,"manque":[]},
   {"d":20270716,"type":"fouille","id":"bahrein","ico":"🗝️","nom":"La fouille de juillet","manque":[]},
   {"d":20270722,"type":"orientation","id":"ori202707","ico":"🧭","nom":"La course d'orientation de juillet","manque":[]},

@@ -12,11 +12,12 @@
    6. ⚠️ le préavis (16/12/2026) : « La faille se réveille… » + l'écran qui tremble, ~2 s avant la variante (rien avant), effacé à son arrivée ;
       aperçu admin « ⏩ » : de 0 à 2 s ; tremblement coupé avec « animations réduites » et le réglage 🔋 Animations « Aucune ».
    CAPTURES=dossier : chaque variante en jeu (390 px, clair et sombre) + l'annonce sur la case + le bouton de l'aperçu admin.
-   PREAVIS=dossier : le préavis en jeu (surf, lessive, soucoupe ; 390 px, clair et sombre).
+   PREAVIS=dossier : le préavis en jeu (surf, lessive, étoiles ; 390 px, clair et sombre).
    Lancer : python3 -m http.server 18996 &  PORT=18996 APP_SCRIPTS=../app_scripts node outils-tests/tfailles-variantes.js */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.env.PORT || 18996, CAP = process.env.CAPTURES || "", PRE = process.env.PREAVIS || "", SRV = process.env.APP_SCRIPTS || path.join(__dirname, "../../app_scripts");
-const JEUX = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };
+const JEUX = { toile: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, detail: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, dechiree: 15, etoiles: 17, gemme: 18, sequence: 19, recoud: 21, suisfaille: 22, pluie: 23 };
+const SECTIONS = process.env.SECTIONS ? process.env.SECTIONS.split(",").map(Number) : null, faire = n => !SECTIONS || SECTIONS.includes(n);   // SECTIONS=2 : un seul morceau (1, 2, 5, 7), pour les lancer en même temps
 const AVEC = Object.keys(JEUX).filter(id => id !== "pluie");
 const src = fs.readFileSync(__dirname + "/tavent2027.js", "utf8"), installer = src.slice(src.indexOf("function installer() {"), src.indexOf("\nconst med = "));
 let ko = 0; const ok = (c, t, d) => { console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); if (!c) ko++; };
@@ -54,7 +55,7 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
       for (const m of ["FA-VARIANTE-MOTEUR", "FAILLE-MOTEUR"]) ok(bloc(app, m) && bloc(app, m) === bloc(srv, m), "🔗 bloc " + m + " : identique au caractère près dans l'appli et au serveur"); } }
 
   /* ---------- 1. l'annonce sur la case, le bouton admin ---------- */
-  for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
+  if (faire(1)) for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     const { ctx, p, err, req } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre });
     await p.evaluate(() => apercuFailles()); await p.waitForSelector(".fa-ov .fa-grille");
     const n0 = req.filter(c => c.action === "failles").length, mauvais = [];
@@ -65,7 +66,7 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
         return { L: !!L, txt: v ? v.innerText : "", attendu: L ? [L[0], FA_VARIANTE.quand(id), L[1].toLowerCase(), L[2]] : [], bouton: !!bt, deb }; }, id);
       const bon = id === "pluie" ? !r.txt && !r.bouton : r.attendu.every(x => r.txt.includes(x)) && r.bouton === (id !== "suisfaille") && !r.deb;
       if (!bon) mauvais.push({ id, r });
-      if (["surf", "decollage"].includes(id) || (sombre && id === "soucoupe")) { await p.evaluate(() => document.querySelector(".fa-case .fa-boite").scrollIntoView()); await capt(p, "case-" + id + "-" + th); }
+      if (["surf", "detail"].includes(id) || (sombre && id === "recoud")) { await p.evaluate(() => document.querySelector(".fa-case .fa-boite").scrollIntoView()); await capt(p, "case-" + id + "-" + th); }
       await p.evaluate(() => document.querySelector(".fa-case .fa-x").click()); }
     ok(!mauvais.length, th + " · 📜 chaque case annonce sa variante (icône, quand, ce qui change), rien ne déborde, le bouton admin est là (sauf Suis la faille) ; la pluie n'a ni variante ni bouton", mauvais);
     // le bouton : il bascule et le dit
@@ -85,8 +86,9 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
     ok(!err.length, "joueur · 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 2 et 3. l'arrivée et le tirage (hors du temps réel, 60 images par seconde, robots de tavent2027) ---------- */
-  { const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true });
+  if (faire(2)) { const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true });
     await p.evaluate("(() => { " + installer + "\n installer(); })()");
+    await p.evaluate(async () => { const f = FA_PHOTOS.flatMap(P => [P.c + "-" + P.n, P.c + "-" + P.n + "-m"]); for (let i = 0; i < 200 && f.some(x => !faImage(x).ok); i++) await new Promise(r => setTimeout(r, 100)); });   // les robots jouent d'un trait : les photos d'abord
     await p.evaluate(() => {
       window.arrivee = (id, apercu, tot, profil, tmax) => { let s = 12345; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
         const mr = Math.random, pn = performance.now; let s2 = 777; Math.random = () => { s2 = (s2 * 1664525 + 1013904223) >>> 0; return s2 / 4294967296; };
@@ -109,7 +111,7 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
       if (!bon) mal.push({ id, q, n });
       // ⚠️ le préavis : commence ~2 s avant (décollage : la pause de 1,2 s ; poing : dès le 1er coup, 1 à 4 s avant ; écussons : à la 3e paire, donc avant), rien avant, effacé à l'arrivée
       const e = n.pre === null ? null : Math.round((n.t - n.pre) * 100) / 100; ecarts[id] = e;
-      const bonPre = e !== null && n.preReste === 0 && (q === "essai" ? e >= 1 && e <= 1.4 : q === "mi" ? e >= 1 && e <= 4 : q === "paires" ? e > 0 : Math.abs(e - 2) < .05);
+      const bonPre = e !== null && n.preReste === 0 && (q === "essai" ? e >= 1 && e <= 1.4 : q === "mi" ? e >= 1 && e <= 4 : ["paires", "photo", "rune"].includes(q) ? e > 0 : Math.abs(e - 2) < .05);
       if (!bonPre) malPre.push({ id, q, n, e });
       if (q === "faille") continue;
       const a = await p.evaluate(id => arrivee(id, true, true, "parfait", 60), id);   // aperçu admin + bouton
@@ -133,8 +135,9 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
     ok(!err.length, "simulations : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 7. ⏸️ la pause et le bouclier (Théo, 17/12/2026 : « on peut mourir juste avec la variante qui s'active ») ---------- */
-  { const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true });
+  if (faire(7)) { const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true });
     await p.evaluate("(() => { " + installer + "\n installer(); })()");
+    await p.evaluate(async () => { const f = FA_PHOTOS.flatMap(P => [P.c + "-" + P.n, P.c + "-" + P.n + "-m"]); for (let i = 0; i < 200 && f.some(x => !faImage(x).ok); i++) await new Promise(r => setTimeout(r, 100)); });   // les robots jouent d'un trait : les photos d'abord
     await p.evaluate(() => {
       /** une partie de robot jusqu'à la variante et la seconde qui suit chaque « coup » (arrivée, puis bascules de la toile et des mondes) ;
        *  surpris = le robot ne comprend le changement que LAG s de jeu après (miroir : il garde l'ancien sens ; houle : il ne compense pas encore) */
@@ -165,9 +168,9 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
     ok(/À l'endroit/.test(vusMots.toile[0]) && /En miroir/.test(vusMots.toile[1]) && /À l'endroit/.test(vusMots.toile[2]) && /DROITE/.test(vusMots.mondes[0]) && /GAUCHE, lave à DROITE/.test(vusMots.mondes[1]) && /houle/.test(vusMots.surf[0]),
       "⏸️ les messages disent le bon sens : toile « 🔁 À l'endroit ! » / « 🪞 En miroir ! », mondes « Glace à DROITE… » puis « Glace à GAUCHE… », surf « La houle »", { toile: vusMots.toile, mondes: vusMots.mondes, surf: vusMots.surf });
     // b. aucun choc dans la seconde qui suit la variante (robots surpris : ils comprennent 0,5 s de jeu après), avant / après
-    const N = +(process.env.PARTIES_CHOC || 20), bilan = {}, malC = [], GARDES = await p.evaluate(() => FA_VAR_BOUCLIER.concat(["surf", "soucoupe"]));   // les jeux où le monde fait perdre (pas ceux où l'on perd en répondant)
+    const N = +(process.env.PARTIES_CHOC || 20), bilan = {}, malC = [], GARDES = await p.evaluate(() => FA_VAR_BOUCLIER.concat(["surf"]).filter(id => FA_JEUX_CASES[id]));   // les jeux où le monde fait perdre (pas ceux où l'on perd en répondant)
     for (const id of GARDES) { for (const mode of ["avant", "apres"]) { let chocs = 0, n = 0, coups = 0;
-        for (let g = 1; g <= (id === "surf" || id === "toile" ? N * 3 : N); g++) { const r = await p.evaluate(([id, g, sans]) => chocVar(id, ["surf", "soucoupe", "marteau"].includes(id) ? "bon" : "moyen", g, sans, .5, sans && id === "surf"), [id, g, mode === "avant"]);
+        for (let g = 1; g <= (id === "surf" || id === "toile" ? N * 3 : N); g++) { const r = await p.evaluate(([id, g, sans]) => chocVar(id, ["surf", "etoiles", "detail"].includes(id) ? "bon" : "moyen", g, sans, .5, sans && id === "surf"), [id, g, mode === "avant"]);
           if (!r.atteint) continue; n++; coups += r.coups; chocs += r.chocs; }
         (bilan[id] = bilan[id] || {})[mode] = { parties: n, coups, chocs }; }
       if (bilan[id].apres.chocs || !bilan[id].apres.parties) malC.push({ id, b: bilan[id] }); }
@@ -178,14 +181,14 @@ const bloc = (t, m) => { const d = "/* " + m + "-DEBUT */", f = "/* " + m + "-FI
     ok(!err.length, "pause et bouclier : 0 erreur JS", err); await ctx.close(); }
 
   /* ---------- 5. fluidité (×4) et captures de chaque variante en jeu ---------- */
-  for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
+  if (faire(5)) for (const sombre of [false, true]) { const th = sombre ? "sombre" : "clair";
     const { ctx, p, err } = await page(b, { quand: "2026-12-16T20:00:00", session: { role: "admin", nom: "Théo" }, admin: true, sombre });
     await p.evaluate(() => apercuFailles()); await p.waitForSelector(".fa-ov .fa-grille");
     const cdp = sombre ? null : await ctx.newCDPSession(p); if (cdp) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
     const lents = [], malPre5 = [], malPreFin = [], Q5 = await p.evaluate(() => Object.fromEntries(Object.entries(FA_VARIANTE.L).map(([id, L]) => [id, L[3]])));
     for (const id of AVEC) {
       await p.evaluate(n => { FA_VAR_TOT = true; faOuvrirCase(n); }, JEUX[id]); await p.waitForSelector(".fa-case canvas");
-      const capPre = PRE && ["surf", "lessive", "soucoupe"].includes(id); if (capPre) await p.locator(".fa-case canvas").scrollIntoViewIfNeeded();   // la capture du préavis : tout est prêt avant le départ
+      const capPre = PRE && ["surf", "lessive", "etoiles"].includes(id); if (capPre) await p.locator(".fa-case canvas").scrollIntoViewIfNeeded();   // la capture du préavis : tout est prêt avant le départ
       await p.evaluate(() => document.querySelector(".fa-case [data-faj='go']").click());
       await p.evaluate(id => { const G = document.querySelector(".fa-case").jeu.etat(); G.vies = 99; G.finir = () => { }; if (id === "suisfaille") G.t = 13; }, id);
       if (cdp) await p.evaluate(() => { window.__IMG = []; let d = 0, n = 0; const f = t => { if (!document.querySelector(".fa-case")) return; if (d && ++n > 3) __IMG.push(t - d); d = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });

@@ -6,6 +6,8 @@
    · Héros et décors ORIGINAUX, dessinés ici (aucun personnage, nom, logo ni costume d'un film ou d'une BD).
    · Ce fichier est chargé À LA DEMANDE (chargerFailles, js/34-failles-entree.js) : rien au démarrage de l'appli ; chez un joueur, seulement
      quand il touche la carte « 🌀 La guerre des Failles » (🎮 Jeux › Jouer, visible si FA_JOUEURS et en décembre 2027).
+   · 25/12/2026 (Théo, vote de Noël) : décollage, marteau, écussons et soucoupe ne sont plus au calendrier (code gardé, en réserve) ; à leur place :
+     détail, photo déchirée, étoiles, recouds la faille (js/45-failles-preferes.js, photos : js/44-failles-photos.js) ; la toile ouvre l'Avent.
    · Les jeux rejouables des étapes 1 et 2 sont des HABILLAGES des jeux de Noël 2026 (JEUX_AVENT, js/10-avent.js, jamais modifié) : même moteur
      (init, maj, toucher, même difficulté, même « toujours faisable »), nouveau dessin et nouveaux mots. Quatre jeux ont leur propre petit
      moteur reprenant celui de Noël : le poing (la course des bonshommes, autres mots), les écussons (memory à 8 paires au lieu de 6).
@@ -27,7 +29,8 @@ const FA = { debut: 20271201, fin: 20271231, derniere: 24 };
 // FA_JOUEURS (le verrou des joueurs) vit dans js/34-failles-entree.js, chargé chez tout le monde : c'est lui qui montre la porte d'entrée (09/12/2026)
 let FA_APERCU = false;
 /** les jeux construits et leur case (le même tableau qu'au serveur, VS_FA_JEUX ; contrôlé par app_scripts/outils/tester-failles.js) */
-const FA_JEUX_CASES = { decollage: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, marteau: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, ecussons: 15, soucoupe: 17, gemme: 18, sequence: 19, toile: 21, suisfaille: 22, pluie: 23 };
+// 25/12/2026 (Théo, après le vote de Noël) : la toile ouvre l'Avent ; detail, dechiree, etoiles et recoud (js/45-failles-preferes.js) remplacent marteau, écussons, soucoupe et le décollage, gardés EN RÉSERVE ici sans case
+const FA_JEUX_CASES = { toile: 1, portails: 2, sbire: 3, mondes: 5, lessive: 6, detail: 7, compte: 9, reacteurs: 10, surf: 11, fragments: 13, poing: 14, dechiree: 15, etoiles: 17, gemme: 18, sequence: 19, recoud: 21, suisfaille: 22, pluie: 23 };
 /** les jours des événements cosmiques (cadre or et rouge ; proposés 4 · 8 · 12 · 16 · 20, et le 24 : à confirmer par Théo) */
 const FA_EVTS = [4, 8, 12, 16, 20];
 /** le monde de chaque faille : [nom, couleur du filet] (toutes différentes) */
@@ -277,7 +280,7 @@ const FA_FMT_S = s => s.toFixed(1).replace(".", ",") + " s";
    le temps par grille (sbire) ou par fil (lessive) raccourcit de 30 % ; les réacteurs et la pluie accélèrent encore de +1 px/s chaque seconde.
    Toujours faisable par un très bon humain ; même le meilleur finit par tomber, vers 4 à 5 min. Les jeux de Noël 2026 ne changent pas : les réglages
    communs (js/10-avent.js : AV_REACTION, AV_GESTE, AV_CAD_VMAX, AV_BISC_VMAX, AV_TEMPS_F) ne sont modifiés que pendant un pas de ces jeux, puis remis. */
-const FA_TEM = { t0: 150, d: 180 }, FA_TEMPETE = ["portails", "sbire", "mondes", "lessive", "reacteurs", "toile", "pluie"];
+const FA_TEM = { t0: 150, d: 180 }, FA_TEMPETE = ["portails", "sbire", "mondes", "lessive", "reacteurs", "toile", "etoiles", "pluie"];
 /** la force de la tempête au temps t (s) : 0 jusqu'à 2 min 30, puis elle monte doucement (au carré), jusqu'à 1 à 5 min 30 */
 function faTem(t) { if (t <= FA_TEM.t0) return 0; const u = Math.min(1, (t - FA_TEM.t0) / FA_TEM.d); return u * u; }   // tout doux au début (au carré)
 /** f() joué avec les réglages de la tempête au temps t, remis à ceux de Noël juste après (même en cas d'erreur) */
@@ -392,7 +395,7 @@ const FA_DEFS = {
       const rev = G.var && G.var.rev && S.ph === "joue";   // ⏪ à rebours
       avTexte(c, S.ph === "joue" ? (rev ? "⏪ À rebours ! (" : "À toi ! (") + S.i + " / " + S.seq.length + ")" : "Regarde bien…", 160, 330, 18, rev ? "#FFE14A" : "#fff");
       if (S.ph === "joue" && G.enJeu) avBarreLimite(c, S.reste, AV_GUIR_LIM); } },
-  toile: { base: "cadeaux", nom: "La toile entre les mondes", ico: "🕸️", unite: "fragments", vies: true, parcours: true, monde: 21, miroir: true,
+  toile: { base: "cadeaux", nom: "La toile entre les mondes", ico: "🕸️", unite: "fragments", vies: true, parcours: true, monde: 1, miroir: true,
     regle: "Glisse pour déplacer la toile : attrape les fragments, évite les bombes. En miroir !",
     aide: "Attrape les fragments avec la toile, évite les bombes du Fléau. 🪞 Miroir : ton doigt va à droite, la toile part à gauche. 3 vies.",
     toucher(G, x, y, t) { JEUX_AVENT.cadeaux.toucher(G, 320 - x, y, t); G.s.doigt = t === "up" ? null : x; },
@@ -931,7 +934,7 @@ Object.assign(FA_DEFS, {
 });
 /** les bornes de l'appli = celles du serveur (Failles.js) : un score hors bornes ne part pas */
 const FA_BORNES = { portails: [0, 1e12], marteau: [0, 1e12], fragments: [0, 1e12], poing: [0.1, 1e12], ecussons: [0.1, 1e12], gemme: [0, 1e12], sequence: [0, 1e12], toile: [0, 1e12],
-  decollage: [1, 1e12], sbire: [0, 1e12], mondes: [0, 1e12], lessive: [0, 1e12], compte: [0, 1e12], reacteurs: [0, 1e12], surf: [0, 1e12], soucoupe: [0, 1e12], suisfaille: [0, 100], pluie: [0, 1e12] };   // 🔓 15/12/2026 (Théo) : plus aucun score ni temps maximum (1e12), comme le serveur ; seul le % de « Suis la faille » reste sur 100
+  decollage: [1, 1e12], sbire: [0, 1e12], mondes: [0, 1e12], lessive: [0, 1e12], compte: [0, 1e12], reacteurs: [0, 1e12], surf: [0, 1e12], soucoupe: [0, 1e12], suisfaille: [0, 100], pluie: [0, 1e12], detail: [0, 1e12], dechiree: [0, 1000], etoiles: [0, 1e12], recoud: [0, 100] };   // 🔓 15/12/2026 (Théo) : plus aucun score ni temps maximum (1e12), comme le serveur ; seul le % de « Suis la faille » reste sur 100
 /* ---------- 🌀 LES VARIANTES (Théo, 16/12/2026 : « il faut que ça soit bien implémenté ») ----------
    Chaque jeu repris de Noël 2026 reçoit, en cours de partie, une variante liée aux Failles (la faille « déraille » le jeu) : 🌊 houle au surf (le miroir jusqu'au 17/12),
    🌫️ brouillard à la soucoupe, 💨 aspiration à la lessive, ⏳ temps qui hoquette à « Compte les héros », etc. (FA_VARIANTE.L : le jeu → sa variante).
@@ -947,7 +950,7 @@ const FA_BORNES = { portails: [0, 1e12], marteau: [0, 1e12], fragments: [0, 1e12
    · 👁️ Aperçu admin : chaque case annonce sa variante ; « ⏩ Variante dès le départ » (aperçu seulement) la fait arriver après 2 s pour l'essayer vite. */
 /* FA-VARIANTE-MOTEUR-DEBUT */
 /** 🌀 les variantes des Failles : LE BLOC COMMUN, texte identique dans l'appli (js/29-failles.js) et le serveur (versus/Failles.js).
- *  L[jeu] = [icône, nom, ce qui change (une phrase), quand elle arrive : "t" après QUAND s, "essai" dès le 2e essai, "mi" à mi-course, "paires" à la 4e paire, "faille" à mi-parcours]. */
+ *  L[jeu] = [icône, nom, ce qui change (une phrase), quand elle arrive : "t" après QUAND s, "essai" dès le 2e essai, "mi" à mi-course, "paires" à la 4e paire, "faille" à mi-parcours, "photo" à la 6e photo, "rune" à la 4e faille]. */
 var FA_VARIANTE = (function () {
   var QUAND = 20, TOT = 2;
   var L = {
@@ -967,7 +970,11 @@ var FA_VARIANTE = (function () {
     gemme: ["👻", "Les casques qui s'effacent", "Pendant le mélange, les casques disparaissent un instant.", "t"],
     sequence: ["⏪", "À rebours", "Une manche sur trois, refais les lumières à l'envers.", "t"],
     toile: ["🔁", "Le miroir brisé", "La toile repasse à l'endroit, puis en miroir, toutes les 8 secondes.", "t"],
-    suisfaille: ["🔀", "Le demi-tour", "L'étincelle fait demi-tour, puis repart : suis-la.", "faille"]
+    suisfaille: ["🔀", "Le demi-tour", "L'étincelle fait demi-tour, puis repart : suis-la.", "faille"],
+    detail: ["🪞", "La vue retournée", "La photo du bas passe en miroir : gauche et droite s'échangent.", "t"],
+    dechiree: ["🔀", "Les morceaux mélangés", "Les morceaux tombent à la mauvaise place : reconnais quand même le lieu.", "photo"],
+    etoiles: ["🌪️", "La bourrasque", "Le vent tourbillonne : les étoiles zigzaguent en tombant.", "t"],
+    recoud: ["👻", "La faille qui s'efface", "Les traits disparaissent après un instant : recouds de mémoire.", "rune"]
   };
   /** le tirage d'une variante : le même pour tout le monde et à chaque partie (FNV-1a puis mulberry32, comme avParcours) */
   function graine(id) {
@@ -977,7 +984,7 @@ var FA_VARIANTE = (function () {
     return function () { a = (a + 0x6D2B79F5) | 0; var x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
   }
   /** quand elle arrive, en mots (la case du jour) */
-  function quand(id) { var q = L[id] ? L[id][3] : ""; return q === "essai" ? "Dès le 2e essai" : q === "mi" ? "À mi-course" : q === "paires" ? "À la 4e paire" : q === "faille" ? "À mi-parcours" : "Après " + QUAND + " s"; }
+  function quand(id) { var q = L[id] ? L[id][3] : ""; return q === "essai" ? "Dès le 2e essai" : q === "mi" ? "À mi-course" : q === "paires" ? "À la 4e paire" : q === "faille" ? "À mi-parcours" : q === "photo" ? "Dès la 6e photo" : q === "rune" ? "Dès la 4e faille" : "Après " + QUAND + " s"; }
   return { QUAND: QUAND, TOT: TOT, L: L, graine: graine, quand: quand };
 })();
 /* FA-VARIANTE-MOTEUR-FIN */
@@ -991,6 +998,8 @@ function faVarArrivee(id, G) {
   if (q === "essai") return tot || (S.es && S.es.length + S.fx >= 1 && S.ph === "feux");
   if (q === "mi") return tot || S.d >= 125;
   if (q === "paires") return tot || (S.k && S.k.filter(k => k.ok).length >= 8);
+  if (q === "photo") return tot || S.r >= 5;
+  if (q === "rune") return tot || S.r >= 3;
   if (q === "faille") return G.t >= FAILLE_MOTEUR.PREP + FAILLE_MOTEUR.VIRE[0] - .6;
   return G.t >= (tot ? FA_VARIANTE.TOT : FA_VARIANTE.QUAND);
 }
@@ -1005,6 +1014,8 @@ function faVarPreavis(id, G) {
   if (q === "essai") return !tot && S.es && S.es.length + S.fx >= 1 && S.ph === "pause";
   if (q === "mi") return !tot && S.d > 0;   // la course est courte (la mi-course vient 1,3 à 4 s après le 1er coup) : dès le 1er coup de poing
   if (q === "paires") return !tot && S.k && S.k.filter(k => k.ok).length >= 6;
+  if (q === "photo") return !tot && S.r >= 4;
+  if (q === "rune") return !tot && S.r >= 2;
   if (q === "faille") return G.t >= FAILLE_MOTEUR.PREP + FAILLE_MOTEUR.VIRE[0] - .6 - FA_PREAVIS;
   return G.t >= (tot ? FA_VARIANTE.TOT : FA_VARIANTE.QUAND) - FA_PREAVIS;
 }
@@ -1160,7 +1171,7 @@ function faVarCasques(G) { const V = G.var, S = G.s; return faVarOn(G) && S.ph =
 const FA_VAR_PAUSE = 1.5, FA_VAR_PAUSE_BIS = .7, FA_VAR_GARDE = 1;
 /** les jeux où le monde fait perdre (un objet qui file, un temps qui s'écoule) : le bouclier y retient les vies. Pas les jeux où l'on perd en répondant
  *  (compte, gemme, séquence…) : la question est figée pendant la pause, et « Compte les héros » termine sa partie par G.perdre (S.fini). */
-const FA_VAR_BOUCLIER = ["portails", "fragments", "toile", "mondes", "lessive", "sbire", "reacteurs"];
+const FA_VAR_BOUCLIER = ["portails", "fragments", "toile", "etoiles", "detail", "mondes", "lessive", "sbire", "reacteurs"];
 /** le message de la pause : [icône, titre, une phrase] ; V = G.var (toile et mondes : selon le côté du moment) */
 const FA_VAR_MOTS = {
   decollage: ["👻", "Une rune fantôme !", "Une rune s'éteint pour rien : attends la vraie extinction."],

@@ -19,6 +19,10 @@ const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "s
 
 /** les jeux d'origine : leur fichier, leur moteur, le test d'où vient leur pilote, leurs robots (outils/tester-semaine.js) */
 const BASES = {
+  // 🥕 (25/12/2026) un jeu à lui, pas un habillage (base = lui-même) : mêmes contrôles, sauf ceux qui comparent à un jeu d'origine
+  panier: { fichier: "js/pj/panier.js", serveur: "versus/PJ_Panier.js", bloc: "MOTEUR-PANIER", fab: "pjMoteurPanier_", test: "pilote-panier.js", bot: "botPanier1", robots: ["outils/tester-pj-juillet.js", "ROBOTS-PANIER"],
+    niv: [{ sig: 20, reac: 520, vent: .9, voit: .6 }, { sig: 14, reac: 400, vent: .6, voit: .85 }, { sig: 9, reac: 300, vent: .35, voit: .96 }], parfait: { sig: 0, reac: 250, vent: 0, voit: 1 },
+    pilote: { stop: 45, sig: 8, seed: 5 }, court: { stop: 5, sig: 5, seed: 1 }, fluide: { stop: 60, sig: 3, seed: 2 }, cible: "" },
   fleches: { fichier: "js/pj/fleches.js", serveur: "versus/PJ_Fleches.js", bloc: "MOTEUR-FLECHES", fab: "pjMoteurFleches_", test: "tpj-avril.js", bot: "botFleches",
     niv: [{ sig: 70, reac: 500, reac2: 350 }, { sig: 36, reac: 400, reac2: 300 }, { sig: 14, reac: 260, reac2: 250 }], parfait: { sig: 0, reac: 250, reac2: 250 },
     pilote: { jeu: "fleches", stop: 50, reac: 350, reac2: 280, sig: 18, seed: 9 }, court: { jeu: "fleches", stop: 6, reac: 300, reac2: 250, sig: 20, err: .01, seed: 1 }, fluide: { jeu: "fleches", stop: 40, reac: 300, reac2: 250, sig: 15, err: .01, seed: 2 },
@@ -37,14 +41,14 @@ const BASES = {
     cible: `(S.cible || vifVif)(c, 130, 200, 0, 1, false); (S.cognard || vifCognard)(c, 200, 200, 0);` } };
 
 module.exports = async function testerHabillage(H) {
-  const B = BASES[H.base], ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); if (!c) ko.push(m); };
+  const PROPRE = H.id === H.base, B = BASES[H.base], ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); if (!c) ko.push(m); };
   try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */ }
   const cle = H.mois + "-1", an = Math.floor(H.mois / 100), mm = H.mois % 100, jj = an + "-" + String(mm).padStart(2, "0"), nomMois = MOIS[mm - 1], deMois = /^[aeiouyéèâ]/i.test(nomMois) ? "d'" + nomMois : "de " + nomMois;
 
   /* ---------- le vrai serveur, dans node (faux Apps Script et robots, extraits de outils/tester-semaine.js) ---------- */
   const TS = litS("outils/tester-semaine.js");
   const src = TS.slice(TS.indexOf("const CLES"), TS.indexOf("\nlet ko")), robots = TS.slice(TS.indexOf("function hasard("), TS.indexOf("const BOT ="));
-  const X = new Function("vm", "fs", "path", "D", "require", src + "\nconst sb = monde();\n" + robots + "\nreturn { sb, bot: " + B.bot + " };")(vm, fs, path, path.join(SRV, "versus"), require), sb = X.sb;
+  const X = new Function("vm", "fs", "path", "D", "require", src + "\nconst sb = monde();\n" + robots + (B.robots ? "\n" + (t => t.slice(t.indexOf("function hasardP("), t.indexOf("/* " + B.robots[1] + ">> */")))(litS(B.robots[0])) + "\nconst botPanier1 = (g, o) => botPanier(sb.VS_PJ.panier.moteur(), g, Object.assign({ max: o.lim }, o, o.lim ? { max: o.lim } : {}));" : "") + "\nreturn { sb, bot: " + B.bot + " };")(vm, fs, path, path.join(SRV, "versus"), require), sb = X.sb;
   const DESSINATEUR = TS.slice(TS.indexOf("function hasard("), TS.indexOf("/** 🥁 un joueur")) + TS.slice(TS.indexOf("function traitHumain("), TS.indexOf("/** 🪄 un sorcier"));
   /* ---------- le pilote du jeu d'origine, repris de son test (le même code, à la lettre) ---------- */
   const TB = lit("outils-tests/" + B.test), i0 = TB.indexOf("const piloter = "), i1 = TB.indexOf("}), o);", i0) + 7;
@@ -89,15 +93,16 @@ module.exports = async function testerHabillage(H) {
   const G = sb.pjGraine_(H.id, cle, "", false), DEF = sb.VS_PJ[H.id], DEFB = sb.VS_PJ[H.base];
 
   /* ================= 0 · le même moteur, le calendrier, les textes ================= */
-  ok(bloc(app.b, B.bloc) && bloc(app.b, B.bloc) === bloc(srv.b, B.bloc), H.ico + " " + H.nom + " : le moteur du jeu d'origine (" + H.base + ") est toujours une copie EXACTE dans le serveur (" + B.serveur + ")");
-  ok(!/\/\* <<MOTEUR/.test(app.s) && !/function pjMoteur/.test(app.s) && /pjHabiller\("/.test(app.s) && app.s.includes('pjHabiller("' + H.id + '", "' + H.base + '"'), H.nom + " : un habillage seulement (js/pj/" + H.id + ".js n'a AUCUN moteur à lui : pjHabiller(\"" + H.id + "\", \"" + H.base + "\", …))");
-  ok(DEF && DEF.base === H.base && DEF.champs === DEFB.champs && DEF.traceMax === DEFB.traceMax && DEF.max === DEFB.max && DEF.moteur().nouvelle && String(DEF.moteur) !== "" && JSON.stringify(Object.keys(DEF.moteur())) === JSON.stringify(Object.keys(DEFB.moteur())),
+  ok(bloc(app.b, B.bloc) && bloc(app.b, B.bloc) === bloc(srv.b, B.bloc), H.ico + " " + H.nom + " : le moteur " + (PROPRE ? "" : "du jeu d'origine (" + H.base + ") ") + "est toujours une copie EXACTE dans le serveur (" + B.serveur + ")");
+  if (PROPRE) ok(/pjEnregistrer\("/.test(app.s) && app.s.includes('pjEnregistrer("' + H.id + '"') && DEF && DEF.champs === 2 && DEF.traceMax === 60000 && !DEF.base, H.nom + " : un jeu à lui, enregistré dans l'appli et au serveur");
+  if (!PROPRE) ok(!/\/\* <<MOTEUR/.test(app.s) && !/function pjMoteur/.test(app.s) && /pjHabiller\("/.test(app.s) && app.s.includes('pjHabiller("' + H.id + '", "' + H.base + '"'), H.nom + " : un habillage seulement (js/pj/" + H.id + ".js n'a AUCUN moteur à lui : pjHabiller(\"" + H.id + "\", \"" + H.base + "\", …))");
+  if (!PROPRE) ok(DEF && DEF.base === H.base && DEF.champs === DEFB.champs && DEF.traceMax === DEFB.traceMax && DEF.max === DEFB.max && DEF.moteur().nouvelle && String(DEF.moteur) !== "" && JSON.stringify(Object.keys(DEF.moteur())) === JSON.stringify(Object.keys(DEFB.moteur())),
     "serveur : VS_PJ." + H.id + " = le moteur " + H.base + ", mêmes champs, même limite de trace, même plafond", DEF && { base: DEF.base, champs: DEF.champs });
   ok(bloc(app.base, "PJ-COMMUN") === bloc(srv.sem, "PJ-COMMUN"), "la base commune reste une copie exacte (Semaine.js)");
   const jeuxA = (app.sem.match(/const SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, ""), jeuxS = (srv.sem.match(/const VS_SEM_JEUX = ([^;]+);/) || [])[1].replace(/["'\s]/g, "");
-  ok(jeuxA === jeuxS && new RegExp(H.mois + ":" + H.id + "[,}]").test(jeuxA) && !new RegExp(":" + H.base + "[,}]").test(jeuxA), "calendrier identique appli / serveur : " + nomMois + " " + an + " = " + H.ico + " " + H.nom + " (un seul petit jeu) ; " + H.base + " reste en réserve", { jeuxA, jeuxS });
+  ok(jeuxA === jeuxS && new RegExp(H.mois + ":" + H.id + "[,}]").test(jeuxA) && (PROPRE ? !/piecemontee/.test(jeuxA) : !new RegExp(":" + H.base + "[,}]").test(jeuxA)), "calendrier identique appli / serveur : " + nomMois + " " + an + " = " + H.ico + " " + H.nom + " (un seul petit jeu) ; " + (PROPRE ? "la pièce montée" : H.base) + " reste en réserve", { jeuxA, jeuxS });
   ok(!/js\/pj\//.test(lit("index.html")), "l'habillage n'est pas dans index.html : chargé à la demande (avec son jeu d'origine)");
-  { const def = new RegExp(H.id + ": \\{ nom: \"" + H.nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\", ico: \"" + H.ico + "\"[^\\n]*base: \"" + H.base + "\"");
+  { const def = new RegExp(H.id + ": \\{ nom: \"" + H.nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\", ico: \"" + H.ico + "\"" + (PROPRE ? "" : "[^\\n]*base: \"" + H.base + "\""));
     ok(def.test(app.base), "catalogue (PJ_CAT) : " + H.ico + " " + H.nom + ", base « " + H.base + " »"); }
 
   const b = await chromium.launch();
@@ -131,13 +136,13 @@ module.exports = async function testerHabillage(H) {
     const pj = await pjCharges(p);
     ok(new RegExp("Petit jeu " + deMois, "i").test(intro.h) && intro.jeu.toLowerCase().includes(H.nom.toLowerCase()) && intro.regles.length === 4 && intro.regles.every(r => r.length <= 150 && !/\bvous\b/i.test(r)) && intro.regles.some(r => /❤️|vie/.test(r)),
       "intro (" + th + ") : « Petit jeu " + deMois + " », " + H.nom + ", 4 règles courtes (≤ 150 signes), en « tu », la vie perdue écrite", intro);
-    ok(pj.join() === H.base + ".js," + H.id + ".js", "chargé à la demande : le jeu d'origine puis l'habillage (" + pj.join(", ") + ")", pj);
+    ok(pj.join() === (PROPRE ? "" : H.base + ".js,") + H.id + ".js", "chargé à la demande : le jeu d'origine puis l'habillage (" + pj.join(", ") + ")", pj);
     ok(!(await debordement(p)).length && await jouerVisible(p), "intro (" + th + ") à 390 px : rien ne déborde, « ▶ Jouer » visible sans faire défiler");
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/" + H.id + "-1-debut-" + th + ".png" });
     await p.click(".sem-ov [data-semj='go']");
     await p.waitForFunction(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return G && G.enJeu; }, null, { timeout: 8000 });
     const sk = await p.evaluate(() => { const G = document.querySelector(".sem-ov").jeu.etat(); return Object.keys(G.skin || {}).sort().join(); });
-    ok(sk.split(",").length >= 3 && sk.includes("fond") && sk.includes("txt"), "en jeu : l'habillage est bien celui dessiné (décor, dessins et mots : " + sk + ")", sk);
+    if (!PROPRE) ok(sk.split(",").length >= 3 && sk.includes("fond") && sk.includes("txt"), "en jeu : l'habillage est bien celui dessiné (décor, dessins et mots : " + sk + ")", sk);
     const pil = piloter(p, B.pilote);
     await p.waitForFunction(() => { const E = document.querySelector(".sem-ov").jeu.etat().E; return E.t > 14000; }, null, { timeout: 40000 }).catch(() => { });
     await p.locator(".sem-ov .sem-carte").screenshot({ path: DOSSIER + "/" + H.id + "-2-milieu-" + th + ".png" });
@@ -153,10 +158,10 @@ module.exports = async function testerHabillage(H) {
   }
   { // les triches : 3 de plus, la même partie annoncée pour le jeu d'origine, un geste décalé
     const env = traceJ, d = sb.post("c", { action: "semaine", op: "debut", jeu: H.id }); sb.avance(Math.ceil(env.duree) + 2);
-    const tr = sb.post("c", { action: "semaine", op: "partie", jeu: H.id, jeton: d.jeton, score: env.score + 3, duree: env.duree, trace: env.trace });
-    ok(!tr.ok && /rejouée/.test(tr.message), "la même partie avec 3 de plus : refusée par le serveur", tr);
-    const d2 = sb.post("c", { action: "semaine", op: "debut", jeu: H.base });
-    ok(!d2.ok, "la même partie envoyée pour le jeu d'origine (" + H.base + ", pas au calendrier) : départ refusé", d2);
+    const tr = sb.post("c", { action: "semaine", op: "partie", jeu: H.id, jeton: d.jeton, score: env.score + (PROPRE ? 1 : 3), duree: env.duree, trace: env.trace });
+    ok(!tr.ok && /rejouée/.test(tr.message), "la même partie avec " + (PROPRE ? 1 : 3) + " de plus : refusée par le serveur", tr);
+    const d2 = sb.post("c", { action: "semaine", op: "debut", jeu: PROPRE ? "piecemontee" : H.base });
+    ok(!d2.ok, "la même partie envoyée pour le jeu d'origine (" + (PROPRE ? "ou pour la pièce montée" : H.base) + ", pas au calendrier) : départ refusé", d2);
     const g0 = sb.pjLire_(env.trace, DEF.champs, DEF.traceMax); let g = null;
     for (let k = 2; k < g0.length - 1 && !g; k++) for (const dec of [40, 80, 160]) { const h = g0.map((x, i) => i === k ? [Math.min(x[0] + dec, g0[k + 1][0] - 1)].concat(x.slice(1)) : x); if (sb.pjRejouer_(DEF.moteur, G, h, 900000).score !== env.score) { g = h; break; } }
     const d3 = sb.post("c", { action: "semaine", op: "debut", jeu: H.id }); sb.avance(Math.ceil(env.duree) + 2);
@@ -166,7 +171,12 @@ module.exports = async function testerHabillage(H) {
     ok(noms.includes("Kévin") && noms.includes("Clément") && sb.post("k", { action: "semaine", op: "etat" }).semaines.every(x => x.cle === cle || !(x.classement || []).some(y => y.nom === "Clément")), "le classement de " + nomMois + " (" + cle + ") est à part : Kévin et Clément y sont, Clément n'apparaît dans aucun autre mois", noms); }
 
   /* ================= 3 · les cibles aussi lisibles que dans le jeu d'origine (même place, sur leur décor) ================= */
-  { const { ctx, p, err } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, admin: true, cle: "t" });
+  if (PROPRE) { const { ctx, p, err } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, admin: true, cle: "t" });
+    await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
+    const L = await p.evaluate(() => { const G = { W: 320, H: 400 }, f = pnFond(G), l = []; for (const o of [0, 1, 2, 3, 4, 5].map(sorte => ({ sorte })).concat([{ botte: true, sorte: 0 }, { chef: true, sorte: 0 }])) for (const y of [120, 250]) { const c = document.createElement("canvas"); c.width = 320; c.height = 400; const x = c.getContext("2d"); x.drawImage(f, 0, 0, 320, 400); const A = x.getImageData(0, 0, 320, 400).data; pnObjet(x, 160, y, o, 0); const Z = x.getImageData(0, 0, 320, 400).data; let n = 0, s = 0; for (let i = 0; i < A.length; i += 4) { const d = Math.abs(A[i] - Z[i]) + Math.abs(A[i + 1] - Z[i + 1]) + Math.abs(A[i + 2] - Z[i + 2]); if (d > 30) { n++; s += d; } } l.push({ o: o.botte ? "botte" : o.chef ? "chef" : o.sorte, y, px: n, ecart: Math.round(s / n) }); } return l; });
+    ok(L.every(x => x.px >= 250 && x.ecart >= 90), "lisibles : les 6 ingrédients, celui du chef et la botte se détachent du décor (au moins " + Math.min(...L.map(x => x.px)) + " points, écart de couleur " + Math.min(...L.map(x => x.ecart)) + " au moins)", L);
+    ok(!err.length, "lisibilité : 0 erreur JS", err); await ctx.close(); }
+  else { const { ctx, p, err } = await ouvrir(b, { session: { role: "admin" }, adminOn: true, admin: true, cle: "t" });
     await p.evaluate(c => ouvrirSemaine(c, { apercu: true }), cle); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const L = await p.evaluate(([id, base, code]) => { const mesure = S => {
       const G = { W: 320, H: 400, V: {}, E: {}, couleur: "#E0B23C", horloge: 0, skin: S }, fond = document.createElement("canvas"); fond.width = 320; fond.height = 400; const cf = fond.getContext("2d");

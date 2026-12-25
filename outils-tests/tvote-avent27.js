@@ -14,7 +14,7 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html", OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "vote-avent27");
 fs.mkdirSync(OUT, { recursive: true });
 const RACINE = path.join(__dirname, ".."), NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
-const JEUX = ["decollage", "portails", "sbire", "mondes", "lessive", "marteau", "compte", "reacteurs", "surf", "fragments", "poing", "ecussons", "soucoupe", "gemme", "sequence", "toile", "suisfaille", "pluie"];
+const JEUX = ["toile", "portails", "sbire", "mondes", "lessive", "detail", "compte", "reacteurs", "surf", "fragments", "poing", "dechiree", "etoiles", "gemme", "sequence", "recoud", "suisfaille", "pluie"];
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
 const donnees = session => ({ ok: true, version: 170, genere: "2027-12-20T10:00:00", majTexte: "", enveloppes: ["Portefeuille"],
   personnes: NOMS.map((n, i) => ({ nom: n, rows: [ligne(202710, 990, 0.01), ligne(202711, 1000, 0.004 + i / 1000)] })),
@@ -65,16 +65,16 @@ const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto,
 const deborde = p => p.evaluate(() => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(".va-ov *, .va-zone *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1); }).slice(0, 4).map(e => e.className || e.tagName); });
 const etape = p => p.evaluate(() => VAV && VAV.etape);
 const bandeau = p => p.evaluate(() => { const z = document.querySelector("#v-trophees > .va-zone"), bd = z && z.querySelector(".va-band");
-  return { band: !!bd && bd.getClientRects().length > 0, txt: bd ? bd.innerText.replace(/\s+/g, " ") : "", fait: !!bd && bd.classList.contains("fait"), pas: jxAFaire(), aFaire: vaAFaire() }; });
+  return { band: !!bd && bd.getClientRects().length > 0, txt: bd ? bd.innerText.replace(/\s+/g, " ") : "", fait: !!bd && bd.classList.contains("fait"), pas: jxAFaire(), autres: ["aventCaseAttend", "jxSemaineAFaire", "mjAFaire", "vnAFaire", "awAFaire", "fpeAFaire", "oaAFaire"].filter(n => { try { return window[n](); } catch (e) { return false; } }), aFaire: vaAFaire() }; });   // autres : ce qui attend encore le joueur ce jour-là (Awards jusqu'au 31/12, orientation du mois…)
 async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer(p); await p.click(".va-ov .vn-c >> nth=" + (autre && i % 2 ? 1 : 0)); await p.waitForTimeout(320); } }
 
 (async () => {
   // 0 · la liste, les noms, les images
-  { const src = fs.readFileSync(path.join(RACINE, "js", "29-failles.js"), "utf8"), CASES = new Function(src.match(/const FA_JEUX_CASES = [^;]*;/)[0] + " return FA_JEUX_CASES;")();
+  { const src = fs.readFileSync(path.join(RACINE, "js", "29-failles.js"), "utf8") + fs.readFileSync(path.join(RACINE, "js", "45-failles-preferes.js"), "utf8"), CASES = new Function(src.match(/const FA_JEUX_CASES = [^;]*;/)[0] + " return FA_JEUX_CASES;")();
     const tri = Object.keys(CASES).sort((x, y) => CASES[x] - CASES[y]);
     ok(JSON.stringify(tri) === JSON.stringify(JEUX) && CASES.pluie === 23 && !Object.values(CASES).some(n => [4, 8, 12, 16, 20, 24].includes(n)), "les 18 jeux des Failles (FA_JEUX_CASES), pluie comprise, ni événement ni case 24", tri);
     const L = require("vm").runInNewContext("(" + /const VA_JEUX_L = (\[[\s\S]*?\]\]);/.exec(fs.readFileSync(path.join(RACINE, "js", "32-vote-avent27.js"), "utf8"))[1] + ")");
-    const defs = id => { const m = new RegExp("\\n  " + id + ': \\{[^\\n]*?nom: "([^"]+)", ico: "([^"]+)"').exec(src); return m ? [m[2], m[1]] : null; };
+    const defs = id => { const m = new RegExp("\\n  " + id + ': \\{[^\\n]*?nom: "([^"]+)", ico: "([^"]+)"').exec(src); if (m) return [m[2], m[1]]; const k = { detail: "FA_DETAIL", dechiree: "FA_DECHIREE", etoiles: "FA_ETOILES", recoud: "FA_RECOUD" }[id], n = k && new RegExp("const " + k + ' = \\{[^\\n]*?nom: "([^"]+)", ico: "([^"]+)"').exec(fs.readFileSync(path.join(RACINE, "js", "45-failles-preferes.js"), "utf8")); return n ? [n[2], n[1]] : null; };
     const diff = L.filter(([id, ico, nom, n]) => { const d = defs(id); return !d || d[0] !== ico || d[1] !== nom || CASES[id] !== n; }).map(x => x[0]);
     ok(L.length === 18 && JSON.stringify(L.map(x => x[0])) === JSON.stringify(JEUX) && !diff.length, "VA_JEUX_L (js/32-vote-avent27.js) = mêmes ids, cases, noms et icônes que FA_DEFS", diff);
     const manque = JEUX.filter(j => !fs.existsSync(path.join(RACINE, "img", "failles", j + ".webp")) || fs.statSync(path.join(RACINE, "img", "failles", j + ".webp")).size < 800);
@@ -150,7 +150,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer
     ok(await etape(p) === "merci" && /Tu as voté/.test(await p.evaluate(() => document.querySelector(".va-ov").innerText)), "« ✅ Tu as voté ! »" + tag);
     await p.evaluate(() => document.querySelector(".va-ov .rg-x").click()); await p.waitForTimeout(800);
     const e1 = await bandeau(p);
-    ok(e1.band && e1.fait && /Tu as voté pour ton jeu des Failles préféré/.test(e1.txt) && !e1.aFaire && !e1.pas, "après le vote : « ✅ Tu as voté », plus de pastille" + tag, e1);
+    ok(e1.band && e1.fait && /Tu as voté pour ton jeu des Failles préféré/.test(e1.txt) && !e1.aFaire && (!e1.pas || e1.autres.length > 0), "après le vote : « ✅ Tu as voté », plus de pastille du vote (reste à faire ailleurs : " + (e1.autres.join(", ") || "rien") + ")" + tag, e1);
     await nettoyer(p); await p.evaluate(() => document.querySelector(".va-zone").scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
     await p.screenshot({ path: OUT + "/C3-tu-as-vote" + suf + ".png" });
     if (!pc && !sombre) { await nettoyer(p); await p.click(".va-band"); await p.waitForTimeout(500); await nettoyer(p); await p.click('.va-ov [data-va="go"]'); await p.waitForTimeout(300); await duels(p, 17); await nettoyer(p); await p.click('.va-ov [data-va="envoyer"]'); await p.waitForTimeout(800);

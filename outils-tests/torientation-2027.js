@@ -1,15 +1,15 @@
-/* Test (10/12/2026) · 🧭 La course d'orientation de 2027, les mois PAIRS du 22 au dernier jour (js/36-orientation-2027.js + js/orientation.js ;
+/* Test (10/12/2026) · 🧭 La course d'orientation de 2027, CHAQUE MOIS du 22 au dernier jour, avec la 📸 photo mystère et l'arrivée secrète 🏁 (25/12/2026) (js/36-orientation-2027.js + js/orientation.js ;
    serveur app_scripts/versus/Orientation.js, V186). Fausses données uniquement : le serveur Google est intercepté, les balises sont celles
    d'EXEMPLE de l'appli (ORI27_EXEMPLE, inventées) ; les vraies ne quittent jamais le serveur (et ne sont ni affichées ni capturées ici).
    Serveur local : python3 -m http.server 8903 &  puis  PORT=8903 node outils-tests/torientation-2027.js   (CAPTURES=… pour les captures)
    Vérifie, à 390 px :
    1. 21/02 : rien (ni carte dans 🎮 Jeux › Jouer, ni le mot « orientation », rien demandé au serveur) ;
-   2. le 22 de chaque mois pair (février, avril, juin, août, octobre) : la carte « 🧭 La course d'orientation » ; sa fenêtre (⚠️ une seule tentative,
+   2. le 22 de chaque mois : la carte « 🧭 La course d'orientation » ; sa fenêtre (⚠️ une seule tentative,
       « Voici une balise », Partir) ; la confirmation ; la carte 3D DU MOIS en plein écran ; un robot court la course jusqu'au bout (chaque balise :
       invisible de loin, visible de près avec son numéro, touchable) ; l'arrivée part au serveur (action « orientation », op « arrivee », jeton,
       6 passages) ; le panneau d'arrivée a le classement et « 🎮 Les jeux » ; la fenêtre rouverte : « Course courue » + classement 5 · 3 · 2 · 1 ;
-   3. le 28/02 au soir : encore là ; le 1er mars : plus rien ; mars : jamais de course ; 21/04 rien, 22/04 de nouveau ;
-   4. le classement des jeux du mois (🎮 Classement) a la ligne 🧭 en février (et pas en mars) ;
+   3. le 28/02 au soir : encore là ; le 1er mars : plus rien ; le 25 mars : la course de mars ; 21/04 rien, 22/04 de nouveau ;
+   4. le classement des jeux du mois (🎮 Classement) a la ligne 🧭 en février ;
    5. l'aperçu admin (vue joueur au 22/02) : balises d'exemple, RIEN n'est envoyé ;
    6. clair et sombre, 0 erreur JS, rien ne déborde. */
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
@@ -19,7 +19,11 @@ try { fs.mkdirSync(DOSSIER, { recursive: true }); } catch (e) { /* déjà là */
 const R = path.join(__dirname, "..");
 /** les balises d'EXEMPLE de l'appli (les seules que ce test connaît) */
 const EX = (() => { const t = fs.readFileSync(path.join(R, "js/36-orientation-2027.js"), "utf8"), i = t.indexOf("const ORI27_EXEMPLE = "), j = t.indexOf("};", i); return vm.runInNewContext("(" + t.slice(t.indexOf("{", i), j + 1) + ")"); })();
-const CAL = { 202702: "djeddah", 202704: "suzuka", 202706: "montreal", 202708: "spa", 202710: "singapour" };
+const ARR = (() => { const t = fs.readFileSync(path.join(R, "js/36-orientation-2027.js"), "utf8"), i = t.indexOf("const ORI27_ARR_EX = "), j = t.indexOf("\n};", i); return vm.runInNewContext("(" + t.slice(t.indexOf("{", i), j + 2) + ")"); })();
+const CAL = { 202701: "silverstone", 202702: "djeddah", 202703: "melbourne", 202704: "suzuka", 202705: "miami", 202706: "montreal", 202707: "bahrein", 202708: "spa", 202709: "lasvegas", 202710: "singapour", 202711: "interlagos", 202712: "monza" };
+/** VRAIES=1 : la course avec les VRAIES positions du serveur (dépôt privé à côté), pour prouver qu'elle se finit ; 🔒 aucune capture, aucune position affichée */
+const VRAIES = !!process.env.VRAIES; if (VRAIES) { const c = vm.createContext({}), P = vm.runInContext(fs.readFileSync(path.join(R, "../app_scripts/versus/Orientation.js"), "utf8") + "\n;VS_ORI_PARCOURS", c);
+  Object.keys(CAL).forEach(m => { EX[CAL[m]] = P["ori" + m].balises; ARR[CAL[m]] = P["ori" + m].arrivee; }); }
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin"];
 /** une ligne de mois du faux Sheet (comme tenquete.js) : les mois finis avant la date, pour que la page Course ait sa manche du mois */
 const ligne = (k, val, r) => [k, String(k).slice(0, 4) + "-" + String(k).slice(4) + "-28", [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
@@ -41,7 +45,7 @@ async function page(b, o) {
   const OFF = Date.parse(o.quand) - Date.now(), maint = () => Date.now() + OFF, jourDe = () => { const d = new Date(maint()); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const srv = o.srv = { c: {}, b: 0, pc: 0 };
   const vue = () => { const j = jourDe(), m = Math.floor(j / 100); if (!CAL[m] || j % 100 < 22) return [];
-    const c = srv.c[m], moi = c ? (c.f ? { parti: true, fini: true, k: 6, s: c.s } : { parti: true, fini: false, k: c.k || 0, depuis: (maint() - c.t0) / 1000 - srv.pc }) : undefined;
+    const c = srv.c[m], moi = c ? (c.f ? { parti: true, fini: true, k: 7, s: c.s } : { parti: true, fini: false, k: c.k || 0, depuis: (maint() - c.t0) / 1000 - srv.pc }) : undefined;
     const clas = [{ nom: "Clément", s: 260.4, app: "t" }, { nom: "Devlin", s: 431 }].concat(c && c.f ? [{ nom: "Kévin", s: c.s }] : []).sort((a, b) => a.s - b.s);
     return [Object.assign({ id: "ori" + m, mois: m, circuit: CAL[m], ouvre: m * 100 + 22, ferme: m * 100 + dernier(m), n: 6, ouverte: true, finie: false, classement: clas }, moi ? { moi } : {})]; };
   const js = (r, x) => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
@@ -49,8 +53,8 @@ async function page(b, o) {
     if (c.action === "orientation") { const m = +String(c.id || "").slice(3), j = jourDe();
       if (c.op === "debut") { if (!CAL[m] || j < m * 100 + 22) return js(r, { ok: false, erreur: "pasEncore", message: "pas encore" });
         const x = srv.c[m]; if (x && x.f) return js(r, { ok: false, erreur: "saisie", message: "Une seule tentative : ta course d'orientation est terminée." });
-        if (x) return js(r, { ok: true, jeton: "JETON-" + m, balises: EX[CAL[m]], circuit: CAL[m], id: c.id, reprise: true, depuis: (maint() - x.t0) / 1000 - srv.pc, pauses: { n: 0, s: srv.pc } });
-        srv.c[m] = { t0: maint(), k: 0 }; return js(r, { ok: true, jeton: "JETON-" + m, balises: EX[CAL[m]], circuit: CAL[m], id: c.id }); }
+        if (x) return js(r, { ok: true, jeton: "JETON-" + m, balises: EX[CAL[m]], arrivee: ARR[CAL[m]], circuit: CAL[m], id: c.id, reprise: true, depuis: (maint() - x.t0) / 1000 - srv.pc, pauses: { n: 0, s: srv.pc } });
+        srv.c[m] = { t0: maint(), k: 0 }; return js(r, { ok: true, jeton: "JETON-" + m, balises: EX[CAL[m]], arrivee: ARR[CAL[m]], circuit: CAL[m], id: c.id }); }
       if (c.op === "balise") { const x = srv.c[m]; if (x) { x.k = c.k; srv.b = maint(); } return js(r, { ok: true, balise: c.k }); }
       if (c.op === "pause") return js(r, { ok: true, pause: true, n: 1, s: 0 });
       if (c.op === "reprise") return js(r, { ok: true, pause: false, credit: 0, n: 1, s: 0 });
@@ -70,11 +74,11 @@ async function page(b, o) {
   return { ctx, p, err, envois };
 }
 /** ouvre 🎮 Jeux › Jouer et rend { carte, texte de la zone } */
-const jouer = async p => { await p.evaluate(() => { try { document.querySelectorAll(".revel, .tuto").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("jouer"); if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { } });
+const jouer = async p => { await p.evaluate(() => { try { document.querySelectorAll(".revel, .tuto, .aw-ov").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("jouer"); if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { } });
   await p.waitForTimeout(1800);
-  return p.evaluate(() => { document.querySelectorAll(".tuto, .revel").forEach(x => x.remove()); const z = document.querySelector("#v-trophees .jxf-zone"), c = document.querySelector(".ori27-c"); return { carte: c ? c.innerText : "", bt: !!(c && c.querySelector("[data-jxori]")), zone: z ? z.innerText : "" }; }); };
+  return p.evaluate(() => { document.querySelectorAll(".tuto, .revel, .aw-ov").forEach(x => x.remove()); const z = document.querySelector("#v-trophees .jxf-zone"), c = document.querySelector(".ori27-c"); return { carte: c ? c.innerText : "", bt: !!(c && c.querySelector("[data-jxori]")), zone: z ? z.innerText : "" }; }); };
 const deborde = () => [...document.querySelectorAll(".ori27-ov *, .ori27-c *, .ori-fin *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className).slice(0, 5);
-const cap = async (p, nom) => { await p.evaluate(() => document.querySelectorAll(".nv-bulle").forEach(x => x.remove())); await p.screenshot({ path: path.join(DOSSIER, nom + ".png") }); };   // sans la bulle « nouveaux objets » (sans rapport)
+const cap = async (p, nom) => { if (VRAIES) return; await p.evaluate(() => document.querySelectorAll(".nv-bulle").forEach(x => x.remove())); await p.screenshot({ path: path.join(DOSSIER, nom + ".png") }); };   // sans la bulle « nouveaux objets » (sans rapport)
 
 /** le robot : va voir la balise i de près (4 angles au plus) */
 const voir = (p, i) => p.evaluate(async i => { const a = GP_INST.api, q = ORI.b[i]; let best = null;
@@ -112,7 +116,7 @@ async function moisCourse(b, m, sombre) {
   await p.waitForTimeout(800); await cap(p, nom + "-3-depart");
   await p.click("[data-ori-go]"); await p.waitForTimeout(2500);
   const d = await p.evaluate(() => ({ n: ORI && ORI.b && ORI.b.length, jeton: ORI && ORI.jeton, hud: (document.querySelector(".ori-hud") || {}).innerText || "", t: oriEcoule() }));
-  ok(envois.some(e => e.action === "orientation" && e.op === "debut" && e.id === "ori" + m) && d.n === 6 && d.jeton === "JETON-" + m && /Balise\s*1\s*\/6/.test(d.hud.replace(/\n/g, " ")) && d.t > 1, tag + " · ▶ : départ demandé au serveur (action « orientation », id du mois), 6 balises, bandeau « Balise 1/6 », le chrono tourne", d);
+  ok(envois.some(e => e.action === "orientation" && e.op === "debut" && e.id === "ori" + m) && d.n === 7 && d.jeton === "JETON-" + m && /Balise\s*1\s*\/6/.test(d.hud.replace(/\n/g, " ")) && d.t > 1, tag + " · ▶ : départ demandé au serveur (action « orientation », id du mois), 6 balises + l'arrivée, bandeau « Balise 1/6 », le chrono tourne", d);
   const vis0 = await p.evaluate(() => [...document.querySelectorAll(".ori-b")].filter(b => +b.style.opacity > 0).length);
   ok(vis0 === 0, tag + " · vue d'ensemble : aucune balise visible", vis0);
   for (let i = 0; i < 6; i++) {
@@ -121,14 +125,22 @@ async function moisCourse(b, m, sombre) {
     if (i === 1) { const jf = await p.evaluate(() => { const dans = e => { if (!e || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") return false; const r = e.getBoundingClientRect(); return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest(".p3-joy"); };
       return { ordi: document.documentElement.classList.contains("ordi"), joy: dans(document.querySelector(".p3-joy")), fleches: [...document.querySelectorAll(".p3-incl button")].map(dans) }; });   // 🕹️ 15/12 (Théo) : les flèches ▲▼ aussi dans la course de 2027
       if (jf.ordi) ok(!jf.joy, tag + " · 🕹️ ordinateur (souris) : pas de joystick, rien ne change", jf); else ok(jf.joy && jf.fleches.length === 2 && jf.fleches.every(Boolean), tag + " · 🕹️ de près : le joystick et les deux flèches ▲▼ sont là, dans l'écran, touchables (44 px)", jf); }
-    if (i === 1) await cap(p, nom + "-4-balise");
-    const k = await touche(p, i); if (i < 5) ok(k === i + 1, tag + " · balise n°" + (i + 1) + " validée", k);
+    if (i === 3) await cap(p, nom + "-4-balise");
+    if (i === 3) { const n = await p.evaluate(() => [document.querySelectorAll(".ori-ph i.vu").length, document.querySelector(".ori-ph small").innerText]); ok(n[0] === 3 && /3\/6/.test(n[1]), tag + " · 📸 3 balises prises : 3 morceaux de la photo", n); }
+    if (i === 0) { const a = await p.evaluate(() => { const b = document.querySelector('.ori-b[data-ori="6"]'), k = ORI.k; b.click(); return ORI.k === k && b.dataset.vu !== "1"; }); ok(a, tag + " · 🏁 l'arrivée secrète n'existe pas avant les 6 balises"); }
+    const k = await touche(p, i); ok(k === i + 1, tag + " · balise n°" + (i + 1) + " validée", k);
   }
+  { const h = await p.evaluate(() => { const b = document.querySelector(".ori-ph"), r = b && b.getBoundingClientRect(); return { hud: document.querySelector(".ori-k").innerText, vus: b && b.querySelectorAll("i.vu").length, grand: b && b.classList.contains("grand"), t: b && b.innerText, dans: r && r.left >= 0 && r.right <= innerWidth && r.top >= 0, url: ORI.photo && ORI.photo.url.length }; });
+    ok(/Arrivée secrète/.test(h.hud) && h.vus === 6 && h.grand && h.dans && h.url > 6000 && /au milieu/.test(h.t), tag + " · 📸 la photo mystère complète (6 morceaux), agrandie, « L'arrivée est au milieu »", h);
+    await p.waitForTimeout(900); await cap(p, nom + "-4b-photo");
+    const l = await deLoin(p, 6); ok(!l.vu && !(l.op > 0), tag + " · 🏁 arrivée secrète invisible de loin", l);
+    await p.evaluate(() => { const b = document.querySelector(".ori-ph"); b.click(); }); ok(await p.evaluate(() => !document.querySelector(".ori-ph").classList.contains("grand")), tag + " · 📸 un toucher réduit la photo");
+    const v = await voir(p, 6); ok(v.vu && v.num && v.pe === "auto" && v.dans, tag + " · 🏁 arrivée secrète trouvée de près, touchable", v); await cap(p, nom + "-4c-arrivee-secrete"); await touche(p, 6); }
   await p.waitForTimeout(2000);
   const fin = await p.evaluate(() => { const o = document.querySelector(".ori-fin"); return o ? { t: o.innerText, b: !!o.querySelector("[data-ori-cal]") } : null; });
   const sc = envois.find(e => e.action === "orientation" && e.op === "arrivee");
-  ok(sc && sc.id === "ori" + m && sc.jeton === "JETON-" + m && Array.isArray(sc.passes) && sc.passes.length === 6 && sc.score === sc.passes[5] && !envois.some(e => e.action === "avent" && /debut|score|balise/.test(e.op)), tag + " · arrivée envoyée (action « orientation », op « arrivee », jeton, 6 passages, temps = dernier passage), rien vers l'Avent", sc && { id: sc.id, n: sc.passes && sc.passes.length });
-  ok(envois.filter(e => e.action === "orientation" && e.op === "balise").length === 6, tag + " · chaque balise touchée est notée par le serveur (6)");
+  ok(sc && sc.id === "ori" + m && sc.jeton === "JETON-" + m && Array.isArray(sc.passes) && sc.passes.length === 7 && sc.score === sc.passes[6] && !envois.some(e => e.action === "avent" && /debut|score|balise/.test(e.op)), tag + " · arrivée envoyée (action « orientation », op « arrivee », jeton, 7 passages, temps = dernier passage), rien vers l'Avent", sc && { id: sc.id, n: sc.passes && sc.passes.length });
+  ok(envois.filter(e => e.action === "orientation" && e.op === "balise").length === 7, tag + " · chaque balise touchée est notée par le serveur (7)");
   ok(fin && /Arrivée/.test(fin.t) && /Les jeux/.test(fin.t) && !/Calendrier/.test(fin.t) && /Temps enregistré/.test(fin.t) && /du classement/.test(fin.t) && !/case du 9/.test(fin.t), tag + " · panneau « Arrivée » : temps enregistré, ma place au classement et « 🎮 Les jeux » (pas « Calendrier »)", fin && fin.t.slice(0, 300));
   await cap(p, nom + "-5-arrivee");
   await p.click("[data-ori-cal]"); await p.waitForTimeout(2200);
@@ -160,12 +172,13 @@ async function date(b, quand, attendu, plus) {
     await date(b, "2027-02-21T20:00:00", false, { cap: "202702-avant-21" });
     await date(b, "2027-02-28T23:30:00", true);
     await date(b, "2027-03-01T08:00:00", false);
-    await date(b, "2027-03-25T10:00:00", false);
+    await date(b, "2027-03-25T10:00:00", true);
     await date(b, "2027-04-21T10:00:00", false);
     await date(b, "2027-04-22T08:00:00", true);
     await date(b, "2027-06-22T08:00:00", true, { sombre: true });
-    await date(b, "2027-12-22T10:00:00", false);
-    await date(b, "2027-01-22T10:00:00", false);
+    await date(b, "2027-12-22T10:00:00", true);
+    await date(b, "2028-01-22T10:00:00", false);
+    await date(b, "2027-01-22T10:00:00", true);
   }
   if (!seul || seul === "apercu") {   // 🛠️ l'aperçu admin : vue joueur au 22/02/2027 (balises d'exemple), rien n'est envoyé
     const { ctx, p, err, envois } = await page(b, { quand: "2026-12-10T10:00:00", admin: true });
@@ -182,12 +195,12 @@ async function date(b, quand, attendu, plus) {
       // la vue joueur à une date ne change pas la manche de la page Course (elle suit la vraie date) : la carte de février n'y est qu'en février ;
       // alors l'aperçu le dit (« pas affichée sur la page Course ») et ne lance rien ; sinon, c'est un essai sur les balises d'EXEMPLE
       ok(e.ci === "djeddah" ? pret && e.essai : !e.essai && /carte de février/.test(e.toast), "aperçu admin : « Partir (aperçu) » = essai sur la carte de février (balises d'exemple) si elle est affichée, sinon le message « la course se court sur la carte de février »", e);
-      if (e.essai) { await p.evaluate(() => { ORI.passes = [3, 6, 9, 12, 15, 18]; ORI.k = 6; finirOrientation(); }); await p.waitForTimeout(800); }
+      if (e.essai) { await p.evaluate(() => { ORI.passes = [3, 6, 9, 12, 15, 18, 21]; ORI.k = 7; finirOrientation(); }); await p.waitForTimeout(800); }
       ok(!envois.some(x => x.action === "orientation"), "aperçu admin : RIEN n'est envoyé (ni état, ni départ, ni balise, ni arrivée)", envois.map(x => x.action + ":" + x.op).slice(0, 6)); }
     ok(err.length === 0, "aperçu admin · 0 erreur JS", err.slice(0, 3)); await ctx.close();
   }
-  for (const [m, sombre] of [[202702, false], [202704, false], [202706, false], [202708, false], [202710, false], [202702, true]])
-    if (!seul || seul === String(m) + (sombre ? "s" : "")) await moisCourse(b, m, sombre);
+  for (const [m, sombre] of Object.keys(CAL).map(m => [+m, false]).concat([[202702, true]]))
+    if (!seul || seul.split(",").includes(String(m) + (sombre ? "s" : ""))) await moisCourse(b, m, sombre);
   await b.close();
   console.log(nKo ? "\n✗ " + nKo + " contrôle(s) en échec" : "\n✓ Tout est OUI (" + nOk + " contrôles). Captures : " + DOSSIER);
   process.exit(nKo ? 1 : 0);

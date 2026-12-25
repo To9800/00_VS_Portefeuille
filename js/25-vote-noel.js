@@ -214,7 +214,7 @@ function htmlVnRes(r, ch, manquent) {
   return '<p class="info">' + r.participants + " pilote" + (r.participants > 1 ? "s ont" : " a") + " voté." + (r.invente ? " <b>Résultats inventés (aperçu).</b>" : "") + '</p><p class="vn-leg">% = part des duels gagnés · 👑 = préféré d\'un pilote</p>' +
     '<div class="vn-pod">' + L.slice(0, 3).map((x, i) => '<figure class="p' + (i + 1) + '"><img src="' + vnImg(x.j) + '" alt="" loading="lazy" width="360" height="450"><figcaption><b>' + MED[i] + " " + esc(vnIco(x.j) + " " + vnNom(x.j)) + "</b><small>" +
       (x.champ ? "👑 préféré de " + x.champ + " pilote" + (x.champ > 1 ? "s" : "") + " · " : "") + x.pct + " % de duels gagnés</small></figcaption></figure>").join("") + "</div>" +
-    (L.length > 3 ? '<h5 class="vn-lt">Tout le classement</h5><ol class="aw-l vn-l" start="4">' + L.slice(3).map(x => "<li><span>" + esc(vnIco(x.j) + " " + vnNom(x.j)) + (x.champ ? " 👑" : "") + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol>" : "") + htmlVnChacun(ch || r.chacun, manquent);
+    (L.length > 3 ? '<h5 class="vn-lt">Tout le classement</h5><ol class="aw-l vn-l" start="4">' + L.slice(3).map(x => "<li><span>" + esc(vnIco(x.j) + " " + vnNom(x.j)) + (x.champ ? " 👑" : "") + '</span><i style="--p:' + x.pct + '%"></i><b>' + x.pct + " %</b></li>").join("") + "</ol>" : "") + (L.some(x => !x.pct) ? '<p class="vn-leg vn-expl">0 % : battu dès son premier duel chez tout le monde. Il peut quand même être dans le top 5 de quelqu\'un, grâce au repêchage.</p>' : "") + htmlVnChacun(ch || r.chacun, manquent);
 }
 function vnHtmlResOv() {
   const r = VNV.apercu ? vnResInventes() : VNS.srv && VNS.srv.res;

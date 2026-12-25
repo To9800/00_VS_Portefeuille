@@ -1,9 +1,10 @@
 /* ============================================================
    Versus · 🧭 LA COURSE D'ORIENTATION DE 2027 (Théo, 10/12/2026)
    ------------------------------------------------------------
-   Les mois PAIRS (février, avril, juin, août, octobre), du 22 au dernier jour du mois, sur la carte 3D du circuit du mois
+   CHAQUE MOIS (Théo, 25/12/2026 ; avant : les mois pairs), du 22 au dernier jour du mois, sur la carte 3D du circuit du mois
    (Nico : « pas au même endroit », « une autre map que celle de Noël »). Même jeu que Noël (js/orientation.js : 6 balises dans l'ordre,
    visibles seulement de près, indices au bout d'1 et 2 minutes, ⏸ pause comptée par le serveur, « Voici une balise », vue qui se penche).
+   - 📸 Chaque balise découvre un morceau de la photo mystère ; la photo complète montre l'arrivée secrète 🏁 (js/orientation.js).
    - Une seule tentative, comme à Noël. Le meilleur temps gagne ; 5 · 3 · 2 · 1 au classement 🎮 des jeux du mois, comme un petit jeu.
    - 🔒 Rien avant le 22 : ni carte dans 🎮 Jeux › Jouer, ni nom, ni balise. Les balises sont SEULEMENT sur le serveur
      (app_scripts/versus/Orientation.js), données au ▶ Partir ; l'appli ne connaît que des balises d'EXEMPLE (aperçu admin).
@@ -13,22 +14,44 @@
    Test : outils-tests/torientation-2027.js
    ============================================================ */
 "use strict";
-const ORI27 = { mois: [202702, 202704, 202706, 202708, 202710], jour: 22, n: 6 };
-/** balises d'EXEMPLE (aperçu admin et tests) : inventées, loin des vraies (qui restent sur le serveur), vérifiées par le robot (10/12/2026) */
+const ORI27 = { mois: Array.from({ length: 12 }, (_, i) => 202701 + i), jour: 22, n: 6 };
+/** balises d'EXEMPLE (aperçu admin et tests) : inventées, loin des vraies (qui restent sur le serveur), vérifiées par le robot (10 et 25/12/2026) */
 const ORI27_EXEMPLE = {
   djeddah: [[215, 1.3, 380], [470, 1.3, 300], [620, 1.3, 430], [380, 1.3, 130], [255, 1.3, 180], [560, 1.3, 210]],
   suzuka: [[187, 1.9, 297], [295, 3.3, 90], [313, 2.3, 225], [637, 2.6, 144], [736, 2.1, 279], [610, 1.4, 459]],
   montreal: [[218, 16.3, 108], [317, 16.3, 270], [551, 16.3, 306], [578, 16.3, 450], [677, 16.3, 252], [425, 1.3, 360]],
   spa: [[140, 1.3, 108], [302, 1.3, 180], [572, 1.3, 153], [734, 1.3, 108], [680, 1.3, 234], [266, 1.3, 468]],
-  singapour: [[108, 1.3, 480], [117, 1.3, 246], [279, 1.3, 273], [549, 1.3, 264], [675, 1.3, 129], [702, 1.3, 309]]
+  singapour: [[108, 1.3, 480], [117, 1.3, 246], [279, 1.3, 273], [549, 1.3, 264], [675, 1.3, 129], [702, 1.3, 309]],
+  silverstone: [[505, 1.2, 295], [144, 1.5, 342], [141, 5.2, 215], [627, 2, 299], [348, 2, 212], [317, 12.3, 459]],
+  melbourne: [[273, 5, 204], [350, 18.3, 467], [724, -0.5, 135], [522, 9.6, 421], [527, 1.4, 141], [383, 14.8, 85]],
+  miami: [[500, -5, 200], [184, -6.2, 108], [557, 10.5, 427], [659, 1.8, 126], [134, 4, 261], [388, 14.8, 110]],
+  bahrein: [[360, 16.2, 421], [333, 3.5, 150], [389, -5.2, 296], [227, 2.4, 282], [187, -6.2, 159], [478, 14.8, 463]],
+  lasvegas: [[263, 4.3, 376], [361, 11.6, 223], [700, 13.3, 472], [491, 5.6, 392], [751, -3.5, 249], [536, 15.8, 183]],
+  interlagos: [[328, 2.1, 444], [203, -5.5, 146], [270, 1.2, 329], [140, 14.6, 345], [483, 2.3, 409], [568, -6.2, 132]],
+  monza: [[262, 1.2, 162], [497, 1.2, 380], [608, 1.2, 490], [268, 1.2, 441], [750, 1.2, 125], [743, 1.2, 333]]
+};
+/** arrivées secrètes d'EXEMPLE : p = l'endroit, v = la photo [zoom, inclinaison, orbite] ; inventées aussi */
+const ORI27_ARR_EX = {
+  silverstone: { p: [668, 12.8, 185], v: [0.2, 0.62, 2.1] },
+  djeddah: { p: [591, 1.2, 476], v: [0.2, 0.62, 9.44] },
+  melbourne: { p: [662, 16, 253], v: [0.2, 0.62, 2.27] },
+  suzuka: { p: [525, 1.2, 91], v: [0.2, 0.62, 12.94] },
+  miami: { p: [413, 4.3, 332], v: [0.2, 0.62, 6.3] },
+  montreal: { p: [446, 8.7, 424], v: [0.2, 0.62, 7.7] },
+  bahrein: { p: [170, 19.2, 434], v: [0.2, 0.62, 2.27] },
+  spa: { p: [596, -5.8, 281], v: [0.2, 0.62, 8.04] },
+  lasvegas: { p: [742, 9.1, 436], v: [0.27, 0.6, 5.11] },
+  singapour: { p: [431, 1.2, 374], v: [0.2, 0.62, 9.1] },
+  interlagos: { p: [262, 2.3, 445], v: [0.2, 0.62, 2.97] },
+  monza: { p: [390, 1.2, 363], v: [0.2, 0.62, 10.14] }
 };
 /** les courses de 2027 rejoignent ORI_PARCOURS (js/orientation.js) : un jeu « ori<aaaamm> » = le circuit du mois (CAL_GP), 6 balises */
 ORI27.mois.forEach(m => { const ci = typeof CAL_GP !== "undefined" ? CAL_GP[m % 100 - 1] : "";
-  ORI_PARCOURS["ori" + m] = { circuit: ci, mois: m, n: ORI27.n, nom: "La course d'orientation", lieu: MOIS_L[m % 100 - 1] };
+  ORI_PARCOURS["ori" + m] = { circuit: ci, mois: m, n: ORI27.n, photo: true, nom: "La course d'orientation", lieu: MOIS_L[m % 100 - 1] };
   if (ci && ORI27_EXEMPLE[ci]) ORI_EXEMPLE[ci] = ORI27_EXEMPLE[ci]; });
 
 const O27 = { srv: null, t: 0, enCours: null, echec: false };
-/** la course du mois aaaamm, ou null (pas un mois pair de 2027) */
+/** la course du mois aaaamm, ou null (pas un mois de 2027) */
 function ori27Def(mois) { return ORI27.mois.indexOf(+mois) >= 0 ? ORI_PARCOURS["ori" + mois] : null; }
 function ori27Ouvre(mois) { return mois * 100 + ORI27.jour; }
 function ori27Ferme(mois) { return mois * 100 + (typeof jxDernier === "function" ? jxDernier(mois) : 28); }
@@ -69,7 +92,7 @@ function ori27Carte(mois, j) {
   const P = ori27Def(mois); if (!P || j < ori27Ouvre(mois) || j > ori27Ferme(mois)) return "";
   const jeu = "ori" + mois, ap = ori27Apercu(), v = ap ? null : ori27Vue(mois), c = ap ? null : oriCourseLue(jeu), nom = "La course " + jxDuMois(mois);
   const jours = "du 22 au " + jxDernier(mois) + " " + MOIS[mois % 100 - 1];
-  const tete = '<div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + " balises dans l'ordre sur la carte 3D · une seule tentative · le plus rapide gagne · 🎮 5·3·2·1</small></div>";
+  const tete = '<div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + " balises dans l'ordre, puis l'arrivée secrète 📸 · une seule tentative · le plus rapide gagne · 🎮 5·3·2·1</small></div>";
   let det = "🧭 Ouverte : " + ORI27.n + " balises t'attendent sur la carte du mois", bt = "🧭 Courir";
   if (ap) det = "👁️ Aperçu admin : balises d'exemple, rien n'est envoyé";
   else if (!v && !O27.srv) det = O27.echec ? "📶 Pas encore chargée (réseau ?)" : "⏳ Chargement…";

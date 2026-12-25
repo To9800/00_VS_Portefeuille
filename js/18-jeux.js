@@ -159,7 +159,7 @@ function jxHtmlJouer() {
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
-    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim) ori27Charger(); }   // 🧭 la course d'orientation des mois pairs (du 22 au dernier jour, 10/12/2026)
+    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim) ori27Charger(); }   // 🧭 la course d'orientation du mois (du 22 au dernier jour, 10/12/2026)
     // 📣 les annonces du 20 déjà parues : déplacées dans 🏆 Classement, juste au-dessus de 📜 Mois passés (v23.10, Théo 12/12/2026)
     if (jxApercuTout()) h += jxHtmlApercu();
     if (!h && typeof htmlSouvenirs27 === "function" && !(typeof MJ !== "undefined" && MJ && MJ.courant)) h = htmlSouvenirs27();   // 🔗 2028 (décision 3) : rien d'ouvert → « Souvenirs 2027 » (js/44-annees.js)

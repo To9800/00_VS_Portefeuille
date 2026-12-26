@@ -157,7 +157,7 @@ function echEvenements() {
     if (k < 202712) add(k * 100 + 1, T.grand[0], T.grand[1] + " de " + echMoisDe(k * 100 + 1), "gj2027", { jour: true });
     if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });
     add(k * 100 + 16, T.fouille[0], T.fouille[1] + " de " + echMoisDe(k * 100 + 1), "fouille", { jour: true });
-    add(k * 100 + 22, T.orientation[0], T.orientation[1] + " de " + echMoisDe(k * 100 + 1), "ori27", { fin: echDernier(k), jour: true });   // 🧭 chaque mois (25/12/2026)
+    add(k * 100 + ori27Jour(k), T.orientation[0], T.orientation[1] + " de " + echMoisDe(k * 100 + 1), "ori27", { fin: echDernier(k), jour: true });   // 🧭 chaque mois (25/12/2026)
   }
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
   // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)

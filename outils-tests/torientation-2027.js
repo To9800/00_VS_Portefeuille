@@ -1,14 +1,14 @@
-/* Test (10/12/2026) · 🧭 La course d'orientation de 2027, CHAQUE MOIS du 22 au dernier jour, avec la 📸 photo mystère et l'arrivée secrète 🏁 (25/12/2026) (js/36-orientation-2027.js + js/orientation.js ;
+/* Test (10/12/2026) · 🧭 La course d'orientation de 2027, CHAQUE MOIS du 16 (février : 14) au dernier jour, avec la 📸 photo mystère et l'arrivée secrète 🏁 (25/12/2026) (js/36-orientation-2027.js + js/orientation.js ;
    serveur app_scripts/versus/Orientation.js, V186). Fausses données uniquement : le serveur Google est intercepté, les balises sont celles
    d'EXEMPLE de l'appli (ORI27_EXEMPLE, inventées) ; les vraies ne quittent jamais le serveur (et ne sont ni affichées ni capturées ici).
    Serveur local : python3 -m http.server 8903 &  puis  PORT=8903 node outils-tests/torientation-2027.js   (CAPTURES=… pour les captures)
    Vérifie, à 390 px :
-   1. 21/02 : rien (ni carte dans 🎮 Jeux › Jouer, ni le mot « orientation », rien demandé au serveur) ;
-   2. le 22 de chaque mois : la carte « 🧭 La course d'orientation » ; sa fenêtre (⚠️ une seule tentative,
+   1. 13/02 : la carte verrouillée « 🔒 ouvre le 14 », sans bouton, rien demandé au serveur ;
+   2. le 16 de chaque mois (février : le 14) : la carte « 🧭 La course d'orientation » ; sa fenêtre (⚠️ une seule tentative,
       « Voici une balise », Partir) ; la confirmation ; la carte 3D DU MOIS en plein écran ; un robot court la course jusqu'au bout (chaque balise :
       invisible de loin, visible de près avec son numéro, touchable) ; l'arrivée part au serveur (action « orientation », op « arrivee », jeton,
       6 passages) ; le panneau d'arrivée a le classement et « 🎮 Les jeux » ; la fenêtre rouverte : « Course courue » + classement 5 · 3 · 2 · 1 ;
-   3. le 28/02 au soir : encore là ; le 1er mars : plus rien ; le 25 mars : la course de mars ; 21/04 rien, 22/04 de nouveau ;
+   3. le 28/02 au soir : encore là ; le 1er mars : plus rien ; le 25 mars : la course de mars ; 15/04 verrouillée, 16/04 de nouveau ;
    4. le classement des jeux du mois (🎮 Classement) a la ligne 🧭 en février ;
    5. l'aperçu admin (vue joueur au 22/02) : balises d'exemple, RIEN n'est envoyé ;
    6. clair et sombre, 0 erreur JS, rien ne déborde. */
@@ -44,14 +44,14 @@ async function page(b, o) {
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   const OFF = Date.parse(o.quand) - Date.now(), maint = () => Date.now() + OFF, jourDe = () => { const d = new Date(maint()); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const srv = o.srv = { c: {}, b: 0, pc: 0 };
-  const vue = () => { const j = jourDe(), m = Math.floor(j / 100); if (!CAL[m] || j % 100 < 22) return [];
+  const vue = () => { const j = jourDe(), m = Math.floor(j / 100); if (!CAL[m] || j % 100 < (m % 100 === 2 ? 14 : 16)) return [];
     const c = srv.c[m], moi = c ? (c.f ? { parti: true, fini: true, k: 7, s: c.s } : { parti: true, fini: false, k: c.k || 0, depuis: (maint() - c.t0) / 1000 - srv.pc }) : undefined;
     const clas = [{ nom: "Clément", s: 260.4, app: "t" }, { nom: "Devlin", s: 431 }].concat(c && c.f ? [{ nom: "Kévin", s: c.s }] : []).sort((a, b) => a.s - b.s);
-    return [Object.assign({ id: "ori" + m, mois: m, circuit: CAL[m], ouvre: m * 100 + 22, ferme: m * 100 + dernier(m), n: 6, ouverte: true, finie: false, classement: clas }, moi ? { moi } : {})]; };
+    return [Object.assign({ id: "ori" + m, mois: m, circuit: CAL[m], ouvre: m * 100 + (m % 100 === 2 ? 14 : 16), ferme: m * 100 + dernier(m), n: 6, ouverte: true, finie: false, classement: clas }, moi ? { moi } : {})]; };
   const js = (r, x) => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); envois.push(c);
     if (c.action === "orientation") { const m = +String(c.id || "").slice(3), j = jourDe();
-      if (c.op === "debut") { if (!CAL[m] || j < m * 100 + 22) return js(r, { ok: false, erreur: "pasEncore", message: "pas encore" });
+      if (c.op === "debut") { if (!CAL[m] || j < m * 100 + (m % 100 === 2 ? 14 : 16)) return js(r, { ok: false, erreur: "pasEncore", message: "pas encore" });
         const x = srv.c[m]; if (x && x.f) return js(r, { ok: false, erreur: "saisie", message: "Une seule tentative : ta course d'orientation est terminée." });
         if (x) return js(r, { ok: true, jeton: "JETON-" + m, balises: EX[CAL[m]], arrivee: ARR[CAL[m]], circuit: CAL[m], id: c.id, reprise: true, depuis: (maint() - x.t0) / 1000 - srv.pc, pauses: { n: 0, s: srv.pc } });
         srv.c[m] = { t0: maint(), k: 0 }; return js(r, { ok: true, jeton: "JETON-" + m, balises: EX[CAL[m]], arrivee: ARR[CAL[m]], circuit: CAL[m], id: c.id }); }
@@ -91,12 +91,12 @@ const deLoin = (p, i) => p.evaluate(async i => { const a = GP_INST.api, q = ORI.
   const b = document.querySelector('.ori-b[data-ori="' + i + '"]'); return { vu: b && b.dataset.vu === "1", op: b && +b.style.opacity }; }, i);
 const touche = (p, i) => p.evaluate(i => { document.querySelector('.ori-b[data-ori="' + i + '"]').click(); return ORI ? ORI.k : "fin"; }, i);
 
-/** la course complète d'un mois, le 22 (captures : carte, fenêtre, départ, balise de près, arrivée, classement) */
+/** la course complète d'un mois, le jour d'ouverture (captures : carte, fenêtre, départ, balise de près, arrivée, classement) */
 async function moisCourse(b, m, sombre) {
   const th = (sombre ? "sombre" : "clair"), M = String(m), tag = M + " · " + th, nom = M + "-" + th;
-  const { ctx, p, err, envois } = await page(b, { quand: M.slice(0, 4) + "-" + M.slice(4) + "-22T10:00:00", sombre });
+  const { ctx, p, err, envois } = await page(b, { quand: M.slice(0, 4) + "-" + M.slice(4) + (m % 100 === 2 ? "-14" : "-16") + "T10:00:00", sombre });
   const j = await jouer(p);
-  ok(/La course d'orientation/i.test(j.carte) && j.bt && /Courir/.test(j.carte) && /une seule tentative/.test(j.carte) && /6 balises/.test(j.carte) && /🎮 5·3·2·1/.test(j.carte), tag + " · le 22 : la carte « 🧭 La course d'orientation » dans 🎮 Jouer (6 balises, une seule tentative, bouton « Courir »)", j.carte.slice(0, 260));
+  ok(/La course d'orientation/i.test(j.carte) && j.bt && /Courir/.test(j.carte) && /une seule tentative/.test(j.carte) && /6 balises/.test(j.carte) && /🎮 5·3·2·1/.test(j.carte), tag + " · le jour d'ouverture : la carte « 🧭 La course d'orientation » dans 🎮 Jouer (6 balises, une seule tentative, bouton « Courir »)", j.carte.slice(0, 260));
   ok(!/(Dune|Pandora|Multivers)/i.test(j.zone), tag + " · aucun nom d'univers d'un autre mois dans la zone");
   await p.evaluate(() => { const c = document.querySelector(".ori27-c"); if (c) c.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300); await cap(p, nom + "-1-carte");
   await p.click("[data-jxori]"); await p.waitForFunction(() => !!document.querySelector(".ori27-ov [data-ori27-partir]:not([disabled])"), null, { timeout: 15000 }).catch(() => null); await p.waitForTimeout(400);
@@ -117,6 +117,8 @@ async function moisCourse(b, m, sombre) {
   await p.click("[data-ori-go]"); await p.waitForTimeout(2500);
   const d = await p.evaluate(() => ({ n: ORI && ORI.b && ORI.b.length, jeton: ORI && ORI.jeton, hud: (document.querySelector(".ori-hud") || {}).innerText || "", t: oriEcoule() }));
   ok(envois.some(e => e.action === "orientation" && e.op === "debut" && e.id === "ori" + m) && d.n === 7 && d.jeton === "JETON-" + m && /Balise\s*1\s*\/6/.test(d.hud.replace(/\n/g, " ")) && d.t > 1, tag + " · ▶ : départ demandé au serveur (action « orientation », id du mois), 6 balises + l'arrivée, bandeau « Balise 1/6 », le chrono tourne", d);
+  { const c = await p.evaluate(() => { const z = document.querySelector(".ori-ind"), h = document.querySelector(".ori-ph"), b = x => x && x.getBoundingClientRect(), i = b(z), q = b(h); return { t: (z || {}).innerText || "", ph: (h || {}).innerText || "", v: GP_INST.api.voitures(), dans: !!i && i.left >= 0 && i.right <= innerWidth && i.top >= 0 && i.bottom <= innerHeight, chev: !!i && !!q && !(i.right <= q.left || i.left >= q.right || i.bottom <= q.top || i.top >= q.bottom) }; });
+    ok(/Indice dans \d+ s/.test(c.t) && /Photo de l'arrivée/.test(c.ph) && c.dans && !c.chev, tag + " · 💡 le compte à rebours de l'indice et « 🏁 Photo de l'arrivée » se voient, sans se recouvrir", c); ok(c.v === false, tag + " · 🏎️ les voitures sont cachées pendant la course", c.v); }
   const vis0 = await p.evaluate(() => [...document.querySelectorAll(".ori-b")].filter(b => +b.style.opacity > 0).length);
   ok(vis0 === 0, tag + " · vue d'ensemble : aucune balise visible", vis0);
   for (let i = 0; i < 6; i++) {
@@ -158,7 +160,9 @@ async function date(b, quand, attendu, plus) {
   const { ctx, p, err, envois } = await page(b, { quand, sombre: plus && plus.sombre });
   const j = await jouer(p);
   if (attendu) ok(/La course d'orientation/i.test(j.carte) && j.bt, quand.slice(0, 10) + " · la course est là", j.carte.slice(0, 120));
-  else ok(!j.carte && !/orientation/i.test(j.zone) && !envois.some(e => e.action === "orientation" && e.op !== "etat"), quand.slice(0, 10) + " · rien : ni carte, ni le mot « orientation », rien demandé", { carte: j.carte.slice(0, 80) });
+  else { const jo = +quand.slice(5, 7) === 2 ? 14 : 16, an27 = quand.startsWith("2027");
+    if (an27) ok(new RegExp("ouvre le " + jo).test(j.zone) && /La course d'orientation/i.test(j.zone) && !j.bt && !/balise n|zoome/i.test(j.zone) && !envois.some(e => e.action === "orientation" && e.op !== "etat"), quand.slice(0, 10) + " · carte verrouillée « 🔒 ouvre le " + jo + " », sans bouton, rien demandé", j.zone.slice(0, 500));
+    else ok(!j.carte && !/orientation/i.test(j.zone), quand.slice(0, 10) + " · rien", j.zone.slice(0, 80)); }
   if (plus && plus.cap) await cap(p, plus.cap);
   if (plus && plus.verifie) await plus.verifie(p);
   ok(err.length === 0, quand.slice(0, 10) + " · 0 erreur JS", err.slice(0, 3));
@@ -169,16 +173,16 @@ async function date(b, quand, attendu, plus) {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const seul = process.env.SEUL || "";
   if (!seul || seul === "dates") {
-    await date(b, "2027-02-21T20:00:00", false, { cap: "202702-avant-21" });
+    await date(b, "2027-02-13T20:00:00", false, { cap: "202702-avant" });
     await date(b, "2027-02-28T23:30:00", true);
     await date(b, "2027-03-01T08:00:00", false);
     await date(b, "2027-03-25T10:00:00", true);
-    await date(b, "2027-04-21T10:00:00", false);
-    await date(b, "2027-04-22T08:00:00", true);
-    await date(b, "2027-06-22T08:00:00", true, { sombre: true });
-    await date(b, "2027-12-22T10:00:00", true);
+    await date(b, "2027-04-15T10:00:00", false);
+    await date(b, "2027-04-16T08:00:00", true);
+    await date(b, "2027-06-16T08:00:00", true, { sombre: true });
+    await date(b, "2027-12-16T10:00:00", true);
     await date(b, "2028-01-22T10:00:00", false);
-    await date(b, "2027-01-22T10:00:00", true);
+    await date(b, "2027-01-16T10:00:00", true);
   }
   if (!seul || seul === "apercu") {   // 🛠️ l'aperçu admin : vue joueur au 22/02/2027 (balises d'exemple), rien n'est envoyé
     const { ctx, p, err, envois } = await page(b, { quand: "2026-12-10T10:00:00", admin: true });

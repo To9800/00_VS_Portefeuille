@@ -88,7 +88,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     const S = await page(b, { quand: "2027-03-20T12:00:00", sombre }), { p } = S;
     /* 1 · 🎮 Jouer */
     const B = await bandes(p), de = k => B.find(x => x.k === k) || {};
-    ok(["grand", "petit", "photo", "chasse", "enquete"].every(k => de(k).vis && de(k).bouton) && !B.some(x => x.avenir) && B.filter(x => x.k === "orientation").length <= 1, "1 · Jouer (" + tag + ") : « 🏆 classement » sous les 5 cartes ouvertes, rien sous une carte verrouillée, 🧭 pas encore le 20", B);
+    ok(["grand", "petit", "photo", "chasse", "enquete", "orientation"].every(k => de(k).vis && de(k).bouton) && !B.some(x => x.avenir), "1 · Jouer (" + tag + ") : « 🏆 classement » sous les 6 cartes ouvertes (🧭 depuis le 16), rien sous une carte verrouillée", B);
     ok(/^Toi : 2e · 3 pts pour l'instant$/.test(de("grand").moi) && /^Toi : 2e · 3 pts pour l'instant$/.test(de("petit").moi) && /^Toi : 3e · 2 pts pour l'instant$/.test(de("chasse").moi) && /^Toi : 1er · 5 pts pour l'instant$/.test(de("enquete").moi) && de("photo").moi === "",
       "1 · Jouer (" + tag + ") : « Toi : 2e · 3 pts pour l'instant » (grand et petit jeu), 3e à la fouille, 1er à l'enquête, rien au concours photo (pas de point)", B.map(x => x.k + ": " + x.moi));
     await p.evaluate(() => { const c = document.querySelector('#v-trophees .pjx-b[data-pjx-b="grand"]'); if (c) c.closest(".mj-carte").scrollIntoView({ block: "start" }); scrollBy(0, -70); }); await cap(p, "P1-jouer-haut-" + tag);
@@ -142,7 +142,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
     ok(!r.b && !r.t, "4 · décembre 2026 (joueur) : aucune ligne « 🏆 classement » ni tableau 2027", r);
     ok(!S.err.length, "4 · 0 erreur JS (décembre)", S.err.slice(0, 4)); await S.ctx.close(); }
   { const S = await page(b, { quand: "2027-03-20T12:00:00", pc: true }), { p } = S;
-    const B = await bandes(p); ok(B.filter(x => x.vis).length === 5, "4 · ordinateur 1366 px : les 5 lignes « 🏆 classement »", B.map(x => x.k));
+    const B = await bandes(p); ok(B.filter(x => x.vis).length === 6, "4 · ordinateur 1366 px : les 6 lignes « 🏆 classement »", B.map(x => x.k));
     await cap(p, "P4-pc-jouer");
     const g = await ouvrir(p, "petit", true); ok(g && g.l.length === 5 && !g.deb, "4 · ordinateur : la fenêtre du petit jeu s'ouvre et se lit", g && g.titre);
     await cap(p, "P4-pc-fenetre-petit");

@@ -1,12 +1,12 @@
 /* ============================================================
    Versus · 🧭 LA COURSE D'ORIENTATION DE 2027 (Théo, 10/12/2026)
    ------------------------------------------------------------
-   CHAQUE MOIS (Théo, 25/12/2026 ; avant : les mois pairs), du 22 au dernier jour du mois, sur la carte 3D du circuit du mois
+   CHAQUE MOIS (Théo, 25/12/2026 ; avant : les mois pairs), du 16 au dernier jour du mois (Théo, 26/12/2026 : « au minimum 15 jours pour finir les jeux » ; février : dès le 14 ; avant : le 22), sur la carte 3D du circuit du mois
    (Nico : « pas au même endroit », « une autre map que celle de Noël »). Même jeu que Noël (js/orientation.js : 6 balises dans l'ordre,
    visibles seulement de près, indices au bout d'1 et 2 minutes, ⏸ pause comptée par le serveur, « Voici une balise », vue qui se penche).
    - 📸 Chaque balise découvre un morceau de la photo mystère ; la photo complète montre l'arrivée secrète 🏁 (js/orientation.js).
    - Une seule tentative, comme à Noël. Le meilleur temps gagne ; 5 · 3 · 2 · 1 au classement 🎮 des jeux du mois, comme un petit jeu.
-   - 🔒 Rien avant le 22 : ni carte dans 🎮 Jeux › Jouer, ni nom, ni balise. Les balises sont SEULEMENT sur le serveur
+   - 🔒 Avant l'ouverture : une carte VERROUILLÉE (« 🔒 ouvre le 16 », comme la fouille et l'enquête), sans rien dire des balises. Les balises sont SEULEMENT sur le serveur
      (app_scripts/versus/Orientation.js), données au ▶ Partir ; l'appli ne connaît que des balises d'EXEMPLE (aperçu admin).
    - Serveur : action « orientation » (op etat · debut · balise · pause · reprise · arrivee). Le classement des jeux vient du serveur (JeuxSaison.js).
    - 🛠️ Aperçu admin : « Vue joueur » à une date (Admin › 📅 Date par date, ou ⏩ Voir dans l'échéancier) : la carte et la course avec les balises
@@ -14,7 +14,9 @@
    Test : outils-tests/torientation-2027.js
    ============================================================ */
 "use strict";
-const ORI27 = { mois: Array.from({ length: 12 }, (_, i) => 202701 + i), jour: 22, n: 6 };
+const ORI27 = { mois: Array.from({ length: 12 }, (_, i) => 202701 + i), n: 6 };
+/** 🗓️ le jour d'ouverture : le 16, ou plus tôt pour toujours laisser 15 jours (février : le 14). Même calcul au serveur (Orientation.js, vsOri27Jour_) */
+function ori27Jour(mois) { return Math.min(16, new Date(Math.floor(mois / 100), mois % 100, 0).getDate() - 14); }
 /** balises d'EXEMPLE (aperçu admin et tests) : inventées, loin des vraies (qui restent sur le serveur), vérifiées par le robot (10 et 25/12/2026) */
 const ORI27_EXEMPLE = {
   djeddah: [[215, 1.3, 380], [470, 1.3, 300], [620, 1.3, 430], [380, 1.3, 130], [255, 1.3, 180], [560, 1.3, 210]],
@@ -53,7 +55,7 @@ ORI27.mois.forEach(m => { const ci = typeof CAL_GP !== "undefined" ? CAL_GP[m % 
 const O27 = { srv: null, t: 0, enCours: null, echec: false };
 /** la course du mois aaaamm, ou null (pas un mois de 2027) */
 function ori27Def(mois) { return ORI27.mois.indexOf(+mois) >= 0 ? ORI_PARCOURS["ori" + mois] : null; }
-function ori27Ouvre(mois) { return mois * 100 + ORI27.jour; }
+function ori27Ouvre(mois) { return mois * 100 + ori27Jour(mois); }
 function ori27Ferme(mois) { return mois * 100 + (typeof jxDernier === "function" ? jxDernier(mois) : 28); }
 /** 🛠️ l'aperçu de l'admin (vue joueur à une date) : balises d'exemple, rien n'est demandé ni envoyé */
 function ori27Apercu() { try { return typeof jxSimAdmin === "function" && jxSimAdmin(); } catch (e) { return false; } }
@@ -87,11 +89,12 @@ function ori27Retour(jeu) {
   if (P) setTimeout(() => ori27Ouvrir(P.mois), 200);
 }
 
-/* ---------- 🎮 la carte de Jeux › Jouer : RIEN avant le 22 ---------- */
+/* ---------- 🎮 la carte de Jeux › Jouer : verrouillée avant l'ouverture ---------- */
 function ori27Carte(mois, j) {
-  const P = ori27Def(mois); if (!P || j < ori27Ouvre(mois) || j > ori27Ferme(mois)) return "";
+  const P = ori27Def(mois); if (!P || j > ori27Ferme(mois)) return "";
+  if (j < ori27Ouvre(mois)) return ori27CarteFermee(mois);
   const jeu = "ori" + mois, ap = ori27Apercu(), v = ap ? null : ori27Vue(mois), c = ap ? null : oriCourseLue(jeu), nom = "La course " + jxDuMois(mois);
-  const jours = "du 22 au " + jxDernier(mois) + " " + MOIS[mois % 100 - 1];
+  const jours = "du " + ori27Jour(mois) + " au " + jxDernier(mois) + " " + MOIS[mois % 100 - 1];
   const tete = '<div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + " balises dans l'ordre, puis l'arrivée secrète 📸 · une seule tentative · le plus rapide gagne · 🎮 5·3·2·1</small></div>";
   let det = "🧭 Ouverte : " + ORI27.n + " balises t'attendent sur la carte du mois", bt = "🧭 Courir";
   if (ap) det = "👁️ Aperçu admin : balises d'exemple, rien n'est envoyé";
@@ -106,6 +109,13 @@ function ori27Carte(mois, j) {
     '</small><small class="jxf-d">' + esc(det) + '</small></span><button type="button" class="btn acc jxf-b" data-jxori="' + mois + '">' + esc(bt) + "</button></div></section>";
 }
 
+/** 🔒 avant l'ouverture (Théo, 26/12/2026 : « il n'y avait pas la course d'orientation, c'est un peu dommage ») */
+function ori27CarteFermee(mois) {
+  const d = ori27Jour(mois), nom = "La course " + jxDuMois(mois);
+  return '<section class="jxf jxf-avenir ori27-f" aria-label="' + esc(nom + " : ouvre le " + d) + '"><div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + ' balises sur la carte 3D, puis l\'arrivée secrète · le plus rapide gagne · 🎮 5·3·2·1</small></div><div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🧭</i><span class="jxf-c">🔒 ouvre le ' + d +
+    '</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>du " + d + " au " + jxDernier(mois) + " " + MOIS[mois % 100 - 1] + '</small><small class="jxf-d">🔒 les balises arrivent ce jour-là</small></span></div></section>';
+}
+
 /* ---------- la fenêtre de la course (règle, « Voici une balise », départ, classement) ---------- */
 function ori27Html(mois) {
   const P = ori27Def(mois); if (!P) return "";
@@ -116,7 +126,7 @@ function ori27Html(mois) {
     '<button class="btn acc" type="button" data-ori27-partir' + (!ap && !v ? " disabled" : "") + ">" + (ap ? "🧭 Partir (aperçu)" : lancee ? "🧭 Reprendre ma course (le chrono tourne)" : "🧭 Partir (une seule fois)") + "</button>";
   const etat = fini ? "✅ Course courue : <b>" + esc(oriTempsCourt(v.moi.s)) + "</b>" : refus ? "❌ Ton temps (" + esc(oriDuree(c.s)) + ") a été refusé : " + esc(c.refus) : attente ? "🏁 Arrivé en <b>" + esc(oriDuree(c.s)) + "</b>, mais ton temps n'est pas encore parti." :
     lancee ? "⏱️ Ta course est lancée : le chrono tourne, reprends-la vite !" : ap ? "👁️ Aperçu admin : balises d'exemple inventées, rien n'est envoyé." : !v ? (O27.echec ? "📶 La course n'a pas pu être chargée (réseau ?)." : "⏳ La course arrive…") : "Tu n'as pas encore couru : prends ton temps avant de partir.";
-  return '<p class="ori-une">⚠️ Une seule tentative</p><p class="av-t ori-regle">' + esc(oriAide(jeu)) + "</p>" + oriVoici() + '<p class="ori-rec">' + etat + "</p>" +
+  return '<p class="ori-une">⚠️ Une seule tentative</p><ol class="ori-et">' + oriEtapes(ORI_PARCOURS[jeu] || { n: ORI27.n }).map(x => '<li><i aria-hidden="true">' + x[0] + "</i><span><b>" + esc(x[1]) + "</b> " + esc(x[2]) + "</span></li>").join("") + '</ol><p class="ori-et-p">⏸ ' + ORI_PAUSES + " pauses possibles, " + Math.round(ORI_PAUSE_S / 60) + " min en tout. Si tu quittes en route, le chrono continue.</p>" + oriVoici() + '<p class="ori-rec">' + etat + "</p>" +
     (bouton ? '<div class="btn-row ori-go">' + bouton + "</div>" : "") + (ori27Testable(mois) && typeof enqEssaiHtml === "function" ? enqEssaiHtml(mois) : "") + ori27HtmlClas(v, mois, ap);
 }
 /** ⚠️ « Une seule tentative » (la même question depuis la fenêtre ou depuis la carte testée) */

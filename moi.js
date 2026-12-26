@@ -1770,6 +1770,7 @@ function enAttenteLignes() {
     Vrai si AUCUNE séance de bourse de Paris n'est passée sans relevé (date lue dans le texte : « dernier : 24/12 ») ; la séance du jour ne compte pas, comme dans le fichier. */
 function fauxRetard(texte, maintenant) {
   const m = /^Relevé automatique en retard \(dernier : (\d{2})\/(\d{2})\)/.exec(String(texte).trim()); if (!m) return false;
+  if (!maintenant && window.DATE_SIM) return true;   // 26/12/2026 (Théo) : aperçu à une date future = le vrai fichier d'aujourd'hui, forcément « en retard » sur la date simulée
   const now = maintenant || new Date(), auj = isoJour(now); let an = now.getFullYear(); if (an + "-" + m[2] + "-" + m[1] > auj) an--;
   const x = new Date(an, +m[2] - 1, +m[1], 12);
   for (let i = 0; i < 15; i++) { x.setDate(x.getDate() + 1); const iso = isoJour(x); if (iso >= auj) return true; if (x.getDay() % 6 && !ferie(iso, "paris")) return false; }
@@ -1823,7 +1824,7 @@ function htmlCoursSecours() {
    un bandeau sobre dit quoi faire. Jamais en simulation, ni pour un profil simple, ni en attendant les premières lignes. */
 const PHOTO_RETARD = 3;
 function photoArretee(maintenant) {
-  if (!M || M.simple || simulationM() || enAttenteLignes()) return null;
+  if (!M || M.simple || simulationM() || (!maintenant && window.DATE_SIM) || enAttenteLignes()) return null;
   const d = String(M.dernierePhoto || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
   const now = maintenant || new Date(), auj = isoJour(now), x = new Date(d + "T12:00:00"); let n = 0;
   for (let i = 0; i < 400 && n < PHOTO_RETARD; i++) {

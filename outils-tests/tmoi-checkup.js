@@ -132,6 +132,7 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
     ["31/12", "2027-01-02T10:00:00", 0, "2 janvier, relevé du 31/12"], ["25/03", "2027-03-30T10:00:00", 0, "mardi après Pâques 2027"], ["24/12", "2049-12-27T10:00:00", 0, "lundi 27/12/2049"], ["15/12", "2026-12-17T10:00:00", 1, "jour ordinaire"]].map(async ([j, q, vrai, t]) => {
     const an = "⚠ Relevé automatique en retard (dernier : " + j + ") → Extensions › Apps Script › exécuter « snapshotQuotidien »     ▸ Autre souci inventé", r = await photo(q, undefined, "perso", { anomalies: an });
     ok(r.retard === !!vrai && r.autre && !r.err.length, "C bis · " + t + " : " + (vrai ? "vraie alerte, montrée" : "fausse alerte, masquée") + " (les autres anomalies restent)", r); }));
+  { const src = fs.readFileSync(path.join(__dirname, "..", "moi.js"), "utf8"); ok((src.match(/!maintenant && window\.DATE_SIM/g) || []).length === 2, "C bis · aperçu à une date future : ni « relevé en retard », ni « photo arrêtée » (le fichier est celui d'aujourd'hui)"); }
   { const r = await photo("2026-12-26T09:18:00", "2026-12-24", "perso", { anomalies: "⚠ Relevé automatique en retard (dernier : 24/12) → Extensions › Apps Script" }), n = r; ok(!n.retard && !n.t && !n.err.length, "C bis · le 26/12, sans autre anomalie : aucune alerte", r); }
 
   /* D · projection après 2035 */

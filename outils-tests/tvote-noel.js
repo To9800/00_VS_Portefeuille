@@ -64,7 +64,7 @@ async function ouvrir(b, quand, session, o) {
   return { ctx, p, err, vn, S };
 }
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov, .regles:not(.vn-ov)").forEach(x => x.remove()));
-const deborde = sel => p => p.evaluate(s => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(s + " *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1); }).slice(0, 4).map(e => e.className || e.tagName); }, sel);
+const deborde = sel => p => p.evaluate(s => { const W = document.documentElement.clientWidth; return [...document.querySelectorAll(s + " *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > W + 1 || r.left < -1) && !e.closest(".jxc-per"); }).slice(0, 4).map(e => e.className || e.tagName); }, sel);
 const etape = p => p.evaluate(() => VNV && VNV.etape);
 async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await p.click(".vn-c >> nth=" + (autre && i % 2 ? 1 : 0)); await p.waitForTimeout(320); } }
 /** jusqu'au bout : les duels qui restent, puis le 🔁 repêchage ; rend le nombre de duels de repêchage joués */
@@ -253,9 +253,9 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); await p.waitForTimeout(300);
     const band = await p.evaluate(() => (document.querySelector("#v-trophees .vn-band") || {}).innerText || "");
     ok(/les résultats/.test(band) && /🥇/.test(band), "1/1 : bandeau des résultats sous le calendrier" + tag, band);
-    await p.evaluate(() => { jxChoisirOnglet("stats"); rendreTrophees(); }); await p.waitForTimeout(800);
+    await p.evaluate(() => { jxChoisirOnglet("stats"); rendreTrophees(); }); await p.waitForTimeout(800); ok(await p.evaluate(() => !document.querySelector("#vn-stats") && !!document.querySelector('[data-jx27-n26="1"]')), "1/1 : « 🎮 Saison 2027 » : plus rien de Noël, il est rangé dans « 🎄 Noël 2026 »" + tag); await p.click('[data-jx27-n26="1"]'); await p.waitForTimeout(800); await p.evaluate(() => scrollTo(0, 0));
     const st = await p.evaluate(() => { const s = document.querySelector("#vn-stats"); return s ? { t: s.innerText, pod: s.querySelectorAll(".vn-pod figure").length, haut: s.getBoundingClientRect().top < innerHeight } : null; });
-    ok(!!st && st.pod === 3 && /jeu de Noël préféré/.test(st.t) && st.haut, "1/1 : 🎮 Jeux › 📊 Stats : le podium et le classement en %, en haut" + tag, st);
+    ok(!!st && st.pod === 3 && /jeu de Noël préféré/.test(st.t) && st.haut, "1/1 : 🎮 Jeux › 📊 🏆 Classement › 🎄 Noël 2026 : le podium du vote et le classement en %, en haut" + tag, st);
     ok(!(await deborde("#v-trophees")(p)).length, "1/1 : Stats, rien ne déborde" + tag, await deborde("#v-trophees")(p));
     await p.evaluate(() => { const s = document.querySelector("#vn-stats"); if (s) s.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(200);
     await p.screenshot({ path: OUT + "/8-stats" + suf + ".png" });

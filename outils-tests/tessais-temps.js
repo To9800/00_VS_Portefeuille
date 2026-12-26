@@ -42,7 +42,7 @@ const JEUX = { ok: true, ouvert: true, saison: 2027, aujourdhui: 20270118, fini:
 const TITRES = [{ k: "acharne", ico: "🔥", titre: "L'acharné de l'année", quoi: "le plus de temps de jeu en 2027", noms: ["Kévin"], s: 151380 },
   { k: "sniper", ico: "🎯", titre: "Le sniper", quoi: "le plus de points au classement des jeux par partie jouée (au moins 20 parties)", noms: ["Clément", "Théo"], pts: 64, essais: 212, par: 0.3 },
   { k: "nuit", ico: "🦉", titre: "Le noctambule", quoi: "la partie la plus tardive de l'année (heure de Paris)", noms: ["Devlin"], h: "03:12" }];
-const RES = { participants: 4, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [{ j: "202703", pts: 11, or: 3, pct: 46 }], titres: TITRES };
+const RES = { participants: 4, a: { n: 5, l: [{ c: "monza", pts: 37, champ: 3 }, { c: "spa", pts: 31, champ: 1 }, { c: "miami", pts: 25, champ: 0 }], k: {} }, b: { n: 5, l: [{ c: "suzuka", pts: 37, champ: 2 }, { c: "abudhabi", pts: 31, champ: 2 }, { c: "spa", pts: 25, champ: 0 }], k: {} }, jeux: [{ j: "202703", pts: 11, or: 3, pct: 46 }], titres: TITRES };
 const ADMIN = { role: "admin" };
 async function page(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light", reducedMotion: o.reduit ? "reduce" : "no-preference" }), p = await ctx.newPage(), err = [];

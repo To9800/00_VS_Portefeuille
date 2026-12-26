@@ -35,7 +35,7 @@ const donnees = (session, o) => ({ ok: true, version: 188, genere: o.quand, majT
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: o.million || null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 const GAGNANTS = { roi: "Kévin", etoiles: { Kévin: 2, Clément: 1 }, date: 20271225, annee: 2027 };
 const C13 = ["abudhabi", "silverstone", "djeddah", "melbourne", "suzuka", "miami", "montreal", "bahrein", "spa", "lasvegas", "singapour", "interlagos", "monza"];
-const RES_AW = { participants: 5, d2: C13.map((c, i) => ({ c, champ: i ? 0 : 5, pct: 90 - i * 5 })), d3: C13.map((c, i) => ({ c, champ: i ? 0 : 5, pct: 88 - i * 5 })), jeux: [{ j: "202703", pts: 11, or: 3, pct: 46 }, { j: "202701", pts: 7, or: 1, pct: 29 }, { j: "202702", pts: 6, or: 1, pct: 25 }], titres: [] };
+const RES_AW = { participants: 5, a: { n: 5, l: [{ c: "monza", pts: 37, champ: 3 }, { c: "spa", pts: 31, champ: 1 }, { c: "miami", pts: 25, champ: 0 }], k: {} }, b: { n: 5, l: [{ c: "suzuka", pts: 37, champ: 2 }, { c: "abudhabi", pts: 31, champ: 2 }, { c: "spa", pts: 25, champ: 0 }], k: {} }, jeux: [{ j: "202703", pts: 11, or: 3, pct: 46 }, { j: "202701", pts: 7, or: 1, pct: 29 }, { j: "202702", pts: 6, or: 1, pct: 25 }], titres: [] };
 function repondre(c, o, j, t) {
   const admin = o.session.role === "admin", a = c.action || "";
   if (a === "awards") { if (!admin && j < 20271210) return c.op === "voter" ? { ok: false, erreur: "tot", message: "Les Versus Awards ne sont pas encore ouverts." } : { ok: true, visible: false };
@@ -53,7 +53,7 @@ function repondre(c, o, j, t) {
   if (["demarrage", "memoire", "mouchard", "annonces", "bravo", "appareil"].includes(a)) return { ok: true };
   return donnees(o.session, o);
 }
-const LECTURES = /^(|data|photo|enquete|awards|failles|faillesEvt|faillesFin|jeux|voteAvent|voteNoel|semaine|tresors|avent|aventCase|tickets|mj|coffre|demarrage|memoire|mouchard|annonces|appareil|bravo)$/;
+const LECTURES = /^(|data|photo|enquete|awards|failles|faillesEvt|faillesFin|jeux|voteAvent|voteNoel|semaine|tresors|avent|aventCase|tickets|mj|coffre|demarrage|memoire|mouchard|annonces|appareil|bravo)$/, LU = c => LECTURES.test(c.action || "") || (/^(voteMi|orientation)$/.test(c.action) && c.op === "etat");   // 26/12/2026 : voteMi et orientation, seulement leur lecture
 
 /** o : { quand (ISO), session, admin (mode admin allumé), ls, sombre, million, exclusifs, legendes, route: { motif: [avant, après] } } */
 async function page(b, o) {
@@ -178,7 +178,7 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
     { const sans = T.jeux.replace(/1[\s\u00a0\u202f]000[\s\u00a0\u202f]000[\s\u00a0\u202f]€/g, "");   // 🎮 Jeux et 🗄️ Vitrine (là où vivent toutes les choses ouvertes) : jamais un montant
       ok(!/\d[\s\u00a0\u202f]?(?:€|euros?\b)/i.test(sans), tag + " · jamais un montant dans 🎮 Jeux ni 🗄️ Vitrine (hors la règle « 1 000 000 € » du premier millionnaire)", (sans.match(/.{0,40}\d[\s\u00a0\u202f]?(?:€|euros?\b).{0,20}/i) || [])[0]); }
     ok(!T.deborde.length, tag + " · rien ne déborde à 390 px", T.deborde);
-    ok(!req.some(c => !LECTURES.test(c.action || "") || /voter|envoyer|score|debut|case/.test(c.op || "")), tag + " · rien d'écrit au serveur pendant le tour", req.filter(c => !LECTURES.test(c.action || "") || /voter|envoyer|score|debut|case/.test(c.op || "")).map(c => c.action + "/" + (c.op || "")));
+    ok(!req.some(c => !LU(c) || /voter|envoyer|score|debut|case/.test(c.op || "")), tag + " · rien d'écrit au serveur pendant le tour", req.filter(c => !LU(c) || /voter|envoyer|score|debut|case/.test(c.op || "")).map(c => c.action + "/" + (c.op || "")));
     ok(!err.length, tag + " · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }
   // le 25/12/2027 : l'annonce du Roi des Failles, une fois (appareil qui ne l'a pas encore vue)
@@ -252,7 +252,7 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
       ceremonieUnique({ nom: "Théo", apercu: true }); await w(400); r.coffre = !!document.querySelector(".unq-voile") && /Aperçu/.test(document.querySelector(".unq-voile").innerText); document.querySelectorAll(".unq-voile").forEach(x => x.remove());
       return r; });
     ok(A.awards && A.failles && A.roi && A.legende && A.coffre, "admin, aujourd'hui · les aperçus s'ouvrent en avance : 🏆 Awards, 🌀 Failles, 👑 annonce du roi, ✨ annonce de Légende, 🗝️ coffre royal", A);
-    ok(!req.slice(n0).some(c => !LECTURES.test(c.action || "")) && !req.slice(n0).some(c => c.op === "voter"), "admin · aperçus : rien n'est envoyé (aucune écriture, aucun vote)", req.slice(n0).map(c => c.action + "/" + (c.op || "")));
+    ok(!req.slice(n0).some(c => !LU(c)) && !req.slice(n0).some(c => c.op === "voter"), "admin · aperçus : rien n'est envoyé (aucune écriture, aucun vote)", req.slice(n0).map(c => c.action + "/" + (c.op || "")));
     ok(!err.length, "admin, « Tout afficher » : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   { // « Vue joueur », aujourd'hui : exactement comme un joueur
     const { ctx, p, err } = await page(b, { quand: "2026-12-12T10:00:00", session: ADMIN, admin: true, ls: { "versus.vueJoueur": "Théo" } }); await nettoyer(p);
@@ -266,7 +266,7 @@ const fuites = (tout, j) => { const l = []; for (const [d, quoi, re] of INTERDIT
     const e = await etat(p);
     ok(e.fa.carte === (j >= 20271201) && e.roi.carte === (j >= 20271201) && e.aw.bandeau === (j >= 20271210) && e.jxs, "admin, date simulée " + d + " (" + quoi + ") · il voit en avance ce jour-là : Failles " + (j >= 20271201 ? "oui" : "non") + ", Roi " + (j >= 20271201 ? "oui" : "non") + ", Awards " + (j >= 20271210 ? "oui" : "non"), { fa: e.fa, roi: e.roi, aw: e.aw, jxs: e.jxs });
     await capt(p, "admin-date-simulee-" + d);
-    ok(!req.some(c => !LECTURES.test(c.action || "")), "admin, date simulée " + d + " · rien d'écrit au serveur", req.map(c => c.action).filter(a => !LECTURES.test(a || "")));
+    ok(!req.some(c => !LU(c)), "admin, date simulée " + d + " · rien d'écrit au serveur", req.filter(c => !LU(c)).map(c => c.action));
     ok(!err.length, "admin, date simulée " + d + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
 
   /* ---------- 6. (audit 15/12/2026) la date simulée et le téléphone en avance ne trompent pas l'appli d'un joueur ---------- */

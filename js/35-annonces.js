@@ -29,7 +29,6 @@ function annAuj() { try { return typeof jxJour === "function" ? jxJour() : aujNu
 function annVisible() { try { return ANN_JOUEURS === true || (typeof roleAdminServeur === "function" && roleAdminServeur()); } catch (e) { return false; } }
 /** les annonces DÉJÀ PARUES, la plus récente d'abord (jamais une annonce future) */
 function annParues() { const j = annAuj(), l = []; for (let k = ANN.premier; k <= ANN.dernier; k = annSuiv(k)) if (annDate(k) <= j) l.push(k); return l.reverse(); }
-const annDernier = k => new Date(Math.floor(k / 100), k % 100, 0).getDate();
 const annMois = k => MOIS_L[k % 100 - 1], annDu = k => /^[aeiouéè]/.test(annMois(k)) ? "d'" + annMois(k) : "de " + annMois(k);
 const annMaj = t => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -99,7 +98,8 @@ function annCartes(k, o) {
   if (ANN.photo.includes(k)) J.push({ ico: "📸", d: "le " + j8, t: "Le concours photo", s: "🥇 +3 · 🥈 +1" });
   if (fo && en && fo.d === en.d) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille et l'enquête", s: "le trésor caché · " + (en.q || 3) + " questions" });
   else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
-  if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le " + ori27Jour(k), t: "La course d'orientation", s: "6 balises, une photo mystère · jusqu'au " + annDernier(k) + " · 5·3·2·1" });
+  if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le " + ori27Jour(k), t: "La course d'orientation", s: "6 balises, une photo mystère · 5·3·2·1" });
+  J.sort((a, b) => (parseInt(a.d.slice(3), 10) || 0) - (parseInt(b.d.slice(3), 10) || 0));   // dans l'ordre des jours : l'enquête (le 12) avant la fouille (le 16)
   // janvier (le 20/12) : la promesse du 1er janvier, en une ligne (avant : la dernière carte du diaporama, Théo 15/12/2026)
   const qJ = k % 100 === 1 && Math.floor(k / 100) === 2027 ? "🎁 Et ce n'est que le début… Rendez-vous le 1er janvier : un grand jeu par univers, trophées en 4 vitrines, objets d'écurie" : "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois";
   C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: qJ,

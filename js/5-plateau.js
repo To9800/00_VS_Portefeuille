@@ -177,12 +177,12 @@ function cartesNouveautes(l) {
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
     { id: "minijeux", vis: "🎮", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
       // v22.37 (Théo, 08/12) : le calendrier du mois, en clair
-      cal: [["1er", "🎮", "le grand jeu"], ["8", "🎲", "le petit jeu"], ["16", "🔎", "la fouille et l'enquête"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
+      cal: [["1er", "🎮", "le grand jeu"], ["8", "🎲", "le petit jeu"], ["12", "🔎", "l'enquête"], ["16", "🗝️", "la fouille et la course d'orientation"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
   if (lotPremier) c.push({ id: "circuits", y });
   c.push({ id: "fin", promesse: lotVingt && !revele, lancement: lotVingt || lotPremier });
   return { c, lotPremier };
 }
-/** v22.37 · le calendrier d'un mois de jeux (carte « Grand jeu du mois ») : « Le 1er le grand jeu, le 8 le petit jeu, le 16 la fouille et l'enquête · tout reste ouvert jusqu'à la fin du mois. » */
+/** v22.37 · le calendrier d'un mois de jeux (carte « Grand jeu du mois ») : « Le 1er le grand jeu, le 8 le petit jeu, le 12 l'enquête, le 16 la fouille et la course d'orientation · tout reste ouvert jusqu'à la fin du mois. » */
 function htmlCalNv(c) {
   const phrase = c.cal.map(x => "Le " + x[0] + " " + x[2]).join(", ") + " · " + c.calFin.charAt(0).toLowerCase() + c.calFin.slice(1);
   return '<div class="nvs-cal" role="group" aria-label="' + esc(phrase) + '"><ol>' + c.cal.map(x => '<li><b>Le ' + esc(x[0]) + '</b><i aria-hidden="true">' + x[1] + "</i><small>" + esc(x[2]) + "</small></li>").join("") + "</ol>" +
@@ -190,7 +190,7 @@ function htmlCalNv(c) {
 }
 /** 📣 (11/12/2026) une liste compacte dans une carte (l'annonce du 20) : [{ ico, d (date), t (titre), s (détail), img (vignette floutée) }] */
 function htmlListeNv(l) {
-  return '<ul class="nvs-liste">' + l.map(x => '<li><span class="nvs-li-v' + (x.img ? " flou" : "") + '" aria-hidden="true">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" decoding="async" onerror="this.remove()">' : "") + "<i>" + x.ico + "</i></span>" +
+  return '<ul class="nvs-liste' + (l.length > 5 ? " serre" : "") + '">' + l.map(x => '<li><span class="nvs-li-v' + (x.img ? " flou" : "") + '" aria-hidden="true">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" decoding="async" onerror="this.remove()">' : "") + "<i>" + x.ico + "</i></span>" +
     '<span class="nvs-li-t">' + (x.d ? "<em>" + esc(x.d) + "</em>" : "") + "<b>" + esc(x.t) + "</b>" + (x.s ? "<small>" + esc(x.s) + "</small>" : "") + "</span></li>").join("") + "</ul>";
 }
 function htmlCarteNv(c, i, n) {

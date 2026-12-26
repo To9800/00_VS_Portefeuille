@@ -65,7 +65,7 @@ function etat() {
   for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) {
     const n = ENQ[m] || 0, manque = [], attendu = 5;   // 5 questions, à Noël comme en 2027 (Théo, 22/12/2026)
     if (n < attendu) manque.push(n ? "questions (" + n + "/" + attendu + ")" : "enquête à écrire"); if (!tEnq) manque.push("test");
-    jeux.push({ d: m === 202612 ? 20261222 : m * 100 + 16, type: "enquete", id: String(m), ico: "🔎", nom: "L'enquête " + (m === 202612 ? "de Noël" : (/^[aeiouo]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), q: n, manque });
+    jeux.push({ d: m === 202612 ? 20261222 : m * 100 + 12, type: "enquete", id: String(m), ico: "🔎", nom: "L'enquête " + (m === 202612 ? "de Noël" : (/^[aeiouo]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), q: n, manque });
   }
   // 🧭 la course d'orientation de chaque mois de 2027, le 22 (10/12/2026) : on ne lit QUE le nombre de balises du serveur (versus/Orientation.js), jamais leur position
   const ORI = {}; try { const ctx = {}; vm.runInNewContext(lire(path.join(V, "Orientation.js")) + "\n;this.L = Object.keys(VS_ORI_PARCOURS).map(k => [k, (VS_ORI_PARCOURS[k].balises || []).length + (VS_ORI_PARCOURS[k].arrivee ? 1 : 0)]);", ctx); ctx.L.forEach(([id, n]) => { ORI[id] = n; }); } catch (e) { }

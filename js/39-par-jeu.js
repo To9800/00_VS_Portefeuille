@@ -74,7 +74,7 @@ function pjxDef(k, mois, ex) {
     if (!ex) try { const t = TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === +mois) : null;
       if (t) { o.l = (t.chercheurs || []).filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? " · " + PALIERS_TXT[palierDe(t, x)] : "") : "trouvé", v: x.s, p: palierDe(t, x) }));
         o.ecart = (a, b) => a.p === b.p && typeof a.v === "number" && typeof b.v === "number" ? "à <b>" + esc(dureeChrono(Math.max(1, a.v - b.v))) + "</b> du 1er" : b.p < a.p ? esc(b.nom) + " a pris moins d'aide" : ""; o.trouve = (TRESORS.trouves || []).includes(t.circuit); } } catch (e) { } }
-  else if (k === "enquete") { o = { ico: "🔎", nom: "L'enquête", debut: 16, mode: "une enquête chacun", note: "le plus de bonnes réponses d'abord, puis le temps." };
+  else if (k === "enquete") { o = { ico: "🔎", nom: "L'enquête", debut: ENQ_JOUR, mode: "une enquête chacun", note: "le plus de bonnes réponses d'abord, puis le temps." };
     if (!ex) try { const v = typeof enqDe === "function" ? enqDe(mois) : null; if (v && Array.isArray(v.classement)) { const n = typeof enqN === "function" ? enqN(v) : 3;
       o.l = v.classement.filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: (x.bonnes || 0) + "/" + n + " · " + enqDuree(x.s), v: x.s, b: x.bonnes || 0 }));
       o.ecart = (a, b) => b.b > a.b ? esc(b.nom) + " a " + (b.b - a.b) + " bonne" + (b.b - a.b > 1 ? "s" : "") + " réponse" + (b.b - a.b > 1 ? "s" : "") + " de plus" : "à <b>" + esc(enqDuree(Math.max(1, a.v - b.v))) + "</b> du 1er"; } } catch (e) { } }

@@ -2253,6 +2253,7 @@ button.ori-go:not(:disabled) { animation: ori-go 1.6s ease-in-out infinite; }
 .gp-plein.net .ori-phg .ori-ind { top: calc(env(safe-area-inset-top, 0px) + 252px); }
 @media (orientation: landscape) and (max-height: 500px) { .gp-plein.net .ori-phg .ori-ind { top: calc(env(safe-area-inset-top, 0px) + 10px); max-width: calc(100% - 222px); } }
 .ori-et { list-style: none; margin: 10px 0 8px; padding: 0; display: grid; gap: 6px; text-align: left; } .ori-et li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.08); font: 500 14px/1.35 var(--f-text); color: #F4EEDF; } .ori-et i { font-style: normal; font-size: 20px; line-height: 1.2; text-align: center; } .ori-et b { color: #FFE08A; } .ori-et-p { margin: 0 0 10px; font: 500 12.5px/1.35 var(--f-text); color: #CFC8B8; text-align: center; }
+.ori-lieu { display: block; } .ori-lieu b { color: #FFE08A; } 
 .ori-cp { display: block; font: 600 12.5px/1.3 var(--f-text); color: #E9DCC0; font-variant-numeric: tabular-nums; }
 .gp-piste.ori-enpause :is(.ori-zone, .ori-ind, .ori-ph) { display: none !important; }
 /* 📸 la photo mystère de la course d'orientation (25/12/2026) : petite en haut à droite, grande au toucher */
@@ -3377,7 +3378,7 @@ details.regle-plus p { text-align: left; }
 .nvs-carte[data-nvs-carte="minijeux"] { gap: 10px; }
 .nvs-carte[data-nvs-carte="minijeux"] .nvs-vis { width: 140px; height: 140px; } .nvs-carte[data-nvs-carte="minijeux"] .nvs-emo { font-size: 76px; }
 .nvs-cal { width: 100%; display: grid; gap: 8px; }
-.nvs-cal ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.nvs-cal ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .nvs-cal li { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 4px 9px; border-radius: 14px; background: rgba(247,207,85,.08); border: 1px solid rgba(247,207,85,.3); }
 .nvs-cal b { font: italic 800 20px/1 var(--f-display); color: #F7CF55; }
 .nvs-cal i { font-style: normal; font-size: 22px; line-height: 1.1; }
@@ -4549,6 +4550,9 @@ body:has(.gp-plein.ph-pp) > :is(.revel, .tuto, .ba, .ere-voile, .nvs, .mj-rev, .
 .ta-carte .nvs-liste li { padding-block: 6px; } .ta-carte .nvs-li-v { width: 40px; height: 40px; }
 .ta-carte .nvs-fin-b { margin-top: 2px; }
 @media (max-height: 700px) { .ta-carte .nvs-vis { width: 104px; height: 104px; } .ta-carte .nvs-emo { font-size: 56px; } }
+/* 6 lignes ou plus (26/12/2026 : l'enquête a son jour à elle) : la date passe à droite, tout tient sans défiler */
+.nvs-liste.serre .nvs-li-v { width: 36px; height: 36px; } .nvs-liste.serre .nvs-li-v i { font-size: 21px; }
+.nvs-liste.serre .nvs-li-t { flex: 1; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; } .nvs-liste.serre .nvs-li-t > * { grid-column: 1; } .nvs-liste.serre .nvs-li-t em { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 @media (max-height: 700px) { .nvs-liste li { padding-block: 5px; } .nvs-li-v { width: 36px; height: 36px; } .nvs-li-t small { font-size: 12px; } }
 /* 🎮 Jeux › Jouer : la liste des annonces parues */
 .ann-l .jxf-b { flex: none; }

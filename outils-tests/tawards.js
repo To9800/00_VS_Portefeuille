@@ -1,9 +1,9 @@
 /* Test v22.14 (Théo, 04/12/2026) · 🏆 LES VERSUS AWARDS 2027 (js/22-awards.js), fausses données (serveur Google intercepté).
-   A. aperçu admin (aujourd'hui) : tuile Réglages › Aperçus → intro → 🎬 le jury 2D (4 critères) → top 5 → le jury 3D → top 3 des 11 grands jeux → mot → merci ; « revenir » ; galerie (13 × 2 photos) ;
+   A. aperçu admin (aujourd'hui) : tuile Réglages › Aperçus → intro → 🎬 le jury 2D (4 critères) → top 5 → le jury 3D → mot → merci ; « revenir » ; galerie (13 × 2 photos) ;
       résultats inventés ; RIEN d'envoyé ; lisible à 390 px en clair et en sombre (captures).
    (Théo, 09/12/2026 : ouverture le 10/12/2027, ni le 15 ni le 25 ; même format que le vote de Noël 2026)
    B0. le 1/12/2027 et le 9/12/2027 au soir, admin : rien (ni carte, ni bandeau, ni pastille, ni annonce, ni appel au serveur).
-   B. le 10/12/2027, admin : la carte en haut du Stand, l'annonce s'ouvre toute seule UNE fois (après les autres fenêtres) ; le vote part au serveur (les 2 jurys, le jeu, le mot).
+   B. le 10/12/2027, admin : la carte en haut du Stand, l'annonce s'ouvre toute seule UNE fois (après les autres fenêtres) ; le vote part au serveur (les 2 jurys, le mot).
    B2. le 10/12/2027, admin, 🎮 Jeux › Jouer : bandeau « 🏆 Vote aux Versus Awards » + pastille tant qu'on n'a pas voté ; « ✅ Tu as voté », plus de pastille ensuite (captures).
    C. 🗓️ ouvert à tous (Théo, 12/12/2026), mais rien avant la date : un joueur (Kévin) le 12/12/2026, le 1/12/2027 et le 9/12/2027 au soir : ni carte, ni bandeau, ni annonce, ni appel au serveur ;
       et, verrou refermé par le test, toujours rien le 10/12/2027.
@@ -14,12 +14,10 @@
       plus de revote, plus de pastille, bandeau et 📊 Stats avec les résultats (sans les titres de l'année, qui arrivent le 1/1) (captures).
    D. le 2/1/2028 : admin : l'annonce des résultats une fois (file du 1er), les résultats dans 🎮 Jeux › 📊 Stats (avec les mots) ; joueur : rien.
    14/12/2026 (Théo) : « visibles de tous après le résultat » ; après le résultat seulement,
-      « 🗳️ Le vote de chacun » : toucher un nom → son top 3 des grands jeux, ses cartes 2D et 3D préférées (jamais son mot) ; rien avant.
+      « 🗳️ Le vote de chacun » : toucher un nom → ses cartes 2D et 3D préférées (jamais son mot) ; rien avant.
    26/12/2026 (Théo : « Oui, même jury en décembre ») : les cartes au jury (4 critères, un podium chacun) à la place des duels et du repêchage.
    node outils-tests/tawards.js  (serveur local sur 8771 ; PORT=…, CAPTURES=dossier) */
 const { chromium } = require("playwright"); const os = require("os"), path = require("path"), OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "awards"); require("fs").mkdirSync(OUT, { recursive: true });
-/** les grands jeux qui ont déjà leur image (AW_GROS de js/22-awards.js : img/awards/jeu-<aaaamm>.webp) */
-const AW_GROS_T = require("vm").runInNewContext("(" + /const AW_GROS = (\{[^\n]*\});/.exec(require("fs").readFileSync(path.join(__dirname, "..", "js", "22-awards.js"), "utf8"))[1] + ")");
 const PORT = process.env.PORT || 8771, NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
 const ligne = (k, d, val, r) => [k, d, [0, val, 0, 0, null, null, null, null], [50, val, 0, r, 0].concat(Array(20).fill(0))];
 const donnees = session => ({ ok: true, version: 108, genere: "2027-12-16T10:00:00", majTexte: "", enveloppes: ["Portefeuille"],
@@ -91,7 +89,7 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
     if (!sombre) ok(!!tuile && /Versus Awards 2027/.test(tuile), "Réglages › Aperçus : la tuile « 🏆 Versus Awards 2027 »", tuile);
     await p.waitForTimeout(400);
     const intro = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
-    ok(/jury des cartes/i.test(intro) && /13 cartes en 2D, puis en 3D/.test(intro) && /grand jeu de l'année/i.test(intro) && /top 3/i.test(intro) && !/duel|repêchage/i.test(intro) && /Après le résultat \(pas avant\), chacun verra tes cartes préférées et ton top 3 ; ton mot reste anonyme\./.test(intro) && /rien n'est envoyé/.test(intro), "intro : le jury 2D puis 3D, plus de duels, top 3 des grands jeux, mot, « visibles de tous après le résultat », « aperçu : rien n'est envoyé »" + tag);
+    ok(/jury des cartes/i.test(intro) && /13 cartes en 2D, puis en 3D/.test(intro) && !/grand jeu|top 3/i.test(intro) && !/duel|repêchage/i.test(intro) && /Après le résultat \(pas avant\), chacun verra tes cartes préférées ; ton mot reste anonyme\./.test(intro) && /rien n'est envoyé/.test(intro), "intro : le jury 2D puis 3D, plus de duels ni de grand jeu de l'année (voté en juin et en novembre), mot, « visibles de tous après le résultat », « aperçu : rien n'est envoyé »" + tag);
     ok(!(await p.evaluate(deborde)).length, "intro : rien ne déborde à 390 px" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/1-intro" + suf + ".png" });
     await p.click('[data-aw="go"]'); await p.waitForTimeout(300);
@@ -114,22 +112,11 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await jures(p);
     ok(await etape(p) === "bF" && await p.evaluate(() => juFini(AWV.b, "b")), "3D : les 4 critères faits" + tag);
     await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);
-    const j = await p.evaluate(() => ({ jeux: document.querySelectorAll("[data-aw-jeu]").length, img: document.querySelectorAll(".aw-j img").length, ok: document.querySelector('[data-aw="jeuok"]').disabled }));
-    ok(j.jeux === 11 && j.img === Object.keys(AW_GROS_T).length && j.ok, "grands jeux : les 11 du mois, janvier → novembre (" + Object.keys(AW_GROS_T).length + " avec leur image, les autres une carte), « Valider » attend le top 3" + tag, j);
-    for (const k of ["202702", "202705", "202701"]) { await p.click('[data-aw-jeu="' + k + '"]'); await p.waitForTimeout(120); }
-    await p.click('[data-aw-jeu="202705"]'); await p.waitForTimeout(120); const j2 = await p.evaluate(() => ({ top: AWV.j.join(), ok: document.querySelector('[data-aw="jeuok"]').disabled }));
-    await p.click('[data-aw-jeu="202704"]'); await p.waitForTimeout(120);
-    const j3 = await p.evaluate(() => ({ top: AWV.j.join(), med: [...document.querySelectorAll(".aw-j.pris")].map(x => x.dataset.awJeu + x.querySelector(".aw-jm").textContent).join(), ok: document.querySelector('[data-aw="jeuok"]').disabled }));
-    ok(j2.top === "202702,202701" && j2.ok && j3.top === "202702,202701,202704" && j3.med === "202701🥈,202702🥇,202704🥉" && !j3.ok, "top 3 : 🥇 🥈 🥉 dans l'ordre touché ; retoucher enlève (et les suivants remontent) ; « Valider » seulement à 3" + tag, { j2, j3 });
-    ok(!(await p.evaluate(deborde)).length, "grands jeux : rien ne déborde" + tag, await p.evaluate(deborde));
-    const imgs = await p.evaluate(() => Promise.all([...document.querySelectorAll(".aw-j img")].map(i => i.decode().then(() => i.naturalWidth > 0, () => false))));
-    ok(imgs.every(Boolean), "les images des 5 grands jeux existent et s'affichent" + tag, imgs);
-    await p.screenshot({ path: OUT + "/4-jeu" + suf + ".png" });
-    await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150); await p.fill("[data-aw-mot]", "Super saison !");
+    ok(await etape(p) === "mot" && !(await p.$("[data-aw-jeu]")), "après les cartes 3D : le mot libre tout de suite (plus de top 3 des jeux)" + tag); await p.fill("[data-aw-mot]", "Super saison !");
     await p.screenshot({ path: OUT + "/5-mot" + suf + ".png" });
     await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(300);
     const mc = await p.evaluate(() => ({ e: AWV.etape, t: document.querySelector(".aw-ov").innerText }));
-    ok(mc.e === "aw_fin" && /rien n.a été envoyé/i.test(mc.t), "merci : les deux préférées et le jeu ; aperçu : rien envoyé" + tag, mc);
+    ok(mc.e === "aw_fin" && /rien n.a été envoyé/i.test(mc.t), "merci : les deux préférées ; aperçu : rien envoyé" + tag, mc);
     await p.screenshot({ path: OUT + "/6-merci" + suf + ".png" });
     await p.click('[data-aw="galerie"]'); await p.waitForTimeout(400);
     const g = await p.evaluate(() => ({ n: document.querySelectorAll(".aw-gm").length, img: document.querySelectorAll(".aw-gm img").length }));
@@ -138,8 +125,8 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
     await p.screenshot({ path: OUT + "/7-galerie" + suf + ".png" });
     await p.click('[data-aw="retour"]'); await p.waitForTimeout(150); await p.click('[data-aw="res"]'); await p.waitForTimeout(500);
     const r = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
-    ok(/inventés/.test(r) && /🥇/.test(r) && /le jury, 4 critères/i.test(r) && /Le plus beau tracé/.test(r) && !/duels/.test(r) && /grand jeu de l'année/i.test(r) && /% des points/.test(r) && !/€/.test(r), "résultats inventés : podiums 2D et 3D, la gagnante de chaque critère, jeu de l'année, aucun montant" + tag);
-    ok(await p.evaluate(() => { const z = document.querySelector(".aw-ov .vt-chacun"); return !!z && z.querySelectorAll(".vt-nom").length === 5 && z.querySelectorAll(".vt-son:not([hidden]) .vt-v").length === 3; }), "résultats inventés : « 🗳️ Le vote de chacun » (5 noms ; top 3 des jeux, cartes 2D, cartes 3D)" + tag);
+    ok(/inventés/.test(r) && /🥇/.test(r) && /le jury, 4 critères/i.test(r) && /Le plus beau tracé/.test(r) && !/duels/.test(r) && !/grand jeu de l'année/i.test(r) && !/€/.test(r), "résultats inventés : podiums 2D et 3D, la gagnante de chaque critère, aucun montant" + tag);
+    ok(await p.evaluate(() => { const z = document.querySelector(".aw-ov .vt-chacun"); return !!z && z.querySelectorAll(".vt-nom").length === 5 && z.querySelectorAll(".vt-son:not([hidden]) .vt-v").length === 2; }), "résultats inventés : « 🗳️ Le vote de chacun » (5 noms ; cartes 2D, cartes 3D)" + tag);
     ok(!(await p.evaluate(deborde)).length, "résultats : rien ne déborde" + tag, await p.evaluate(deborde));
     await p.screenshot({ path: OUT + "/8-resultats" + suf + ".png" });
     ok(!aw.length, "aperçu : aucun appel « awards » au serveur" + tag, aw.map(x => x.op));
@@ -166,10 +153,10 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
     ok(await p.evaluate(() => !document.querySelector(".vt-chacun") && /Après le résultat \(pas avant\), chacun verra tes cartes préférées/.test(document.querySelector(".aw-ov").innerText)), "pendant le vote : rien de nominatif (pas de « vote de chacun »), et la promesse « visibles de tous après le résultat »" + tag);
     await p.screenshot({ path: OUT + "/10-annonce-10" + suf + ".png" });
     if (!sombre) { await p.click('[data-aw="go"]'); await p.waitForTimeout(250); await jures(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await jures(p, 1);
-      await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); for (const k of ["202703", "202701", "202702"]) await p.click('[data-aw-jeu="' + k + '"]'); await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150);
+      await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);
       await p.fill("[data-aw-mot]", "Bravo"); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(800);
       const v = aw.find(x => x.op === "voter"), valide = (J, f) => !!J && CR[f].every(k => J.k[k].length === 3 && new Set(J.k[k]).size === 3);
-      ok(v && valide(v.a, "a") && valide(v.b, "b") && !("d2" in v) && Array.isArray(v.j) && v.j.join() === "202703,202701,202702" && v.m === "Bravo", "le vote part au serveur : les 2 jurys complets, le jeu, le mot", v);
+      ok(v && valide(v.a, "a") && valide(v.b, "b") && !("d2" in v) && !("j" in v) && v.m === "Bravo", "le vote part au serveur : les 2 jurys complets, le mot", v);
       ok(await etape(p) === "aw_fin" && /jusqu'au 31 décembre/.test(await p.evaluate(() => document.querySelector(".aw-ov").innerText)), "l'écran de fin, vote parti (on peut revoter jusqu'au 31)");
       await p.evaluate(() => document.querySelector(".aw-ov .rg-x").click()); await p.evaluate(() => rendreTrophees()); await p.waitForTimeout(1500);
       ok(!(await p.evaluate(() => document.querySelector(".aw-ov"))), "l'annonce ne revient pas une 2e fois");
@@ -209,7 +196,7 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
   // P · revoter : on retrouve son propre vote (jamais rien d'autre de prérempli)
   { const { ctx, p, err, aw } = await ouvrir(b, "2027-12-10T10:00:00", { role: "perso", nom: "Kévin" }, { vus: ["versus.awAnnonce.2027"] });
     await p.evaluate(() => ouvrirAwards()); await p.waitForTimeout(700); await p.click('[data-aw="go"]'); await p.waitForTimeout(200); ok(await p.evaluate(() => !document.querySelector(".aw-ov .aw-j.pris")), "joueur : on part de zéro");
-    await jures(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => AWV.etape === "b0" && !document.querySelector(".aw-ov .aw-j.pris")), "3D : on part de zéro aussi"); await jures(p); await p.click('[data-aw="suite"]'); await p.click('[data-aw="sansjeu"]'); await p.fill("[data-aw-mot]", "Coucou"); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(600);
+    await jures(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(100); ok(await p.evaluate(() => AWV.etape === "b0" && !document.querySelector(".aw-ov .aw-j.pris")), "3D : on part de zéro aussi"); await jures(p); await p.click('[data-aw="suite"]'); await p.fill("[data-aw-mot]", "Coucou"); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(600);
     const v = aw.find(x => x.op === "voter"); await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.waitForTimeout(1200); await nettoyer(p); await p.evaluate(() => ouvrirAwards()); await p.waitForTimeout(700); await p.click('[data-aw="go"]'); await p.waitForTimeout(150);
     ok(v && await p.evaluate(k => AWV.a.k.dessin.join() === k && AWV.m === "Coucou" && /Ton vote d'avant/.test(document.querySelector(".aw-ov").innerText), v.a.k.dessin.join()), "🏆 revoter : on retrouve son vote (et son mot)"); await p.click('[data-aw="vider"]'); ok(await p.evaluate(() => !document.querySelector(".aw-ov .aw-j.pris")), "« ↺ Refaire ce podium » : vidé");
     ok(!(await p.evaluate(deborde)).length && !err.length, "revote : rien ne déborde, 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
@@ -217,7 +204,7 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
   { // F1 · le dernier votant
     const { ctx, p, err, aw, S } = await ouvrir(b, "2027-12-27T20:00:00", { role: "admin" }, { admin: true, vus: ["versus.awAnnonce.2027"], serveur: { dernier: true } });
     await p.evaluate(() => ouvrirAwards()); await p.waitForTimeout(400);
-    await p.click('[data-aw="go"]'); await p.waitForTimeout(250); await jures(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await p.click('[data-aw="passer"]'); await p.waitForTimeout(200); await p.click('[data-aw="sansjeu"]'); await p.waitForTimeout(150); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(900);
+    await p.click('[data-aw="go"]'); await p.waitForTimeout(250); await jures(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await p.click('[data-aw="passer"]'); await p.waitForTimeout(200); await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(900);
     const m = await p.evaluate(() => document.querySelector(".aw-ov").innerText);
     ok(S.complet && /Tu étais le dernier/.test(m) && /les 5 pilotes ont voté/.test(m) && /Voir les résultats/.test(m), "🏁 le dernier votant : « Tu étais le dernier : les 5 pilotes ont voté », bouton « Voir les résultats »", m);
     await p.click('[data-aw="res"]'); await p.waitForTimeout(400);
@@ -257,7 +244,7 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
   // D · résultats le 2 janvier 2028
   for (const [admin, fermes] of [[true, false], [false, false], [false, true]]) { const { ctx, p, err, aw } = await ouvrir(b, "2028-01-02T10:00:00", admin ? { role: "admin" } : { role: "perso", nom: "Kévin" }, { admin, fermes, vus: ["versus.awAnnonce.2027"] });
     const h = await p.evaluate(async () => { const x = htmlAwardsStats(); await new Promise(r => setTimeout(r, 800)); const d = document.createElement("div"); d.innerHTML = htmlAwardsStats(); return d.innerText; });
-    if (admin) { ok(/Versus Awards 2027/.test(h) && /37 pts/.test(h) && /🥇 🦩 Le croquet de la Reine/.test(h) && /🥇 de 3 pilotes · 46 % des points/.test(h) && /Les cartes sont superbes/.test(h) && !/tout le monde a voté/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, jeu, les mots sans nom)", h.slice(0, 300));
+    if (admin) { ok(/Versus Awards 2027/.test(h) && /37 pts/.test(h) && !/croquet|grand jeu/i.test(h) && /Les cartes sont superbes/.test(h) && !/tout le monde a voté/.test(h), "2/1/2028, admin : résultats dans 📊 Stats (podiums, les mots sans nom)", h.slice(0, 300));
       await p.evaluate(() => rendreTrophees()); let vu = null; for (let i = 0; i < 20 && !vu; i++) { await p.waitForTimeout(700); await nettoyer(p); vu = await p.evaluate(() => { const o = document.querySelector(".aw-ov"); return o ? { e: AWV.etape, t: o.innerText.slice(0, 120) } : null; }); }
       ok(vu && vu.e === "res" && /Les résultats sont arrivés/.test(vu.t), "2/1/2028, admin : l'annonce des résultats s'ouvre une fois (file du 1er)", vu); }
     else if (fermes) ok(h === "" && !aw.length, "2/1/2028, joueur, verrou refermé : rien", h);
@@ -267,14 +254,14 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
       await p.click('.aw-ov .vt-nom:has-text("Kévin")'); await p.waitForTimeout(250);
       const z1 = await p.evaluate(() => { const z = document.querySelector(".aw-ov .vt-son:not([hidden])"), cat = [...z.querySelectorAll(".vt-cat")].map(x => x.textContent), V = [...z.querySelectorAll(".vt-v")].map(v => [...v.querySelectorAll(".vt-n")].map(x => x.textContent));
         const r = [...z.querySelectorAll(".vt-v")].map(v => [...v.querySelectorAll("li")].map(x => Math.round(x.getBoundingClientRect().top))); return { qui: z.dataset.vtSon, cat, V, ligne: r.every(l => l.every(y => Math.abs(y - l[0]) < 2)) }; });
-      ok(z1.qui === "Kévin" && z1.cat.length === 3 && /top 3 des grands jeux/.test(z1.cat[0]) && z1.V[0].join() === "Le coup de feu,Le grappin,Le croquet de la Reine" && z1.V[1].length >= 3 && z1.V[2].length >= 3,
-        "toucher « Kévin » : son top 3 des grands jeux (dans son ordre), ses cartes 2D et 3D préférées, en vignettes", z1);
-      ok(await p.evaluate(w => { const z = document.querySelector(".aw-ov .vt-son:not([hidden])"), n = [...z.querySelectorAll(".vt-v")][1].querySelectorAll(".vt-n")[0].textContent; return n === awNomCarte(w); }, CHACUN["Kévin"].a.k.dessin[0]), "sa carte 2D n°1 = la mieux notée de son jury");
+      ok(z1.qui === "Kévin" && z1.cat.length === 2 && z1.V[0].length >= 3 && z1.V[1].length >= 3,
+        "toucher « Kévin » : ses cartes 2D et 3D préférées, en vignettes", z1);
+      ok(await p.evaluate(w => { const z = document.querySelector(".aw-ov .vt-son:not([hidden])"), n = [...z.querySelectorAll(".vt-v")][0].querySelectorAll(".vt-n")[0].textContent; return n === awNomCarte(w); }, CHACUN["Kévin"].a.k.dessin[0]), "sa carte 2D n°1 = la mieux notée de son jury");
       ok(!(await p.evaluate(deborde)).length, "le vote de chacun : rien ne déborde à 390 px", await p.evaluate(deborde));
       await p.evaluate(() => { const z = document.querySelector(".aw-ov .vt-chacun"); z.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(250);
       await p.screenshot({ path: OUT + "/12-vote-de-chacun.png" });
       await p.emulateMedia({ colorScheme: "dark" }); await p.waitForTimeout(250); await p.screenshot({ path: OUT + "/12-vote-de-chacun-sombre.png" }); }
-    if (!admin && !fermes) ok(/Versus Awards 2027/.test(h) && /37 pts/.test(h) && /🥇 🦩 Le croquet de la Reine/.test(h) && !/Les cartes sont superbes/.test(h) && !/€/.test(h), "2/1/2028, joueur (ouvert à tous) : les résultats dans 📊 Stats, sans les mots libres (admin seul), aucun montant", h.slice(0, 300));
+    if (!admin && !fermes) ok(/Versus Awards 2027/.test(h) && /37 pts/.test(h) && !/croquet/i.test(h) && !/Les cartes sont superbes/.test(h) && !/€/.test(h), "2/1/2028, joueur (ouvert à tous) : les résultats dans 📊 Stats, sans les mots libres (admin seul), aucun montant", h.slice(0, 300));
     ok(!err.length, "résultats : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // J · 🎮 comme un vrai joueur : Kévin, verrous ouverts, le 10/12/2027, téléphone puis ordinateur ; la faille du 10 ouverte d'abord
   for (const pc of [false, true]) { const tag = pc ? " (ordinateur 1366 × 768, souris)" : " (téléphone 390 px)", suf = pc ? "-pc" : "-tel", W = pc ? 1366 : 390;
@@ -307,10 +294,9 @@ async function jures(p, dec) { for (let i = 0; i < 4; i++) { const v = await p.$
     await p.click('[data-aw="go"]'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => document.querySelectorAll("[data-ju-sel]").length === 13) && !(await p.evaluate(deborde)).length, "J : le jury, 13 cartes, rien ne déborde" + tag); await p.screenshot({ path: OUT + "/21-joueur-jury" + suf + ".png" });
     await jures(p); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200); await jures(p, 2); await p.click('[data-aw="suite"]'); await p.waitForTimeout(200);
-    for (const k of ["202707", "202703", "202711"]) await p.click('[data-aw-jeu="' + k + '"]'); await p.click('[data-aw="jeuok"]'); await p.waitForTimeout(150);
     await p.click('[data-aw="envoyer"]'); await p.waitForTimeout(900);
     const vo = aw.find(x => x.op === "voter");
-    ok(vo && !!vo.a && !!vo.b && vo.j.join() === "202707,202703,202711", "J : le vote du joueur part au serveur (les 2 jurys, top 3)" + tag, vo && vo.j);
+    ok(vo && !!vo.a && !!vo.b && !("j" in vo), "J : le vote du joueur part au serveur (les 2 jurys)" + tag, vo);
     await p.evaluate(() => document.querySelector(".aw-ov .rg-x").click()); await p.evaluate(() => { allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     const e = await etatBandeau(p);
     ok(e.fait && /Tu as voté aux Versus Awards/.test(e.txt) && !e.pas, "J : « ✅ Tu as voté », plus de pastille" + tag, e);

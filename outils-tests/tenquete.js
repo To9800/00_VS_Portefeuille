@@ -6,7 +6,7 @@
    jamais la correction avant la 5e réponse ; ⏸️ pause : rien n'est demandé au serveur ; appli rouverte en pleine question : la même
    question (chrono non relancé) ; à la fin ✅/❌ + bonne réponse, le classement en direct, la phrase « reviendra en 2027 », aucun « rejouer » ;
    la case rouverte montre pareil ; le score rejoint le roi de Noël ; l'exemple admin (questions inventées, rien envoyé) ; la carte
-   🔎 de 2027 (🔒 avant le 16) ; rien d'autre sur 2027 ; 0 erreur JS ; 390 px clair et sombre sans débordement.
+   🔎 de 2027 (🔒 avant le 12) ; rien d'autre sur 2027 ; 0 erreur JS ; 390 px clair et sombre sans débordement.
    08/12 · le panneau de la carte : couché (844×390) sur le côté droit sans cacher le centre de la carte ; debout (390×844) bandeau en bas ;
    replié = barre fine (🔎 Q2/5, chrono, A B C D E, ✓ Valider, « Revoir la question »), répondre depuis la barre, l'état gardé d'une question
    à l'autre ; nombre de questions lu de v.n (essai à 3). Captures du panneau : CAPTURES_PANNEAU=… (sinon dans le dossier des captures). */
@@ -270,13 +270,13 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
   }
   if (si("exemple")) { const { ctx, p } = await page(b, { quand: "2026-12-10T09:00:00", session: JOUEUR });
     const r = await p.evaluate(() => { enqExemple(); return !!document.querySelector(".enq-ov"); }); ok(!r, "exemple : refusé à un joueur"); await ctx.close(); }
-  // 4 · 🎮 2027 : la carte 🔎 de 🎮 Jouer, 🔒 avant le 16, ouverte ensuite
-  if (si("2027")) for (const [q, ouvert] of [["2027-01-10T09:00:00", false], ["2027-01-16T09:00:00", true]]) {
-    const o = { quand: q, session: JOUEUR, id: 202701, ouvre: 20270116, ferme: 20270131 };
+  // 4 · 🎮 2027 : la carte 🔎 de 🎮 Jouer, 🔒 avant le 12, ouverte ensuite
+  if (si("2027")) for (const [q, ouvert] of [["2027-01-11T09:00:00", false], ["2027-01-12T09:00:00", true]]) {
+    const o = { quand: q, session: JOUEUR, id: 202701, ouvre: 20270112, ferme: 20270131 };
     const { ctx, p, err } = await page(b, o);
     await p.evaluate(() => { try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(1500); await p.addStyleTag({ content: ".bulle-portrait { display: none !important; }" });
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll(".jxf:not(.jxf-fouille)")].find(x => /enquête/i.test(x.textContent)); return s ? { t: s.textContent, b: !!s.querySelector("[data-jxenq]") } : null; });
-    ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 16/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 16") + " " + JSON.stringify(r && r.t.slice(0, 160)));
+    ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 12/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 12") + " " + JSON.stringify(r && r.t.slice(0, 160)));
     ok(r && /5 questions sur la carte 3D/.test(r.t) && !/3 questions/.test(r.t) && (!ouvert || /5 questions t'attendent/.test(r.t)), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 5 questions " + JSON.stringify(r && r.t.slice(0, 200)));
     if (ouvert && r && r.b) { await fermerAffichette(p); await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »");
       ok(/5 questions sur des détails de la carte 3D/.test(t) && !/3 questions/.test(t), "2027 · 🔢 la règle de la fenêtre dit « 5 questions »");

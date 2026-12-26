@@ -80,22 +80,23 @@ const lire = p => p.evaluate(() => {
     ["2027-01-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-09", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-10", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
-    ["2027-01-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/],
-    ["2027-01-17", /^🆕 Ouvert depuis le 16 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/],
-    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/],
+    ["2027-01-12", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête de janvier/], ["2027-02-12", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête de février/], ["2027-12-12", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête de décembre/],
+    ["2027-01-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille et 🧭 la course d'orientation de janvier/],
+    ["2027-01-17", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🧭 la course d'orientation de janvier/],
+    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🧭 la course d'orientation de janvier/],
     ["2027-01-22", null],
     ["2027-01-15", null],   // v24.03 (check-up 17/12/2026) : « Ouvert depuis le … » 3 jours au plus
     ["2027-02-07", null],
-    ["2027-02-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de février/],
+    ["2027-02-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille de février/],
     ["2027-02-14", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/],
-    ["2027-03-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de mars/],
+    ["2027-03-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🧭 la course d'orientation de mars/],
     ["2027-04-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo d'avril/],
-    ["2027-04-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation d'avril/],
+    ["2027-04-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille et 🧭 la course d'orientation d'avril/],
     ["2027-11-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo de novembre/],
     ["2027-12-04", null],
     ["2027-12-05", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille de décembre/],
     ["2027-12-07", /^🆕 Ouvert depuis le 5 🗝️ la fouille de décembre/],   // pas de concours photo ni de petit jeu en décembre 2027
-    ["2027-12-16", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête et 🧭 la course d'orientation de décembre/],
+    ["2027-12-16", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de décembre/],
     ["2028-01-16", null]];
   for (const [quand, att] of JOURS) {
     const { ctx, p, err } = await page(b, { quand, session: CLEMENT }); const e = await banniere(p, att ? 9000 : 6500), tag = " · joueur le " + quand;
@@ -148,9 +149,9 @@ const lire = p => p.evaluate(() => {
     s = await etat(); ok(!s.oa, "rechargée : la pastille reste éteinte", s);
     ok(!err.length, "0 erreur JS (pastille)", err); await ctx.close(); }
 
-  /* 4 · le serveur dit « fouille pas encore ouverte » le 16 : seulement l'enquête */
+  /* 4 · le serveur dit « fouille pas encore ouverte » le 16 : seulement la course d'orientation */
   { const { ctx, p, err } = await page(b, { quand: "2027-01-16", session: CLEMENT, prochain: true }); const e = await banniere(p);
-    ok(/Ça s'ouvre aujourd'hui 🔎 l'enquête et 🧭 la course d'orientation de janvier ›/.test(e.bd) && !/fouille/.test(e.bd), "le serveur dit « pas encore » : la fouille n'est pas annoncée", e);
+    ok(/Ça s'ouvre aujourd'hui 🧭 la course d'orientation de janvier ›/.test(e.bd) && !/fouille/.test(e.bd), "le serveur dit « pas encore » : la fouille n'est pas annoncée", e);
     ok(!err.length, "0 erreur JS (serveur en retard)", err); await ctx.close(); }
 
   /* 5 · la file du 1er d'abord (une fenêtre de la file ouverte : la bannière attend, puis arrive) */
@@ -180,7 +181,9 @@ const lire = p => p.evaluate(() => {
     ok(/Aperçu admin/.test(e.bd) && /📸 le concours photo de janvier/.test(e.bd) && !Object.keys(e.vu).length, "▶ Voir : l'exemple du 8 janvier, marqué « Aperçu admin », rien n'est noté", e);
     await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: path.join(DOSSIER, "admin-apercu" + (sombre ? "-sombre" : "-clair") + ".png") });
     await p.evaluate(() => document.querySelector('[data-jxap-ouvre="202701"]').click()); await p.waitForTimeout(300); e = await lire(p);
-    ok(/🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/.test(e.bd), "▶ Voir encore : l'exemple du 16", e.bd);
+    ok(/🔎 l'enquête de janvier/.test(e.bd), "▶ Voir encore : l'exemple du 12", e.bd);
+    await p.evaluate(() => document.querySelector('[data-jxap-ouvre="202701"]').click()); await p.waitForTimeout(300); e = await lire(p);
+    ok(/🗝️ la fouille et 🧭 la course d'orientation de janvier/.test(e.bd), "▶ Voir encore : l'exemple du 16", e.bd);
     ok(!err.length, "0 erreur JS (Tout afficher)" + (sombre ? " (sombre)" : ""), err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2026-12-15", session: CLEMENT, admin: true, ls: { "versus.apercuSaison": "1", "versus.vueJoueur": "Clément", "versus.dateSim": "2027-01-16" } });
     const e = await banniere(p, 6500); ok(!e.bd, "un joueur qui force les réglages de l'admin (date simulée au 16/01/2027) : aucune bannière", e);

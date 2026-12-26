@@ -3,7 +3,7 @@
    Des questions sur des détails de la carte 3D (5 à Noël 2026 et 5 par mois en 2027, Théo 22/12/2026), 5 choix,
    une seule bonne réponse, les mêmes pour tous. Pas d'indice, pas de clavier. Le nombre affiché vient du serveur (v.n).
    Classement : le plus de bonnes réponses, puis le temps. Points 5·3·2·1. Noël 2026 : case 22 de l'Avent (à la place de la blague
-   des rennes), compte pour le roi de Noël. 2027 : chaque mois du 16 au dernier jour, sur la carte de la fouille du mois.
+   des rennes), compte pour le roi de Noël. 2027 : chaque mois du 12 au dernier jour, sur la carte de la fouille du mois.
    ⏱️ DÉROULÉ (Théo, 05/12/2026) : la case ne montre que la règle et « Lancer l'enquête » (comme la fouille). Les questions s'affichent
    UNE À UNE, seulement dans la carte 3D en plein écran (un panneau par-dessus la vue). Une réponse validée est définitive et la suivante
    s'affiche seule après un décompte de 3 s ; « ⏸️ Pause » possible seulement pendant ce décompte, jamais pendant une question.
@@ -455,9 +455,9 @@ function enqRouvrir(id) {
   if (v && v.avent && typeof caseOuvrable === "function" && caseOuvrable(22) && typeof ouvrirCaseAvent === "function") { ouvrirCaseAvent(22); return; }
   enqOuvrir(id);
 }
-/** 🔄 au démarrage, pendant une enquête ouverte (22-24/12, puis du 16 au dernier jour en 2027) : une question laissée en cours est retrouvée */
+/** 🔄 au démarrage, pendant une enquête ouverte (22-24/12, puis du 12 au dernier jour en 2027) : une question laissée en cours est retrouvée */
 setTimeout(() => { try { const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, j = d.getDate();
-  if ((y === 2026 && m === 12 && j >= 22 && j <= 24) || (y === 2027 && j >= 16)) enqCharger(); } catch (e) { } }, 5000);
+  if ((y === 2026 && m === 12 && j >= 22 && j <= 24) || (y === 2027 && j >= ENQ_JOUR)) enqCharger(); } catch (e) { } }, 5000);
 function enqOuvrir(id) {
   document.querySelectorAll(".enq-ov").forEach(x => { if (x.jeu) x.jeu.stop(); x.remove(); });
   const v = enqDe(id), o = document.createElement("div"); o.className = "av-case enq-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -485,13 +485,15 @@ async function enqAdmRaz(id, nom) {
   toast((r && r.message) || "📶 Pas de réponse du serveur : réessaie dans un instant.");
 }
 
-/* ---------- 🎮 2027 : la carte de 🎮 Jouer (du 16 au dernier jour du mois) ---------- */
+/* ---------- 🎮 2027 : la carte de 🎮 Jouer (du 12 au dernier jour du mois) ---------- */
+/** le jour d'ouverture (Théo, 26/12/2026 : le 12, avant la fouille et l'orientation : au moins 15 jours même en février) ; au serveur : « ouvre » dans VS_ENQUETES (Enquete.js) */
+const ENQ_JOUR = 12;
 function enqCarte2027(mois, j) {
   if (!(mois >= 202701 && mois <= 202712)) return "";
-  const debut = mois * 100 + 16, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
-  const jours = "du 16 au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
+  const debut = mois * 100 + ENQ_JOUR, nom = "L'enquête " + (typeof jxDuMois === "function" ? jxDuMois(mois) : "du mois"), dern = typeof jxDernier === "function" ? jxDernier(mois) : 28;
+  const jours = "du " + ENQ_JOUR + " au " + dern + " " + (typeof MOIS !== "undefined" ? MOIS[mois % 100 - 1] : "");
   const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D, une à une · le plus de bonnes réponses, puis le plus rapide · 🎮 5·3·2·1</small></div>';
-  if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le 16") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le 16</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
+  if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + ENQ_JOUR) + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le ' + ENQ_JOUR + '</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : " + (v ? enqN(v) : ENQ_N_2027) + " questions t'attendent", bt = "🔎 Enquêter";
   if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }

@@ -30,6 +30,7 @@ const ECH_ETATS = {
   roifailles:     ["oui",       "oui",       "?"],
   coffre:         ["oui",       "oui",       "?"],
   awards27:       ["oui",       "oui",       "?"],
+  votemi27:       ["oui",       "oui",       "?"],
   va27:           ["oui",       "oui",       "?"],
   bascule2028:    ["à faire",   "oui",       "?",    "branchement 2028 à faire"],
   cartes2028:     ["oui",       "oui",       "ok"],
@@ -177,6 +178,7 @@ function echEvenements() {
   if (apFin("failles")) add(echNum(echJour(apFin("failles")) + 864e5), "👑", "Annonce du Roi des Failles 2027", "roifailles", { voir: "data-baroifa" });
   add(ap("coffre"), "🗝️", "La chasse au coffre de la Coupe", "coffre", { voir: "data-bacoffre" });
   if (typeof AW !== "undefined") { add(AW.ouvre, "🏆", "Versus Awards 2027 : le vote", "awards27", { fin: AW.ferme, voir: "data-baaw" }); add(AW.resultats, "🏆", "Résultats des Awards 2027", "awards27"); }
+  if (typeof VM !== "undefined") { add(VM.ouvre, "🗳️", "Le vote de mi-saison", "votemi27", { fin: VM.ferme, voir: "data-bavm" }); add(VM.resultats, "🗳️", "Résultats du vote de mi-saison", "votemi27"); }
   if (typeof VA !== "undefined") { add(VA.ouvre, "🌀", "Vote du jeu des Failles préféré", "va27", { fin: VA.ferme, voir: "data-bava" }); add(VA.resultats, "🌀", "Résultats du vote des Failles", "va27"); }
   add(ap("cartes2028"), "🗺️", "Bascule en 2028 : la nouvelle saison", "bascule2028", { voir: "data-ba2028" });
   const ordre = { avent26: 0, saison27: 1 };
@@ -264,7 +266,7 @@ function echEtat(x) {
 }
 /** 👁️ l'aperçu admin de chaque sujet (la tuile du même attribut, dans les autres sous-onglets) ; x.voir l'emporte */
 const ECH_APERCU = { avent26: "data-baavent", votenoel: "data-bavn", gj2027: "data-bamj", pj2027: "data-basem", fouille: "data-batres", enquete: "data-baenq", ticket: "data-baticket",
-  manche: "data-barideau", saison27: "data-bacirc", failles: "data-bafailles", fleau: "data-bafailles", roifailles: "data-baroifa", coffre: "data-bacoffre", awards27: "data-baaw", va27: "data-bava",
+  manche: "data-barideau", saison27: "data-bacirc", failles: "data-bafailles", fleau: "data-bafailles", roifailles: "data-baroifa", coffre: "data-bacoffre", awards27: "data-baaw", va27: "data-bava", votemi27: "data-bavm",
   bascule2028: "data-ba2028", cartes2028: "data-ba2028", cartes2029: "data-ba2029", cartes2030: "data-ba2030" };
 /** les boutons d'une ligne à venir (Théo, 10/12/2026 : « le seul endroit pour tester ce qui arrive ») :
     ⏩ Voir = l'appli à cette date comme un joueur (allerDateSim, js/admin.js : 🎮 vrai joueur ou 👁️ vue joueur, selon « Voir comme un joueur ») ;
@@ -292,7 +294,7 @@ let ECH_VUE = { f: "tout" };
 const ECH_NOMS = { avent26: ["🎄", "Calendrier de l'Avent 2026"], votenoel: ["🗳️", "Vote du jeu de Noël"], fouille: ["🗝️", "Fouilles du trésor"], enquete: ["🔎", "Enquêtes de la carte"], photo27: ["📸", "Concours photo du mois"], ori27: ["🧭", "Courses d'orientation 2027"],
   annonce20: ["📣", "Annonce du 20"], manche: ["🏁", "Fins de manche"], saison27: ["🎆", "Saison 2027"], gj2027: ["🎮", "Grands jeux 2027"], pj2027: ["🎲", "Petits jeux 2027"],
   ticket: ["🎫", "Ticket d'or"], failles: ["🌀", "Guerre des Failles"], fleau: ["💀", "Le Fléau"], roifailles: ["👑", "Roi des Failles"], coffre: ["🗝️", "Chasse au coffre"],
-  awards27: ["🏆", "Versus Awards 2027"], va27: ["🌀", "Vote des Failles"], bascule2028: ["🗺️", "Bascule en 2028"], cartes2028: ["🗺️", "Cartes 2028"], cartes2029: ["🗺️", "Cartes 2029"], cartes2030: ["🗺️", "Cartes 2030"] };
+  awards27: ["🏆", "Versus Awards 2027"], va27: ["🌀", "Vote des Failles"], votemi27: ["🗳️", "Vote de mi-saison"], bascule2028: ["🗺️", "Bascule en 2028"], cartes2028: ["🗺️", "Cartes 2028"], cartes2029: ["🗺️", "Cartes 2029"], cartes2030: ["🗺️", "Cartes 2030"] };
 /** ⚠️ la préparation (venue du 📜 journal le 10/12/2026) : les jeux du calendrier des ECH_PREPA prochains jours à qui il manque quelque chose (js/preparation.js).
     Jamais le nom d'un jeu : « Enquête de la carte de janvier » et ce qui manque. */
 const ECH_PREPA = 30, ECH_TYPES = { grand: ["🎮", "Grand jeu"], petit: ["🎲", "Petit jeu"], fouille: ["🗝️", "Fouille du trésor"], enquete: ["🔎", "Enquête de la carte"], orientation: ["🧭", "Course d'orientation"] };

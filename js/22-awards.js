@@ -124,14 +124,15 @@ function t5HtmlFin(T, nom, cle) {
   return '<ol class="t5-fin" start="2">' + awTop5(T).slice(1).map((c, i) => "<li><i>" + (VT_MED[i + 1] || (i + 2) + "<sup>e</sup>") + "</i> " + esc(nom(c)) + "</li>").join("") + "</ol>" +
     '<button type="button" class="aw-lien t5-lien" data-' + cle + '="top5">✏️ ' + (T.t ? "Changer encore mon top 5" : "Ajuster mon top 5 (facultatif)") + "</button>";
 }
-/** l'écran du top 5 ; E = la liste en cours (0 à 5) ; O = { liste, nom, img, cle, titre } */
+/** l'écran du top 5 ; E = la liste en cours (0 à 5) ; O = { liste, nom, img, cle, titre } ; facultatifs : n (5), q, garde (🗳️ le top 7 du vote de mi-saison : n = toute la liste, on ne fait que changer l'ordre) */
 function t5Html(E, O) {
+  const N = O.n || 5, tout = N === O.liste.length;
   const im = c => '<img src="' + O.img(c) + '" alt="" loading="lazy" decoding="async">', bt = (a, c, ico, lib, off) => '<button type="button" class="t5-b" data-t5="' + a + '" data-t5-c="' + c + '" aria-label="' + esc(lib + " : " + O.nom(c)) + '"' + (off ? " disabled" : "") + ">" + ico + "</button>";
-  return '<div class="aw-duel-t" tabindex="-1" data-' + O.cle + '-focus><b>✏️ ' + O.titre + '</b><small>facultatif</small></div><p class="aw-q">Il vient de tes duels. Change ce que tu veux.</p>' +
-    '<ol class="t5-l">' + [0, 1, 2, 3, 4].map(i => { const c = E[i]; return c === undefined ? '<li class="vide"><i class="t5-p">' + (VT_MED[i] || i + 1) + "</i><span>Touche un choix en dessous</span></li>"
-      : '<li><i class="t5-p">' + (VT_MED[i] || i + 1) + "</i>" + im(c) + "<span>" + esc(O.nom(c)) + "</span>" + bt("haut", c, "▲", "Monter", i === 0) + bt("bas", c, "▼", "Descendre", i === E.length - 1) + bt("non", c, "✕", "Enlever") + "</li>"; }).join("") + "</ol>" +
-    '<div class="aw-pied"><button class="btn acc" type="button" data-' + O.cle + '="top5ok"' + (E.length === 5 ? "" : " disabled") + ">" + (E.length === 5 ? "Valider mon top 5 ✓" : "Encore " + (5 - E.length) + " à choisir") + '</button><button type="button" class="aw-lien" data-' + O.cle + '="top5non">Garder l\'ordre de mes duels</button></div>' +
-    '<p class="t5-t">' + (E.length === 5 ? "Pour en ajouter un, enlève d'abord un des 5 (✕)." : "Touche pour ajouter :") + '</p><div class="t5-g' + (E.length === 5 ? " plein" : "") + '">' + O.liste.filter(c => E.indexOf(c) < 0).map(c => '<button type="button" class="t5-c" data-t5="oui" data-t5-c="' + c + '"' + (E.length === 5 ? " disabled" : "") + ">" + im(c) + "<span>" + esc(O.nom(c)) + "</span></button>").join("") + "</div>";
+  return '<div class="aw-duel-t" tabindex="-1" data-' + O.cle + '-focus><b>✏️ ' + O.titre + '</b><small>facultatif</small></div><p class="aw-q">' + (O.q || "Il vient de tes duels. Change ce que tu veux.") + "</p>" +
+    '<ol class="t5-l">' + Array.from({ length: N }, (_, i) => { const c = E[i]; return c === undefined ? '<li class="vide"><i class="t5-p">' + (VT_MED[i] || i + 1) + "</i><span>Touche un choix en dessous</span></li>"
+      : '<li><i class="t5-p">' + (VT_MED[i] || i + 1) + "</i>" + im(c) + "<span>" + esc(O.nom(c)) + "</span>" + bt("haut", c, "▲", "Monter", i === 0) + bt("bas", c, "▼", "Descendre", i === E.length - 1) + (tout ? "" : bt("non", c, "✕", "Enlever")) + "</li>"; }).join("") + "</ol>" +
+    '<div class="aw-pied"><button class="btn acc" type="button" data-' + O.cle + '="top5ok"' + (E.length === N ? "" : " disabled") + ">" + (E.length === N ? "Valider mon top " + N + " ✓" : "Encore " + (N - E.length) + " à choisir") + '</button><button type="button" class="aw-lien" data-' + O.cle + '="top5non">' + (O.garde || "Garder l'ordre de mes duels") + "</button></div>" + (tout ? "" :
+    '<p class="t5-t">' + (E.length === 5 ? "Pour en ajouter un, enlève d'abord un des 5 (✕)." : "Touche pour ajouter :") + '</p><div class="t5-g' + (E.length === 5 ? " plein" : "") + '">' + O.liste.filter(c => E.indexOf(c) < 0).map(c => '<button type="button" class="t5-c" data-t5="oui" data-t5-c="' + c + '"' + (E.length === 5 ? " disabled" : "") + ">" + im(c) + "<span>" + esc(O.nom(c)) + "</span></button>").join("") + "</div>");
 }
 /** un geste sur le top 5 ; redessine sur place (le défilement et le bouton touché restent) ; vrai si c'en était un */
 function t5Clic(ev, corps, E, O) {
@@ -167,7 +168,7 @@ function vtSans(manquent, noms) { const l = Array.isArray(manquent) ? manquent.f
 document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest("[data-vt-qui]"); if (!b) return;
   const z = b.closest(".vt-chacun"); if (!z) return; const n = b.dataset.vtQui;
-  if (b.dataset.vtDe === "vn") VN_QUI = n; else if (b.dataset.vtDe === "aw") AW_QUI = n; else if (b.dataset.vtDe === "va") VA_QUI = n;
+  if (b.dataset.vtDe === "vn") VN_QUI = n; else if (b.dataset.vtDe === "aw") AW_QUI = n; else if (b.dataset.vtDe === "va") VA_QUI = n; else if (b.dataset.vtDe === "vm") VM_QUI = n;
   z.querySelectorAll("[data-vt-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   z.querySelectorAll("[data-vt-son]").forEach(x => { x.hidden = x.dataset.vtSon !== n; });
 });
@@ -195,7 +196,7 @@ function htmlAwards() {
 }
 let AW_ESSAIS = 0, AW_ESSAIS_RES = 0;
 /** une autre fenêtre est-elle ouverte ? (astuce, révélation, calendrier, 🌀 les Failles, le vote de Noël…) : l'annonce attend qu'elle se ferme */
-const AW_AUTRES = ".revel, .tuto, .regles, .av-ov, .av-case, .fa-ov, .fa-case, .vn-ov, .va-ov, .nvs, .mj-rev, .mj-ov, .sem-ov, .ba, .ere-voile, .enq-ov, .af3d, .gp-plein";
+const AW_AUTRES = ".revel, .tuto, .regles, .av-ov, .av-case, .fa-ov, .fa-case, .vn-ov, .va-ov, .vm-ov, .nvs, .mj-rev, .mj-ov, .sem-ov, .ba, .ere-voile, .enq-ov, .af3d, .gp-plein";
 function awAnnonces() { const ph = awPhase(); if (ph === "vote") awAnnonceUneFois(); else if (ph === "res") awResAnnonceUneFois(); }
 /** 📣 le 10 décembre : l'ouverture du vote, une fois (après la file du 1er et les autres fenêtres ; le 10 est aussi une faille des 🌀 Failles : on attend sa fermeture, même longue) */
 function awAnnonceUneFois() {

@@ -288,8 +288,8 @@ function htmlJxcEcran(M) {
 }
 /** le contenu du sous-onglet 🏆 Classement (appelé par htmlJeuxOnglet, js/18-jeux.js), avant les annonces et 📜 Mois passés */
 function htmlClassementOnglet() {
-  const haut = (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats() : "") + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "");
-  const bas = (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(true) : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "");
+  const haut = (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats() : "") + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats() : "");
+  const bas = (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(true) : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats(true) : "");
   // 🛠️ décembre, admin : l'aperçu de 2027 (exemple inventé) ou Noël 2026
   const ap = typeof jxsSaison === "function" && !jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? '<div class="chips jx27-vues" data-jxb="jx27-vues" role="group" aria-label="Quel classement">' + [["noel", "🎄 Noël 2026"], ["2027", "🎮 2027 · aperçu"]].map(v =>
     '<button type="button" class="chip" data-jx27-vue="' + v[0] + '" aria-pressed="' + (JX27.vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>" : "";

@@ -71,7 +71,7 @@ const ADM_GROUPES = [["dec26", "🎄 Décembre 2026", 20261201, 20261231], ["jeu
   ["dec27", "🌀 Décembre 2027", 20271201, 20271231], ["futur", "🗺️ 2028 et après", 20280101, 99991231]];
 /** où va chaque tuile (par son attribut) : [groupe, rang dans le groupe]. Une tuile inconnue suit la précédente (une tuile ajoutée sous les Failles reste avec elles). */
 const ADM_RANGE = { "data-baavent": ["dec26", 0], "data-bavn": ["dec26", 1], "data-baroinoel": ["dec26", 2],
-  "data-bamj": ["jeux27", 0], "data-baticket": ["jeux27", 1], "data-basem": ["jeux27", 2], "data-batres": ["jeux27", 3], "data-baenq": ["jeux27", 4],
+  "data-bamj": ["jeux27", 0], "data-baticket": ["jeux27", 1], "data-basem": ["jeux27", 2], "data-batres": ["jeux27", 3], "data-baenq": ["jeux27", 4], "data-bavm": ["jeux27", 5],
   "data-bacirc": ["saison27", 0], "data-barideau": ["saison27", 1], "data-bacoupe": ["saison27", 2], "data-baacc": ["saison27", 3], "data-baleg": ["saison27", 4], "data-bafusee": ["saison27", 4], "data-baunique": ["saison27", 5], "data-batonan": ["saison27", 6], "data-etape": ["saison27", 9],
   "data-bafailles": ["dec27", 0], "data-bafaessai": ["dec27", 0], "data-baroifa": ["dec27", 1], "data-bacoffre": ["dec27", 2], "data-baaw": ["dec27", 3], "data-bava": ["dec27", 4],
   "data-ba2028": ["futur", 0], "data-ba2029": ["futur", 1], "data-ba2030": ["futur", 2] };
@@ -121,6 +121,7 @@ function htmlApercus() {
   if (apercuVisible("cartes2028")) h += admTuile('data-ba2029="1"', "🗺️", "Cartes 2029 · les 12 univers", "les cartes 2D de 2029 et leur accessoire de tête (même galerie : choix de l'année en haut) ; rien n'est envoyé", '<em class="fin">→ 2029</em>');   // 09/12/2026 : js/cartes-2029.js
   if (apercuVisible("cartes2028")) h += admTuile('data-ba2030="1"', "🗺️", "Cartes 2030 · les 12 univers", "les cartes 2D de 2030 et leur accessoire de tête (même galerie : choix de l'année en haut) ; rien n'est envoyé", '<em class="fin">→ 2030</em>');   // 09/12/2026 : js/cartes-2030.js
   h += '<div class="adm-etiq">🏆 Fin de saison</div>' + admTuile('data-baaw="1"', "🏆", "Versus Awards 2027", "le vote du 10 au 31 décembre 2027 : cartes 2D et 3D, top 3 des grands jeux ; rien n'est envoyé", '<em class="fin">→ 10/12/27<small>résultats 1/1/28</small></em>') +
+    admTuile('data-bavm="1"', "🗳️", "Le vote de mi-saison", "du 15 au 30 juin 2027 : le jury des cartes 2D et 3D, ton jeu préféré, les 4 rendez-vous du mois et le pari ; rien n'est envoyé", '<em class="fin">→ 15/06/27<small>résultats 1/7/27</small></em>') +   // js/46-vote-mi27.js
     admTuile('data-bava="1"', "🌀", "Le jeu des Failles préféré", "le vote de l'Avent 2027, du 25 au 31 décembre 2027 : 17 duels entre les 18 jeux des Failles ; rien n'est envoyé", '<em class="fin">→ 25/12/27<small>résultats 1/1/28</small></em>') +   // js/32-vote-avent27.js
     admTuile('data-baleg="1"', "✨", "Annonce d'une Légende", "ce que voit chaque joueur quand quelqu'un décroche une Légende (et la version « C'est toi ! ») ; exemple inventé", '<em class="fin">dès la 1<sup>re</sup><small>›</small></em>') +
     admTuile('data-batonan="1"', "🎞️", "« Ton année » du 1er janvier", "tes cartes de l'année (places, points, trophées), comme chaque joueur le 1er janvier ; rien n'est noté", '<em class="fin">le 1/1<small>›</small></em>') +
@@ -362,6 +363,7 @@ function brancherBlocAdmin(blk) {
     else if (ds.baacc) admLancer("acc", apercuAccessoires);
     else if (ds.bavn) admLancer("votenoel", () => ouvrirVoteNoel({ apercu: true }));   // 🗳️ js/25-vote-noel.js
     else if (ds.baaw) admLancer("", () => ouvrirAwards({ apercu: true }));
+    else if (ds.bavm) admLancer("", () => ouvrirVoteMi({ apercu: true }));   // 🗳️ js/46-vote-mi27.js
     else if (ds.bava) admLancer("", () => ouvrirVoteAvent({ apercu: true }));   // 🌀 js/32-vote-avent27.js
     else if (ds.batonan) admLancer("", () => { if (typeof apercuTonAnnee === "function") apercuTonAnnee(); });   // 🎞️ js/40-ton-annee.js
     else if (ds.bafusee) admLancer("", () => { if (typeof apercuTitres === "function") apercuTitres(); });   // ⚔️ js/3-podium.js

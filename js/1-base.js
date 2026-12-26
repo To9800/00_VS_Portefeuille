@@ -516,7 +516,7 @@ function nouveauRid() { const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuv
 function lectureApi(c) {
   const a = String(c && c.action || ""), op = String(c && c.op || "");
   if (/^(data|ping|demarrage|codes|jeux|tresors|coffre|tickets|santeMoi|monReleve|aventParticipation|mouchard)$/.test(a)) return true;
-  if (/^(voteNoel|voteAvent|awards)$/.test(a)) return op !== "voter";
+  if (/^(voteNoel|voteAvent|voteMi|awards)$/.test(a)) return op !== "voter";
   if (a === "mj") return op !== "geste";
   if (/^(semaine|montagnes|croiseur|coupdefeu|chocolaterie|fuite|traversee|grappin|croquet|anneau|hibou)$/.test(a)) return op !== "partie" && op !== "debut";
   if (a === "ver") return op !== "coup" && op !== "debut" && op !== "pause" && op !== "reprise";   // ⏸ 15/12/2026 : la pause et la reprise sont des écritures (heure du serveur), comme l'orientation

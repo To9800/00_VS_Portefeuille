@@ -13033,6 +13033,41 @@
     SCENES.set(cle, v); while (SCENES.size > 2) SCENES.delete(SCENES.keys().next().value);
     return v;
   }
+  /* 26/12/2026 (Théo : « ça bugge encore un peu, alléger la 3D ») · NE DESSINER QUE CE QUI SE VOIT. Avant, toute la carte (80 000 à 180 000 triangles) était
+     envoyée à chaque image, même zoomé sur un coin. Le décor fixe est découpé en blocs de BL_N triangles DANS L'ORDRE OÙ IL A ÉTÉ CONSTRUIT (un objet = des triangles
+     qui se suivent), chacun avec sa boîte [min, max] ; à chaque image, les blocs hors du champ de la caméra sont sautés. Rien n'est retrié, rien n'est retiré :
+     l'image est la même au pixel près. Test : outils-tests/tdecoupe3d.js */
+  const BL_N = 48, BL_TROU = 3;   // triangles par bloc ; jusqu'à 3 blocs cachés entre deux visibles : dessinés quand même (moins d'appels)
+  function blocs(g) {
+    if (g.bl) return g.bl; const d = g.f, pas = BL_N * 30, n = Math.ceil(d.length / pas), b = new Float32Array(n * 6);
+    for (let i = 0; i < n; i++) { let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; const f = Math.min(d.length, (i + 1) * pas);
+      for (let j = i * pas; j < f; j += 10) { const x = d[j], y = d[j + 1], z = d[j + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      b.set([x0, y0, z0, x1, y1, z1], i * 6); }
+    return (g.bl = b);
+  }
+  const CHAMP = new Float32Array(20);
+  /** les 5 plans du champ de vision (gauche, droite, bas, haut, devant) d'après la matrice PV */
+  function champ(m) { for (let k = 0; k < 5; k++) { const a = k < 4 ? k >> 1 : 2, s = k < 4 && k & 1 ? -1 : 1; for (let j = 0; j < 4; j++) CHAMP[k * 4 + j] = m[j * 4 + 3] + s * m[j * 4 + a]; } }
+  /** un objet animé (sphère S = { c, r } dans son repère, matrice M) touche-t-il le champ de vision ? */
+  function sphereVue(M, S) {
+    const c = S.c, x = M[0] * c[0] + M[4] * c[1] + M[8] * c[2] + M[12], y = M[1] * c[0] + M[5] * c[1] + M[9] * c[2] + M[13], z = M[2] * c[0] + M[6] * c[1] + M[10] * c[2] + M[14];
+    const r = S.r * Math.hypot(M[0], M[1], M[2], M[4], M[5], M[6], M[8], M[9], M[10]) + .5, P = CHAMP;   // norme de la matrice entière : toujours au moins l'étirement réel (objets étirés compris)
+    for (let k = 0; k < 20; k += 4) if (P[k] * x + P[k + 1] * y + P[k + 2] * z + P[k + 3] < -r * Math.hypot(P[k], P[k + 1], P[k + 2])) return false;
+    return true;
+  }
+  /** dessine un tampon du décor fixe, sans ses blocs hors champ (champ() d'abord) */
+  function dessinerVus(gl, t) {
+    const b = t.bl; if (!b) { gl.drawArrays(gl.TRIANGLES, 0, t.n); return; }
+    const n = b.length / 6, P = CHAMP, V3 = BL_N * 3; let d0 = -1, der = -1;
+    for (let i = 0, q = 0; i < n; i++, q += 6) {
+      let vu = true;
+      for (let k = 0; k < 20; k += 4) if (P[k] * b[P[k] > 0 ? q + 3 : q] + P[k + 1] * b[P[k + 1] > 0 ? q + 4 : q + 1] + P[k + 2] * b[P[k + 2] > 0 ? q + 5 : q + 2] + P[k + 3] < -.01) { vu = false; break; }
+      if (!vu) continue;
+      if (d0 >= 0 && i - der - 1 > BL_TROU) { gl.drawArrays(gl.TRIANGLES, d0 * V3, (der - d0 + 1) * V3); d0 = -1; }
+      if (d0 < 0) d0 = i; der = i;
+    }
+    if (d0 >= 0) gl.drawArrays(gl.TRIANGLES, d0 * V3, Math.min(t.n, (der + 1) * V3) - d0 * V3);
+  }
   function lier(gl, P, t) { gl.bindBuffer(gl.ARRAY_BUFFER, t.b); gl.vertexAttribPointer(P.A.aP, 3, gl.FLOAT, false, 40, 0); gl.vertexAttribPointer(P.A.aN, 3, gl.FLOAT, false, 40, 12); gl.vertexAttribPointer(P.A.aC, 4, gl.FLOAT, false, 40, 24); }
 
   /* audit B6 : testé UNE fois, et le contexte d'essai est rendu aussitôt (avant, chaque appel ouvrait un contexte 3D jamais libéré :
@@ -13079,7 +13114,8 @@
     const t0c = performance.now();
     const S = sceneDe([o.circuit, o.ambiance || "", A.nuit, Z.atoutCol, Z.piegeCol, NIV].join("|"), () => construire(def, T, A, Z));
     const B = { sol: tampon(gl, S.sol), solOv: tampon(gl, S.solOv), piste: tampon(gl, S.piste), pisteOv: tampon(gl, S.pisteOv), eau: S.eau ? tampon(gl, S.eau) : null };
-    const RO = (S.rotors || []).map(x => Object.assign({ b: tampon(gl, x), sph: x.a && x.a.vivant ? sphereGeo(x.f) : null }, x));   // sph : pour la garde « course calme »
+    ['sol', 'solOv', 'piste', 'pisteOv'].forEach(k => { if (S[k].f && S[k].f.length) B[k].bl = blocs(S[k]); });   // 26/12/2026 : seulement ce qui se voit (dessinerVus)
+    const RO = (S.rotors || []).map(x => Object.assign({ b: tampon(gl, x), sph: x.a && x.a.vivant ? sphereGeo(x.f) : null, sv: sphereGeo(x.f) }, x));   // sph : pour la garde « course calme »
     // v20.52 · effets de course (Grand Prix seulement, o.effets) : gerbes de neige derrière les voitures à Noël. Coupé si « réduire les animations ».
     // 26/11/2026 (Théo) · plus de météo du marché : ni pluie, ni orage, ni tempête, ni grand soleil doré (l'ambiance de beau temps, toujours)
     const ANI = ANIM(), FX = !!o.effets && ANI;
@@ -13202,12 +13238,12 @@
       gl.uniform1f(U.uAmb, A.amb + fl * .4); gl.uniform3fv(U.uFog, A.brouillard); gl.uniform1f(U.uDens, A.brume); gl.uniform3fv(U.uCam, I.cam.e); gl.uniform1f(U.uFlash, fl); gl.uniform1f(U.uT, t); gl.uniform4f(U.uTint, 1, 1, 1, 0);
       const ident = modele(0, 0, 0, 0, 0, 1);
       gl.uniformMatrix4fv(U.uM, false, ident); gl.uniform1f(U.uEau, 0);
-      gl.uniform1f(U.uSpec, 0); lier(gl, PL, B.sol); gl.drawArrays(gl.TRIANGLES, 0, B.sol.n);
-      gl.uniform1f(U.uSpec, 0); lier(gl, PL, B.piste); gl.drawArrays(gl.TRIANGLES, 0, B.piste.n);
+      gl.uniform1f(U.uSpec, 0); champ(PV); lier(gl, PL, B.sol); dessinerVus(gl, B.sol);
+      gl.uniform1f(U.uSpec, 0); lier(gl, PL, B.piste); dessinerVus(gl, B.piste);
       // surcouches (marquages, fenêtres, champs) : poussées vers la caméra, elles ne scintillent plus
       gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4);
-      if (B.solOv.n) { gl.uniform1f(U.uSpec, 0); lier(gl, PL, B.solOv); gl.drawArrays(gl.TRIANGLES, 0, B.solOv.n); }
-      if (B.pisteOv.n) { lier(gl, PL, B.pisteOv); gl.drawArrays(gl.TRIANGLES, 0, B.pisteOv.n); }
+      if (B.solOv.n) { gl.uniform1f(U.uSpec, 0); lier(gl, PL, B.solOv); dessinerVus(gl, B.solOv); }
+      if (B.pisteOv.n) { lier(gl, PL, B.pisteOv); dessinerVus(gl, B.pisteOv); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
       if (B.eau) { gl.uniform3fv(U.uSky, mel(A.horizon, [1, 1, 1], A.nuit ? .05 : .25)); gl.uniform1f(U.uSpec, .9); gl.uniform1f(U.uEau, 1); lier(gl, PL, B.eau); gl.drawArrays(gl.TRIANGLES, 0, B.eau.n); gl.uniform1f(U.uEau, 0); }
       // feux du portique de départ
@@ -13229,6 +13265,7 @@
       // décors qui tournent (ailes du moulin…) ; décor VIVANT : un rotor qui a a.vivant suit la course (voir contexteVivant)
       gl.uniform4f(U.uTint, 1, 1, 1, 0); let CV = null, GC = null; RO.forEach(x => { let M = x.a && x.a.vivant ? x.a.vivant(x, t, CV || (CV = contexteVivant(I, VV))) : matRotor(x, t); if (!M) return;   // course calme : la garde (voir gardeVivant)
         if (x.sph && courseCalme(CV)) { M = gardeVivant(x, M, GC || (GC = { PV, proj: VP.proj, W, H: Hh, VV, q: I.qEff || 1 })); if (!M) return; } else if (x.sph) x.gk = x.gtp = undefined;
+        if (x.sv && !sphereVue(M, x.sv)) return;   // 26/12/2026 : objet animé hors du champ
         gl.uniformMatrix4fv(U.uM, false, M); lier(gl, PL, x.b); gl.drawArrays(gl.TRIANGLES, 0, x.b.n); });
       gl.uniform1f(U.uSpec, 0);
       [PL.A.aN].forEach(a => gl.disableVertexAttribArray(a));

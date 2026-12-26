@@ -105,7 +105,7 @@ const POSER_CLASSEMENT = () => {
     await nettoyer(p); await p.screenshot({ path: DOSSIER + "/2-vitrine-badges-bourse-decembre" + suf + ".png" });
     // 4 bis. v24.33 « Tout » : les deux familles, chacune ses réglages
     await p.evaluate(() => document.querySelector('[data-vit-bdgong="tout"]').click()); await p.waitForTimeout(500); v = await lire();
-    ok(v.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux" && v.b.join() === "lutin*@badgesj" && /Pas encore de badge de la Bourse/.test(v.t) && v.deb <= 0, "Tout : Bourse puis Jeux, l'une sous l'autre" + s, { o: v.o, b: v.b });
+    ok(v.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux" && v.b.join() === "lutin*@badgesj" && /Bourse : rien encore/.test(v.t) && !/Pas encore de badge de la Bourse/.test(v.t) && v.deb <= 0, "Tout : mes badges Jeux d'abord, une ligne pour la Bourse encore vide" + s, { o: v.o, b: v.b });
     { const n = posts.length; await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(600); const q = posts[posts.length - 1].equip; ok(posts.length === n + 1 && q.badgesj.length === 0 && q.badges === null && (await lire()).o[0] === "Tout*", "Tout : retirer le Lutin ne touche que les Jeux, on reste sur Tout" + s, q);
       await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(600); }
     // 5. classements des jeux : badges + plaque Jeux, sans déborder

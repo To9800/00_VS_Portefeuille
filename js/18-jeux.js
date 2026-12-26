@@ -159,7 +159,7 @@ function jxHtmlJouer() {
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
     if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
-    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim) ori27Charger(); }   // 🧭 la course d'orientation du mois (du 22 au dernier jour, 10/12/2026)
+    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim && j >= ori27Ouvre(mois)) ori27Charger(); }   // 🧭 la course d'orientation du mois (du 16 au dernier jour, 26/12/2026 ; verrouillée avant)
     // 📣 les annonces du 20 déjà parues : déplacées dans 🏆 Classement, juste au-dessus de 📜 Mois passés (v23.10, Théo 12/12/2026)
     if (jxApercuTout()) h += jxHtmlApercu();
     if (!h && typeof htmlSouvenirs27 === "function" && !(typeof MJ !== "undefined" && MJ && MJ.courant)) h = htmlSouvenirs27();   // 🔗 2028 (décision 3) : rien d'ouvert → « Souvenirs 2027 » (js/44-annees.js)
@@ -222,7 +222,7 @@ function jxHtmlApercu() {
     (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
-    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(22) + " · aperçu : balises d'exemple, vue joueur au 22", bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") +   // 🧭 10/12/2026
+    (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(ori27Jour(m)) + " · aperçu : balises d'exemple, vue joueur au " + ori27Jour(m), bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") +   // 🧭 10/12/2026
     (typeof oaApercu === "function" ? li("🆕", "🆕 La bannière « Ça s'ouvre aujourd'hui »", "en haut de l'appli les jours d'ouverture · un toucher = la suivante · rien n'est noté", bt('data-jxap-ouvre="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🆕 15/12/2026 (js/38-ouvre-auj.js)
 
 }
@@ -254,7 +254,7 @@ function jxClicJouer(e) {
   if (d.jxenq !== undefined) { if (typeof enqOuvrir === "function") enqOuvrir(+d.jxenq); return; }   // 🔎 l'enquête du mois
   if (d.jxori !== undefined) { if (typeof ori27Ouvrir === "function") ori27Ouvrir(+d.jxori); return; }   // 🧭 la course d'orientation du mois
   if (!apercuAutorise()) return;   // 🛠️ tout ce qui suit est réservé à l'admin (double sécurité)
-  if (d.jxapOri) { if (typeof allerDateSim === "function") allerDateSim(String(+d.jxapOri).replace(/(\d{4})(\d\d)/, "$1-$2-22")); return; }   // 🧭 vue joueur au 22 (balises d'exemple)
+  if (d.jxapOri) { if (typeof allerDateSim === "function") allerDateSim(String(+d.jxapOri).replace(/(\d{4})(\d\d)/, "$1-$2-" + ori27Jour(+d.jxapOri))); return; }   // 🧭 vue joueur au jour d'ouverture (balises d'exemple)
   if (d.jxapOuvre) { if (typeof oaApercu === "function") oaApercu(+d.jxapOuvre); return; }   // 🆕 l'exemple de la bannière « Ça s'ouvre aujourd'hui »
   if (d.jxapEnq !== undefined) { if (typeof enqExemple === "function") enqExemple(); return; }   // 🔎 l'exemple (questions inventées, rien n'est envoyé)
   if (d.jxSemap) { ouvrirSemaine(d.jxSemap, { apercu: true }); return; }

@@ -163,8 +163,8 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
           c1: Zs ? dist(Zs.c[0]) : -1, c2: Zs ? dist(Zs.c[1]) : -1, cc: Zs ? Math.hypot(Zs.c[0][0] - Zs.c[1][0], Zs.c[0][1] - Zs.c[1][1]) : -1 }; });
       const avancer = s => p.evaluate(s => { ORI.t0 -= s * 1000; if (typeof cameraAuDepart === "function") cameraAuDepart(); GP_INST.api.reveiller && GP_INST.api.reveiller(); }, s);
       const z0 = await etat();
-      ok(z0.s < 60 && !z0.vis && !z0.ind, th + " · 💡 pas d'indice avant 1 minute de recherche (" + z0.s.toFixed(1) + " s)", z0);
-      await avancer(50 - z0.s); await p.waitForTimeout(800); { const z = await etat(); ok(!z.vis && !z.ind, th + " · 💡 toujours rien à 50 s de recherche", z); }
+      ok(z0.s < 60 && !z0.vis && /^💡 Indice dans \d+ s$/.test(z0.ind), th + " · 💡 pas de cercle avant 1 minute, mais le compte à rebours (" + z0.s.toFixed(1) + " s)", z0);
+      await avancer(50 - z0.s); await p.waitForTimeout(800); { const z = await etat(); ok(!z.vis && /^💡 Indice dans (9|10) s$/.test(z.ind), th + " · 💡 à 50 s : « Indice dans 10 s », toujours pas de cercle", z); }
       await avancer(11); await p.waitForTimeout(1500);
       const z1 = await etat();
       ok(z1.vis && z1.d1 > 50 && !z1.d2 && /Indice/.test(z1.ind) && /n°1/.test(z1.ind) && /cercle jaune/.test(z1.ind) && z1.indDans, th + " · 💡 à 1 minute : grand cercle jaune au sol + bandeau « Indice : la balise n°1 est dans le cercle jaune »", z1);
@@ -191,7 +191,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
       ok(zr.vis && zr.d2 > 50 && /Plus près/.test(zr.ind), th + " · 💡 après la pause, l'indice revient", zr);
       await p.evaluate(() => { const b = document.querySelector('.ori-b[data-ori="0"]'); toucherBalise(0, b); }); await p.waitForTimeout(500);
       const zt = await etat();
-      ok(zt.k === 1 && !zt.vis && !zt.ind && zt.s < 3, th + " · 💡 balise touchée : l'indice disparaît, la recherche de la n°2 repart de zéro (" + zt.s.toFixed(1) + " s)", zt);
+      ok(zt.k === 1 && !zt.vis && /^💡 Indice dans (5\d|60) s$/.test(zt.ind) && zt.s < 3, th + " · 💡 balise touchée : l'indice disparaît, le compte à rebours de la recherche de la n°2 repart de zéro (" + zt.s.toFixed(1) + " s)", zt);
       await avancer(61); await p.waitForTimeout(1200);
       const zk = await etat();
       ok(zk.vis && /n°2/.test(zk.ind) && zk.dans1, th + " · 💡 balise n°2 : 1 minute plus tard, son propre grand cercle (qui la contient)", zk);

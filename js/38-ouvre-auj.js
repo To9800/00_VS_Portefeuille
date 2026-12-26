@@ -2,7 +2,7 @@
    🆕 « ÇA S'OUVRE AUJOURD'HUI » (Théo, 15/12/2026, 17 h : « oui vas-y » ; docs/jeu/A_FAIRE.md n° 19)
    En 2027, les jeux du mois s'ouvrent à des jours différents : 🎮 le grand jeu le 1er (il a sa fenêtre, js/26-file-du-1er.js) ;
    🎲 le petit jeu et 📸 le concours photo le 8 (photo : janvier → novembre) ; 🗝️ la fouille et 🔎 l'enquête le 16 (fouille de
-   décembre 2027 : le 5) ; 🧭 la course d'orientation le 22. Rien ne signalait ces ouvertures.
+   décembre 2027 : le 5) ; 🧭 la course d'orientation le 16 aussi (février : le 14). Rien ne signalait ces ouvertures.
    · Une PETITE BANNIÈRE en haut de l'appli (comme celle des titres, .titres-bd), qui ne bloque rien :
        « 🆕 Ça s'ouvre aujourd'hui · 🗝️ la fouille et 🔎 l'enquête de janvier » le jour même ;
        « 🆕 Ouvert depuis le 16 · … » les jours suivants, tant que la personne ne l'a ni touchée ni fermée (seule la DERNIÈRE ouverture du mois).
@@ -46,7 +46,7 @@ function oaOuvertures(m) {
   try { if (typeof photoMoisOuvert === "function" && photoMoisOuvert(m)) add(PH_2027.jour, "photo", "📸", "le concours photo"); } catch (e) { }
   const F = jxFouilleDe(m); if (F) add(F.debut % 100, "fouille", "🗝️", "la fouille");
   if (typeof enqCarte2027 === "function") add(16, "enquete", "🔎", "l'enquête");
-  try { if (typeof ori27Def === "function" && ori27Def(m)) add(ORI27.jour, "ori", "🧭", "la course d'orientation"); } catch (e) { }
+  try { if (typeof ori27Def === "function" && ori27Def(m)) add(ori27Jour(m), "ori", "🧭", "la course d'orientation"); } catch (e) { }
   return Object.keys(J).map(Number).sort((a, b) => a - b).map(j => ({ jour: j, items: J[j] }));
 }
 /** la fouille du mois m est-elle ouverte selon le serveur ? true / false / null (pas encore de réponse) */

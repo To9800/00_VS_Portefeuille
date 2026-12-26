@@ -288,8 +288,10 @@ function htmlJxcEcran(M) {
 }
 /** le contenu du sous-onglet 🏆 Classement (appelé par htmlJeuxOnglet, js/18-jeux.js), avant les annonces et 📜 Mois passés */
 function htmlClassementOnglet() {
-  const haut = (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats() : "") + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats() : "");
-  const bas = (typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(true) : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats(true) : "");
+  // 🎄 en 2027, TOUT Noël 2026 au même endroit (Théo, 26/12/2026) : le vote du jeu de Noël préféré est rangé dans « 🎄 Noël 2026 », avec les mini-jeux ; plus rien dans « 🎮 Saison 2027 »
+  const s27 = typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible(), voteN = bas => typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(bas) : "";
+  const haut = (s27 ? "" : voteN()) + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats() : "");
+  const bas = (s27 ? "" : voteN(true)) + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats(true) : "");
   // 🛠️ décembre, admin : l'aperçu de 2027 (exemple inventé) ou Noël 2026
   const ap = typeof jxsSaison === "function" && !jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? '<div class="chips jx27-vues" data-jxb="jx27-vues" role="group" aria-label="Quel classement">' + [["noel", "🎄 Noël 2026"], ["2027", "🎮 2027 · aperçu"]].map(v =>
     '<button type="button" class="chip" data-jx27-vue="' + v[0] + '" aria-pressed="' + (JX27.vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>" : "";
@@ -298,7 +300,7 @@ function htmlClassementOnglet() {
     '<button type="button" class="chip" data-jx27-n26="' + v[0] + '" aria-pressed="' + (!!JX27.n26 === (v[0] === "1")) + '">' + v[1] + "</button>").join("") + "</div>" : "";
   let M; try { M = jxcEn2027() ? jxcModele27() : jxcModeleNoel(); } catch (e) { return haut + ap + n26 + '<p class="jx-vide" data-jxb="err">Le classement n\'a pas pu s\'afficher.</p>' + bas; }
   setTimeout(jxcCadrer, 0);
-  return haut + ap + n26 + htmlJxcEcran(M) + bas;
+  return haut + ap + n26 + (s27 && JX27.n26 ? voteN() + voteN(true) : "") + htmlJxcEcran(M) + bas;
 }
 /** le sélecteur défile de côté : la période choisie toujours visible (« 🗓️ Saison », au bout de la ligne, par défaut) */
 function jxcCadrer() {

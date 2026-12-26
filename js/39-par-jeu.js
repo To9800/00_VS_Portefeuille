@@ -78,7 +78,7 @@ function pjxDef(k, mois, ex) {
     if (!ex) try { const v = typeof enqDe === "function" ? enqDe(mois) : null; if (v && Array.isArray(v.classement)) { const n = typeof enqN === "function" ? enqN(v) : 3;
       o.l = v.classement.filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: (x.bonnes || 0) + "/" + n + " · " + enqDuree(x.s), v: x.s, b: x.bonnes || 0 }));
       o.ecart = (a, b) => b.b > a.b ? esc(b.nom) + " a " + (b.b - a.b) + " bonne" + (b.b - a.b > 1 ? "s" : "") + " réponse" + (b.b - a.b > 1 ? "s" : "") + " de plus" : "à <b>" + esc(enqDuree(Math.max(1, a.v - b.v))) + "</b> du 1er"; } } catch (e) { } }
-  else if (k === "orientation") { o = { ico: "🧭", nom: "La course d'orientation", debut: 22, mode: "une course chacun", note: "le meilleur temps : 6 balises, puis l'arrivée secrète." };
+  else if (k === "orientation") { o = { ico: "🧭", nom: "La course d'orientation", debut: typeof ori27Jour === "function" ? ori27Jour(mois) : 16, mode: "une course chacun", note: "le meilleur temps : 6 balises, puis l'arrivée secrète." };
     if (!ex) try { const v = typeof ori27Vue === "function" ? ori27Vue(mois) : null; if (v && Array.isArray(v.classement)) {
       o.l = v.classement.filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: oriTempsCourt(x.s), v: x.s }));
       o.ecart = (a, b) => "à <b>" + esc(oriTempsCourt(Math.max(1, a.v - b.v))) + "</b> du 1er"; } } catch (e) { } }

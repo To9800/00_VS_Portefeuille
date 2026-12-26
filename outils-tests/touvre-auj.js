@@ -1,7 +1,7 @@
 /* Test (15/12/2026, Théo : « oui vas-y », A_FAIRE n° 19) · 🆕 la bannière « Ça s'ouvre aujourd'hui » (js/38-ouvre-auj.js)
    1. un joueur, jour par jour (7, 8, 9, 15, 16, 17, 21, 22 de plusieurs mois de 2027, décembre 2026, décembre 2027) : la bonne bannière, ou rien ;
    2. une seule fois : ✕ ou toucher → plus jamais ce mois-ci pour cette date (rechargement) ; le toucher mène à 🎮 Jeux › Jouer ;
-      la suivante (le 22) arrive quand même ; la clé voyage avec la mémoire 🧠 (type « vu ») ;
+      la suivante (février : le 14) arrive quand même ; la clé voyage avec la mémoire 🧠 (type « vu ») ;
    3. la pastille rouge de 🎮 Jeux reste tant qu'un jeu ouvert ce mois-ci n'a pas été ouvert une fois ;
    4. le serveur dit « fouille pas encore ouverte » : la fouille n'est pas annoncée ;
    5. la file du 1er : la bannière attend qu'elle soit finie (et qu'aucune fenêtre ne soit ouverte) ;
@@ -38,7 +38,7 @@ async function page(b, o) {
     if (c.action === "tresors") { const ferme = o.prochain !== undefined ? o.prochain : mois >= 202701 && j % 100 < (mois === 202712 ? 5 : 16);
       return rep({ ok: true, tresors: [], trouves: [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
     if (c.action === "enquete") return rep({ ok: true, maintenant: t.getTime(), aujourdhui: j, enquetes: j % 100 >= 16 && mois >= 202701 ? [{ id: mois, ouvre: mois * 100 + 16, ferme: mois * 100 + 28, n: 5, choix: 5, ouverte: true, finie: false, titre: "EXEMPLE", carte: "EXEMPLE", circuit: "abudhabi", classement: [] }] : [] });
-    if (c.action === "orientation") return rep({ ok: true, aujourdhui: j, courses: j % 100 >= 22 ? [{ mois, ouverte: true, classement: [] }] : [] });
+    if (c.action === "orientation") return rep({ ok: true, aujourdhui: j, courses: j % 100 >= (mois % 100 === 2 ? 14 : 16) ? [{ mois, ouverte: true, classement: [] }] : [] });
     if (c.action === "photo") return rep({ ok: false, message: "EXEMPLE : pas de concours dans ce test" });
     if (c.action === "mj") return rep({ ok: true, ouvert: false });
     rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : c.action === "memoire" ? { ok: true, memoire: {} } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });
@@ -80,22 +80,22 @@ const lire = p => p.evaluate(() => {
     ["2027-01-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-09", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
     ["2027-01-10", /^🆕 Ouvert depuis le 8 🎲 le petit jeu et 📸 le concours photo de janvier/],
-    ["2027-01-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille et 🔎 l'enquête de janvier/],
-    ["2027-01-17", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],
-    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de janvier/],
-    ["2027-01-22", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de janvier/],
+    ["2027-01-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/],
+    ["2027-01-17", /^🆕 Ouvert depuis le 16 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/],
+    ["2027-01-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/],
+    ["2027-01-22", null],
     ["2027-01-15", null],   // v24.03 (check-up 17/12/2026) : « Ouvert depuis le … » 3 jours au plus
     ["2027-02-07", null],
     ["2027-02-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de février/],
-    ["2027-02-22", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/],
-    ["2027-03-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille et 🔎 l'enquête de mars/],
+    ["2027-02-14", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/],
+    ["2027-03-18", /^🆕 Ouvert depuis le 16 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de mars/],
     ["2027-04-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo d'avril/],
-    ["2027-04-22", /^🆕 Ça s'ouvre aujourd'hui 🧭 la course d'orientation d'avril/],
+    ["2027-04-16", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation d'avril/],
     ["2027-11-08", /^🆕 Ça s'ouvre aujourd'hui 🎲 le petit jeu et 📸 le concours photo de novembre/],
     ["2027-12-04", null],
     ["2027-12-05", /^🆕 Ça s'ouvre aujourd'hui 🗝️ la fouille de décembre/],
     ["2027-12-07", /^🆕 Ouvert depuis le 5 🗝️ la fouille de décembre/],   // pas de concours photo ni de petit jeu en décembre 2027
-    ["2027-12-16", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête de décembre/],
+    ["2027-12-16", /^🆕 Ça s'ouvre aujourd'hui 🔎 l'enquête et 🧭 la course d'orientation de décembre/],
     ["2028-01-16", null]];
   for (const [quand, att] of JOURS) {
     const { ctx, p, err } = await page(b, { quand, session: CLEMENT }); const e = await banniere(p, att ? 9000 : 6500), tag = " · joueur le " + quand;
@@ -103,7 +103,7 @@ const lire = p => p.evaluate(() => {
     if (att) { ok(!e.deb.length && !e.ell.length && e.y !== null && e.y < 140, "390 px : bannière en haut, rien ne déborde ni n'est coupé" + tag, e);
       ok(!MONTANT.test(e.bd), "jamais un montant" + tag, e.bd); }
     if (/^2026|^2028|2027-01-0[17]|2027-12-04/.test(quand)) ok(e.a && !e.a.oa, "pas de pastille 🆕 avant la date" + tag, e.a);
-    if (/2027-01-08|2027-01-16|2027-02-22/.test(quand)) ok(e.a && e.a.oa && e.a.jx, "pastille rouge de 🎮 Jeux allumée (nouveau jeu jamais ouvert)" + tag, e.a);
+    if (/2027-01-08|2027-01-16|2027-02-14/.test(quand)) ok(e.a && e.a.oa && e.a.jx, "pastille rouge de 🎮 Jeux allumée (nouveau jeu jamais ouvert)" + tag, e.a);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
 
   /* 2 · une seule fois (✕), puis toucher = 🎮 Jeux › Jouer ; la suivante arrive quand même */
@@ -117,13 +117,13 @@ const lire = p => p.evaluate(() => {
     ok(!err.length, "0 erreur JS (✕)", err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2027-01-17", session: CLEMENT, ls: { "versus.ouvreVu.202701": "16" } }); const e = await banniere(p, 6000);
     ok(!e.bd, "17/01, celle du 16 déjà vue : rien", e); ok(!err.length, "0 erreur JS (17/01 vue)", err); await ctx.close(); }
-  { const { ctx, p, err } = await page(b, { quand: "2027-02-22", session: CLEMENT, ls: { "versus.ouvreVu.202702": "16" } }); let e = await banniere(p);
-    ok(/Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/.test(e.bd), "22/02, celle du 16 déjà vue : la course d'orientation est annoncée", e);
+  { const { ctx, p, err } = await page(b, { quand: "2027-02-14", session: CLEMENT, ls: { "versus.ouvreVu.202702": "8" } }); let e = await banniere(p);
+    ok(/Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/.test(e.bd), "14/02, celle du 8 déjà vue : la course d'orientation est annoncée", e);
     await p.evaluate(() => document.querySelector(".ouvre-bd .ob-go").click()); await p.waitForTimeout(900);
     const r = await p.evaluate(() => ({ vue: vueActive(), mode: jxMode(), ong: jxOnglet(), ori: !!document.querySelector("#v-trophees .ori27-c"), bd: !!document.querySelector(".ouvre-bd"), vu: localStorage.getItem("versus.ouvreVu.202702") }));
-    ok(r.vue === "trophees" && r.mode === "jeux" && r.ong === "jouer" && r.ori && !r.bd && r.vu === "22", "un toucher : 🎮 Jeux › Jouer (carte 🧭 à l'écran), la bannière part, « vu » noté pour le 22", r);
+    ok(r.vue === "trophees" && r.mode === "jeux" && r.ong === "jouer" && r.ori && !r.bd && r.vu === "14", "un toucher : 🎮 Jeux › Jouer (carte 🧭 à l'écran), la bannière part, « vu » noté pour le 22", r);
     await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); e = await banniere(p, 6000);
-    ok(!e.bd, "22/02 rechargée après le toucher : plus de bannière", e); ok(!err.length, "0 erreur JS (toucher)", err); await ctx.close(); }
+    ok(!e.bd, "14/02 rechargée après le toucher : plus de bannière", e); ok(!err.length, "0 erreur JS (toucher)", err); await ctx.close(); }
 
   /* 3 · la pastille rouge tant qu'un nouveau jeu n'a pas été ouvert une fois (16/01 : photo, fouille, enquête) */
   { const { ctx, p, err } = await page(b, { quand: "2027-01-16", session: CLEMENT, ls: { "versus.ouvreVu.202701": "16" } });
@@ -139,8 +139,10 @@ const lire = p => p.evaluate(() => {
     ok(s.oa && s.pas && s.l.includes("photo"), "photo ouverte : la pastille reste (fouille et enquête jamais ouvertes)", s);
     ok(await toucher("[data-jxenq]"), "le bouton de l'enquête est là"); s = await etat();
     ok(s.oa && s.pas && s.l.includes("enquete"), "enquête ouverte : la pastille reste (fouille)", s);
+    ok(await toucher("[data-jxori]"), "le bouton de la course d'orientation est là"); await p.evaluate(() => document.querySelectorAll(".ori27-ov").forEach(x => x.remove())); s = await etat();
+    ok(s.oa && s.pas && s.l.includes("ori"), "course d'orientation ouverte : la pastille reste (fouille)", s);
     ok(await toucher("[data-jxf-piste]"), "le bouton « 🗝️ Fouiller » est là"); s = await etat();
-    ok(!s.oa && !s.pas && s.l.length === 3, "les 3 ouverts une fois : la pastille s'éteint", s);
+    ok(!s.oa && !s.pas && s.l.length === 4, "les 4 ouverts une fois : la pastille s'éteint", s);
     await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.waitForTimeout(2500);
     await p.evaluate(() => { window.jxSemaineAFaire = () => false; window.mjAFaire = () => false; window.aventCaseAttend = () => false; });
     s = await etat(); ok(!s.oa, "rechargée : la pastille reste éteinte", s);
@@ -148,7 +150,7 @@ const lire = p => p.evaluate(() => {
 
   /* 4 · le serveur dit « fouille pas encore ouverte » le 16 : seulement l'enquête */
   { const { ctx, p, err } = await page(b, { quand: "2027-01-16", session: CLEMENT, prochain: true }); const e = await banniere(p);
-    ok(/Ça s'ouvre aujourd'hui 🔎 l'enquête de janvier ›/.test(e.bd) && !/fouille/.test(e.bd), "le serveur dit « pas encore » : la fouille n'est pas annoncée", e);
+    ok(/Ça s'ouvre aujourd'hui 🔎 l'enquête et 🧭 la course d'orientation de janvier ›/.test(e.bd) && !/fouille/.test(e.bd), "le serveur dit « pas encore » : la fouille n'est pas annoncée", e);
     ok(!err.length, "0 erreur JS (serveur en retard)", err); await ctx.close(); }
 
   /* 5 · la file du 1er d'abord (une fenêtre de la file ouverte : la bannière attend, puis arrive) */
@@ -161,8 +163,8 @@ const lire = p => p.evaluate(() => {
     ok(!err.length, "0 erreur JS (file du 1er)", err); await ctx.close(); }
 
   /* 6 · admin : vue joueur à une date (rien de noté pour de vrai) */
-  { const { ctx, p, err, req } = await page(b, { quand: "2026-12-15", session: ADMIN, admin: true, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-02-22" } });
-    let e = await banniere(p); ok(/Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/.test(e.bd), "admin en vue joueur au 22/02/2027 : la bannière se voit en avance", e);
+  { const { ctx, p, err, req } = await page(b, { quand: "2026-12-15", session: ADMIN, admin: true, ls: { "versus.vueJoueur": "Théo", "versus.dateSim": "2027-02-14" } });
+    let e = await banniere(p); ok(/Ça s'ouvre aujourd'hui 🧭 la course d'orientation de février/.test(e.bd), "admin en vue joueur au 14/02/2027 : la bannière se voit en avance", e);
     await p.evaluate(() => document.querySelector(".ouvre-bd .ob-x").click()); await p.waitForTimeout(200); e = await lire(p);
     ok(!e.bd && !Object.keys(e.vu).length, "vue joueur : fermée, rien n'est noté pour de vrai (mémoire de session)", e.vu);
     ok(!req.some(x => /^(memoire|orientation|enquete|photo)\//.test(x) && !/etat/.test(x)), "vue joueur : aucune écriture vers le serveur", req);
@@ -178,14 +180,14 @@ const lire = p => p.evaluate(() => {
     ok(/Aperçu admin/.test(e.bd) && /📸 le concours photo de janvier/.test(e.bd) && !Object.keys(e.vu).length, "▶ Voir : l'exemple du 8 janvier, marqué « Aperçu admin », rien n'est noté", e);
     await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); await p.screenshot({ path: path.join(DOSSIER, "admin-apercu" + (sombre ? "-sombre" : "-clair") + ".png") });
     await p.evaluate(() => document.querySelector('[data-jxap-ouvre="202701"]').click()); await p.waitForTimeout(300); e = await lire(p);
-    ok(/🗝️ la fouille et 🔎 l'enquête de janvier/.test(e.bd), "▶ Voir encore : l'exemple du 16", e.bd);
+    ok(/🗝️ la fouille, 🔎 l'enquête et 🧭 la course d'orientation de janvier/.test(e.bd), "▶ Voir encore : l'exemple du 16", e.bd);
     ok(!err.length, "0 erreur JS (Tout afficher)" + (sombre ? " (sombre)" : ""), err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2026-12-15", session: CLEMENT, admin: true, ls: { "versus.apercuSaison": "1", "versus.vueJoueur": "Clément", "versus.dateSim": "2027-01-16" } });
     const e = await banniere(p, 6500); ok(!e.bd, "un joueur qui force les réglages de l'admin (date simulée au 16/01/2027) : aucune bannière", e);
     ok(!err.length, "0 erreur JS (joueur qui force)", err); await ctx.close(); }
 
   /* 7 · captures 390 px @2, clair et sombre (+ animations réduites) */
-  for (const sombre of [false, true]) for (const [quand, nom, ls] of [["2027-01-08", "08-janv", {}], ["2027-01-16", "16-janv", {}], ["2027-01-17", "17-janv-depuis", {}], ["2027-02-22", "22-fev", { "versus.ouvreVu.202702": "16" }]]) {
+  for (const sombre of [false, true]) for (const [quand, nom, ls] of [["2027-01-08", "08-janv", {}], ["2027-01-16", "16-janv", {}], ["2027-01-17", "17-janv-depuis", {}], ["2027-02-14", "14-fev", { "versus.ouvreVu.202702": "8" }]]) {
     const { ctx, p, err } = await page(b, { quand, session: CLEMENT, sombre, dsf: 2, ls, reduit: nom === "16-janv" && sombre });
     const e = await banniere(p); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500);
     const n = "joueur-" + nom + (sombre ? "-sombre" : "-clair"); await p.screenshot({ path: path.join(DOSSIER, n + ".png") });

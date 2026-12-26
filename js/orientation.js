@@ -55,11 +55,14 @@ function oriDuree(s) { s = Math.max(0, +s || 0); const m = Math.floor(s / 60), r
 function oriFermee(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.caseAvent && typeof aventNouveauOuvert === "function" && !aventNouveauOuvert(P.caseAvent)); }
 /** secondes de course : depuis ▶ (ou le départ noté par le serveur, en reprise), moins les pauses comptées ; figé pendant une pause */
 function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? ORI.pause.d : Date.now(); return Math.max(0, (now - ORI.t0) / 1000 - (ORI.pc || 0)); }
+/** 🧭 la règle de 2027 en 4 étapes courtes (Théo, 26/12/2026 : « j'ai pas compris les indices… à quoi ça sert, les photos à côté ») : [icône, titre, texte] */
+function oriEtapes(P) { return [
+  ["🔎", "Trouve les " + P.n + " balises", "dans l'ordre. Elles ne se voient que de près : zoome !"],
+  ["💡", "Bloqué ?", "Après 1 minute, un cercle montre la zone de la balise ; après 2 minutes, un plus petit. C'est gratuit."],
+  ["📸", "La photo :", "chaque balise en découvre un morceau. Elle montre l'arrivée secrète (au milieu), pas les balises."],
+  ["🏁", "L'arrivée :", "photo complète ? Reconnais l'endroit, va toucher le drapeau : le chrono s'arrête."]]; }
 function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
-  if (P.photo) return P.n + " balises numérotées sont cachées sur la carte 3D du mois. Trouve-les dans l'ordre, de 1 à " + P.n + " : chacune découvre un morceau de la photo mystère. " +
-    "La photo montre l'arrivée secrète, juste au milieu : reconnais l'endroit et va toucher le drapeau 🏁 pour arrêter le chrono. " +
-    "Une balise n'apparaît que de près : si ce n'est pas la bonne, retiens où elle est ! Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte, puis une plus petite au bout de 2 minutes. " +
-    "⏸ Pause possible " + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout. Si tu quittes en route, le chrono continue.";
+  if (P.photo) return oriEtapes(P).map(x => x[1] + " " + x[2]).join(" ");
   return P.n + " balises numérotées sont cachées sur la carte 3D de " + P.lieu + ". Trouve-les dans l'ordre, de 1 à " + P.n + ", le plus vite possible. " +
     "Une balise n'apparaît que de près, son numéro aussi : si ce n'est pas la bonne, retiens où elle est ! Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte, puis une plus petite au bout de 2 minutes. " +
     "La carte s'ouvre en grand : le chrono ne part que quand tu touches ▶ Partir, et s'arrête à la balise n°" + P.n + ". Zoome bien : de loin, on ne voit rien. " +
@@ -191,7 +194,7 @@ function oriVeiller() {
   if (ok) { R.pret = R.pret || now; R.coupe = 0; } else { R.pret = 0; if (!R.coupe) R.coupe = now; }
   const err = !ok && (R.t0 ? now - R.coupe > ORI_COUPEE_MS : now - R.ouvert > ORI_CARTE_MS);
   oriEtat(ok && now - R.pret >= 800, err);   // ▶ actif seulement si la carte tient depuis un moment (une 3D coupée juste après sa 1re image ne compte pas)
-  if (R.t0) { const c = R.dom && R.dom.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule());
+  if (R.t0) { const c = R.dom && R.dom.querySelector(".ori-chr span"); if (c) c.textContent = oriDuree(oriEcoule()); oriCompteIndice();
     if (R.zs && oriNiveau() !== R.niv) { const a = GP_INST && GP_INST.api; oriIndices(a, !!R.libre); try { if (a && a.reveiller) a.reveiller(); } catch (e) { } } }   // 💡 l'indice s'allume même si la 3D dort
   if (R.pause && R.pause.ok && !R.pause.envoi) { const reste = Math.max(0, ORI_PAUSE_S - R.ps - (now - R.pause.d) / 1000), v = R.dom && R.dom.querySelector(".ori-voile [data-reste]");
     if (v) v.textContent = oriMinSec(reste);
@@ -237,6 +240,7 @@ async function partirOrientation(bt) {
     oriCourseGarder(R); if (depuis) toast("⏱️ Course reprise : le chrono a continué (" + oriDuree(depuis) + "). Cherche " + (oriArrivee(R.k) ? "l'arrivée secrète 🏁" : "la balise n°" + (R.k + 1)) + "."); }
   if (typeof cameraAuDepart === "function") cameraAuDepart();
   poserOrientationDOM();
+  if (R.photo && R.photo.url && !R.k) toast("🧭 Cherche la balise n°1 en zoomant sur la carte. En haut à droite : la photo de l'arrivée 🏁, pas celle des balises.");
   if (window.SONS && SONS.clic) SONS.clic();
 }
 
@@ -267,10 +271,10 @@ function oriPhotoHtml(R) {
 function oriPhotoMaj(nouveau) {
   const R = ORI, b = R && R.dom && R.dom.querySelector(".ori-ph"); if (!b || !R.photo) return; const n = Math.min(R.k, 6);
   b.querySelectorAll("i").forEach(i => { const rang = ORI_MORCEAUX.indexOf(+i.dataset.m), vu = rang < n; if (vu && !i.classList.contains("vu")) { i.style.backgroundImage = 'url("' + R.photo.url + '")'; i.classList.add("vu"); if (nouveau) i.classList.add("neuf"); } });
-  b.querySelector("small").textContent = n >= 6 ? "🏁 L'arrivée est au milieu" : "📸 " + n + "/6"; b.classList.toggle("complete", n >= 6);
+  b.querySelector("small").textContent = n >= 6 ? "🏁 L'arrivée est au milieu" : "🏁 Photo de l'arrivée · " + n + "/6"; b.classList.toggle("complete", n >= 6);
   b.setAttribute("aria-label", "Photo mystère : " + n + " morceau" + (n > 1 ? "x" : "") + " sur 6. Toucher pour l'agrandir ou la réduire.");
 }
-function oriPhotoGrand(on) { const b = ORI && ORI.dom && ORI.dom.querySelector(".ori-ph"); if (b) { b.classList.toggle("grand", !!on); b.setAttribute("aria-expanded", on ? "true" : "false"); } }
+function oriPhotoGrand(on) { const b = ORI && ORI.dom && ORI.dom.querySelector(".ori-ph"); if (b) { b.classList.toggle("grand", !!on); ORI.dom.classList.toggle("ori-phg", !!on); b.setAttribute("aria-expanded", on ? "true" : "false"); } }
 
 /* ---------- ⏸ la pause (Théo, 08/12/2026) : aucun avantage ----------
    La carte est COUVERTE (voile opaque) et les balises éteintes : impossible de repérer pendant la pause. Le chrono s'arrête : le serveur note l'heure
@@ -339,7 +343,7 @@ function oriNet(on) {
 }
 function poserOrientationDOM() {
   const pi = document.getElementById("gp-piste"); if (!pi) return;
-  pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err, .ori-zone, .ori-ind, .ori-ph").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur");
+  pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err, .ori-zone, .ori-ind, .ori-ph").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur", "ori-phg");
   if (!ORI) return;
   ORI.dom = pi; ORI.m = {};
   if (!ORI.t0) {   // avant ▶ : la carte, et l'encadré du départ en bas
@@ -379,6 +383,7 @@ function poserOrientationDOM() {
 function majOrientation(api, pi) {
   if (!ORI || ORI.fin) return;
   if (api && api.type === "3d") ORI.img = GP_INST;   // une image dessinée : la carte est là
+  oriVoitures(api, ORI, false);
   oriNet(true);   // le plein écran s'ouvre un peu après le départ : posé dès qu'il est là (ne fait rien s'il l'est déjà)
   if (!ORI.t0) { if (!pi.querySelector(".ori-dep")) poserOrientationDOM(); return; }
   if (!pi.querySelector(".ori-hud")) { poserOrientationDOM(); return; }   // la piste a été redessinée (autre vue, plein écran) : on repose tout
@@ -427,6 +432,13 @@ const ORI_IND = [{ s: 60, r: 90, n: 48 }, { s: 120, r: 40, n: 32 }];   // Théo 
 /** secondes passées à chercher la balise en cours (0 avant ▶, en fin de course) */
 function oriRecherche() { const R = ORI; if (!R || !R.t0 || R.fin || !R.b || R.k >= R.b.length) return 0; return Math.max(0, oriEcoule() - (R.passes.length ? R.passes[R.passes.length - 1] : 0)); }
 /** 0 = pas d'indice, 1 = le grand cercle, 2 = + le petit (jamais en pause) */
+/** 💡 le compte à rebours de l'indice (Théo, 26/12/2026 : « j'ai pas eu d'indice ») : on sait qu'il arrive, et quand */
+function oriCompteIndice() {
+  const R = ORI, z = R && R.zs; if (!z || !z.ind || !R.t0 || R.pause || R.fin) return; const n = oriNiveau(), c = z.ind.querySelector(".ori-cp"); if (n >= 2 || !c) return;
+  const s = Math.max(1, Math.ceil(ORI_IND[n].s - oriRecherche() - (oriArrivee(R.k) && !R.photo.url ? ORI_IND[0].s : 0))), t = (n ? "Cercle plus petit dans " : "💡 Indice dans ") + s + " s"; if (c.textContent !== t) c.textContent = t;
+}
+/** 🏎️ sans les voitures pendant la course d'orientation : 5 voitures de moins à dessiner, et rien qui trompe l'œil ; rendues à la fin */
+function oriVoitures(api, R, on) { try { if (!api || api.type !== "3d" || !api.voitures) return; if (!on && api.voitures()) { api.voitures(false); R.voit = true; } else if (on && R.voit) { R.voit = false; api.voitures(true); } } catch (e) { } }
 function oriNiveau() { if (!ORI || ORI.pause || ORI.fin) return 0; const s = oriRecherche() + (oriArrivee(ORI.k) && !ORI.photo.url ? ORI_IND[0].s : 0); return s >= ORI_IND[1].s ? 2 : s >= ORI_IND[0].s ? 1 : 0; }
 /** les deux cercles de la balise k : centres décalés « au hasard » mais toujours les mêmes pour cette course (graine = jeton + numéro + position) ;
     la balise est dans le grand (à 25-55 m de son centre, rayon 90) et dans le petit (à 10-24 m, rayon 40), le petit tout entier dans le grand */
@@ -448,7 +460,8 @@ function oriIndices(api, libre) {
   const niv = R.t0 ? oriNiveau() : 0;
   if (niv !== R.niv || R.k !== R.nivK) { R.niv = niv; R.nivK = R.k; R.zcle = ""; z.svg.dataset.niv = niv;
     if (niv) { z.ind.innerHTML = niv === 1 ? "💡 <b>Indice</b> : " + (oriArrivee(R.k) ? "l'arrivée" : "la balise n°" + (R.k + 1)) + " est dans le <b class=\"ori-i1\">cercle jaune</b>" : "💡 <b>Plus près</b> : " + (oriArrivee(R.k) ? "l'arrivée" : "la n°" + (R.k + 1)) + " est dans le <b class=\"ori-i2\">cercle orange</b>"; z.ind.hidden = false; }
-    else { z.ind.hidden = true; z.ind.textContent = ""; } }
+    else { z.ind.innerHTML = ""; z.ind.hidden = !R.t0; }
+    if (niv < 2) z.ind.insertAdjacentHTML("beforeend", '<small class="ori-cp" aria-hidden="true"></small>'); oriCompteIndice(); }
   if (!niv || !libre || !api || !api.projeter) { if (z.svg.style.display !== "none") { z.svg.style.display = "none"; R.zcle = ""; } return; }
   const Z = oriZones(R.k), a = api.projeter(Z.pts[0][0]), b = api.projeter(Z.pts[0][12]);
   const cle = R.k + "|" + niv + "|" + (a && a.x !== undefined ? a.x.toFixed(1) + "," + a.y.toFixed(1) : "-") + "|" + (b && b.x !== undefined ? b.x.toFixed(1) + "," + b.y.toFixed(1) : "-") + "|" + (api.taille ? api.taille().w : 0);
@@ -459,8 +472,8 @@ function oriIndices(api, libre) {
 }
 /** avant ▶ (ou carte impossible) : on referme sans rien envoyer ; plein = fermer aussi le plein écran */
 function oriFermer(plein) {
-  const R = ORI; if (!R) return; if (R.veille) clearInterval(R.veille); ORI = null; oriNet(false);
-  const pi = R.dom || document.getElementById("gp-piste"); if (pi) { pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err, .ori-zone, .ori-ind, .ori-ph").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur"); }
+  const R = ORI; if (!R) return; if (R.veille) clearInterval(R.veille); ORI = null; oriVoitures(GP_INST && GP_INST.api, R, true); oriNet(false);
+  const pi = R.dom || document.getElementById("gp-piste"); if (pi) { pi.querySelectorAll(".ori-hud, .ori-b, .ori-fin, .ori-dep, .ori-go, .ori-voile, .ori-err, .ori-zone, .ori-ind, .ori-ph").forEach(e => e.remove()); pi.classList.remove("ori-enpause", "ori-erreur", "ori-phg"); }
   if (plein) try { if (GP_PLEIN) fermerPleinGP(); } catch (e) { }
 }
 function abandonnerOrientation() {
@@ -471,7 +484,7 @@ function abandonnerOrientation() {
 
 /* ---------- l'arrivée ---------- */
 async function finirOrientation() {
-  const R = ORI; if (!R) return; R.fin = true; if (R.veille) clearInterval(R.veille); oriNet(false);   // l'arrivée : la barre du haut et son ✕ reviennent
+  const R = ORI; if (!R) return; R.fin = true; if (R.veille) clearInterval(R.veille); oriVoitures(GP_INST && GP_INST.api, R, true); oriNet(false);   // l'arrivée : la barre du haut et son ✕ reviennent
   const s = R.passes[R.passes.length - 1], pi = R.dom;
   if (pi) { pi.querySelectorAll(".ori-b, .ori-hud .ori-p, .ori-zone, .ori-ind, .ori-ph").forEach(e => e.remove()); const h = pi.querySelector(".ori-hud .ori-chr span"); if (h) h.textContent = oriDuree(s); }
   { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // le dernier « ✅ Balise n°5 ! » ne reste pas derrière l'arrivée

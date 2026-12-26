@@ -18,7 +18,7 @@
 let ANN_JOUEURS = true;    // ✅ ouvert aux joueurs : captures validées par Théo (11/12/2026)
 /** le calendrier des annonces : premier et dernier mois annoncés (janvier = l'annonce du 20/12/2026, case 20 de l'Avent : dans la liste seulement) ;
     📸 concours photo le 8 (Théo, 10/12/2026 : chaque mois ; 11/12/2026 : pas en décembre 2027) ;
-    🧭 orientation du 22 au dernier jour, chaque mois (Théo, 25/12/2026) */
+    🧭 orientation du 16 (février : 14) au dernier jour, chaque mois (Théo, 25/12/2026) */
 const ANN = { premier: 202701, dernier: 202712, photo: [202701, 202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711], ori: [202701, 202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711, 202712] };
 const annPrec = k => k % 100 === 1 ? k - 89 : k - 1, annSuiv = k => k % 100 === 12 ? k + 89 : k + 1;
 /** le jour où paraît l'annonce du mois k : le 20 du mois d'avant (aaaammjj) */
@@ -99,7 +99,7 @@ function annCartes(k, o) {
   if (ANN.photo.includes(k)) J.push({ ico: "📸", d: "le " + j8, t: "Le concours photo", s: "🥇 +3 · 🥈 +1" });
   if (fo && en && fo.d === en.d) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille et l'enquête", s: "le trésor caché · " + (en.q || 3) + " questions" });
   else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
-  if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le 22", t: "La course d'orientation", s: "6 balises, une photo mystère · jusqu'au " + annDernier(k) + " · 5·3·2·1" });
+  if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le " + ori27Jour(k), t: "La course d'orientation", s: "6 balises, une photo mystère · jusqu'au " + annDernier(k) + " · 5·3·2·1" });
   // janvier (le 20/12) : la promesse du 1er janvier, en une ligne (avant : la dernière carte du diaporama, Théo 15/12/2026)
   const qJ = k % 100 === 1 && Math.floor(k / 100) === 2027 ? "🎁 Et ce n'est que le début… Rendez-vous le 1er janvier : un grand jeu par univers, trophées en 4 vitrines, objets d'écurie" : "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois";
   C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: qJ,

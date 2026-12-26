@@ -23,7 +23,7 @@ const donnees = session => ({ ok: true, version: 170, genere: "2027-12-20T10:00:
   liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null, session, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
 const aaaammjj = q => { const d = new Date(q); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const RES = { participants: 5, jeux: [{ j: "surf", pct: 89, champ: 3 }, { j: "pluie", pct: 81, champ: 1 }, { j: "portails", pct: 72, champ: 1 }].concat(JEUX.filter(j => !/^(surf|pluie|portails)$/.test(j)).map((j, i) => ({ j, pct: 66 - i * 4, champ: 0 }))) };
-const RES_AW = { participants: 5, d2: [{ c: "monza", pct: 92, champ: 3 }, { c: "spa", pct: 70, champ: 1 }, { c: "miami", pct: 61, champ: 0 }], d3: [{ c: "suzuka", pct: 88, champ: 2 }, { c: "abudhabi", pct: 80, champ: 2 }, { c: "spa", pct: 50, champ: 0 }], jeux: [], titres: [] };
+const RES_AW = { participants: 5, a: { n: 5, l: [{ c: "monza", pts: 37, champ: 3 }, { c: "spa", pts: 31, champ: 1 }, { c: "miami", pts: 25, champ: 0 }], k: {} }, b: { n: 5, l: [{ c: "suzuka", pts: 37, champ: 2 }, { c: "abudhabi", pts: 31, champ: 2 }, { c: "spa", pts: 25, champ: 0 }], k: {} }, jeux: [], titres: [] };
 let FAIT5 = false;   // le prochain vote ajuste son top 5 à la main
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 const valide = l => { if (!Array.isArray(l) || l.length !== 17) return false; let t = l.slice(0, 9).flatMap(d => [d[0], d[1]]); if (new Set(t).size !== 18) return false;
@@ -51,7 +51,7 @@ async function ouvrir(b, quand, session, o) {
         S.mon = c.d; if (S.dernier) S.complet = true;
         return rep({ ok: true, message: S.complet ? "Merci ! Tout le monde a voté : les résultats sont arrivés 🌀" : "Merci ! Ton vote est enregistré 🌀 (secret ; résultats le 1er janvier).", voteAvent: etat() }); }
       return rep(vis ? etat() : { ok: true, visible: false }); }
-    if (c.action === "awards") return rep(o.verrous || admin ? { ok: true, visible: true, ouvre: 20271210, ferme: 20271231, ouvert: a <= 20271231, participants: 5, nbJoueurs: 5, complet: false, monVote: { d2: [], d3: [], j: null, m: "" }, res: a >= 20280101 ? RES_AW : undefined } : { ok: true, visible: false });
+    if (c.action === "awards") return rep(o.verrous || admin ? { ok: true, visible: true, ouvre: 20271210, ferme: 20271231, ouvert: a <= 20271231, participants: 5, nbJoueurs: 5, complet: false, monVote: { a: null, b: null, j: null, m: "" }, res: a >= 20280101 ? RES_AW : undefined } : { ok: true, visible: false });
     rep(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : /^(semaine|tickets|mj|jeux|avent|failles|faillesEvts|photo|enquete|orientation|voteNoel|coffre)$/.test(c.action) ? { ok: true, ouvert: false } : donnees(session)); });
   await p.addInitScript(a => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
     ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.portraitOu", "versus.baVu.2026", "versus.baVu.2027", "versus.chauffeFete2026", "versus.aventVies", "versus.lutinVu", "versus.awAnnonce.2027"].forEach(k => localStorage.setItem(k, "1"));

@@ -33,11 +33,15 @@ const ORI_PARCOURS = { orientation: { circuit: "abudhabi", caseAvent: 9, n: 6, n
 const ORI_VOIR = 46, ORI_NUM = 38, ORI_GAP_MIN = 2;   // mètres du décor (distance caméra / recul, comme le trésor) ; secondes entre deux balises (le serveur vérifie la même chose)
 /* balises d'EXEMPLE (aperçu admin et tests) : inventées, différentes des vraies (qui restent sur le serveur) */
 const ORI_EXEMPLE = { abudhabi: [[180, 1.5, 300], [400, 1.5, 215], [560, 1.5, 330], [350, 1.5, 455], [262, 1.5, 205], [470, 1.5, 430]] };
-/** le dessin d'une balise (carré blanc et orange, comme en vraie course d'orientation) : sur la carte ET dans la règle (Théo, 10/12/2026 : Nico ne savait pas à quoi ça ressemble) */
-const ORI_BALISE_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -8H8V8H-8Z" fill="#FFFFFF" stroke="#7A2E05" stroke-width="1.2"/><path d="M-8 -8L8 8V-8Z" fill="#FF6A13"/><path d="M-8 -8H8V8H-8Z" fill="none" stroke="#7A2E05" stroke-width="1.2"/></svg>';
+/** le dessin d'une balise (toile blanche et orange sur un piquet, comme en vraie course d'orientation) : sur la carte ET dans la règle (Théo, 10/12/2026 : Nico ne savait pas à quoi ça ressemble) */
+const ORI_BALISE_SVG = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><ellipse cx="0" cy="17.6" rx="8" ry="1.9" fill="#000" opacity=".35"/>' +   // 26/12 (Théo : « un meilleur visuel de balise ») : une vraie toile de balise en relief, sur son piquet
+  '<path d="M0 -18V17.5" stroke="#3A2413" stroke-width="3" stroke-linecap="round"/><path d="M-.6 -17.6V17" stroke="#B07A45" stroke-width="1.1" stroke-linecap="round"/>' +
+  '<path d="M-14 -9.5L0 -14L14 -9.5L0 -5Z" fill="#8F3A08"/><path d="M-14 -9.5L0 -5V12L-14 7.5Z" fill="#fff"/><path d="M0 -5V12L-14 7.5Z" fill="#FF6A13"/>' +
+  '<path d="M0 -5L14 -9.5V7.5L0 12Z" fill="#E2E5EA"/><path d="M14 -9.5V7.5L0 12Z" fill="#D9530A"/>' +
+  '<path d="M-14 -9.5L0 -14L14 -9.5V7.5L0 12L-14 7.5ZM-14 -9.5L0 -5L14 -9.5M0 -5V12" fill="none" stroke="#4A1E05" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 /** « voici une balise » : le dessin, le numéro qui apparaît tout près, et comment incliner la vue */
-function oriVoici() { return '<div class="ori-voici"><span class="ori-voici-b">' + ORI_BALISE_SVG + '<i>3</i></span><p><b>Voici une balise</b> : un petit carré blanc et orange. Son numéro apparaît au-dessus quand tu es tout près. ' +
-  'Pour voir de côté : zoome (la vue se penche toute seule), touche les flèches ▲ ▼ à côté du joystick, ou glisse deux doigts ensemble vers le haut ou le bas.</p></div>'; }
+function oriVoici(court) { return '<div class="ori-voici"><span class="ori-voici-b">' + ORI_BALISE_SVG + '<i>3</i></span><p><b>Voici une balise</b> : une toile blanche et orange sur un piquet. Son numéro apparaît au-dessus quand tu es tout près. ' +
+  (court ? "" : "Pour voir de côté : zoome (la vue se penche toute seule), touche les flèches ▲ ▼ à côté du joystick, ou glisse deux doigts ensemble vers le haut ou le bas.") + '</p></div>'; }
 /** 🏁 l'arrivée secrète : un drapeau à damier (jamais la forme d'une balise) */
 const ORI_ARR_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -11V11" stroke="#3B2A1A" stroke-width="2.4" stroke-linecap="round"/><path d="M-7 -10H10V3H-7Z" fill="#fff" stroke="#111" stroke-width="1"/><path d="M-7 -10H-2.75V-5.7H-7ZM1.5 -10H5.75V-5.7H1.5ZM-2.75 -5.7H1.5V-1.3H-2.75ZM5.75 -5.7H10V-1.3H5.75ZM-7 -1.3H-2.75V3H-7ZM1.5 -1.3H5.75V3H1.5Z" fill="#111"/></svg>';
 /** l'ordre où les morceaux de la photo se découvrent (grille 3 × 2 : 0 1 2 / 3 4 5) : les coins d'abord, le milieu (l'arrivée) à la fin */
@@ -58,7 +62,7 @@ function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? OR
 /** 🧭 la règle de 2027 en 4 étapes courtes (Théo, 26/12/2026 : « j'ai pas compris les indices… à quoi ça sert, les photos à côté ») : [icône, titre, texte] */
 function oriEtapes(P) { return [
   ["🔎", "Trouve les " + P.n + " balises", "dans l'ordre. Elles ne se voient que de près : zoome !"],
-  ["💡", "Bloqué ?", "Après 1 minute, un cercle montre la zone de la balise ; après 2 minutes, un plus petit. C'est gratuit."],
+  ["💡", "Les indices :", "pour les balises 1 et 2, un cercle montre la zone dès le départ. Pour les suivantes, après 1 minute. Un plus petit cercle arrive 1 minute plus tard."],
   ["📸", "La photo :", "chaque balise en découvre un morceau. Elle montre l'arrivée secrète (au milieu), pas les balises."],
   ["🏁", "L'arrivée :", "photo complète ? Reconnais l'endroit, va toucher le drapeau : le chrono s'arrête."]]; }
 function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
@@ -240,7 +244,7 @@ async function partirOrientation(bt) {
     oriCourseGarder(R); if (depuis) toast("⏱️ Course reprise : le chrono a continué (" + oriDuree(depuis) + "). Cherche " + (oriArrivee(R.k) ? "l'arrivée secrète 🏁" : "la balise n°" + (R.k + 1)) + "."); }
   if (typeof cameraAuDepart === "function") cameraAuDepart();
   poserOrientationDOM();
-  if (R.photo && R.photo.url && !R.k) toast("🧭 Cherche la balise n°1 en zoomant sur la carte. En haut à droite : la photo de l'arrivée 🏁, pas celle des balises.");
+  if (R.photo && R.photo.url && !R.k) toast("🧭 Zoome dans le cercle jaune : la balise n°1 y est cachée. En haut à droite : la photo de l'arrivée 🏁, pas celle des balises.");
   if (window.SONS && SONS.clic) SONS.clic();
 }
 
@@ -350,9 +354,9 @@ function poserOrientationDOM() {
     const P = ORI_PARCOURS[ORI.jeu];
     pi.insertAdjacentHTML("beforeend", '<div class="ori-dep" role="dialog" aria-label="Départ de la course d\'orientation"><b class="ori-dep-t">🧭 ' + esc(P.nom) + "</b>" +
       (ORI.reprise ? "<p>⏱️ <b>Ta course est déjà lancée : le chrono tourne depuis ton départ.</b> Touche ▶ pour reprendre là où tu en étais.</p>"
-        : "<p>" + P.n + " balises à trouver dans l'ordre" + (P.photo ? ", puis l'<b>arrivée secrète</b> 🏁. 📸 Chaque balise découvre un morceau de la photo qui montre où elle est" : "") + ". Les balises n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" + oriVoici() +
+        : "<p>" + P.n + " balises à trouver dans l'ordre" + (P.photo ? ", puis l'<b>arrivée secrète</b> 🏁. 📸 Chaque balise découvre un morceau de la photo qui montre où elle est" : "") + ". Les balises n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" + oriVoici(!!P.photo) +
           '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>" +
-          "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>") +
+          (P.photo ? "<p>💡 Balises 1 et 2 : le <b>cercle jaune</b> montre où chercher dès le départ. Ensuite, il s'allume après 1 minute.</p>" : "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>")) +
       (ORI.essai ? '<p class="ori-dep-ap">👁️ Essai : ' + (ORI.apercu ? "balises d'exemple, " : "") + "rien n'est envoyé.</p>" : "") +
       '<div class="btn-row"><button class="btn ghost" type="button" data-ori-tard>✕ Plus tard</button></div></div>' +
       '<button class="ori-go" type="button" data-ori-go disabled>⏳ La carte se charge…</button>');
@@ -399,7 +403,7 @@ function majOrientation(api, pi) {
     let cache = d >= ORI_VOIR;
     if (!cache && api.masque) { const m = ORI.m[i] || (ORI.m[i] = { t: 0, r: false }); if (now - m.t > 160) { m.t = now; m.r = api.masque(p); } cache = m.r; }   // le décor devant ? (relu au plus ~6 fois par seconde)
     if (cache) { if (b.dataset.vu !== "0") { b.style.opacity = "0"; b.style.pointerEvents = "none"; b.dataset.vu = "0"; } return; }
-    const al = Math.min(1, (ORI_VOIR - d) / 18), s = Math.max(16, Math.min(30, 1500 / d)), num = d < ORI_NUM;
+    const al = Math.min(1, (ORI_VOIR - d) / 18), s = oriArrivee(i) ? Math.max(18, Math.min(34, 1700 / d)) : Math.max(26, Math.min(52, 2500 / d)), num = d < ORI_NUM;
     b.style.transform = "translate3d(" + e.x.toFixed(1) + "px," + e.y.toFixed(1) + "px,0) translate(-50%,-50%)";
     b.style.width = b.style.height = s.toFixed(0) + "px"; b.style.opacity = al.toFixed(2); b.style.pointerEvents = num ? "auto" : "none";
     if (b.classList.contains("num") !== num) b.classList.toggle("num", num);
@@ -429,17 +433,20 @@ function oriHudK() { const N = oriNb(); return oriArrivee(ORI.k) || (ORI.photo &
    Dessin : deux anneaux au sol (SVG par-dessus la carte, sous les balises), points du cercle calculés UNE fois par balise ; à chaque image, seulement
    leur projection à l'écran, et seulement si la caméra a bougé. Visibles de loin (vue d'ensemble), pas en pause, ni hors de la Visite hélico. */
 const ORI_IND = [{ s: 60, r: 90, n: 48 }, { s: 120, r: 40, n: 32 }];   // Théo (08/12) : « 1 minute de fouille » avant le premier indice
+/** l'attente avant le cercle n (0 = grand, 1 = petit) de la balise k : en 2027, les balises 1 et 2 ont le grand cercle dès le départ (Théo, 26/12/2026 : « pas d'indices pour trouver les premières balises ? ») */
+const ORI_IND_DEBUT = 2;
+function oriAttente(n) { const R = ORI; return ORI_IND[n].s - (R.photo && (R.k < ORI_IND_DEBUT || (oriArrivee(R.k) && !R.photo.url)) ? ORI_IND[0].s : 0); }
 /** secondes passées à chercher la balise en cours (0 avant ▶, en fin de course) */
 function oriRecherche() { const R = ORI; if (!R || !R.t0 || R.fin || !R.b || R.k >= R.b.length) return 0; return Math.max(0, oriEcoule() - (R.passes.length ? R.passes[R.passes.length - 1] : 0)); }
 /** 0 = pas d'indice, 1 = le grand cercle, 2 = + le petit (jamais en pause) */
 /** 💡 le compte à rebours de l'indice (Théo, 26/12/2026 : « j'ai pas eu d'indice ») : on sait qu'il arrive, et quand */
 function oriCompteIndice() {
   const R = ORI, z = R && R.zs; if (!z || !z.ind || !R.t0 || R.pause || R.fin) return; const n = oriNiveau(), c = z.ind.querySelector(".ori-cp"); if (n >= 2 || !c) return;
-  const s = Math.max(1, Math.ceil(ORI_IND[n].s - oriRecherche() - (oriArrivee(R.k) && !R.photo.url ? ORI_IND[0].s : 0))), t = (n ? "Cercle plus petit dans " : "💡 Indice dans ") + s + " s"; if (c.textContent !== t) c.textContent = t;
+  const s = Math.max(1, Math.ceil(oriAttente(n) - oriRecherche())), t = (n ? "Cercle plus petit dans " : "💡 Indice dans ") + s + " s"; if (c.textContent !== t) c.textContent = t;
 }
 /** 🏎️ sans les voitures pendant la course d'orientation : 5 voitures de moins à dessiner, et rien qui trompe l'œil ; rendues à la fin */
 function oriVoitures(api, R, on) { try { if (!api || api.type !== "3d" || !api.voitures) return; if (!on && api.voitures()) { api.voitures(false); R.voit = true; } else if (on && R.voit) { R.voit = false; api.voitures(true); } } catch (e) { } }
-function oriNiveau() { if (!ORI || ORI.pause || ORI.fin) return 0; const s = oriRecherche() + (oriArrivee(ORI.k) && !ORI.photo.url ? ORI_IND[0].s : 0); return s >= ORI_IND[1].s ? 2 : s >= ORI_IND[0].s ? 1 : 0; }
+function oriNiveau() { if (!ORI || ORI.pause || ORI.fin) return 0; const s = oriRecherche(); return s >= oriAttente(1) ? 2 : s >= oriAttente(0) ? 1 : 0; }
 /** les deux cercles de la balise k : centres décalés « au hasard » mais toujours les mêmes pour cette course (graine = jeton + numéro + position) ;
     la balise est dans le grand (à 25-55 m de son centre, rayon 90) et dans le petit (à 10-24 m, rayon 40), le petit tout entier dans le grand */
 function oriZones(k) {

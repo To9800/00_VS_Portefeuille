@@ -26,6 +26,7 @@ const EC_LECTURES = {
   // après MON vote, le nouvel état renvoyé par le serveur (r.voteNoel, r.voteAvent, r.awards) remplace la copie
   "voteNoel:etat": { periode: "", vu: r => !!r.visible, apresVote: "voteNoel", semer: r => { if (typeof VNS !== "undefined" && !VNS.srv && r.visible) return (VNS.srv = r); }, oublier: o => { if (typeof VNS !== "undefined" && VNS.srv === o) VNS.srv = null; } },
   "voteAvent:etat": { periode: "", vu: r => !!r.visible, apresVote: "voteAvent", semer: r => { if (typeof VAS !== "undefined" && !VAS.srv && r.visible) return (VAS.srv = r); }, oublier: o => { if (typeof VAS !== "undefined" && VAS.srv === o) VAS.srv = null; } },
+  "voteMi:etat": { periode: "", vu: r => !!r.visible, apresVote: "voteMi", semer: r => { if (typeof VMS !== "undefined" && !VMS.srv && r.visible) return (VMS.srv = r); }, oublier: o => { if (typeof VMS !== "undefined" && VMS.srv === o) VMS.srv = null; } },
   "awards:etat": { periode: "", apresVote: "awards", semer: r => { if (typeof AWS !== "undefined" && !AWS.srv) AWS.srv = r; } },
   // l'historique des jeux grossit d'un mois chaque mois (jusqu'en 2050) : seulement le mois en cours et les 12 derniers (les plus récents d'abord)
   "avent:historique": { periode: "", sansEcrit: true, toutesVersions: true, garder: r => { const c = Object.assign({}, r); if (c.historique && Array.isArray(c.historique.archives)) c.historique = Object.assign({}, c.historique, { archives: c.historique.archives.slice(0, 12) }); return c; },

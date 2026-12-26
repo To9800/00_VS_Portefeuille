@@ -127,6 +127,12 @@ const ongletMoi = (p, o) => p.evaluate(x => { const t = document.querySelector('
     ok(r.joueur && !r.admin && !r.retard && r.autre, "C · joueur : « Ton fichier ne prend plus sa photo du soir (ton patrimoine à 18 h) depuis le 10/12 : préviens Théo. », sans 2e alerte « Relevé automatique en retard » (les autres restent)", r);
     r = await photo("2026-12-16T10:00:00", "2026-12-10", "admin"); ok(r.admin && !r.joueur, "C · admin : ce qu'il faut faire dans le fichier", r);
     r = await photo("2026-12-16T10:00:00", "2026-12-11", "perso", { anomalies: "⚠ Relevé automatique en retard (2 jours)" }); ok(!r.t && r.retard, "C · pas de bandeau photo : l'alerte « Relevé automatique en retard » du fichier reste", r); }
+  /* C bis · 26/12/2026 (Théo) : « Relevé automatique en retard » à cause d'un jour férié = fausse alerte, masquée ; un vrai retard reste */
+  await Promise.all([["24/12", "2026-12-26T09:18:00", 0, "samedi 26/12, relevé du 24"], ["24/12", "2026-12-28T10:00:00", 0, "lundi 28/12 au matin"], ["24/12", "2026-12-29T10:00:00", 1, "mardi 29/12, le relevé du 28 manque"], ["23/12", "2026-12-26T09:18:00", 1, "26/12, le relevé du 24 manque"],
+    ["31/12", "2027-01-02T10:00:00", 0, "2 janvier, relevé du 31/12"], ["25/03", "2027-03-30T10:00:00", 0, "mardi après Pâques 2027"], ["24/12", "2049-12-27T10:00:00", 0, "lundi 27/12/2049"], ["15/12", "2026-12-17T10:00:00", 1, "jour ordinaire"]].map(async ([j, q, vrai, t]) => {
+    const an = "⚠ Relevé automatique en retard (dernier : " + j + ") → Extensions › Apps Script › exécuter « snapshotQuotidien »     ▸ Autre souci inventé", r = await photo(q, undefined, "perso", { anomalies: an });
+    ok(r.retard === !!vrai && r.autre && !r.err.length, "C bis · " + t + " : " + (vrai ? "vraie alerte, montrée" : "fausse alerte, masquée") + " (les autres anomalies restent)", r); }));
+  { const r = await photo("2026-12-26T09:18:00", "2026-12-24", "perso", { anomalies: "⚠ Relevé automatique en retard (dernier : 24/12) → Extensions › Apps Script" }), n = r; ok(!n.retard && !n.t && !n.err.length, "C bis · le 26/12, sans autre anomalie : aucune alerte", r); }
 
   /* D · projection après 2035 */
   for (const quand of ["2035-03-01T10:00:00", "2050-06-01T10:00:00"]) {

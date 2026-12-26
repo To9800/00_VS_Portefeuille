@@ -1766,8 +1766,18 @@ function enAttenteLignes() {
 }
 /* Anomalies du fichier à montrer. En attente de lignes, « Relevé automatique en retard » est masqué : les photos quotidiennes ne sont pas
    encore lancées exprès. Il revient tout seul dès que des lignes existent. Les autres anomalies restent toujours visibles. */
+/** 26/12/2026 (Théo) : le fichier compte tous les jours de semaine, sans les jours fériés → le lendemain de Noël il croyait le relevé « en retard ».
+    Vrai si AUCUNE séance de bourse de Paris n'est passée sans relevé (date lue dans le texte : « dernier : 24/12 ») ; la séance du jour ne compte pas, comme dans le fichier. */
+function fauxRetard(texte, maintenant) {
+  const m = /^Relevé automatique en retard \(dernier : (\d{2})\/(\d{2})\)/.exec(String(texte).trim()); if (!m) return false;
+  const now = maintenant || new Date(), auj = isoJour(now); let an = now.getFullYear(); if (an + "-" + m[2] + "-" + m[1] > auj) an--;
+  const x = new Date(an, +m[2] - 1, +m[1], 12);
+  for (let i = 0; i < 15; i++) { x.setDate(x.getDate() + 1); const iso = isoJour(x); if (iso >= auj) return true; if (x.getDay() % 6 && !ferie(iso, "paris")) return false; }
+  return false;
+}
 function anomaliesVues() {
-  const a = M && M.anomalies; if (!a || /^\s*✓/.test(a)) return "";
+  let a = M && M.anomalies; if (!a || /^\s*✓/.test(a)) return "";
+  { const l = a.replace(/^[⚠\s]+/u, "").split(/\s+▸\s+/), g = l.filter(p => !fauxRetard(p)); if (!g.length) return ""; if (g.length < l.length) a = "⚠ " + g.join("     ▸ "); }
   if (!enAttenteLignes() && !photoArretee()) return a;   // 17/12/2026 : bandeau « photo du soir » affiché → pas une 2e alerte pour la même panne
   const parts = a.replace(/^[⚠\s]+/u, "").split(/\s+▸\s+/).filter(p => !/^Relevé automatique en retard/.test(p.trim()));
   return parts.length ? "⚠ " + parts.join("     ▸ ") : "";

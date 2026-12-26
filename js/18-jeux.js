@@ -158,7 +158,7 @@ function jxHtmlJouer() {
     if (typeof photoCarte2027 === "function") h += photoCarte2027(mois, j);   // 📸 le concours photo du mois (10/12/2026 : du 8 au 15, vote dès le 16 ; js/photo.js)
     if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
-    if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + 16 && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 16 au dernier jour)
+    if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + ENQ_JOUR && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 12 au dernier jour)
     if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim && j >= ori27Ouvre(mois)) ori27Charger(); }   // 🧭 la course d'orientation du mois (du 16 au dernier jour, 26/12/2026 ; verrouillée avant)
     // 📣 les annonces du 20 déjà parues : déplacées dans 🏆 Classement, juste au-dessus de 📜 Mois passés (v23.10, Théo 12/12/2026)
     if (jxApercuTout()) h += jxHtmlApercu();
@@ -221,7 +221,7 @@ function jxHtmlApercu() {
     (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
     (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
-    li("🔎", "🔎 L'enquête " + jxDuMois(m), du(16) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
+    li("🔎", "🔎 L'enquête " + jxDuMois(m), du(ENQ_JOUR) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
     (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(ori27Jour(m)) + " · aperçu : balises d'exemple, vue joueur au " + ori27Jour(m), bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") +   // 🧭 10/12/2026
     (typeof oaApercu === "function" ? li("🆕", "🆕 La bannière « Ça s'ouvre aujourd'hui »", "en haut de l'appli les jours d'ouverture · un toucher = la suivante · rien n'est noté", bt('data-jxap-ouvre="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🆕 15/12/2026 (js/38-ouvre-auj.js)
 

@@ -182,12 +182,12 @@ function juPied(n, max, cle, retour, passer) {
   return '<div class="aw-pied"><button class="btn acc" type="button" data-ju-ok data-' + cle + '="ok"' + (n === max ? "" : " disabled") + ">" + juLibOk(n, max) + "</button>" + (retour ? '<button type="button" class="aw-lien" data-' + cle + '="annuler">↩︎ Revenir en arrière</button>' : "") +
     '<button type="button" class="aw-lien" data-' + cle + '="passer">' + passer + "</button></div>";
 }
-/** l'écran d'un critère */
-function juHtmlCritere(f, i, S, liste, cle, retour) {
+/** l'écran d'un critère ; note (facultatif) : une phrase sous la question ; sous (facultatif) : le petit texte de chaque carte */
+function juHtmlCritere(f, i, S, liste, cle, retour, note, sous) {
   const F = JU_F[f], K = JU_CRIT[f][i];
   return '<div class="aw-duel-t" tabindex="-1" data-' + cle + '-focus><b>🎬 Le jury des cartes ' + F.nom + "</b><small>critère " + (i + 1) + ' / 4</small></div><div class="aw-barre" aria-hidden="true"><i style="width:' + 25 * i + '%"></i></div>' +
-    '<p class="vm-crit"><span aria-hidden="true">' + K[1] + "</span><b>" + K[2] + "</b><small>" + K[3] + '</small></p><p class="aw-q">Touche ton 🥇, puis ton 🥈, puis ton 🥉.</p>' +
-    juGrille(liste, S, awNomCarte, c => awImg(c, F.v), awQuand) + juPied(S.length, 3, cle, retour, "Passer les cartes " + F.nom);
+    '<p class="vm-crit"><span aria-hidden="true">' + K[1] + "</span><b>" + K[2] + "</b><small>" + K[3] + '</small></p>' + (note || '<p class="aw-q">Touche ton 🥇, puis ton 🥈, puis ton 🥉.</p>') +
+    juGrille(liste, S, awNomCarte, c => awImg(c, F.v), sous || awQuand) + juPied(S.length, 3, cle, retour, "Passer les cartes " + F.nom);
 }
 /** après les 4 critères : ta meilleure carte et ton top n */
 function juHtmlTop(f, J, liste, n, cle, suivant) {
@@ -340,20 +340,43 @@ function ouvrirAwards(o) {
   ov.addEventListener("click", ev => awClic(ev, ov));
   ov.addEventListener("input", ev => { if (ev.target.matches("[data-aw-mot]")) { AWV.m = ev.target.value.slice(0, 280); const n = ov.querySelector(".aw-n"); if (n) n.textContent = AWV.m.length + " / 280"; } });
   awRendre(ov);
-  if (!AWV.apercu) awCharger().then(() => { if (ov.isConnected && (AWV.etape === "intro" || AWV.etape === "res")) awRendre(ov); });
+  if (!AWV.apercu) awCharger().then(() => { if (ov.isConnected && (AWV.etape === "intro" || AWV.etape === "res")) awRendre(ov);
+    else if (ov.isConnected && AWV.etape === "a0" && !AWV.pile.length && !AWV.touche && !(AWV.src && AWV.src.a)) { awDepart(); awRendre(ov); } });   // « C'est parti » touché avant la réponse du serveur : on préremplit dès qu'elle arrive
 }
 function awRendre(ov) {
   const c = ov.querySelector(".aw-corps"), e = AWV.etape;
-  c.innerHTML = e === "intro" ? awHtmlIntro() : /^[ab]\d$/.test(e) ? juHtmlCritere(e[0], +e[1], AWV[e[0]].k[JU_CRIT[e[0]][+e[1]][0]] || [], AW_CARTES, "aw", AWV.pile.length) : /^[ab]F$/.test(e) ? juHtmlTop(e[0], AWV[e[0]], AW_CARTES, 5, "aw", e === "aF" ? "les cartes 3D" : "les grands jeux") :
+  c.innerHTML = e === "intro" ? awHtmlIntro() : /^[ab]\d$/.test(e) ? juHtmlCritere(e[0], +e[1], AWV[e[0]].k[JU_CRIT[e[0]][+e[1]][0]] || [], AW_CARTES, "aw", AWV.pile.length, awNote(e), awSous(e[0])) : /^[ab]F$/.test(e) ? juHtmlTop(e[0], AWV[e[0]], AW_CARTES, 5, "aw", e === "aF" ? "les cartes 3D" : "les grands jeux") :
     /^[ab]T$/.test(e) ? t5Html(AWV.ed, awT5(e)) : e === "jeu" ? awHtmlJeu() : e === "mot" ? awHtmlMot() : e === "aw_fin" ? awHtmlMerci() : e === "galerie" ? awHtmlGalerie() : e === "res" ? awHtmlResOv() : "";
   c.scrollTop = 0;
   const f = c.querySelector("[data-aw-focus]"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { /* rien */ }
 }
+/* ---------- 🗳️ → 🏆 LE JURY PRÉREMPLI (Théo, 26/12/2026 : « Oui, préremplis le jury avec les podiums de juin ») ----------
+   Mes podiums du vote de mi-saison (le serveur n'envoie que les miens : AWS.srv.juin) sont déjà posés ; je garde, ou je change. Pas de vote en juin : on part de zéro.
+   Déjà voté aux Awards : c'est ce vote-là qu'on retrouve, pas celui de juin. Mon top 7 à la main de juin n'est pas repris (il ne vaut que pour 7 cartes). */
+function awJuin() { return AWV.apercu ? { a: juInvente("a", AW_CARTES.slice(0, 7), awMelJuin), b: juInvente("b", AW_CARTES.slice(0, 7), awMelJuin) } : AWS.srv && AWS.srv.juin || null; }
+/** l'exemple de l'aperçu admin (inventé, toujours le même) */
+function awMelJuin(l, k) { const d = k.length % l.length; return l.slice(d).concat(l.slice(0, d)); }
+/** le départ d'un vote : AWV.src[f] = « juin » (podiums de juin), « moi » (mon vote aux Awards) ou « » (rien) */
+function awDepart() {
+  const M = !AWV.apercu && AWS.srv && AWS.srv.monVote, J = M ? null : awJuin(), copie = x => JSON.parse(JSON.stringify(x));
+  AWV.src = { a: "", b: "" }; AWV.touche = false;
+  ["a", "b"].forEach(f => { const v = M ? M[f] : J && J[f], bon = juFini(v, f) && JU_CRIT[f].every(k => v.k[k[0]].every(c => AW_CARTES.indexOf(c) >= 0));
+    AWV[f] = { k: bon ? copie(v.k) : {} }; if (bon) { AWV.src[f] = M ? "moi" : "juin"; if (M && awTop5Ok(v.t, AW_CARTES)) AWV[f].t = v.t.slice(); } });
+  if (M) { if (!awTop().length && Array.isArray(M.j)) AWV.j = M.j.slice(); if (!AWV.m && M.m) AWV.m = String(M.m); }
+}
+/** la phrase sous la question quand le podium est déjà rempli */
+function awNote(e) {
+  const s = (AWV.src || {})[e[0]]; if (!s) return "";
+  return '<div class="aw-juin"><p>' + (s === "juin" ? "🗳️ <b>Ton podium de juin" + (AWV.apercu ? " (exemple inventé)" : "") + "</b> est déjà posé. Garde-le, ou enlève une carte pour faire entrer une 🆕." : "🏆 <b>Ton vote d'avant</b> est déjà posé. Garde-le, ou change ce que tu veux.") +
+    '</p><button type="button" class="aw-lien" data-aw="vider">↺ Refaire ce podium</button></div>';
+}
+/** 🆕 sur les cartes sorties depuis juin, quand on part des podiums de juin */
+function awSous(f) { return (AWV.src || {})[f] === "juin" ? c => (AW_CARTES.indexOf(c) >= 7 ? "🆕 " : "") + awQuand(c) : null; }
 function awHtmlIntro() {
-  const S = AWS.srv, fait = !AWV.apercu && S && S.monVote, clos = !AWV.apercu && !awOuvert();
+  const S = AWS.srv, fait = !AWV.apercu && S && S.monVote, clos = !AWV.apercu && !awOuvert(), J = awJuin(), juin = !!J && (juFini(J.a, "a") || juFini(J.b, "b"));
   return '<div class="aw-intro">' + (AWV.annonce ? '<p class="aw-tag">📣 Nouveau · les Versus Awards ' + AW.annee + " sont ouverts !</p>" : "") +
     "<h4>Les plus belles cartes de l'année, c'est vous qui choisissez</h4>" +
-    '<ol class="aw-etapes"><li><span aria-hidden="true">🎬</span><b>Le jury des cartes</b><small>' + AW_CARTES.length + ' cartes en 2D, puis en 3D : un podium pour chacun des 4 critères</small></li>' +
+    '<ol class="aw-etapes"><li><span aria-hidden="true">🎬</span><b>Le jury des cartes</b><small>' + AW_CARTES.length + ' cartes en 2D, puis en 3D : un podium pour chacun des 4 critères' + (!fait && juin ? " ; <b>tes podiums de juin sont déjà posés</b>" : "") + '</small></li>' +
     '<li><span aria-hidden="true">🎮</span><b>Le grand jeu de l\'année</b><small>ton top 3 parmi les 11 grands jeux du mois</small></li>' +
     '<li><span aria-hidden="true">💬</span><b>Un mot, si tu veux</b><small>ce que tu as préféré en ' + AW.annee + "</small></li></ol>" +
     '<p class="info">👀 Après le résultat (pas avant), chacun verra tes cartes préférées et ton top 3 ; ton mot reste anonyme. ' + (AWV.apercu ? "Aperçu admin : rien n'est envoyé." : "Tu peux revoter jusqu'au 31 décembre (le dernier vote compte). Tu peux passer une partie. Résultats le 1<sup>er</sup> janvier dans 🎮 Jeux › 🏆 Classement, ou dès que " + awNbJoueurs() + " ont voté (le vote se ferme alors).") +
@@ -474,14 +497,15 @@ function awClic(ev, ov) {
   if (/^[ab]T$/.test(e) && t5Clic(ev, ov.querySelector(".aw-corps"), AWV.ed, awT5(e))) return;   // ✏️ le top 5 à la main
   const b = ev.target.closest("[data-aw], [data-ju-sel], [data-aw-jeu]"); if (!b || !ov.contains(b) || b.disabled) return;
   const a = b.dataset.aw, sauver = () => AWV.pile.push(JSON.stringify({ etape: AWV.etape, a: AWV.a, b: AWV.b }));
-  if (b.dataset.juSel) { if (!/^[ab]\d$/.test(e)) return; const k = JU_CRIT[f][+e[1]][0]; if (juToucher(ov, b.dataset.juSel, AWV[f].k[k] = AWV[f].k[k] || [], 3)) delete AWV[f].t; return; }   // un critère changé : le top se recalcule
+  if (b.dataset.juSel) { if (!/^[ab]\d$/.test(e)) return; const k = JU_CRIT[f][+e[1]][0]; if (juToucher(ov, b.dataset.juSel, AWV[f].k[k] = AWV[f].k[k] || [], 3)) { delete AWV[f].t; AWV.touche = true; } return; }   // un critère changé : le top se recalcule
   if (b.dataset.awJeu) { const k = b.dataset.awJeu, T = awTop().slice(), r = T.indexOf(k); if (r >= 0) T.splice(r, 1); else if (T.length < 3) T.push(k); else return; AWV.j = T;
     ov.querySelectorAll("[data-aw-jeu]").forEach(x => { const q = T.indexOf(x.dataset.awJeu), m = x.querySelector(".aw-jm"); x.classList.toggle("pris", q >= 0); x.setAttribute("aria-pressed", String(q >= 0));   // sans tout redessiner : rien ne bouge sous le doigt
       if (m) m.remove(); if (q >= 0) x.insertAdjacentHTML("beforeend", '<i class="aw-jm" aria-hidden="true">' + AW_MED[q] + "</i>"); });
     const ok = ov.querySelector('[data-aw="jeuok"]'); if (ok) { ok.disabled = T.length !== 3; ok.textContent = awBoutonJeuOk(); } return; }
-  if (a === "go") { AWV.a = { k: {} }; AWV.b = { k: {} }; AWV.pile = []; AWV.etape = "a0"; }
+  if (a === "go") { awDepart(); AWV.pile = []; AWV.etape = "a0"; }
   else if (a === "annuler") { const p = AWV.pile.pop(); if (p) Object.assign(AWV, JSON.parse(p)); }
   else if (a === "ok") { if ((AWV[f].k[JU_CRIT[f][+e[1]][0]] || []).length !== 3) return; sauver(); AWV.etape = e[1] === "3" ? f + "F" : f + (+e[1] + 1); }
+  else if (a === "vider") { delete AWV[f].k[JU_CRIT[f][+e[1]][0]]; delete AWV[f].t; AWV.touche = true; }
   else if (a === "passer") { sauver(); AWV[f] = { k: {} }; AWV.etape = f === "a" ? "b0" : "jeu"; }
   else if (a === "top") { AWV.ed = juTop(AWV[f], AW_CARTES, 5).slice(); AWV.etape = f + "T"; }
   else if (a === "top5ok" || a === "top5non") { if (a === "top5non") delete AWV[f].t; else if (!awTop5Ok(AWV.ed, AW_CARTES)) return; else AWV[f].t = AWV.ed.slice(); AWV.etape = f + "F"; }

@@ -1,1 +1,1 @@
-self.VERSUS_VERSION = { app: "24.40", serveur: 204, date: "25/12/2026" };
+self.VERSUS_VERSION = { app: "24.41", serveur: 204, date: "26/12/2026" };

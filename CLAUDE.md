@@ -20,7 +20,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche (jusqu'au
 - **Google AI Studio : abandonné (Théo, 07/12/2026, « c'est une catastrophe »)** : son Podium 2028 a été retiré de l'appli (v22.26). 2028 se fera avec Claude, en code, après 2026 et 2027, à partir d'un plan fait ensemble. La branche `2028/grand-rallye` reste sur GitHub (archive, non utilisée).
 
 ## Règles à ne jamais enfreindre
-1. Théo ne doit **jamais voir les données financières de Clément, Devlin, Kévin** (ni copie dans un dépôt, une capture, un message). Leurs fichiers ne se lisent que pour une opération technique.
+1. **Chiffres des amis (Clément, Devlin, Kévin, Nicolas)** : règle « Théo ne doit jamais les voir » levée par Théo le 27/12/2026 (« dis-les-moi directement ») : Claude lit leur fichier quand la demande le nécessite et donne à Théo les chiffres utiles, dans la conversation seulement. Toujours **jamais** dans un dépôt, une capture de test ou l'appli d'un autre joueur.
 2. **Aucun identifiant, jeton ou secret** dans GitHub (`~/.clasprc.json` reste sur la machine). Le dépôt est **public**.
 3. Opération destructive sur un Google Sheet : seulement sur instruction explicite de Théo.
 4. Ne pas toucher aux autres applis (budgets, Compagnie de l'Aube, carnets). Dans `app_scripts`, ne modifier **que** `versus/`, `portefeuille-epargne/` et, si besoin, `outils/` (jamais `carnet-t3/`, `carnet-t4-carla/`, `compagnie-de-l-aube/`). À la fin de chaque version, lister à Théo les fichiers modifiés, dépôt par dépôt.
@@ -31,7 +31,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche (jusqu'au
 | Fichier | Partie |
 |---|---|
 | `index.html`, `css/versus.css`, `sw.js`, `manifest.webmanifest` | communs |
-| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **24.47** ; `serveur` (même fichier) = version du serveur attendue (`VS_VERSION`, `app_scripts/versus/API.js`) : **à monter dès que le serveur change**, sinon l'alerte « serveur en retard » de l'admin ne sert à rien | commun |
+| `version.js` (`app` + `date`) : **seul endroit à changer** à chaque mise en ligne (sert aussi au cache hors connexion). Version actuelle : **24.48** ; `serveur` (même fichier) = version du serveur attendue (`VS_VERSION`, `app_scripts/versus/API.js`) : **à monter dès que le serveur change**, sinon l'alerte « serveur en retard » de l'admin ne sert à rien | commun |
 | `js/1-base.js` … `js/8-eredor-demarrage.js`, `js/icones.js`, `js/sons.js`, `piste.js`, `img/cartes/` | jeu |
 | `js/mouchard.js` (chargé juste après `version.js`) : 🩺 le mouchard, envoie tout seul au serveur les erreurs, lenteurs d'animation et ouvertures lentes (jamais un montant) ; lu par l'admin dans Réglages › 🩺 Santé de l'appli ; test `outils-tests/tmouchard.js` | commun |
 | `js/memoire.js` (+ serveur `versus/Memoire.js`) : 🧠 la même mémoire sur tous les appareils d'un joueur (« vu une fois = vu partout », le dernier réglage changé gagne ; thème, couleur, aides, affichage de Moi ; jamais un montant, ni animations/vibrations) ; test `outils-tests/tmemoire.js` | commun |

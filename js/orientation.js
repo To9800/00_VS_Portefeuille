@@ -62,7 +62,7 @@ function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? OR
 /** 🧭 la règle de 2027 en 4 étapes courtes (Théo, 26/12/2026 : « j'ai pas compris les indices… à quoi ça sert, les photos à côté ») : [icône, titre, texte] */
 function oriEtapes(P) { return [
   ["🔎", "Trouve les " + P.n + " balises", "dans l'ordre. Elles ne se voient que de près : zoome !"],
-  ["💡", "Les indices :", "en haut à gauche, on te dit près de quel personnage ou de quel lieu chercher. Toujours rien après 1 minute ? Un cercle montre la zone, puis un plus petit."],
+  ["💡", "Les indices :", "en haut à gauche, une petite énigme désigne un personnage ou un lieu de la carte : la balise est dans le coin. Toujours rien après 1 minute ? Un cercle montre la zone, puis un plus petit."],
   ["📸", "La photo :", "chaque balise en découvre un morceau. Elle montre l'arrivée secrète (au milieu), pas les balises."],
   ["🏁", "L'arrivée :", "photo complète ? Reconnais l'endroit, va toucher le drapeau : le chrono s'arrête."]]; }
 function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
@@ -244,7 +244,7 @@ async function partirOrientation(bt) {
     oriCourseGarder(R); if (depuis) toast("⏱️ Course reprise : le chrono a continué (" + oriDuree(depuis) + "). Cherche " + (oriArrivee(R.k) ? "l'arrivée secrète 🏁" : "la balise n°" + (R.k + 1)) + "."); }
   if (typeof cameraAuDepart === "function") cameraAuDepart();
   poserOrientationDOM();
-  if (R.photo && R.photo.url && !R.k) toast("🧭 Cherche la balise n°1 " + (oriLieuK() || "en zoomant sur la carte") + ". En haut à droite : la photo de l'arrivée 🏁, pas celle des balises.");
+  if (R.photo && R.photo.url && !R.k) toast("🧭 Balise n°1 : " + (oriLieuK() || "zoome sur la carte") + ". En haut à droite : la photo de l'arrivée 🏁, pas celle des balises.");
   if (window.SONS && SONS.clic) SONS.clic();
 }
 
@@ -356,7 +356,7 @@ function poserOrientationDOM() {
       (ORI.reprise ? "<p>⏱️ <b>Ta course est déjà lancée : le chrono tourne depuis ton départ.</b> Touche ▶ pour reprendre là où tu en étais.</p>"
         : "<p>" + P.n + " balises à trouver dans l'ordre" + (P.photo ? ", puis l'<b>arrivée secrète</b> 🏁. 📸 Chaque balise découvre un morceau de la photo qui montre où elle est" : "") + ". Les balises n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" + oriVoici(!!P.photo) +
           '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>" +
-          (P.photo ? "<p>🔎 Pour chaque balise, un <b>indice</b> te dit près de quoi chercher. Après 1 minute, un cercle s'allume.</p>" : "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>")) +
+          (P.photo ? "<p>🔎 Pour chaque balise, une <b>petite énigme</b> : devine le lieu, la balise est dans le coin. Après 1 minute, un cercle s'allume.</p>" : "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>")) +
       (ORI.essai ? '<p class="ori-dep-ap">👁️ Essai : ' + (ORI.apercu ? "balises d'exemple, " : "") + "rien n'est envoyé.</p>" : "") +
       '<div class="btn-row"><button class="btn ghost" type="button" data-ori-tard>✕ Plus tard</button></div></div>' +
       '<button class="ori-go" type="button" data-ori-go disabled>⏳ La carte se charge…</button>');
@@ -423,7 +423,7 @@ function toucherBalise(i, b) {
   oriIndices(GP_INST && GP_INST.api, !!ORI.libre);   // 💡 l'indice de cette balise s'efface tout de suite (la suivante repart de zéro)
   oriCourseGarder(ORI);
   if (!ORI.essai && ORI.jeton) try { posterAdmin(oriCorps(ORI.jeu, "balise", { jeton: ORI.jeton, k: ORI.k }), 15000).catch(() => null); } catch (e) { }   // 07/12 : le serveur note l'heure de la balise (un temps renvoyé plus tard comptera)
-  if (ORI.k >= ORI.b.length) finirOrientation(); else toast(oriArrivee(ORI.k) ? ORI.photo.url ? "📸 Photo complète ! L'arrivée secrète est au milieu : trouve cet endroit." : "🏁 Dernière étape : l'arrivée secrète est dans le cercle." : "✅ Balise n°" + (i + 1) + (ORI.photo && ORI.photo.url ? " : un morceau de photo !" : " !") + " Maintenant la n°" + (ORI.k + 1) + (oriLieuK() ? ", " + oriLieuK() : "") + ".");
+  if (ORI.k >= ORI.b.length) finirOrientation(); else toast(oriArrivee(ORI.k) ? ORI.photo.url ? "📸 Photo complète ! L'arrivée secrète est au milieu : trouve cet endroit." : "🏁 Dernière étape : l'arrivée secrète est dans le cercle." : "✅ Balise n°" + (i + 1) + (ORI.photo && ORI.photo.url ? " : un morceau de photo !" : " !") + " Maintenant la n°" + (ORI.k + 1) + (oriLieuK() ? " : " + oriLieuK() : "."));
 }
 /** le bandeau : « 🧭 Balise 3/6 », puis « 🏁 Arrivée secrète » */
 function oriHudK() { const N = oriNb(); return oriArrivee(ORI.k) || (ORI.photo && ORI.k > N) ? "🏁 Arrivée secrète" : "🧭 Balise <span>" + Math.min(N, ORI.k + 1) + "</span>/" + N; }
@@ -438,16 +438,11 @@ function oriAttente(n) { const R = ORI; return ORI_IND[n].s - (oriArrivee(R.k) &
 /* ---------- 🔎 l'indice écrit, dès le départ (Théo, 26/12/2026 : « aller chercher à côté de tel personnage ou tel endroit ») ----------
    Calculé sur le téléphone à partir des lieux de la carte (ORI27_LIEUX) et de la balise reçue au ▶ : rien de secret n'est écrit dans l'appli. */
 /** « de » + le nom : du ver, des tasses, de la tour, de l'arbre, d'un portail, de Poséidon */
-function oriDe(n) { return n.startsWith("le ") ? "du " + n.slice(3) : n.startsWith("les ") ? "des " + n.slice(4) : /^une? /.test(n) ? "d'" + n : "de " + n; }
-/** où est ce point ? « près du chapeau géant » (moins de 80 m ; un nom unique passe avant « un portail », « une tourelle »), « entre A et B » (vraiment entre les deux), sinon « du côté de A » ; "" si la carte n'a pas de lieux */
+/** l'indice de ce point : l'ÉNIGME du décor le plus proche, jamais son nom ni « près de » (Théo, 27/12/2026 : « assez évasif, sinon c'est trop simple ») ; plus de 80 m : « (un peu plus loin) » ; "" si la carte n'a pas de lieux */
 function oriLieu(circuit, p) {
   const T = typeof ORI27_LIEUX === "object" && ORI27_LIEUX[circuit]; if (!T || !p) return "";
-  const d = (x, z, l) => Math.hypot(l[1] - x, l[2] - z), V = new Map();
-  T.forEach(l => { const m = d(p[0], p[2], l), v = m + (l[3] || 0) + (/^une? /.test(l[0]) ? 25 : 0), o = V.get(l[0]); if (!o || v < o.v) V.set(l[0], { l, m, v }); });   // le plus proche de chaque nom (les longs décors ont plusieurs points et un handicap)
-  const L = [...V.values()].sort((a, b) => a.v - b.v), A = L[0]; if (A.m < 80) return "près " + oriDe(A.l[0]);
-  let best = null; const P = L.filter(x => !/^une? /.test(x.l[0])).slice(0, 8);   // de loin : seulement des lieux uniques
-  P.forEach((a, i) => P.slice(i + 1).forEach(b => { const e = d(a.l[1], a.l[2], b.l), t = a.m + b.m; if (t < e * 1.2 && (!best || t < best.t)) best = { t, a, b }; }));
-  return best && best.t < 300 ? "entre " + best.a.l[0] + " et " + best.b.l[0] : "du côté " + oriDe((P[0] || A).l[0]);
+  const A = T.map(l => { const m = Math.hypot(l[1] - p[0], l[2] - p[2]); return { l, m, v: m + (l[3] || 0) }; }).sort((a, b) => a.v - b.v)[0];   // handicap : les décors qui existent en plusieurs exemplaires passent après
+  return "«\u00a0" + A.l[0].replace(/ ([?!])/g, "\u00a0$1") + "\u00a0»" + (A.m < 80 ? "" : " (un peu plus loin)");
 }
 /** l'indice écrit de la balise à chercher (jamais pour l'arrivée : c'est la photo qui la montre) */
 function oriLieuK() { const R = ORI; return R && R.t0 && R.photo && R.b && !oriArrivee(R.k) && R.k < oriNb() ? oriLieu(R.circuit, R.b[R.k]) : ""; }

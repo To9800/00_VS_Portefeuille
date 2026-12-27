@@ -61,7 +61,7 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
       const src = fs.readFileSync(f, "utf8"), m = src.match(/const VS_COUPE_FINALE = \{[\s\S]*?\n\};/), ctx = {};
       if (m) { require("vm").runInNewContext(m[0].replace("const VS_COUPE_FINALE", "this.F"), ctx); const F = ctx.F;
         const morceaux = [F.enigme.slice(20, 70), F.revelation.slice(20, 70), F.solution.slice(0, 30), F.lieu.join(", "), F.lieu.slice(0, 2).join(",")].filter(Boolean);
-        const pub = ["js", "outils-tests", "docs"].flatMap(d => fs.readdirSync(d, { recursive: true }).map(x => path.join(d, x))).concat(["index.html", "piste.js", "css/versus.css"]).filter(x => fs.statSync(x).isFile() && /\.(js|html|css|md)$/.test(x));
+        const pub = ["js", "outils-tests", "docs"].filter(d => fs.existsSync(d)).flatMap(d => fs.readdirSync(d, { recursive: true }).map(x => path.join(d, x))).concat(["index.html", "piste.js", "css/versus.css"]).filter(x => fs.statSync(x).isFile() && /\.(js|html|css|md)$/.test(x));
         const fuite = pub.filter(x => { const t = fs.readFileSync(x, "utf8"); return morceaux.some(k => t.includes(k)); });
         ok(!fuite.length, "aucun morceau du vrai coffre (énigme, fin, solution, position) dans le dépôt public (" + pub.length + " fichiers)", fuite);
         const cof = fs.readFileSync("js/28-coffre.js", "utf8"); ok(!cof.includes("'" + F.circuit + "'") && !cof.includes('"' + F.circuit + '",') , "js/28-coffre.js ne désigne aucune carte du vrai coffre");

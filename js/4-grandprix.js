@@ -698,7 +698,7 @@ function htmlGrandPrix(y) {
   const piste = '<div class="gp-piste' + (deux ? " en2d" : "") + (v2 ? " v2 vue-" + vue : "") + '" id="gp-piste" data-circuit="' + ci + '"><div class="gp-scene" id="gp-scene"' + (deux && fondCuit ? ' style="background:#0B0D12 url(\'' + fondCuit + '\') center/cover no-repeat"' : "") + '></div>' +   // v17.32 (Théo) : plus de flash noir en revenant à la carte 2D
     (v2 ? "" : '<div class="gp-zones"></div>') +   // Théo, 26/11 : plus d'atout du circuit
     '<div class="gp-tags3">' + ordre.map(n => '<span class="gp-t3' + (n === qui ? " ici" : "") + '" data-gpt3="' + esc(n) + '" style="--c:' + couleur(n) + '" title="' + esc(n) + '">' + avatarCourse(n) + '<i class="gp-rg"></i></span>').join("") + "</div>" +
-    (v2 ? "" : '<div class="gp-pops"></div><div class="gp-com" aria-live="polite"></div>') + fxCircuit(G.fx) +
+    (v2 ? "" : '<div class="gp-pops"></div><div class="gp-com" aria-live="polite"></div>') +
     (v2 ? stH :   // v20.47 (Théo) : aucun texte posé sur le dessin : tour, commentaires et bulles passent en sous-titres, dans un bandeau sous la course   // v17.6 : « Sur la grille » est déjà dans le titre ; il ne reste que « Tour 1/2 » pendant la course
     '<div class="gp-hud"><span class="gp-tour">' + (et.k && !et.avenir ? "Manche <b>" + nM + "</b>" : "Sur la grille") + "</span></div>") +
     (v2 ? "" : '<div class="gp-btns">' +
@@ -729,13 +729,6 @@ function htmlGrandPrix(y) {
       '<div class="cs-corps">' + htmlClassementCourse(y, etapes, i, ordre) + "</div></section>" + htmlDetailPoints(y, annonces)) + cal +
     (et.m ? '<button class="btn ghost gp-carte" type="button" id="gp-carte">📸 Carte postale · ' + esc(moisLong(et.k)) + "</button>" : "") +
     (!demo && typeof htmlBandeauCartePostale === "function" ? htmlBandeauCartePostale(kGP) : "");   // 📸 (Théo, 10/12/2026) la photo gagnante du concours du mois : un petit bandeau tout en bas (js/photo.js)
-}
-/** V16 · ambiance animée du circuit à thème : un calque de particules (lucioles, neige, pluie néon, pétales, brume…) */
-function fxCircuit(fx) {
-  if (!fx) return "";
-  const n = { lucioles: 18, neige: 26, pluieneon: 30, neon: 6, pixels: 16, petales: 16, brume: 5, spores: 18, sable: 14, cendres: 22, eclairs: 10, des: 7, sortileges: 16, garage: 8 }[fx] || 12;
-  let h = 0; const r = () => { h = (h * 9301 + 49297) % 233280; return h / 233280; };
-  return '<div class="gp-fx fx-' + fx + '" aria-hidden="true">' + Array.from({ length: n }, (_, i) => '<i style="--x:' + (r() * 100).toFixed(1) + ";--y:" + (r() * 100).toFixed(1) + ";--d:" + (r() * 6).toFixed(2) + "s;--t:" + (3 + r() * 5).toFixed(2) + "s;--s:" + (.6 + r() * .9).toFixed(2) + '"></i>').join("") + "</div>";
 }
 /** Le calendrier des Grands Prix de la saison */
 function htmlCalendrierGP(y, kIci) {

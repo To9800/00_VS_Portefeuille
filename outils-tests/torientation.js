@@ -153,13 +153,12 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
     const e = await p.evaluate(() => ({ essai: ORI && ORI.essai, ap: !!document.querySelector(".ori-ap") }));
     ok(e.essai && e.ap, th + " · l'essai de l'admin est marqué « aperçu / essai » : son temps ne sera pas envoyé", e);
     if (opt.apercu) {   // 💡 9. les indices
-      const etat = () => p.evaluate(() => { const z = document.querySelector(".ori-zone"), ind = document.querySelector(".ori-ind"), a = GP_INST.api, k = ORI.k, q = ORI.b[k], e = a.projeter(q);
-        const p1 = z && z.querySelector(".ori-z1"), p2 = z && z.querySelector(".ori-z2"), vis = !!(z && getComputedStyle(z).display !== "none");
-        const dans = (pp) => !!(pp && pp.getAttribute("d") && e && e.x !== undefined && pp.isPointInFill(new DOMPoint(e.x, e.y)));
+      const etat = () => p.evaluate(() => { const ind = document.querySelector(".ori-ind"), a = GP_INST.api, k = ORI.k, q = ORI.b[k], L = a.cercles();
+        const vis = L.length > 0, dans = o => !!o && Math.hypot(q[0] - o.x, q[2] - o.z) < o.r;   // 27/12/2026 : cercles dans la 3D (api.cercles)
         const Zs = ORI.z && ORI.z[k], dist = c => c ? Math.hypot(q[0] - c[0], q[2] - c[1]) : -1;
         const r = ind && !ind.hidden ? ind.getBoundingClientRect() : null;
         return { k, s: oriRecherche(), vis, ind: ind && !ind.hidden && getComputedStyle(ind).display !== "none" ? ind.innerText : "", indDans: !!(r && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top >= 0),
-          d1: p1 ? (p1.getAttribute("d") || "").length : 0, d2: p2 ? (p2.getAttribute("d") || "").length : 0, dans1: dans(p1), dans2: dans(p2),
+          d1: L[0] ? 99 : 0, d2: L[1] ? 99 : 0, dans1: dans(L[0]), dans2: dans(L[1]),
           c1: Zs ? dist(Zs.c[0]) : -1, c2: Zs ? dist(Zs.c[1]) : -1, cc: Zs ? Math.hypot(Zs.c[0][0] - Zs.c[1][0], Zs.c[0][1] - Zs.c[1][1]) : -1 }; });
       const avancer = s => p.evaluate(s => { ORI.t0 -= s * 1000; if (typeof cameraAuDepart === "function") cameraAuDepart(); GP_INST.api.reveiller && GP_INST.api.reveiller(); }, s);
       const z0 = await etat();
@@ -184,7 +183,7 @@ async function course(b, sombre, nouveaux, role, vp, opt) {
       { const fixe = await p.evaluate(() => { const a = JSON.stringify(oriZones(0).c); delete ORI.z; return a === JSON.stringify(oriZones(0).c); });
         ok(fixe, th + " · 💡 les cercles d'une balise sont toujours les mêmes (recalculés à l'identique, donc aussi en reprise)"); }
       await p.click(".ori-p"); await p.waitForTimeout(800);
-      const zp = await p.evaluate(() => { const z = document.querySelector(".ori-zone"), ind = document.querySelector(".ori-ind"); return { z: !!z && getComputedStyle(z).display !== "none", ind: !!ind && !ind.hidden && getComputedStyle(ind).display !== "none", pause: !!ORI.pause }; });
+      const zp = await p.evaluate(() => { const ind = document.querySelector(".ori-ind"); return { z: GP_INST.api.cercles().length > 0, ind: !!ind && !ind.hidden && getComputedStyle(ind).display !== "none", pause: !!ORI.pause }; });
       ok(zp.pause && !zp.z && !zp.ind, th + " · 💡 en pause : ni cercle ni bandeau d'indice", zp);
       await p.click("[data-ori-reprendre]"); await p.waitForTimeout(800);
       const zr = await etat();

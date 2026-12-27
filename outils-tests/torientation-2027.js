@@ -40,7 +40,7 @@ const dernier = m => new Date(Math.floor(m / 100), m % 100, 0).getDate();
 /** une page à une date (l'heure avance vraiment : le chrono doit tourner) ; faux serveur de l'action « orientation » (comme Orientation.js : une course par pilote) */
 async function page(b, o) {
   if (!/[Z+]/.test(o.quand.slice(19))) o.quand += "+01:00";   // l'heure de Paris (hiver), même instant pour le faux serveur et la page
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "Europe/Paris", serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [];
+  const ctx = await b.newContext({ viewport: o.couche ? { width: 844, height: 390 } : { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "Europe/Paris", serviceWorkers: "block", colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [], envois = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) err.push(m.text()); });
   const OFF = Date.parse(o.quand) - Date.now(), maint = () => Date.now() + OFF, jourDe = () => { const d = new Date(maint()); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const srv = o.srv = { c: {}, b: 0, pc: 0 };
@@ -82,7 +82,8 @@ const cap = async (p, nom) => { if (VRAIES) return; await p.evaluate(() => docum
 
 /** le robot : va voir la balise i de près (4 angles au plus) */
 const voir = (p, i) => p.evaluate(async i => { const a = GP_INST.api, q = ORI.b[i]; let best = null;
-  for (const orb of [undefined, 1.6, 3.2, 4.8, .8, 2.4, 4, 5.6]) { a.viser([q[0], q[2]], .06, .55, orb); a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 1300));
+  for (const [orb, zo, inc] of [undefined, 1.6, 3.2, 4.8, .8, 2.4, 4, 5.6].map(o => [o, .06, .55]).concat([0, 1.6, 3.2, 4.8].map(o => [o, .065, 1.1]))) { a.viser([q[0], q[2]], zo, inc, orb);   // puis de plus haut (téléphone couché)
+    a.reveiller && a.reveiller(); await new Promise(r => setTimeout(r, 1300));
     const b = document.querySelector('.ori-b[data-ori="' + i + '"]'), r = b && b.getBoundingClientRect();
     best = { vu: b && b.dataset.vu === "1", num: b && b.classList.contains("num"), pe: b && b.style.pointerEvents, dans: !!r && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, n: b && b.querySelector(".ori-n").textContent };
     if (best.vu && best.num && best.pe === "auto" && best.dans) break; }
@@ -120,7 +121,7 @@ async function moisCourse(b, m, sombre) {
   ok(envois.some(e => e.action === "orientation" && e.op === "debut" && e.id === "ori" + m) && d.n === 7 && d.jeton === "JETON-" + m && /Balise\s*1\s*\/6/.test(d.hud.replace(/\n/g, " ")) && d.t > 1, tag + " · ▶ : départ demandé au serveur (action « orientation », id du mois), 6 balises + l'arrivée, bandeau « Balise 1/6 », le chrono tourne", d);
   { const c = await p.evaluate(() => { const z = document.querySelector(".ori-ind"), h = document.querySelector(".ori-ph"), b = x => x && x.getBoundingClientRect(), i = b(z), q = b(h); return { t: (z || {}).innerText || "", ph: (h || {}).innerText || "", v: GP_INST.api.voitures(), dans: !!i && i.left >= 0 && i.right <= innerWidth && i.top >= 0 && i.bottom <= innerHeight, chev: !!i && !!q && !(i.right <= q.left || i.left >= q.right || i.bottom <= q.top || i.top >= q.bottom) }; });
     ok(/Balise n°1 : «\s[^»]+\s»/.test(c.t) && /Cercle dans 1 min \d\d/.test(c.t) && /Photo de l'arrivée/.test(c.ph) && c.dans && !c.chev, tag + " · 🔎 balise 1 : l'énigme dès le départ, le compte à rebours du cercle, et « 🏁 Photo de l'arrivée » se voient, sans se recouvrir", c); ok(c.v === false, tag + " · 🏎️ les voitures sont cachées pendant la course", c.v); }
-  const cercle = () => p.evaluate(() => { const z = document.querySelector(".ori-zone"), Z = oriZones(ORI.k), q = ORI.b[ORI.k]; return { niv: +z.dataset.niv, vis: z.style.display !== "none" && (z.querySelector(".ori-z1").getAttribute("d") || "").length > 50, dans: Math.hypot(q[0] - Z.c[0][0], q[2] - Z.c[0][1]) < ORI_IND[0].r, ind: document.querySelector(".ori-ind").innerText, att: [oriAttente(0), oriAttente(1)] }; });   // 26/12 (Théo) : un indice écrit dès le départ, le cercle après 1 minute
+  const cercle = () => p.evaluate(() => { const Z = oriZones(ORI.k), q = ORI.b[ORI.k]; return { niv: oriNiveau(), vis: GP_INST.api.cercles().length > 0, dans: Math.hypot(q[0] - Z.c[0][0], q[2] - Z.c[0][1]) < ORI_IND[0].r, ind: document.querySelector(".ori-ind").innerText, att: [oriAttente(0), oriAttente(1)] }; });   // 26/12 (Théo) : un indice écrit dès le départ, le cercle après 1 minute
   { const z = await cercle(); ok(z.niv === 0 && !z.vis, tag + " · pas de cercle avant 2 minutes", z); await cap(p, nom + "-3b-indice"); }
   const vis0 = await p.evaluate(() => [...document.querySelectorAll(".ori-b")].filter(b => +b.style.opacity > 0).length);
   ok(vis0 === 0, tag + " · vue d'ensemble : aucune balise visible", vis0);
@@ -190,18 +191,21 @@ async function date(b, quand, attendu, plus) {
     await date(b, "2028-01-22T10:00:00", false);
     await date(b, "2027-01-16T10:00:00", true);
   }
-  if (!seul || seul === "essai") {   // 27/12/2026 (Théo : « que je teste entièrement sur quelque chose d'inventé ») : l'admin court janvier du départ à l'arrivée, depuis décembre
-    const { ctx, p, err, envois } = await page(b, { quand: "2026-12-27T20:00:00", admin: true });
+  for (const couche of [false, true]) if (!seul || seul === (couche ? "essai-couche" : "essai")) {   // 27/12/2026 (Théo : « que je teste entièrement sur quelque chose d'inventé ») : l'admin court janvier du départ à l'arrivée, depuis décembre
+    const { ctx, p, err, envois } = await page(b, { quand: "2026-12-27T20:00:00", admin: true, couche });
     await p.evaluate(() => allerDateSim("2027-01-16")); await p.waitForTimeout(800); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(1500); envois.length = 0;
     await jouer(p); await p.click("[data-jxori]"); await p.waitForTimeout(600); await p.click("[data-ori27-partir]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); const pret = await attendreGo(p);
     ok(pret, "essai de janvier : la carte s'ouvre"); await p.click("[data-ori-go]"); await p.waitForTimeout(1500); const en = [];
     ok(await p.evaluate(() => ORI.essai && ORI.b.length === 7 && ORI.photo && ORI.photo.url.length > 6000), "essai de janvier : 6 balises, l'arrivée et sa photo");
     for (let i = 0; i < 7; i++) { if (i < 6) en.push(await p.evaluate(() => oriLieuK()));
       if (i === 5 || i === 2) { const dv = await deLoin(p, i); ok(!dv.vu, "essai de janvier : balise n°" + (i + 1) + " invisible de loin", dv); }
-      if (i === 5) { await p.evaluate(() => { ORI.t0 -= 121000; }); await p.waitForTimeout(600); const n1 = await p.evaluate(() => oriNiveau()); await cap(p, "essai-cercle"); await p.evaluate(() => { ORI.t0 -= 120000; }); await p.waitForTimeout(600); const n2 = await p.evaluate(() => oriNiveau()); ok(n1 === 1 && n2 === 2, "essai de janvier : grand cercle à 2 min, petit à 4 min", [n1, n2]); }
-      const v = await voir(p, i); ok(v.vu && v.num && v.pe === "auto" && v.dans, "essai de janvier : " + (i < 6 ? "balise n°" + (i + 1) : "arrivée secrète") + " trouvable de près", v); if (i === 2 || i === 5) await cap(p, "essai-balise-" + (i + 1)); await touche(p, i); await p.waitForTimeout(300); }
+      if (i === 5) { await p.evaluate(() => { ORI.t0 -= 121000; }); await p.waitForTimeout(600); const n1 = await p.evaluate(() => oriNiveau()); await cap(p, (couche ? "couche-" : "") + "essai-cercle"); await p.evaluate(() => { ORI.t0 -= 120000; }); await p.waitForTimeout(600); const n2 = await p.evaluate(() => oriNiveau()); const c2 = await p.evaluate(() => GP_INST.api.cercles().length); ok(n1 === 1 && n2 === 2 && c2 === 2, "essai de janvier : grand cercle à 2 min, petit à 4 min, posés dans la carte 3D", [n1, n2, c2]);
+        ok(await p.evaluate(() => !document.querySelector(".ori-zone") && !document.querySelector(".gp-fx") && GP_INST.api.particules() === 0), "essai de janvier : rien ne passe devant la carte (ni vent, ni dessin par-dessus)");
+        await p.evaluate(() => cameraAuDepart()); await p.waitForTimeout(900); await cap(p, (couche ? "couche-" : "") + "essai-cercles-loin"); }
+      const v = await voir(p, i); ok(v.vu && v.num && v.pe === "auto" && v.dans, "essai de janvier : " + (i < 6 ? "balise n°" + (i + 1) : "arrivée secrète") + " trouvable de près", v); if (i === 2 || i === 5) await cap(p, (couche ? "couche-" : "") + "essai-balise-" + (i + 1)); await touche(p, i); await p.waitForTimeout(300); }
     ok(new Set(en).size === 6 && en.every(Boolean), "essai de janvier : 6 énigmes différentes"); await p.waitForTimeout(1500);
-    const t = await p.evaluate(() => (document.querySelector(".ori-fin") || {}).innerText || ""); ok(t.length > 20, "essai de janvier : l'écran d'arrivée", t.slice(0, 200)); await cap(p, "essai-arrivee");
+    const t = await p.evaluate(() => (document.querySelector(".ori-fin") || {}).innerText || ""); ok(t.length > 20 && /Balise 1\s/.test(t) && /Balise 6\s/.test(t) && /🏁 Arrivée\s*\d/.test(t) && /plus longue à trouver : la n°6/.test(t), "essai de janvier : l'écran d'arrivée, avec le temps de chaque balise", t.slice(0, 300)); ok(await p.evaluate(() => { const f = document.querySelector(".ori-fin"), q = f.getBoundingClientRect(), z = document.getElementById("gp-piste").getBoundingClientRect(); return q.top >= z.top && q.bottom <= z.bottom + 1 && f.scrollWidth <= f.clientWidth; }), "essai de janvier : l'encadré tient dans l'écran"); ok(await p.evaluate(() => !GP_INST || GP_INST.api.cercles().length === 0), "essai de janvier : plus de cercle à l'arrivée"); await cap(p, (couche ? "couche-" : "") + "essai-arrivee"); await p.waitForTimeout(800);
+    { const c = await p.evaluate(() => { const f = document.querySelector(".ori-fin"), b = f && f.querySelector("[data-ori-cal]").getBoundingClientRect(); return b && { bas: b.bottom, h: innerHeight, haut: f.getBoundingClientRect().top, barre: Math.max(0, ...[...document.querySelectorAll('.gp-plein .gp-vues, .gp-plein .gp-pl-x')].map(e => e.getBoundingClientRect().bottom)), large: f.scrollWidth <= f.clientWidth, plein: f.scrollHeight - f.clientHeight }; }); ok(c && c.bas <= c.h && c.large && c.plein <= 1 && c.haut >= c.barre, "essai de janvier : l'arrivée tient sans défiler, et reste là si la carte est redessinée", c); }
     ok(!envois.some(x => x.action === "orientation") && !err.length, "essai de janvier : rien n'est envoyé, 0 erreur JS", err); await ctx.close();
   }
   if (!seul || seul === "apercu") {   // 🛠️ l'aperçu admin : vue joueur au 22/02/2027 (balises d'exemple), rien n'est envoyé

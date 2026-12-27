@@ -377,7 +377,7 @@
   const SANS_TEINTE = new Set(["yacht", "neon", "luciole", "cube", "tourholo", "lanterne", "fleurs", "de", "pion", "nuage"]);
   /** ambiance finale : heure et thème du circuit (toujours), puis le filtre de course du joueur (une touche par-dessus, V16.5).
       26/11/2026 (Théo) · plus de météo du marché dans le décor : chaque circuit garde TOUJOURS son ambiance de beau temps (le 2e paramètre, ancienne météo, est ignoré) ;
-      le marché se lit dans l'onglet Moi. Les particules du thème (neige de Noël, sable de Dune, lucioles, poussière d'étoiles…) font partie du décor et restent. */
+      le marché se lit dans l'onglet Moi. 27/12/2026 (Théo : « les trucs superflus, ça sert à rien ») : plus de poussières, pollen ni lucioles ; seule la neige (Noël, filtre de course « neige ») reste (A.flocons). */
   function ambiance(def, _sansMeteo, cosm) {
     const D = DECORS[def.decor] || DECORS.parc, th = def.amb || null;
     let h = Object.assign({}, HEURES[def.heure] || HEURES.jour);
@@ -387,8 +387,8 @@
     const A = { haut: hex(h.haut), horizon: hex(h.horizon), soleil: norme(h.soleil), sCol: fois(hex(h.sCol), h.sForce), amb: h.amb, nuit: h.nuit, brume: h.brume,
       sol: hex(D.sol), bord: hex(D.bord), piste: hex(D.piste), murs: D.murs.map(hex), eau: D.eau ? hex(D.eau) : null, neige: 0, eclairs: 0, synth: 0, hiver: 0 };
     // le thème du circuit (V16.2) : il ne disparaît jamais
-    if (th === "neige") { A.hiver = 1; A.sol = hex("#E8EEF4"); A.bord = hex("#D5DFEA"); A.neige = 1; A.horizon = mel(A.horizon, hex("#E6EDF5"), .5); A.haut = mel(A.haut, hex("#9FB5CC"), .4); }
-    if (th === "noel") { A.sol = hex("#E6EFFF"); A.bord = hex("#D2E0F6"); A.neige = 1; A.floc = [1, 1, 1, .85]; A.flocV = 3; }   // V16.63 · Noël : neige fraîche et flocons
+    if (th === "neige") { A.hiver = 1; A.flocons = 1; A.sol = hex("#E8EEF4"); A.bord = hex("#D5DFEA"); A.neige = 1; A.horizon = mel(A.horizon, hex("#E6EDF5"), .5); A.haut = mel(A.haut, hex("#9FB5CC"), .4); }
+    if (th === "noel") { A.flocons = 1; A.sol = hex("#E6EFFF"); A.bord = hex("#D2E0F6"); A.neige = 1; A.floc = [1, 1, 1, .85]; A.flocV = 3; }   // V16.63 · Noël : neige fraîche et flocons
     if (th === "lucioles") { A.haut = hex("#13244A"); A.horizon = hex("#4A7E7A"); A.nuit = .8; A.amb = .6; A.sCol = fois(A.sCol, .6); A.neige = 1; A.floc = [.85, 1, .35, .9]; A.flocV = 1.5; }
     if (th === "paris") { A.haut = hex("#0E1636"); A.horizon = hex("#C8784E"); A.sCol = hex("#FFD8A8"); A.soleil = norme([-.55, .5, .45]); A.amb = .6; A.nuit = .75; A.brume = .0003; A.neige = 1; A.floc = [1, .86, .55, .45]; A.flocV = .8; }   // juillet 2027 · Petit Chef : nuit de Paris, poussière dorée
     if (th === "envers") { A.haut = hex("#0B0610"); A.horizon = hex("#5A1424"); A.nuit = 1; A.eclairs = 1; A.sCol = hex("#9AA6C8"); A.sol = hex("#2A2730"); A.bord = hex("#35303A"); A.envers = 1; A.neige = 1; A.floc = [.75, .68, .7, .6]; A.flocV = 2.5; }
@@ -408,7 +408,7 @@
     if (cosm === "monaco") { A.haut = mel(A.haut, hex("#03060F"), .55); A.horizon = mel(A.horizon, hex("#1A2446"), .5); A.sCol = fois(A.sCol, .6); A.nuit = Math.max(A.nuit, .7); A.amb = Math.min(A.amb, .48); }
     if (cosm === "aube") { A.haut = hex("#5A6CB8"); A.horizon = hex("#FFC2A6"); A.soleil = norme([.72, .26, .52]); A.sCol = fois(hex("#FFDCC0"), 1.18); A.amb = .6; A.nuit = 0; A.brume = .00022; }   // v21.31 · l’aube rose
     if (cosm === "desert") { A.horizon = mel(A.horizon, hex("#FFB86B"), .45); A.haut = mel(A.haut, hex("#5C6FC9"), .25); A.sCol = mel(A.sCol, hex("#FFC98A"), .4); }
-    if (cosm === "neige") { A.horizon = mel(A.horizon, hex("#E6EDF5"), .35); A.haut = mel(A.haut, hex("#9FB5CC"), .3); A.sCol = mel(A.sCol, hex("#DDE8F5"), .3); if (!A.neige) { A.neige = 1; A.floc = [.92, .95, 1, .55]; A.flocV = 6; } }
+    if (cosm === "neige") { A.horizon = mel(A.horizon, hex("#E6EDF5"), .35); A.haut = mel(A.haut, hex("#9FB5CC"), .3); A.sCol = mel(A.sCol, hex("#DDE8F5"), .3); A.flocons = 1; if (!A.neige) { A.neige = 1; A.floc = [.92, .95, 1, .55]; A.flocV = 6; } }
     if (cosm === "neon") { A.horizon = mel(A.horizon, hex("#FF2E97"), .32); A.haut = mel(A.haut, hex("#2A0B5A"), .32); A.sCol = mel(A.sCol, hex("#FF77C8"), .35); if (!A.synth) A.murs = [A.murs[0], hex("#FF4FD8")]; }
     A.brouillard = mel(A.horizon, A.haut, .15);
     if (th === "multivers") A.brouillard = hex("#3A1C5A");
@@ -9707,7 +9707,7 @@
      au dôme d'or (remparts, tours, ruelles, terrasses, citernes, aire d'envol) ; à l'ouest, la falaise du sietch taillée en terrasses
      (entrées troglodytes, escaliers, pièges à vent) ; au sud, la moissonneuse d'épice au travail sous son porteur, le squelette d'un
      ver géant, le camp des nomades ; au nord, l'épave d'un vaisseau à moitié ensablée et un second ver qui plonge ; des rochers
-     sculptés par le vent, des traces de vers, l'épice qui scintille, des ornithoptères posés et en vol, les crêtes lointaines en couches. */
+     sculptés par le vent, des traces de vers, des ornithoptères posés et en vol, les crêtes lointaines en couches. */
   function decorDunes(ctx) {
     const { T, A, sol, lum, rotors } = ctx, v = h => hex(h), r = alea(1965), occupe = [], so = sol.ov();
     const MARGE = DEMI + 24;   // la piste et son talus
@@ -9803,11 +9803,6 @@
         triLisse(duneG, a, bb, cc, na, nb, nc, col, col, col, SOL); triLisse(duneG, a, cc, d, na, nc, nd, col, col, col, SOL); }
       for (let i = 0; i < n; i++) { const a = rows[i][3], b = rows[i + 1][3], a2 = rows[i][2], b2 = rows[i + 1][2]; if (a[1] < .5 && b[1] < .5) continue;
         const m = (p, q) => mel(p, q, .16); duneO.quad(m(a, a2), m(b, b2), b, a, CRETE, .35, [0, 1, 0]); }
-      // recette waouh : le vent d'ouest arrache des voiles de sable aux plus hautes crêtes (transparents, ils s'effacent sous le vent ; effacés près du trésor du mois au rendu, voir tresorEvite)
-      if (ctx.voile && H > 20) for (let i = 3; i < n - 3; i += 3) { const a = rows[i][3], b = rows[i + 1][3]; if (a[1] < 12) continue;
-        const hz = Math.sin(i * 12.99 + a[0] * .37) * 437.5, Lp = 40 + (hz - Math.floor(hz)) * 50, col = [1, .86, .64], P = (p, k) => [p[0] + Lp * k, p[1] + 1 + k * (8 + Lp * .08) - k * k * 4, p[2] + Lp * k * .18];
-        for (let k = 0; k < 4; k++) { const k0 = k / 4, k1 = (k + 1) / 4, al = q => [col[0], col[1], col[2], .2 * Math.pow(1 - q, 1.6)];
-          ctx.voile.quad(P(a, k0), P(b, k0), P(b, k1), P(a, k1), al(k0), al(k0), al(k1), al(k1)); } }
     };
     [[250, -260, 320, 40, -.15, 70], [600, -250, 300, 44, .1, 70], [-260, 120, 300, 46, -.2, 60], [-280, 420, 300, 42, .1, 60], [-180, -160, 260, 40, 0, 60],
      [930, 600, 300, 40, .15, 70], [760, 700, 320, 30, -.1, 70], [330, 720, 340, 26, .1, 70], [40, 700, 280, 26, -.2, 60], [-180, 700, 300, 26, 0, 60],
@@ -9816,10 +9811,8 @@
       const x = gx + (r() - .5) * 60, z = gz + (r() - .5) * 50, d = dP(x, z); if (d < 40 || EXCL.some(e => Math.hypot(x - e[0], z - e[1]) < e[2] + 10)) { r(); r(); r(); continue; }
       const H = Math.min(42, Math.max(6, (d - 30) * .15)) * (.75 + r() * .5), L = 110 + r() * 140; dune(x, z, L, H, (r() - .5) * .6, L * (.15 + r() * .18)); }
     sol.poser(duneG, 0, 0, 0, 0, 1);
-    // les rides du vent sur le sable plat, longues et claires
-    for (let k = 0, n = 0; k < 300 && n < 70; k++) { const x = -100 + r() * 1000, z = -100 + r() * 750; if (T.dist(x, z) < MARGE + 4 || EXCL.some(e => Math.hypot(x - e[0], z - e[1]) < e[2])) continue; n++;
-      const L = 14 + r() * 22, a = -.25 + r() * .5, c = Math.cos(a), s = Math.sin(a); for (let j = 0; j < 3; j++) { const ox = j * 3.2, P = (t, w) => { const px = x + ox + t * s + w * c, pz = z + t * c - w * s; return [px, hS(px, pz) + .08, pz]; };
-        so.quad(P(-L / 2, -.35), P(-L / 2, .35), P(L / 2, .35), P(L / 2, -.35), j % 2 ? AVAL : CRETE, j % 2 ? 0 : .15, [0, 1, 0]); } }
+    // 27/12/2026 (Théo : « pourquoi du vent ? enlève-le ») : plus de rides claires au sol, de voiles de sable aux crêtes ni de tourbillons ; mêmes tirages au sort, pour que le reste du décor ne bouge pas
+    for (let k = 0, n = 0; k < 300 && n < 70; k++) { const x = -100 + r() * 1000, z = -100 + r() * 750; if (T.dist(x, z) < MARGE + 4 || EXCL.some(e => Math.hypot(x - e[0], z - e[1]) < e[2])) continue; n++; r(); r(); }
 
     // ================= 2. LE VER, dressé en cobra au cœur de la boucle =================
     const PEAU = v("#A8643E"), PEAU2 = v("#D69A62"), PEAU3 = v("#5E2E24"), LEVRE = v("#E8683A"), LEVRE2 = v("#FFC27A"), CHAIR = v("#D23A28"), DENT = v("#FFF2DC"), GORGE = v("#1A0404");
@@ -10194,13 +10187,11 @@
       for (let k = 0; k < 30; k++) { const q = ROCS[k % 3], an = r() * TAU, d = 8 + r() * 30, x = q[0] + Math.cos(an) * d, z = q[1] + Math.sin(an) * d; if (T.dist(x, z) < MARGE + 3) continue; g.boule(x, 0, z, 1.2 + r() * 2.6, mel(ROC, ROC2, r()), 0, .55); }
       sol.poser(g, 0, 0, 0, 0, 1); }
 
-    // ================= 21. ORNITHOPTÈRES en patrouille, ÉPICE qui scintille, CRÊTES lointaines en couches =================
+    // ================= 21. ORNITHOPTÈRES en patrouille, CRÊTES lointaines en couches =================
     { const g = new Geo(); g.poser(orni(true), 0, -3, 170, 0, 2); g.poser(orni(true), 20, 3, 190, 0, 2); rotors.push({ g, x: 300, y: 92, z: 160, cap: 0, v: -.11, a: { ax: "y", bob: [4, .7] } }); }
     { const g = new Geo(); g.poser(orni(true), 0, 0, 90, PI, 1.8); rotors.push({ g, x: 470, y: 74, z: 640, cap: 0, v: .14, a: { ax: "y", bob: [3, 1.1] } }); }
-    [[RECOLTE[0], RECOLTE[1], 70], [MOIS[0], MOIS[1], 60], [ARCHE[0], ARCHE[1] + 50, 60], [VER[0] + 60, VER[1] + 90, 60]].forEach(([cx, cz, R], q) => { for (let j = 0; j < 2; j++) { const g = new Geo();
-      for (let k = 0; k < 26; k++) { const a = r() * TAU, d = r() * R, x = Math.cos(a) * d, z = Math.sin(a) * d; if (T.dist(cx + x, cz + z) < DEMI + 6) continue; const s = .35 + r() * .35, c = r() < .8 ? v("#FFD27A") : v("#7CD8FF");
-        g.tri([x - s, .3, z], [x + s, .3, z], [x, .3 + s * 2.4, z], c, 1, [0, 0, 1]); g.tri([x, .3, z - s], [x, .3, z + s], [x, .3 + s * 2.4, z], c, 1, [1, 0, 0]); }
-      rotors.push({ g, x: cx, y: 0, z: cz, cap: 0, v: 0, a: { p: 1.6 + j * .5, ph: q * .23 + j * .5, vis: [.05, .4] } }); } });
+    [[RECOLTE[0], RECOLTE[1], 70], [MOIS[0], MOIS[1], 60], [ARCHE[0], ARCHE[1] + 50, 60], [VER[0] + 60, VER[1] + 90, 60]].forEach(([cx, cz, R], q) => { for (let j = 0; j < 2; j++) {
+      for (let k = 0; k < 26; k++) { const a = r() * TAU, d = r() * R, x = Math.cos(a) * d, z = Math.sin(a) * d; if (T.dist(cx + x, cz + z) < DEMI + 6) continue; r(); r(); } } });   // 27/12/2026 (Théo : « à quoi servent ces triangles ? ») : l'épice qui scintillait est retirée ; mêmes tirages au sort, pour que le reste du décor ne bouge pas
     { const g = new Geo(); [[1250, 46, "#C27A58"], [1480, 74, "#B4706A"], [1700, 100, "#9C6478"]].forEach(([R, H, c], L) => { const n = 64, col = v(c);
       for (let k = 0; k < n; k++) { const a0 = k / n * TAU, a1 = (k + 1) / n * TAU, h = a => H * (.55 + .45 * Math.abs(Math.sin(a * 3 + L)) * (.7 + .3 * Math.sin(a * 11 + L * 2))), P = (a, rr, y) => [432 + Math.cos(a) * rr, y, 293 + Math.sin(a) * rr * .8];
         g.quad(P(a0, R - 90, 0), P(a1, R - 90, 0), P(a1, R, h(a1)), P(a0, R, h(a0)), mel(col, [1, .85, .6], .12), 0, [-Math.cos(a0), 1.2, -Math.sin(a0)]);
@@ -10256,12 +10247,8 @@
       for (let k = 0; k < 8; k++) branche(g, L(-19.4, 30 - k * 3.4, 9 + Math.sin(k) * .3), L(-19.4, 30 - (k + 1) * 3.4, 9 + Math.sin(k + 1) * .3), .15, .15, v("#C8A878"));
       sol.poser(g, 0, 0, 0, 0, 1); lum.push([q.x, q.y + 20, q.z, 1, .7, .4, 30]); }
 
-    // ================= 24. TOURBILLONS DE SABLE qui errent dans le désert, et UNE ÉRUPTION D'ÉPICE au nord-est =================
-    { const tourb = () => { const g = new Geo(); for (let k = 0; k < 10; k++) { const y = k * 3.4, R = 1.2 + k * k * .09; for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + k * .8; g.boule(Math.cos(a) * R, y, Math.sin(a) * R, .9 + k * .3, k % 2 ? SABLE2 : SABLE3, .06, .7); } } return g; };
-      [[[-280, 690], [-170, 760], [-40, 730], [40, 790]], [[60, -430], [170, -460], [240, -520]], [[820, -230], [880, -120], [930, -260]], [[960, 760], [1060, 700], [1120, 820]]].forEach((C0, q) => {
-        const x0 = C0[0][0], z0 = C0[0][1], C = C0.concat(C0.slice(0, -1).reverse()).map(([x, z]) => [x - x0, hS(x, z) - .5, z - z0]);
-        rotors.push({ g: tourb(), x: x0, y: 0, z: z0, cap: 0, v: 3.2 + q * .4, a: { ax: "y", chemin: C, p: 34 + q * 6, ph: q * .3 } }); });
-      const EP = [800, -190], h0 = hS(EP[0], EP[1]);
+    // ================= 24. UNE ÉRUPTION D'ÉPICE au nord-est =================
+    { const EP = [800, -190], h0 = hS(EP[0], EP[1]);
       for (let k = 0; k < 4; k++) { const c = k % 2 ? v("#E8803A") : v("#F2A85A"); rotors.push({ g: bouffee(5 + k, c), x: EP[0] + (r() - .5) * 6, y: h0, z: EP[1] + (r() - .5) * 6, cap: k, v: .25, a: { ax: "y", p: 3.6, ph: k / 4, h: 46, dx: -10, souffle: true, k0: .5, k1: 2.6 } }); }
       { const g = new Geo(); for (let k = 0; k < 12; k++) { const a = k / 12 * TAU, d = 8 + r() * 6; g.boule(EP[0] + Math.cos(a) * d, h0 - .4, EP[1] + Math.sin(a) * d, 2 + r() * 2, k % 3 ? v("#E8803A") : v("#C8642A"), .15, .5); } sol.poser(g, 0, 0, 0, 0, 1); } }
 
@@ -13136,7 +13123,7 @@
     // lumières (lampadaires, projecteurs) en sprites additifs
     const LUM = S.lum, bL = gl.createBuffer(); { const d = []; LUM.forEach(l => d.push(l[0], l[1], l[2], l[3], l[4], l[5], A.nuit ? .55 : 0, l[6] * 1.6)); gl.bindBuffer(gl.ARRAY_BUFFER, bL); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     // particules du thème (neige de Noël, sable de Dune, lucioles, poussière d'étoiles…)
-    const nbP = ANI && A.neige ? Math.round(1400 * (LGR ? .55 : 1)) : 0, bP = gl.createBuffer();   // v20.52 : qualité légère = un peu plus de la moitié ; « réduire les animations » = aucune
+    const nbP = ANI && A.flocons ? Math.round(1400 * (LGR ? .55 : 1)) : 0, bP = gl.createBuffer();   // v20.52 : qualité légère = un peu plus de la moitié ; « réduire les animations » = aucune
     if (nbP) { const d = [], r = alea(42); for (let i = 0; i < nbP; i++) { const x = r(), y = r(), z = r(); d.push(x, y, z, 0); } gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); }
     const bFX = gl.createBuffer(), bPT = gl.createBuffer();
     const DPR = Math.min(def.net ? (LGR ? 1.75 : 2) : 1.5, window.devicePixelRatio || 1);   // v21.27 : Dune (def.net) calculée en 2× ; la boucle redescend d'elle-même si la course saccade (allègement automatique, plus bas)
@@ -13298,6 +13285,8 @@
       I.nTr = TRW.n / 7;   // v21.38 · traînée 3D : additive, depuis son tampon fixe (bufferSubData, aucune réallocation)
       if (TRW.n) { gl.bindBuffer(gl.ARRAY_BUFFER, bTR); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.bufferSubData(gl.ARRAY_BUFFER, 0, TRW.f.subarray(0, TRW.n)); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, TRW.n / 7); }
       gl.disable(gl.POLYGON_OFFSET_FILL);
+      // 27/12/2026 · cercles d'indice posés au sol (course d'orientation) : tampon écrit une seule fois, dessiné avec la scène, visible à travers le relief
+      if (CER.n) { gl.disable(gl.DEPTH_TEST); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindBuffer(gl.ARRAY_BUFFER, CER.b); gl.vertexAttribPointer(PF.A.aP, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(PF.A.aC, 4, gl.FLOAT, false, 28, 12); gl.drawArrays(gl.TRIANGLES, 0, CER.n); gl.enable(gl.DEPTH_TEST); }
       // halos de lumière, feux arrière la nuit, feu d'artifice
       const pts = [];
       if (A.nuit) VV.forEach(x => pts.push(x.x - x.tx * 4.1, x.y + .7, x.z - x.tz * 4.1, 1, .15, .1, .5, 7));
@@ -13311,7 +13300,7 @@
       gl.disableVertexAttribArray(PP.A.aS);
       // particules du thème
       if (nbP) { gl.useProgram(PR.p); gl.uniformMatrix4fv(PR.U.uPV, false, PV); gl.uniform3fv(PR.U.uCam, I.cam.e); gl.uniform1f(PR.U.uT, t); gl.uniform1f(PR.U.uV, A.flocV || 7);
-        gl.uniform1f(PR.U.uLong, 0); gl.uniform1f(PR.U.uVent, 0); gl.uniform1f(PR.U.uNeige, 1); if (A.floc) gl.uniform4f(PR.U.uC, A.floc[0], A.floc[1], A.floc[2], A.floc[3]); else gl.uniform4f(PR.U.uC, .86, .9, .96, .85);
+        gl.uniform1f(PR.U.uLong, 0); gl.uniform1f(PR.U.uVent, 0); gl.uniform1f(PR.U.uNeige, 1); if (A.floc) gl.uniform4f(PR.U.uC, A.floc[0], A.floc[1], A.floc[2], A.floc[3]); else gl.uniform4f(PR.U.uC, .86, .9, .96, .85);   // 27/12/2026 (Théo) : plus de poussières, pollen ni lucioles devant les cartes ; seule la neige reste
         gl.bindBuffer(gl.ARRAY_BUFFER, bP); gl.enableVertexAttribArray(PR.A.aS); gl.vertexAttribPointer(PR.A.aS, 4, gl.FLOAT, false, 16, 0); gl.drawArrays(gl.POINTS, 0, nbPVus()); gl.disableVertexAttribArray(PR.A.aS); }
       gl.depthMask(true); gl.disable(gl.BLEND);
     }
@@ -13660,8 +13649,18 @@
     // v21.64 · 🔋 toile hors de l'écran : le rendu s'arrête ; il repart (une image, sans relancer le décor) quand elle revient
     const io = window.IntersectionObserver ? new IntersectionObserver(l => { const e = l[l.length - 1]; I.horsEcran = !e.isIntersecting; if (!I.horsEcran) reveiller(true); }) : null; if (io) io.observe(cv);
     ecoute("webglcontextlost", e => { e.preventDefault(); if (I.detruit) return; I.actif = false; if (o.perdu) o.perdu(); });
+    /** 27/12/2026 (Théo : « le cercle lag énormément ») · cercles au sol : [{ x, z, y, r, e (épaisseur, m), c: [r, v, b] }] ; [] = aucun ; sans argument = ceux affichés */
+    const CER = { b: null, n: 0, l: [] };
+    function cercles(l) {
+      if (!l) return CER.l; if (I.detruit || gl.isContextLost()) return CER.l; CER.l = l; const d = [], N = 72;
+      l.forEach(o => { const p = (k, r) => [o.x + Math.cos(k / N * TAU) * r, o.y, o.z + Math.sin(k / N * TAU) * r], v = (q, c, a) => d.push(q[0], q[1], q[2], c[0], c[1], c[2], a), NO = [.08, .05, .02];
+        const an = (k, r0, r1, c, a) => { const q = [p(k, r0), p(k, r1), p(k + 1, r0), p(k + 1, r1)]; [0, 1, 2, 2, 1, 3].forEach(i => v(q[i], c, a)); };
+        for (let k = 0; k < N; k++) { v([o.x, o.y, o.z], o.c, .1); v(p(k, o.r), o.c, .1); v(p(k + 1, o.r), o.c, .1); an(k, o.r - o.e * .3, o.r + o.e * 1.3, NO, .4); an(k, o.r, o.r + o.e, o.c, 1); } });
+      if (d.length) { if (!CER.b) CER.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, CER.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); } CER.n = d.length / 7;
+      reveiller(true); return CER.l;
+    }
     const api = {
-      type: "3d", T, zones: Z,
+      type: "3d", T, zones: Z, cercles,
       /** v20.48 · ce que porte chaque voiture (tests, étiquettes) : livrée, casque, finition, traînée, numéro, taille du modèle */
       equipes: () => V.map(x => ({ nom: x.v.nom, livree: x.v.livree || null, casque: x.v.casqueModele || null, finition: x.v.finition || null, trainee: x.v.trainee || null, numero: x.v.numero || null, pierres: (x.v.pierres || []).filter(Boolean).length, n: x.b.n })),
       stats: () => ({ sol: B.sol.n, piste: B.piste.n, ov: B.solOv.n + B.pisteOv.n, eau: B.eau ? B.eau.n : 0, lum: LUM.length, tConstr: I.tConstr }),
@@ -13731,7 +13730,7 @@
         I.detruit = true; I.actif = false; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (io) io.disconnect(); document.removeEventListener("visibilitychange", vis);
         ecoutes.forEach(([t, f, op]) => cv.removeEventListener(t, f, op)); joy.remove(); if (I.place && I.place.el) I.place.el.remove(); I.place = null; window.removeEventListener("versus-joy", joyAilleurs); window.removeEventListener("orientationchange", joyAilleurs);
         [B.sol, B.solOv, B.piste, B.pisteOv, B.eau].concat(V.map(x => x.b), RO.map(x => x.b), BV).forEach(t => { if (t) gl.deleteBuffer(t.b); });   // v16.27 : les objets qui tournent (moulin…) sont aussi libérés [bL, bP, bFX, bPT].forEach(b => gl.deleteBuffer(b));
-        try { gl.deleteBuffer(bTR); } catch (e) { /* déjà libéré */ }   // v21.38 · tampon de la traînée 3D
+        try { gl.deleteBuffer(bTR); if (CER.b) gl.deleteBuffer(CER.b); } catch (e) { /* déjà libéré */ }   // v21.38 · tampon de la traînée 3D
         cv.remove(); if (!gl.isContextLost()) RESERVE.push(C);   // le contexte servira au prochain circuit
       }
     };

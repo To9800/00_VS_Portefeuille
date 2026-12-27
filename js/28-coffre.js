@@ -43,6 +43,11 @@ function coffreNomCarte(ci) { const G = typeof GPS !== "undefined" && GPS[ci]; r
 function coffreJourTxt(j) { try { return jxJ(j, true); } catch (e) { return (j % 100) + "/" + (Math.floor(j / 100) % 100); } }
 
 /* ---------- 🎮 Jeux › Jouer : la carte du coffre ---------- */
+/** la règle en 4 étapes (Théo, 27/12/2026 : « pour le coffre, j'ai pas compris comment ça fonctionne ») */
+function coffreEtapes() { return '<ol class="ori-et cof-et">' + [["🧩", "Toute l'année 2027 :", "chaque fouille du mois te donne un éclat de la Coupe, avec un signe gravé dessus. Garde-les : ce sont tes seuls indices."],
+  ["🗝️", "En décembre :", "touche le bouton, le chrono part et une énigme s'affiche. Elle explique ce que veulent dire les signes."],
+  ["🗺️", "Trouve la bonne carte :", "tes signes disent laquelle des 12 cartes de 2027 cache le coffre, et à quel endroit. Ouvre-la, zoome au ras du sol, touche le coffre."],
+  ["🏆", "Le plus rapide gagne", "la Légende « La Coupe reforgée ». Seul ton temps de recherche compte ; la pause arrête le chrono."]].map(x => '<li><i aria-hidden="true">' + x[0] + "</i><span><b>" + x[1] + "</b> " + x[2] + "</span></li>").join("") + "</ol>"; }
 /** ceux qui l'ont ouvert, du plus rapide au plus lent (le serveur les envoie déjà triés ; tri stable : à temps égal, le premier arrivé) */
 function coffreTrouveurs(C) { return (C.trouveurs || []).map((x, i) => ({ x, i })).sort((a, b) => ((typeof a.x.s === "number" ? a.x.s : 1e12) - (typeof b.x.s === "number" ? b.x.s : 1e12)) || a.i - b.i).map(o => o.x); }
 /** « en tête (provisoire) » tant que la chasse n'est pas finie, « gagnant » ensuite (final du serveur, ou chasse finie) */
@@ -71,14 +76,15 @@ function coffreCarteJeux(j) {
     (C.revelation ? '<button type="button" class="btn acc jxf-b" data-cof-rev>📜 La fin</button>' : "") + "</div>"; }
   else if (C.etat === "fini") { const t = coffreEnTete(C); corps = '<div class="jxf-l cof-l"><span class="jxf-i" aria-hidden="true">🏁</span><span class="jxf-t"><b>La chasse est finie</b><small>' + (t ? "🏆 " + esc(t.nom) + " a été le plus rapide" + (typeof t.s === "number" ? " (" + dureeChrono(t.s) + ")" : "") + " : la Légende est à lui." : "Personne n'a ouvert le coffre.") + (C.revelation ? "" : " La fin de l'histoire se lit le 1er janvier.") + "</small></span>" +
     (C.revelation ? '<button type="button" class="btn acc jxf-b" data-cof-rev>📜 La fin</button>' : "") + "</div>"; }
-  else if (!C.lance) corps = '<p class="cof-regle">Le coffre est caché sur <b>l\'une des 12 cartes de 2027</b>. Les signes gravés sur tes éclats disent laquelle, et où. Le chrono part quand tu touches le bouton ; l\'énigme arrive à ce moment-là. <b>⏱️ Le plus rapide à l\'ouvrir gagne la Légende 🏆 La Coupe reforgée</b> : seul compte ton temps de recherche, pas l\'heure (la pause arrête le chrono).</p>' +
+  else if (!C.lance) corps = coffreEtapes() +
     '<button type="button" class="btn cof-go" data-cof-go>🗝️ Je pars à la recherche du coffre</button>';
   else if (!C.actif) corps = '<div class="jxf-l cof-l"><span class="jxf-i" aria-hidden="true">⏸️</span><span class="jxf-t"><b>En pause à ' + dureeChrono(coffreChrono(C)) + "</b><small>L'énigme et le coffre ont disparu. Ils reviennent à la reprise.</small></span>" +
     '<button type="button" class="btn acc jxf-b" data-cof-go>▶️ Reprendre</button></div>';
   else corps = '<div class="cof-run"><span class="cof-chr">⏱️ <b class="cof-t">' + dureeChrono(coffreChrono(C)) + '</b></span><button type="button" class="btn ghost cof-pause" data-cof-pause>⏸️ Pause</button></div>' +
     (C.enigme ? '<p class="cof-en">🗝️ <i>' + esc(C.enigme) + "</i></p>" : "") +
-    '<p class="cof-k">🗺️ Choisis une carte à fouiller <small>(en 📺 Visite, zoome au ras du sol : le coffre n\'apparaît que tout près)</small></p><div class="cof-cartes">' +
+    '<p class="cof-k">🗺️ Choisis une carte à fouiller <small>(celle que désignent tes signes ; puis zoome au ras du sol : le coffre n\'apparaît que tout près)</small></p><div class="cof-cartes">' +
     (C.cartes || []).map((ci, i) => '<button type="button" data-cof-carte="' + esc(ci) + '"><small>' + (MOIS_COUPE ? MOIS_COUPE[i] : "") + "</small>" + esc(coffreNomCarte(ci)) + "</button>").join("") + "</div>";
+  if (C.lance && !C.trouve && C.etat !== "ferme" && C.etat !== "fini") corps += '<details class="cof-aide"><summary>❓ Comment ça marche</summary>' + coffreEtapes() + "</details>";
   return '<section class="jxf jxf-ouvert cof' + (C.actif ? " cof-actif" : "") + '" aria-label="Le coffre de la Coupe">' + tete + apx + corps + (C.etat !== "ferme" && !C.trouve ? signes : "") + coffreTrouveursHTML(C) + "</section>";
 }
 function coffreTic() {

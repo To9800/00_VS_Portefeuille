@@ -1109,6 +1109,14 @@ function injecterStyle() {
 .moi .types .type-btn.m-tuile { font-size: 16px; }
 .moi .m-tuile { display: grid; gap: 5px; justify-items: start; text-align: left; padding: 16px 14px; min-height: 76px; align-content: center; border-radius: 14px; font-size: 15px; }
 .moi .m-tuile small { font: 400 12px/1.3 var(--f-text); color: var(--ink-3); letter-spacing: 0; text-transform: none; font-style: normal; }
+.moi .types .type-btn.m-arb-t { grid-column: 1 / -1; }
+.moi .m-arb { gap: 12px; }
+.moi .m-arb-b { min-width: 0; margin: 0; padding: 10px 12px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); display: grid; gap: 10px; }
+.moi .m-arb-b legend { padding: 0 6px; font: 700 14px/1.2 var(--f-text); color: var(--ink); }
+.moi .m-arb-l { display: grid; gap: 8px; min-width: 0; } .moi .m-arb-l + .m-arb-l { padding-top: 10px; border-top: 1px dashed var(--rule); }
+.moi .m-arb select { width: 100%; min-width: 0; } .moi .m-arb .m-pu { margin: 0; } .moi .m-arb .m-pu:empty { display: none; }
+.moi .m-arb .lien { justify-self: start; } .moi .m-arb-s { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--ink-2); cursor: pointer; } .moi .m-arb-s input { flex: none; width: 20px; height: 20px; margin: 0; }
+.moi .m-arb [hidden] { display: none; } .moi .m-arb #f-arb-faide { margin-top: 4px; } .moi .m-arb #f-arb-faide:empty { display: none; }
 .moi .m-imp.m-imp-petit { justify-items: end; margin-bottom: -6px; }
 .moi .m-imp-p { border: 1px solid var(--rule); background: var(--panel); color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 600 12.5px/1.2 var(--f-text); cursor: pointer; letter-spacing: 0; text-transform: none; font-style: normal; }
 .moi .m-imp-p:focus-visible, .moi .m-choix:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -6300,6 +6308,7 @@ const TUTO_ORDRE = [
     "• <b>Achat</b>, en 4 étapes : <b>Quoi ?</b> · <b>Les chiffres</b> de ton avis d'opéré, dans son ordre (date d'exécution, quantité, cours, courtage, montant net : <b>2 des 3</b> suffisent, le 3e se calcule ; les 3 tapés, l'appli vérifie ✓) · <b>Versement</b> : as-tu viré de l'argent pour cet achat ? · <b>Relire</b>, puis enregistrer. « Suivant » du clavier passe au champ d'après ; le bouton retour du téléphone revient à l'étape d'avant. 📄 <b>Importer un avis</b> remplit tout depuis le PDF.<br>" +
     "• <b>Versement</b> : l'argent que tu mets sur un compte (ton montant habituel est proposé).<br>" +
     "• <b>Valeur AV</b> : la valeur d'une ligne d'assurance-vie, recopiée de ton relevé, à la date du relevé.<br>" +
+    "• <b>Arbitrage</b> (assurance-vie) : un support vendu, un autre acheté et les frais, sur un seul écran.<br>" +
     "• <b>Autres</b> : vente, retrait, dividende, frais… ; chaque type s'explique quand tu le choisis.<br>" +
     "Relis la phrase 📝 avant de valider. Une erreur ? Onglet <b>Historique</b> : supprimable pendant 7 jours." }
 ];
@@ -6446,7 +6455,7 @@ function garderBrouillon(f, imp) {
 }
 function reprendreBrouillon(t) { const l = brouillons[t]; if (!l || !l.length) return null; const b = l.pop(); if (!l.length) delete brouillons[t]; return b; }
 function oublierBrouillon(f) { const l = f && brouillons[f.type]; if (!l || !f._bid) return; const r = l.filter(b => b.F._bid !== f._bid); if (r.length) brouillons[f.type] = r; else delete brouillons[f.type]; }
-function viderBrouillons() { Object.keys(brouillons).forEach(k => delete brouillons[k]); }
+function viderBrouillons() { arbGarde = null; Object.keys(brouillons).forEach(k => delete brouillons[k]); }
 /* v17.79 (Théo) : « ↻ Même achat que la dernière fois » sur « Quoi ? » : compte + actif du dernier achat, droit aux chiffres (les chiffres viennent toujours de l'avis) */
 function dernierAchat() {
   const l = ((M && M.ref && M.ref.journal) || []).filter(o => o.type === "Achat" && o.enveloppe && o.actif && !o.envoi).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -7020,6 +7029,8 @@ function importerTexte(txt, source) {
   if (!r.ops.length) { IMP.msg = source === "pdf" ? "Aucune opération trouvée dans ce PDF. Est-ce bien un avis d'opéré ? Tu peux aussi coller son texte." : "Aucune opération trouvée dans ce texte : colle tout l'avis d'opéré (de « Désignation » à « Montant NET »)."; rendreFormulaire(); return; }
   Object.assign(IMP, { compte: r.compte, ops: r.ops, panneau: false, coller: false, texte: "", msg: "", lecture: false });
   if (r.frais) { preparerFraisLot(r.ops); etape = 1; rendreFormulaire(); return; }   // v24.23 : page de frais Linxea → un seul récapitulatif, un seul bouton
+  { const T = arbDepuisAvis(r); if (T) { ouvrirArb(T); return; } }   // v24.49 : un arbitrage → un seul écran
+  r.ops = IMP.ops = fraisDansAchat(r.ops);
   /* v21.46 (idée de Kévin) : toute une liste collée d'un coup (historique Linxea…) : ce qui est déjà dans ton journal est coché et sauté */
   let deja = 0; r.ops.forEach((op, k) => { try { const f = formulaireImport(k), m = lireNombre(f.montant); if (dejaDansJournal(f.type, f.env, f.actif, m, f.date)) { op.fait = true; op.deja = true; deja++; } } catch (e) { /* on la laisse à saisir */ } });
   const k0 = r.ops.findIndex(o => !o.fait);
@@ -7104,12 +7115,168 @@ function brancherFraisLot(z) {
   if ($f("f-lot-env")) $f("f-lot-env").addEventListener("change", e => { T.env = e.target.value; lotReconnaitre(T.lignes); T.msg = ""; T.forcer = false; rendreFormulaire(); });
   if ($f("f-lot-ok")) $f("f-lot-ok").addEventListener("click", envoyerFraisLot);
 }
+/* v24.49 (Théo, 27/12/2026, demande de Kévin : « il a fait un ordre de vente, ensuite un ordre d'achat, et il pouvait pas entrer des frais ») · 🔄 ARBITRAGE d'assurance-vie :
+   ce qu'on vend, ce qu'on achète et les frais sur UN écran, envoyés ensemble (6 ordres au plus par envoi : le fichier contrôle tout avant d'écrire).
+   - frais = vendu − réinvesti, modifiables ; écrits dans la VENTE (montant net + « dont frais ») : l'assureur prélève ses frais de gestion en cours au moment où le support est vendu,
+     et le prix de revient du support acheté reste celui de l'assureur. Aucun type d'ordre « Frais » nécessaire dans le fichier.
+   - miette : support vendu en entier mais il reste moins de 1 % des parts dans l'appli (frais de gestion déjà pris en parts par l'assureur) → une ligne « Frais en parts » la solde (décochable).
+   - jamais un versement. Test : outils-tests/tarbitrage.js */
+let arbGarde = null;   // la saisie en cours, gardée si on ferme (jamais d'un fichier à l'autre : _adr)
+function arbNeuf() { const av = envsOuverts().filter(e => e.regime === "AV"), t = av.find(e => arbTenus(e.nom).length) || av[0];
+  return { env: t ? t.nom : "", date: "", v: [{ a: "", q: "", m: "" }], h: [{ a: "", q: "", m: "" }], frais: "", fraisTape: false, solde: true, msg: "", forcer: false, okFrais: false, envoi: false, na: null, _adr: adresse() }; }
+function arbTenus(env) { return (refData().detenu || []).filter(d => d.env === env && d.qte > 1e-9 && !/fonds.?euros/i.test(d.code)).map(d => d.code); }
+function arbPossible() { return !!M && !M.simple && envsOuverts().some(e => e.regime === "AV" && arbTenus(e.nom).length); }
+function arbEntame(T) { return !!T && (!!T.date || T.v.concat(T.h).some(l => l.a || l.q || l.m)); }
+function ouvrirArb(T) { if (T) arbGarde = T; else if (!arbGarde || arbGarde._adr !== adresse()) arbGarde = arbNeuf(); etape = 1; F = formulaire(null); IMP = { arb: arbGarde }; rendreFormulaire(); const f = document.querySelector("#m-saisie .m-feuille"); if (f) f.scrollTop = 0; }
+/** parts selon les ORDRES du fichier (l'onglet Positions retire en plus des frais estimés au jour le jour) ; journal incomplet et trop loin des positions : les positions */
+function arbParts(env, code) {
+  const q = quantiteTenue(env, code), r = refData(), s = (r.journal || []).concat(ordresEnregistres.filter(o => !(r.journal || []).some(x => !x.envoi && x.type === o.type && x.actif === o.actif && x.date === o.date && Math.abs(x.montant - o.montant) < .005)))
+    .filter(o => !o.envoi && o.enveloppe === env && o.actif === code).reduce((t, o) => t + (typeInfo(o.type).quantite || 0) * (+o.quantite || 0), 0);
+  return s > 0 && q > 0 && Math.abs(s / q - 1) < .02 ? +s.toFixed(8) : q;
+}
+function arbReste(T, l) { const q = lireNombre(l.q); if (!l.a || !(q > 0) || !(refData().types || []).some(t => t.nom === "Frais en parts")) return 0; const tot = arbParts(T.env, l.a), r = Math.floor((tot - q) * 1e8 + 1e-3) / 1e8; return r > 1e-6 && r < tot * .01 ? r : 0; }
+function arbCalc(T) {
+  const som = L => L.reduce((s, l) => s + (lireNombre(l.m) || 0), 0), V = +som(T.v).toFixed(2), H = +som(T.h).toFixed(2), auto = V > 0 && H > 0 ? Math.max(0, +(V - H).toFixed(2)) : null;
+  const f = T.fraisTape ? lireNombre(T.frais) : auto; return { V, H, auto, f: f === null ? 0 : f, reste: +(V - H - (f || 0)).toFixed(2) };
+}
+function arbBloque(T) {
+  if (T.renvoyer) return "";   // panne au milieu : exactement les mêmes ordres repartent (T.ordres)
+  const C = arbCalc(T), L = T.v.concat(T.h);
+  if (!T.env) return "Choisis le compte.";
+  if (T.v.some(l => !l.a)) return "Choisis le support vendu.";
+  if (T.v.some(l => !(lireNombre(l.q) > 0) || !(lireNombre(l.m) > 0))) return "Vente : indique les parts et le montant.";
+  if (T.h.some(l => !l.a)) return "Choisis le support acheté.";
+  if (T.h.some(l => !(lireNombre(l.q) > 0) || !(lireNombre(l.m) > 0))) return "Achat : indique les parts et le montant.";
+  if (L.some(l => millierDouteux(l.m)) || (T.fraisTape && millierDouteux(T.frais))) return "Un montant comme « 1.500 » peut se lire de deux façons : écris 1500 ou 1,50.";
+  if (new Set(L.map(l => l.a)).size < L.length) return "Le même support est choisi deux fois.";
+  { const l = T.v.find(x => lireNombre(x.q) > arbParts(T.env, x.a) + 1e-9); if (l) return "Tu ne détiens que " + qteBrute(arbParts(T.env, l.a)) + " " + l.a + " sur ce compte."; }
+  if (!/^\d{4}-\d\d-\d\d$/.test(T.date)) return "Indique la date de l'arbitrage.";
+  if (T.date > aujourdhuiISO()) return "La date ne peut pas être dans le futur.";
+  if (!(C.f >= 0) || isNaN(C.f)) return "Les frais ne sont pas un nombre valable.";
+  if (C.f >= Math.max(...T.v.map(l => lireNombre(l.m)))) return "Les frais dépassent la vente : vérifie les montants.";
+  { const e = especesEnv(T.env); if (C.reste < -.005 && -C.reste > Math.max(0, e || 0) + .005) return "Tu achètes pour plus que ta vente : vérifie les montants."; }
+  if (arbDeja(T)) return "Cette vente est déjà dans ton journal. Pour ajouter des frais oubliés : onglet Historique, « Modifier » sur la vente.";
+  return "";
+}
+function arbDeja(T) { return T.v.some(l => dejaDansJournal("Vente", T.env, l.a, lireNombre(l.m), l.d || T.date) || dejaDansJournal("Vente", T.env, l.a, +((lireNombre(l.m) || 0) - arbCalc(T).f).toFixed(2), l.d || T.date)); }
+function arbOrdres(T) {
+  const C = arbCalc(T), gros = T.v.reduce((a, l) => lireNombre(l.m) > lireNombre(a.m) ? l : a, T.v[0]), out = [], b = (l, x) => Object.assign({ date: l.d || T.date, enveloppe: T.env, actif: l.a, frais: null }, x);
+  T.v.forEach(l => { const m = lireNombre(l.m), q = lireNombre(l.q), f = l === gros ? C.f : 0, r = T.solde ? arbReste(T, l) : 0;
+    out.push(b(l, { type: "Vente", quantite: q, montant: +(m - f).toFixed(2), frais: f > 0 ? f : null }));
+    if (r) out.push(b(l, { type: "Frais en parts", quantite: r, montant: Math.max(.01, +(r * m / q).toFixed(2)) })); });
+  T.h.forEach(l => out.push(b(l, { type: "Achat", quantite: lireNombre(l.q), montant: lireNombre(l.m) })));
+  return out;
+}
+function arbPlein(T, k) { return T.v.length * 2 + T.h.length + (k === "v" ? 2 : 1) > 6; }   // 6 ordres au plus par envoi, une miette possible par vente
+function arbPrix(l) { const q = lireNombre(l.q), m = lireNombre(l.m); return q > 0 && m > 0 ? "= " + (ETAT.discret === "oui" ? "•••" + NB + "€" : nbCours(+(m / q).toFixed(4))) + " la part" : ""; }
+function arbRecap(T) {
+  const C = arbCalc(T), dis = ETAT.discret === "oui", e = v => dis ? "•••" + NB + "€" : nf(2, 2).format(v) + NB + "€", nomme = L => L.filter(l => l.a && lireNombre(l.q) > 0).map(l => "<b>" + esc(l.q + " " + l.a) + "</b>").join(" + "), v = nomme(T.v), h = nomme(T.h);
+  if (!v || !h || !(C.V > 0) || !(C.H > 0)) return "";
+  return "📝 Vente de " + v + " (" + e(C.V) + "), achat de " + h + " (" + e(C.H) + "), " + (C.f > 0 ? "<b>" + e(C.f) + " de frais</b>" : "sans frais") + ". Ce n'est pas un versement." +
+    (C.reste > .005 ? "<br>" + e(C.reste) + " resteront en espèces sur le compte." : C.reste < -.005 ? "<br>" + e(-C.reste) + " seront pris sur les espèces du compte." : "");
+}
+function htmlArb() {
+  const T = IMP.arb, avs = envsOuverts().filter(e => e.regime === "AV"), acts = refData().actifs || [], tenus = arbTenus(T.env), nom = c => (acts.find(a => a.code === c) || {}).nom || "";
+  const o = (c, s) => '<option value="' + esc(c) + '"' + (c === s ? " selected" : "") + ">" + esc(c + (nom(c) ? " · " + nom(c) : "")) + "</option>", autres = acts.map(a => a.code).filter(c => !tenus.includes(c));
+  const champ = (id, lab, k, i, c, v) => '<div class="champ"><label for="' + id + '">' + lab + '</label><input id="' + id + '" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="' + (c === "q" ? "0" : "0,00") + '" value="' + esc(v) + '" data-arb="' + k + "," + i + "," + c + '"></div>';
+  const bloc = (k, t, L) => '<fieldset class="m-arb-b"><legend>' + t + "</legend>" + L.map((l, i) => { const id = "f-arb-" + k + i;
+    return '<div class="m-arb-l"><div class="champ"><label for="' + id + 'a">Support</label><div class="ligne-champ"><select id="' + id + 'a" data-arb="' + k + "," + i + ',a"><option value="">Choisir…</option>' + (k === "v" ? tenus.concat(l.a && !tenus.includes(l.a) ? [l.a] : []).map(c => o(c, l.a)).join("") :
+        (tenus.length ? '<optgroup label="Détenus sur ce compte">' + tenus.map(c => o(c, l.a)).join("") + "</optgroup>" : "") + '<optgroup label="Autres actifs">' + autres.map(c => o(c, l.a)).join("") + '</optgroup><option value="__nouvel">＋ Nouveau support…</option>') + "</select>" +
+      (L.length > 1 ? '<button class="mini-btn" type="button" data-arb-suppr="' + k + "," + i + '" aria-label="Retirer ce support">✕</button>' : "") + "</div></div>" +
+      (T.na && T.na.k === k && T.na.i === i ? htmlNouvelActif(T.na, true) : "") +
+      (l.nom && !l.a ? '<p class="m-imp-n warn">Lu dans le document : « ' + esc(l.nom) + " ». Choisis à quoi il correspond.</p>" : "") +
+      (l.d ? '<p class="m-imp-n petit">À la date du ' + esc(frDate(l.d)) + " (lue dans le document).</p>" : "") +
+      '<div class="rang m-avis2">' + champ(id + "q", "Parts", k, i, "q", l.q) + champ(id + "m", k === "v" ? "Montant vendu (€)" : "Montant réinvesti (€)", k, i, "m", l.m) + "</div>" +
+      '<p class="m-pu" id="' + id + 'p">' + esc(arbPrix(l)) + "</p>" + (k === "v" && l.a ? '<button class="lien" type="button" data-arb-tout="' + i + '">Tout vendre (' + esc(qteBrute(arbParts(T.env, l.a))) + " parts)</button>" : "") + "</div>"; }).join("") +
+    (arbPlein(T, k) ? "" : '<button class="lien" type="button" data-arb-plus="' + k + '">＋ Un autre support</button>') + "</fieldset>";
+  const C = arbCalc(T), b = arbBloque(T);
+  return '<div class="m-imp ouvert m-arb"><b class="m-imp-t">🔄 Arbitrage</b>' +
+    '<p class="aide">Recopie la confirmation de ton assureur. Tu l\'as sous la main ? <button class="lien" type="button" id="f-arb-coller">📄 Importer la page ou le PDF</button></p>' +
+    '<div class="rang m-avis2">' + (avs.length > 1 ? '<div class="champ"><label for="f-arb-env">Compte</label><select id="f-arb-env">' + avs.map(e => "<option" + (e.nom === T.env ? " selected" : "") + ">" + esc(e.nom) + "</option>").join("") + "</select></div>" : "") +
+      '<div class="champ"><label for="f-arb-date">Date' + (avs.length > 1 ? "" : " (" + esc(T.env) + ")") + '</label><input id="f-arb-date" type="date" max="' + aujourdhuiISO() + '" value="' + esc(T.date) + '"></div></div>' +
+    bloc("v", "Tu vends", T.v) + bloc("h", "Tu achètes", T.h) +
+    '<div class="champ"><label for="f-arb-frais">Frais (€)</label><input id="f-arb-frais" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,00" class="' + (T.fraisTape ? "" : "auto") + '" value="' + esc(T.fraisTape ? T.frais : C.auto === null ? "" : saisieNombre(C.auto, 2)) + '">' +
+      '<span class="aide lie" id="f-arb-faide"></span></div>' +
+    '<label class="m-arb-s" id="f-arb-sl"><input type="checkbox" id="f-arb-solde"' + (T.solde ? " checked" : "") + '><span id="f-arb-st"></span></label>' +
+    '<p class="phrase-ordre" id="f-arb-ph"></p><p class="m-imp-msg" role="alert" id="f-arb-msg"></p>' +
+    '<button class="btn plein acc" type="button" id="f-arb-ok"' + (b || T.envoi ? " disabled" : "") + "></button>" +
+    '<div class="m-imp-a"><button class="lien" type="button" id="f-imp-fin">Fermer</button>' + '<button class="lien" type="button" id="f-arb-vider">Vider</button></div></div>';
+}
+/** tout ce qui se calcule, sans redessiner les champs (le clavier reste ouvert) */
+function arbMaj() {
+  const T = IMP && IMP.arb; if (!T || !$f("f-arb-ok")) return; const C = arbCalc(T), b = arbBloque(T), dis = ETAT.discret === "oui";
+  ["v", "h"].forEach(k => T[k].forEach((l, i) => { const p = $f("f-arb-" + k + i + "p"); if (p) p.textContent = arbPrix(l); }));
+  if (!T.fraisTape) $f("f-arb-frais").value = C.auto === null ? "" : saisieNombre(C.auto, 2);
+  $f("f-arb-frais").classList.toggle("auto", !T.fraisTape);
+  $f("f-arb-faide").textContent = T.fraisTape ? (C.auto !== null && Math.abs((C.f || 0) - C.auto) > .005 ? "Vendu moins réinvesti donne " + (dis ? "•••" : nf(2, 2).format(C.auto)) + NB + "€." : "") : "Calculés : vendu moins réinvesti. Corrige si ta confirmation dit autre chose.";
+  const R = T.v.map(l => [l, arbReste(T, l)]).filter(x => x[1]); $f("f-arb-sl").hidden = !R.length;
+  $f("f-arb-st").textContent = R.length ? "J'ai tout vendu : retire aussi " + R.map(x => (x[1] >= 1e-4 ? qteBrute(+x[1].toFixed(4)) : "< 0,0001") + " part de " + x[0].a).join(" et ") + ", déjà prise par l'assureur en frais de gestion." : "";
+  $f("f-arb-ph").innerHTML = arbRecap(T); $f("f-arb-ph").hidden = !$f("f-arb-ph").innerHTML;
+  const vu = arbEntame(T); $f("f-arb-msg").textContent = T.msg || (vu && /détiens|plus que|dépassent|deux façons|deux fois|déjà dans|futur|valable/.test(b) ? b : ""); $f("f-arb-msg").hidden = !$f("f-arb-msg").textContent;
+  const btn = $f("f-arb-ok"); btn.disabled = !!b || T.envoi; btn.textContent = T.envoi ? "Enregistrement…" : b ? (/^(Choisis|Vente|Achat|Indique)/.test(b) ? b.replace(/\.$/, "") : "À corriger") : T.msg && (T.forcer || T.okFrais) ? "Enregistrer quand même" : T.renvoyer ? "Renvoyer ce qui manque" : "Enregistrer l'arbitrage"; btn.classList.toggle("manque", !!b);
+}
+function brancherArb(z) {
+  const T = IMP && IMP.arb; if (!T) return;
+  const change = () => { T.msg = ""; T.forcer = false; T.okFrais = false; T.renvoyer = false; };
+  z.querySelectorAll("[data-arb]").forEach(el => { const [k, i, c] = el.dataset.arb.split(","), l = T[k][+i];
+    if (c === "a") el.addEventListener("change", () => { change();
+      if (el.value === "__nouvel") { const cn = ISIN_CONNUS[l.isin] || []; T.na = Object.assign(nouvelNA(T.env), { k, i: +i, nom: l.nom || "", isin: l.isin || "", code: cn[0] || "", ticker: cn[1] || "" }); }
+      else { l.a = el.value; T.na = null; if (l.isin) retenirIsin(l.isin, l.a); } rendreFormulaire(); });
+    else el.addEventListener("input", () => { change(); l[c] = el.value; arbMaj(); }); });
+  if (T.na) brancherNouvelActif(T.na, a => { const l = T[T.na.k][T.na.i]; if (l) { l.a = a.code; if (l.isin) retenirIsin(l.isin, a.code); } T.na = null; toast("Actif " + a.code + " créé."); rendreFormulaire(); }, () => { T.na = null; rendreFormulaire(); });
+  const dt = $f("f-arb-date"), md = () => { change(); T.date = dt.value; T.v.concat(T.h).forEach(l => { delete l.d; }); arbMaj(); }; dt.addEventListener("input", md); dt.addEventListener("change", md);
+  if ($f("f-arb-env")) $f("f-arb-env").addEventListener("change", e => { change(); T.env = e.target.value; const t = arbTenus(T.env); T.v.forEach(l => { if (!t.includes(l.a)) l.a = ""; }); rendreFormulaire(); });
+  $f("f-arb-frais").addEventListener("input", e => { change(); T.frais = e.target.value; T.fraisTape = !!e.target.value.trim(); if (T.fraisTape) arbMaj(); });
+  $f("f-arb-frais").addEventListener("change", arbMaj);   // champ vidé : le calcul revient en quittant le champ
+  $f("f-arb-solde").addEventListener("change", e => { change(); T.solde = e.target.checked; arbMaj(); });
+  z.querySelectorAll("[data-arb-tout]").forEach(x => x.addEventListener("click", () => { change(); const l = T.v[+x.dataset.arbTout]; l.q = saisieNombre(arbParts(T.env, l.a), 8); rendreFormulaire(); }));
+  z.querySelectorAll("[data-arb-plus]").forEach(x => x.addEventListener("click", () => { change(); T[x.dataset.arbPlus].push({ a: "", q: "", m: "" }); rendreFormulaire(); }));
+  z.querySelectorAll("[data-arb-suppr]").forEach(x => x.addEventListener("click", () => { change(); const [k, i] = x.dataset.arbSuppr.split(","); T[k].splice(+i, 1); T.na = null; rendreFormulaire(); }));
+  $f("f-arb-coller").addEventListener("click", () => { IMP = { panneau: true, coller: true }; rendreFormulaire(); });
+  $f("f-arb-vider").addEventListener("click", () => { arbGarde = null; ouvrirArb(); });
+  $f("f-arb-ok").addEventListener("click", envoyerArb); arbMaj();
+}
+async function envoyerArb() {
+  const T = IMP && IMP.arb; if (!T || T.envoi || arbBloque(T)) return;
+  if (T._adr !== adresse()) { T._adr = adresse(); T.msg = "Tu as changé de fichier depuis cette saisie : vérifie le compte et les chiffres, puis renvoie."; arbMaj(); return; }
+  const C = arbCalc(T); if (C.f > C.V * .02 && !T.okFrais) { T.okFrais = true; T.msg = "Ces frais font plus de 2 % de la vente : c'est beaucoup pour un arbitrage. Vérifie les montants."; arbMaj(); return; }
+  const ordres = T.renvoyer ? T.ordres : arbOrdres(T), adr = adresse(); T.envoi = true; arbMaj();
+  const rep = await posterFichier({ action: "ordre", ordres, forcer: !!T.forcer }); T.envoi = false;
+  if (adresse() !== adr) return;
+  const ici = () => IMP && IMP.arb === T;
+  if (rep.ok || rep.erreur === "incertain") {
+    const mem = ordres.map(o => Object.assign({ app: false, ligne: 0, envoi: !rep.ok }, o)); if (rep.ok) ordresEnregistres = ordresEnregistres.concat(mem); else ordresIncertains = ordresIncertains.concat(mem);
+    if (arbGarde === T) arbGarde = null; if (ici()) { IMP = null; fermerSaisieM(false); }
+    if (rep.ok && window.SONS) SONS.succes();
+    toast(rep.ok ? "Arbitrage enregistré." : "L'arbitrage a peut-être été enregistré : vérifie l'Historique avant de recommencer."); charger(true); return;
+  }
+  if (rep.erreur === "cle") cleRefusee(rep.message);
+  if (rep.erreur === "partiel") { T.renvoyer = true; T.ordres = ordres; charger(true); }   // le fichier n'écrit jamais deux fois ce qui est déjà passé
+  T.msg = rep.erreur === "partiel" ? textePartiel(ordres, rep) : rep.message || "Erreur inattendue."; T.forcer = rep.erreur === "avertissement";
+  if (ici()) arbMaj(); else toast("Arbitrage pas enregistré : " + T.msg + " Ta saisie est gardée (+ › Arbitrage).", { reste: true });
+}
+/** import (page Linxea copiée ou PDF) : vente(s) + achat(s) + frais du même arbitrage → l'écran Arbitrage, rempli ; sinon null (saisie opération par opération, comme avant) */
+function arbDepuisAvis(r) {
+  const L = r.ops, V = L.filter(o => o.type === "Vente"), H = L.filter(o => o.type === "Achat"), X = L.filter(o => o.type === "Frais");
+  if (r.compte !== "LINXEA" || !V.length || !H.length || X.length > 1 || V.length + H.length + X.length !== L.length || V.length * 2 + H.length > 6 || L.some(o => o.fait || o.apport || o.versDoc || o.liste)) return null;
+  const e = envDeAvis("LINXEA"), T = arbNeuf(); if (e.nom) T.env = e.nom; T.date = V[0].date || H[0].date || "";
+  const li = o => { const a = actifDeAvis(o); return { a: a.sur ? a.code : "", nom: o.nom || "", isin: o.isin || "", q: o.qte || "", m: o.montant || "", d: o.date && o.date !== T.date ? o.date : undefined }; };
+  T.v = V.map(li); T.h = H.map(li); if (X.length) { T.frais = X[0].montant; T.fraisTape = true; } return T;
+}
+/** le type « Frais » n'existe pas dans tous les fichiers (Paramètres › Types d'ordre) : sans lui, les frais lus vont dans l'achat du même document au lieu d'être refusés */
+function fraisDansAchat(ops) {
+  if ((refData().types || []).some(t => t.nom === "Frais")) return ops;
+  const X = ops.filter(o => o.type === "Frais" && /arbitrage/i.test(o.nom || "")), a = ops.find(o => o.type === "Achat" && lireNombre(o.montant) > 0); if (!X.length || !a) return ops;
+  const f = X.reduce((s, o) => s + (lireNombre(o.montant) || 0), 0); a.frais = saisieNombre((lireNombre(a.frais) || 0) + f, 2); a.montant = saisieNombre(lireNombre(a.montant) + f, 2);
+  a.note = "Les frais de l'arbitrage (" + saisieNombre(f, 2) + " €) sont comptés dans cet achat."; return ops.filter(o => !X.includes(o));
+}
 function htmlImport(bourse) {
   const avis = "";   // v17.78 (lot60) : la ligne « avis sous les yeux » (v17.27) est devenue l'aide de l'étape « Les chiffres »
   if (!M || M.simple || !envsOuverts().length || (!IMP && !["Achat", "Vente", "Frais en parts", "Relevé"].includes(F.type))) return avis;
   if (!IMP) return '<div class="m-imp m-imp-petit"><button class="m-imp-p" type="button" id="f-imp">📄 Importer un avis</button></div>';   // v17.78 (lot60, Théo) : en petit
   if (IMP.cmp) return htmlComparer();
   if (IMP.lot) return htmlFraisLot();
+  if (IMP.arb) return htmlArb();
   if (!IMP.ops && IMP.av) return '<div class="m-imp ouvert"><b class="m-imp-t">📄 Frais de gestion Linxea</b>' +
     '<p class="aide">Sur Linxea, ouvre le détail des frais, appui long sur le texte › <b>Tout sélectionner</b> › <b>Copier</b>, puis colle ici. Rien n\'est enregistré avant ta validation.</p>' +
     '<textarea id="f-imp-txt" rows="6" aria-label="Page des frais Linxea" placeholder="Colle ici la page des frais Linxea">' + esc(IMP.texte || "") + '</textarea><button class="btn plein acc" type="button" id="f-imp-lire">Lire ce texte</button>' +
@@ -7139,7 +7306,7 @@ function htmlImport(bourse) {
 }
 function brancherImport() {
   const z = $f("m-pane-ordre"); if (!z) return;
-  brancherFraisLot(z);
+  brancherFraisLot(z); brancherArb(z);
   if ($f("f-imp")) $f("f-imp").addEventListener("click", () => {
     const av = etape > 1 && F.type === "Frais en parts";   // v24.24 (Théo, 22/12/2026 : « là je ne vois rien ») : depuis « Frais en parts », la case à coller s'ouvre tout de suite, seule à l'écran
     IMP = av ? { panneau: true, coller: true, av: true } : { panneau: true }; if (av) etape = 1; if (etape === 1) F = formulaire(null); rendreFormulaire();
@@ -7373,6 +7540,7 @@ function rendreFormulaire() {
       htmlImport(false) + htmlMemeAchat() +
       '<div class="types m-tuiles" role="group" aria-label="Type d\'opération">' + courants.map(tuile).join("") +
         '<button type="button" class="type-btn m-tuile plus-types" id="f-plus-types" aria-expanded="' + plusTypes + '">Autres ' + (plusTypes ? "▴" : "▾") + "<small>" + (courants.includes("Vente") ? "dividende, frais, retrait…" : "vente, dividende, frais…") + "</small></button></div>" +
+      (arbPossible() ? '<button type="button" class="type-btn m-tuile m-arb-t" id="f-arb">🔄 Arbitrage<small>' + (arbGarde && arbGarde._adr === adresse() && arbEntame(arbGarde) ? "✎ ta saisie est gardée" : "assurance-vie : vendre un support, en acheter un autre, avec les frais") + "</small></button>" : "") +
       (!plusTypes ? "" : '<div class="m-autres" role="group" aria-label="Autres types">' + courantsAutres.map(chipT).join("") +
         (raresAutres.length ? '<span class="m-autres-t">Plus rares</span>' + raresAutres.map(chipT).join("") : "") + "</div>") +
       htmlBoutonPointArtema() + rendreRaccourcis() + htmlCarteReleveVersus() + (typeof htmlRelevesMois === "function" ? htmlRelevesMois() : "");   // v20.29 : les relevés du mois de tout le monde
@@ -7388,6 +7556,7 @@ function rendreFormulaire() {
         (F.na ? "" : '<option value="__nouvel">＋ Nouvel actif…</option>') + "</select>" + err("f-actif") + "</div></div>" +
         (F.na ? htmlNouvelActif(F.na, true) : "") : "") +
       htmlDernierAchatLigne() +
+      (F.type === "Vente" && !F.imp && envEstAV(F.env) && arbPossible() ? '<button class="lien" type="button" id="f-arb">🔄 L\'argent repart sur un autre support ? Saisis l\'arbitrage d\'un coup ›</button>' : "") +
       blocDate +
       (bourse ? '<div class="rang m-avis2">' + champQte + champCours + '</div><div class="rang m-avis2">' + champFrais + champMontant + "</div>" : avecQte ? champQte + champMontant : champMontant) + (bourse ? "" : champFrais) + champPrix +
       aideE(bourse && !F.imp ? "Tout est sur ton <b>avis d'opéré</b>, dans cet ordre (jamais le cours de l'appli). Pas encore reçu ? Chez Fortuneo il arrive souvent le lendemain : reviens plus tard." : F.type === "Relevé" ? "Sur ton relevé : la <b>valeur totale</b> de la ligne, à la date du relevé." : "") +
@@ -7437,6 +7606,7 @@ function rendreFormulaire() {
   }));
   if ($f("f-meme")) $f("f-meme").addEventListener("click", () => { const d = dernierAchat(); if (d) ouvrirSaisieM({ type: "Achat", env: d.env, actif: d.actif }); });   // v17.79
   if ($f("f-point-artema")) $f("f-point-artema").addEventListener("click", () => { fermerSaisieM(); ouvrirPointArtema("point"); });
+  if ($f("f-arb")) $f("f-arb").addEventListener("click", () => { const p = etape > 1 && F.type === "Vente" && !arbEntame(arbGarde) ? { env: F.env, date: F.dateChoisie ? F.date : "", v: [{ a: F.actif, q: F.qte, m: F.montant }] } : null; ouvrirArb(p ? Object.assign(arbNeuf(), p) : null); });   // v24.49
   if ($f("f-plus-types")) $f("f-plus-types").addEventListener("click", () => { if (etape === 1) { plusTypes = !plusTypes; rendreFormulaire(); return; } plusTypes = !panneau; if (!plusTypes && autreType) F = formulaire({ type: "Achat", date: DATE_OBLIG.includes(F.type) ? "" : F.date, env: F.env, envChoisi: F.envChoisi }); rendreFormulaire(); });
   if ($f("f-aides")) $f("f-aides").addEventListener("click", () => { PREF.aides = PREF.aides === false; garderPref(); majAides(); menuOuvert = false; rendreFormulaire(); });
   if ($f("fo-env")) $f("fo-env").addEventListener("change", e => { if (F.imp && IMP && IMP.ops) { IMP.ops[F.imp.i].choix.env = e.target.value; F = formulaireImport(F.imp.i); rendreFormulaire(); return; } F = formulaire({ type: F.type, date: F.date, dateChoisie: F.dateChoisie, env: e.target.value, envChoisi: true, montant: F.montantAuto || F.montantHab ? "" : F.montant, frais: F.fraisAuto ? "" : F.frais }); synchroniser(); rendreFormulaire(); });
@@ -7499,12 +7669,13 @@ function rendreFormulaire() {
   });
   if ($f("f-vider")) $f("f-vider").addEventListener("click", () => { F = formulaire({ type: F.type, env: F.env, envChoisi: F.envChoisi, auto: false }); nommerRaccourci = false; menuOuvert = false; rendreFormulaire(); });
   brancherImport();
-  form.addEventListener("submit", e => { e.preventDefault(); if (etapeFinale()) envoyerOrdre(!!F.forcer); else etapeSuivante(); });   // 17/12/2026 : le fichier demande une confirmation → le gros bouton est « Enregistrer quand même »
+  form.addEventListener("submit", e => { e.preventDefault(); if (IMP && IMP.arb) return; if (etapeFinale()) envoyerOrdre(!!F.forcer); else etapeSuivante(); });   // 17/12/2026 : le fichier demande une confirmation → le gros bouton est « Enregistrer quand même »
   /* v17.73 (lot57) · touche Entrée / « Suivant » du clavier : champ suivant de l'avis ; après le dernier, le clavier se ferme et le bouton se montre
      (jamais d'envoi depuis le clavier : on relit la phrase, puis on touche le bouton) */
   form.addEventListener("keydown", e => {
     if (e.key !== "Enter" || e.isComposing || !(e.target instanceof HTMLInputElement) || e.target.type === "checkbox") return;
     e.preventDefault();
+    if (IMP && IMP.arb) { const l = [...form.querySelectorAll('.m-arb input:not([type="checkbox"])')], n = l[l.indexOf(e.target) + 1]; if (n) { n.focus(); if (n.select && n.type !== "date") n.select(); } else e.target.blur(); return; }   // jamais d'envoi au clavier
     const ordre = ["f-qte", "f-prix", "f-frais", "f-montant", "f-mapport"].map(id => $f(id)).filter(el => el && el.offsetParent !== null && !el.closest("details:not([open])"));
     const i = ordre.indexOf(e.target), suiv = i >= 0 ? ordre[i + 1] : null;
     if (suiv) { suiv.focus(); if (suiv.select) suiv.select(); return; }

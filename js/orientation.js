@@ -62,7 +62,7 @@ function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? OR
 /** 🧭 la règle de 2027 en 4 étapes courtes (Théo, 26/12/2026 : « j'ai pas compris les indices… à quoi ça sert, les photos à côté ») : [icône, titre, texte] */
 function oriEtapes(P) { return [
   ["🔎", "Trouve les " + P.n + " balises", "dans l'ordre. Elles ne se voient que de près : zoome !"],
-  ["💡", "Les indices :", "en haut à gauche, une petite énigme désigne un personnage ou un lieu de la carte : la balise est dans le coin. Toujours rien après 1 minute ? Un cercle montre la zone, puis un plus petit."],
+  ["💡", "Les indices :", "en haut à gauche, une petite énigme désigne un personnage ou un lieu de la carte : la balise est dans le coin. Toujours rien après 2 minutes ? Un cercle montre la zone, puis un plus petit."],
   ["📸", "La photo :", "chaque balise en découvre un morceau. Elle montre l'arrivée secrète (au milieu), pas les balises."],
   ["🏁", "L'arrivée :", "photo complète ? Reconnais l'endroit, va toucher le drapeau : le chrono s'arrête."]]; }
 function oriAide(jeu) { const P = ORI_PARCOURS[jeu] || ORI_PARCOURS.orientation;
@@ -356,7 +356,7 @@ function poserOrientationDOM() {
       (ORI.reprise ? "<p>⏱️ <b>Ta course est déjà lancée : le chrono tourne depuis ton départ.</b> Touche ▶ pour reprendre là où tu en étais.</p>"
         : "<p>" + P.n + " balises à trouver dans l'ordre" + (P.photo ? ", puis l'<b>arrivée secrète</b> 🏁. 📸 Chaque balise découvre un morceau de la photo qui montre où elle est" : "") + ". Les balises n'apparaissent qu'après le départ, et seulement de près. Glisse pour tourner, pince pour zoomer.</p>" + oriVoici(!!P.photo) +
           '<p class="ori-dep-c">⏱️ Le chrono part quand tu touches le gros <b>▶ Partir</b>. ⏸\uFE0F Pause : ' + ORI_PAUSES + " fois, " + Math.round(ORI_PAUSE_S / 60) + " min en tout, carte cachée.</p>" +
-          (P.photo ? "<p>🔎 Pour chaque balise, une <b>petite énigme</b> : devine le lieu, la balise est dans le coin. Après 1 minute, un cercle s'allume.</p>" : "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>")) +
+          (P.photo ? "<p>🔎 Pour chaque balise, une <b>petite énigme</b> : devine le lieu, la balise est dans le coin. Après 2 minutes, un cercle s'allume.</p>" : "<p>💡 Bloqué ? Au bout d'1 minute, une zone s'allume sur la carte.</p>")) +
       (ORI.essai ? '<p class="ori-dep-ap">👁️ Essai : ' + (ORI.apercu ? "balises d'exemple, " : "") + "rien n'est envoyé.</p>" : "") +
       '<div class="btn-row"><button class="btn ghost" type="button" data-ori-tard>✕ Plus tard</button></div></div>' +
       '<button class="ori-go" type="button" data-ori-go disabled>⏳ La carte se charge…</button>');
@@ -434,7 +434,7 @@ function oriHudK() { const N = oriNb(); return oriArrivee(ORI.k) || (ORI.photo &
    leur projection à l'écran, et seulement si la caméra a bougé. Visibles de loin (vue d'ensemble), pas en pause, ni hors de la Visite hélico. */
 const ORI_IND = [{ s: 60, r: 90, n: 48 }, { s: 120, r: 40, n: 32 }];   // Théo (08/12) : « 1 minute de fouille » avant le premier indice
 /** l'attente avant le cercle n (0 = grand, 1 = petit) ; l'arrivée sans photo (téléphone qui n'a pas pu la prendre) a le grand cercle tout de suite */
-function oriAttente(n) { const R = ORI; return ORI_IND[n].s - (oriArrivee(R.k) && !R.photo.url ? ORI_IND[0].s : 0); }
+function oriAttente(n) { const R = ORI; return (ORI_IND[n].s - (oriArrivee(R.k) && !R.photo.url ? ORI_IND[0].s : 0)) * (R.photo ? 2 : 1); }   // Théo, 27/12/2026 : avec les énigmes (2027), les cercles à 2 et 4 min
 /* ---------- 🔎 l'indice écrit, dès le départ (Théo, 26/12/2026 : « aller chercher à côté de tel personnage ou tel endroit ») ----------
    Calculé sur le téléphone à partir des lieux de la carte (ORI27_LIEUX) et de la balise reçue au ▶ : rien de secret n'est écrit dans l'appli. */
 /** « de » + le nom : du ver, des tasses, de la tour, de l'arbre, d'un portail, de Poséidon */
@@ -452,7 +452,7 @@ function oriRecherche() { const R = ORI; if (!R || !R.t0 || R.fin || !R.b || R.k
 /** 💡 le compte à rebours de l'indice (Théo, 26/12/2026 : « j'ai pas eu d'indice ») : on sait qu'il arrive, et quand */
 function oriCompteIndice() {
   const R = ORI, z = R && R.zs; if (!z || !z.ind || !R.t0 || R.pause || R.fin) return; const n = oriNiveau(), c = z.ind.querySelector(".ori-cp"); if (n >= 2 || !c) return;
-  const s = Math.max(1, Math.ceil(oriAttente(n) - oriRecherche())), t = (n ? "Cercle plus petit dans " : oriLieuK() ? "Cercle dans " : "💡 Indice dans ") + s + " s"; if (c.textContent !== t) c.textContent = t;
+  const s = Math.max(1, Math.ceil(oriAttente(n) - oriRecherche())), t = (n ? "Cercle plus petit dans " : oriLieuK() ? "Cercle dans " : "💡 Indice dans ") + (s > 60 ? Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") : s + " s"); if (c.textContent !== t) c.textContent = t;
 }
 /** 🏎️ sans les voitures pendant la course d'orientation : 5 voitures de moins à dessiner, et rien qui trompe l'œil ; rendues à la fin */
 function oriVoitures(api, R, on) { try { if (!api || api.type !== "3d" || !api.voitures) return; if (!on && api.voitures()) { api.voitures(false); R.voit = true; } else if (on && R.voit) { R.voit = false; api.voitures(true); } } catch (e) { } }

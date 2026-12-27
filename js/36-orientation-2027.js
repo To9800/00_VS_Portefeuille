@@ -33,14 +33,15 @@ const ORI27_LIEUX = {
   interlagos: [["on entre, on ne sort pas", 105, 350], ["la vie tranquille, avant", 80, 420], ["la vie tranquille, avant", 95, 490], ["on y récolte en été", 220, 375, 25], ["on y récolte en été", 265, 365, 25], ["on y récolte en été", 275, 335, 25], ["on y récolte en été", 240, 440, 25], ["on y récolte en été", 290, 430, 25], ["on y récolte en été", 420, 340, 25], ["d'ici, on voit venir l'ennemi", 310, 345], ["les voisins sont loin", 365, 325], ["la première en danger", 165, 380], ["ici, tout le monde a fui", 280, 215], ["il dépasse d'une tête", 430, 265], ["il devait tenir cent ans", 625, 375], ["là où l'on crie le plus fort", 425, 145], ["le foin reste au sec", 624, 446], ["frappe avant d'entrer", 490, 360], ["il manque le toit, et le reste", 590, 375]],
   monza: [["les héros y ont la vue", 195, 285], ["il chatouille les nuages", 240, 245], ["un claquement de doigts", 285, 190], ["on y vit comme un roi", 400, 240], ["elle ne cligne jamais", 390, 300], ["beau, mais dangereux", 235, 190], ["ça vient de tomber", 190, 410, 25], ["ça vient de tomber", 255, 420, 25], ["un pas, et tu es ailleurs", 180, 360, 25], ["un pas, et tu es ailleurs", 310, 385, 25], ["un pas, et tu es ailleurs", 465, 355, 25], ["un pas, et tu es ailleurs", 470, 110, 25], ["un pas, et tu es ailleurs", 705, 210, 25], ["dessiné sans crayon", 390, 445], ["elle ne soutient rien", 560, 405, 25], ["elle ne soutient rien", 655, 290, 25], ["on s'y raconte la bataille", 560, 235], ["ça commence toujours petit", 510, 230], ["après la pluie", 580, 75], ["la nuit a un sommet", 650, 440], ["on s'y serre pour mieux voir", 430, 130], ["tout petits, d'habitude", 90, 490], ["tout petits, d'habitude", 170, 490]]
 };
-/** balises d'EXEMPLE (aperçu admin et tests) : inventées, loin des vraies (qui restent sur le serveur), vérifiées par le robot (10 et 25/12/2026) */
+/** balises d'EXEMPLE (aperçu admin et tests) : inventées, loin des vraies (qui restent sur le serveur), vérifiées par le robot (10 et 25/12/2026).
+    Janvier = l'essai complet de Théo (27/12/2026) : aucune énigme en commun avec la vraie course (outils-tests/tlieux.js, VRAIES=1) */
 const ORI27_EXEMPLE = {
   djeddah: [[215, 1.3, 380], [470, 1.3, 300], [620, 1.3, 430], [380, 1.3, 130], [255, 1.3, 180], [560, 1.3, 210]],
   suzuka: [[187, 1.9, 297], [295, 3.3, 90], [313, 2.3, 225], [637, 2.6, 144], [736, 2.1, 279], [610, 1.4, 459]],
   montreal: [[218, 16.3, 108], [317, 16.3, 270], [551, 16.3, 306], [578, 16.3, 450], [677, 16.3, 252], [425, 1.3, 360]],
   spa: [[140, 1.3, 108], [302, 1.3, 180], [572, 1.3, 153], [734, 1.3, 108], [680, 1.3, 234], [266, 1.3, 468]],
   singapour: [[108, 1.3, 480], [117, 1.3, 246], [279, 1.3, 273], [549, 1.3, 264], [675, 1.3, 129], [702, 1.3, 309]],
-  silverstone: [[505, 1.2, 295], [144, 1.5, 342], [141, 5.2, 215], [627, 2, 299], [348, 2, 212], [317, 12.3, 459]],
+  silverstone: [[505, 1.2, 295], [144, 1.5, 342], [265, 1.7, 333], [627, 2, 299], [348, 2, 212], [650, 3.2, 470]],
   melbourne: [[273, 5, 204], [350, 18.3, 467], [724, -0.5, 135], [522, 9.6, 421], [527, 1.4, 141], [383, 14.8, 85]],
   miami: [[500, -5, 200], [184, -6.2, 108], [557, 10.5, 427], [659, 1.8, 126], [134, 4, 261], [388, 14.8, 110]],
   bahrein: [[360, 16.2, 421], [333, 3.5, 150], [389, -5.2, 296], [227, 2.4, 282], [187, -6.2, 159], [478, 14.8, 463]],

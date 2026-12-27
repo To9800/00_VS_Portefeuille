@@ -20,5 +20,8 @@ ok(loin < 6000 * .35, "n'importe où sur les cartes : un lieu à moins de 80 m d
 ok(oriLieu("abudhabi", [1, 1, 1]) === "", "carte sans lieux : pas d'indice écrit (les cercles restent)");
 if (process.env.VRAIES) { const P = vm.runInNewContext(fs.readFileSync(path.join(R, "../app_scripts/versus/Orientation.js"), "utf8") + "\n;VS_ORI_PARCOURS"); let n = 0, l2 = 0, doubles = 0;
   CIRC.forEach(c => { const o = Object.values(P).find(x => x.circuit === c && x.mois); if (!o) { ok(false, "parcours du serveur introuvable"); return; } const T = o.balises.map(p => oriLieu(c, p)); n += T.filter(Boolean).length; l2 += T.filter(t => /plus loin/.test(t)).length; doubles += 6 - new Set(T).size; });
-  ok(n === 72 && l2 <= 18, "🔒 vraies balises : 72 énigmes, dont 18 au plus « un peu plus loin »", { n, l2 }); console.log("   « un peu plus loin » :", l2, "· énigmes identiques dans une même course :", doubles); }
+  ok(n === 72 && l2 <= 18, "🔒 vraies balises : 72 énigmes, dont 18 au plus « un peu plus loin »", { n, l2 }); 
+  { const o = Object.values(P).find(x => x.mois === 202701), nu = t => t.replace(/ \(un peu plus loin\)$/, ""), V = new Set(o.balises.map(p => nu(oriLieu("silverstone", p)))), E = EX.silverstone, tt = o.balises.concat([o.arrivee.p]);   // Théo, 27/12/2026 : il teste janvier en entier sur de l'inventé
+    ok(E.every(p => !V.has(nu(oriLieu("silverstone", p)))) && new Set(E.map(p => oriLieu("silverstone", p))).size === 6, "🔒 essai de janvier : 6 énigmes différentes, aucune de la vraie course"); ok(E.every(p => tt.every(q => Math.hypot(p[0] - q[0], p[2] - q[2]) >= 60)), "🔒 essai de janvier : aucune balise à moins de 60 m d'une vraie"); }
+  console.log("   « un peu plus loin » :", l2, "· énigmes identiques dans une même course :", doubles); }
 console.log(nko ? nko + " NON" : "Tout est OUI"); process.exit(nko ? 1 : 0);

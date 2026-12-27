@@ -190,6 +190,20 @@ async function date(b, quand, attendu, plus) {
     await date(b, "2028-01-22T10:00:00", false);
     await date(b, "2027-01-16T10:00:00", true);
   }
+  if (!seul || seul === "essai") {   // 27/12/2026 (Théo : « que je teste entièrement sur quelque chose d'inventé ») : l'admin court janvier du départ à l'arrivée, depuis décembre
+    const { ctx, p, err, envois } = await page(b, { quand: "2026-12-27T20:00:00", admin: true });
+    await p.evaluate(() => allerDateSim("2027-01-16")); await p.waitForTimeout(800); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(1500); envois.length = 0;
+    await jouer(p); await p.click("[data-jxori]"); await p.waitForTimeout(600); await p.click("[data-ori27-partir]"); await p.waitForTimeout(400); await p.click('.une-conf [data-uc="oui"]'); const pret = await attendreGo(p);
+    ok(pret, "essai de janvier : la carte s'ouvre"); await p.click("[data-ori-go]"); await p.waitForTimeout(1500); const en = [];
+    ok(await p.evaluate(() => ORI.essai && ORI.b.length === 7 && ORI.photo && ORI.photo.url.length > 6000), "essai de janvier : 6 balises, l'arrivée et sa photo");
+    for (let i = 0; i < 7; i++) { if (i < 6) en.push(await p.evaluate(() => oriLieuK()));
+      if (i === 5 || i === 2) { const dv = await deLoin(p, i); ok(!dv.vu, "essai de janvier : balise n°" + (i + 1) + " invisible de loin", dv); }
+      if (i === 5) { await p.evaluate(() => { ORI.t0 -= 121000; }); await p.waitForTimeout(600); const n1 = await p.evaluate(() => oriNiveau()); await cap(p, "essai-cercle"); await p.evaluate(() => { ORI.t0 -= 120000; }); await p.waitForTimeout(600); const n2 = await p.evaluate(() => oriNiveau()); ok(n1 === 1 && n2 === 2, "essai de janvier : grand cercle à 2 min, petit à 4 min", [n1, n2]); }
+      const v = await voir(p, i); ok(v.vu && v.num && v.pe === "auto" && v.dans, "essai de janvier : " + (i < 6 ? "balise n°" + (i + 1) : "arrivée secrète") + " trouvable de près", v); if (i === 2 || i === 5) await cap(p, "essai-balise-" + (i + 1)); await touche(p, i); await p.waitForTimeout(300); }
+    ok(new Set(en).size === 6 && en.every(Boolean), "essai de janvier : 6 énigmes différentes"); await p.waitForTimeout(1500);
+    const t = await p.evaluate(() => (document.querySelector(".ori-fin") || {}).innerText || ""); ok(t.length > 20, "essai de janvier : l'écran d'arrivée", t.slice(0, 200)); await cap(p, "essai-arrivee");
+    ok(!envois.some(x => x.action === "orientation") && !err.length, "essai de janvier : rien n'est envoyé, 0 erreur JS", err); await ctx.close();
+  }
   if (!seul || seul === "apercu") {   // 🛠️ l'aperçu admin : vue joueur au 22/02/2027 (balises d'exemple), rien n'est envoyé
     const { ctx, p, err, envois } = await page(b, { quand: "2026-12-10T10:00:00", admin: true });
     await p.evaluate(() => allerDateSim("2027-02-22")); await p.waitForTimeout(800); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(1500);

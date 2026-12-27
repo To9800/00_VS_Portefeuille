@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    CHAQUE MOIS (Théo, 25/12/2026 ; avant : les mois pairs), du 16 au dernier jour du mois (Théo, 26/12/2026 : « au minimum 15 jours pour finir les jeux » ; février : dès le 14 ; avant : le 22), sur la carte 3D du circuit du mois
    (Nico : « pas au même endroit », « une autre map que celle de Noël »). Même jeu que Noël (js/orientation.js : 6 balises dans l'ordre,
-   visibles seulement de près, indices au bout d'1 et 2 minutes, ⏸ pause comptée par le serveur, « Voici une balise », vue qui se penche).
+   visibles seulement de près, énigme dès le départ, cercles au bout de 2 et 4 minutes, ⏸ pause comptée par le serveur, « Voici une balise », vue qui se penche).
    - 📸 Chaque balise découvre un morceau de la photo mystère ; la photo complète montre l'arrivée secrète 🏁 (js/orientation.js).
    - Une seule tentative, comme à Noël. Le meilleur temps gagne ; 5 · 3 · 2 · 1 au classement 🎮 des jeux du mois, comme un petit jeu.
    - 🔒 Avant l'ouverture : une carte VERROUILLÉE (« 🔒 ouvre le 16 », comme la fouille et l'enquête), sans rien dire des balises. Les balises sont SEULEMENT sur le serveur

@@ -137,7 +137,7 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     const r = await p.evaluate(async () => { const img = htmlRegleTresor().replace(/<[^>]+>/g, ""); ouvrirRegles("gp"); await new Promise(r => setTimeout(r, 300));
       document.querySelectorAll(".regles .rgt-f").forEach(f => { f.hidden = false; }); document.querySelectorAll(".regles details").forEach(d => { d.open = true; });
       const tout = [...document.querySelectorAll(".regles")].map(x => x.textContent).join(" "); document.querySelectorAll(".regles").forEach(x => x.remove()); return { img, tout }; });
-    ok(/Moins tu as d'aide, plus tu passes devant/.test(r.img) && /quand tu veux/.test(r.img) && /derrière ceux qui en ont pris moins/.test(r.img) && /Voir le 2e indice/.test(r.img) && /Voir le 3e indice/.test(r.img) && /Activer la jauge chaud-froid/.test(r.img) && /une par une/.test(r.img) && /3e indice/.test(r.tout), "règle en images : aides « quand tu veux », une par une (2e indice, 3e indice, jauge), chaque aide fait passer derrière ceux qui en ont pris moins");
+    ok(/Moins tu as d'aide, plus tu passes devant/.test(r.img) && /quand tu veux/.test(r.img) && /derrière ceux qui en ont pris moins/.test(r.img) && /Voir le 2e indice/.test(r.img) && !/3e indice/.test(r.img + r.tout) && /Activer la jauge chaud-froid/.test(r.img) && /une par une/.test(r.img) && /2e indice/.test(r.tout), "règle en images : aides « quand tu veux », une par une (2e indice, puis jauge, jamais de 3e indice), chaque aide fait passer derrière ceux qui en ont pris moins");
     ok(!/Du 11 au 20|dès le 11|dès le 21|indice le 11|jauge chaud-froid le 21|\+30 s/i.test(r.img + " " + r.tout), "plus aucune date d'indice (11, 21) ni règle « +30 s » dans les règles");
     ok(!err.length, "règles : 0 erreur JS " + JSON.stringify(err.slice(0, 3)));
     await ctx.close(); }
@@ -160,10 +160,8 @@ const cliquer = (p, sel) => p.evaluate(s => { const x = document.querySelector(s
     await cliquer(p, '.gp-piste [data-aide="2"]'); await p.waitForTimeout(250); r = await lire(p);
     ok(/sans indice/.test(r.conf), "aperçu (" + tag + ") : la même confirmation que les joueurs");
     await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400); r = await lire(p);
-    ok(r.ind && r.b3 && /2e indice/.test(r.pal), "aperçu (" + tag + ") : le 2e indice d'EXEMPLE s'affiche, palier « 2e indice », bouton 🧭");
-    if (avecAide === 4) { await cliquer(p, '.gp-piste [data-aide="3"]'); await p.waitForTimeout(250); await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400); r = await lire(p);
-      ok(r.ind3 && r.b4 && /3e indice/.test(r.pal), "aperçu (" + tag + ") : le 3e indice d'EXEMPLE (inventé) s'affiche, palier « 3e indice », bouton 🌡️");
-      await cliquer(p, '.gp-piste [data-aide="4"]'); await p.waitForTimeout(250); await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400);
+    ok(r.ind && !r.b3 && r.b4 && /2e indice/.test(r.pal), "aperçu (" + tag + ") : le 2e indice d'EXEMPLE s'affiche, palier « 2e indice », puis directement le bouton 🌡️ (pas de 3e indice, comme les vraies fouilles)");
+    if (avecAide === 4) { await cliquer(p, '.gp-piste [data-aide="4"]'); await p.waitForTimeout(250); await cliquer(p, '.aide-conf [data-ac="oui"]'); await p.waitForTimeout(400);
       await p.evaluate(() => apPres()); await p.waitForTimeout(1500); r = await lire(p);
       const jg = await p.evaluate(() => { const j = document.querySelector(".gp-piste .gp-jauge"); return j ? { cache: j.classList.contains("cache"), txt: j.textContent } : null; });
       ok(r.jauge && jg && !jg.cache && /Froid|Tiède|Chaud|Brûlant/.test(jg.txt) && /jauge/.test(r.pal), "aperçu (" + tag + ") : la jauge chaud-froid MARCHE sur l'exemple (près de la cachette : « " + (jg && jg.txt) + " »), palier « jauge »"); }

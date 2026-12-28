@@ -1632,10 +1632,10 @@ function htmlRegleTresor() {
       : '<p class="tr-noel">🎄 Décembre = <b>entraînement</b> : ne compte pas encore pour 2027.</p>' +
         '<ul class="tr-gains">' + gain("m-or", "🎁", "plaque dorée <b>Chercheur de Noël</b> au 1er du classement") + gain("m-plaque", "🎅", "plaque Chercheur de Noël pour chaque trouveur") + "</ul>" +
         '<p class="tr-p">Le 1er du classement gagne. Pas trouvé : rien.</p>') +
-    '<p class="tr-k">🧭 Moins tu as d\'aide, plus tu passes devant</p><ol class="tr-paliers"><li><b>1</b><span>Sans indice : devant tout le monde</span></li><li><b>2</b><span>Avec le 💡 2<sup>e</sup> indice</span></li><li><b>3</b><span>Avec le 🧭 3<sup>e</sup> indice</span></li><li><b>4</b><span>Avec la 🌡️ jauge chaud-froid (la dernière aide)</span></li></ol>' +
+    '<p class="tr-k">🧭 Moins tu as d\'aide, plus tu passes devant</p><ol class="tr-paliers"><li><b>1</b><span>Sans indice : devant tout le monde</span></li><li><b>2</b><span>Avec le 💡 2<sup>e</sup> indice</span></li><li><b>3</b><span>Avec la 🌡️ jauge chaud-froid (la dernière aide)</span></li></ol>' +
       '<p class="tr-p">Les aides sont là <b>quand tu veux</b>, pendant ta recherche. Chaque aide te fait passer <b>derrière ceux qui en ont pris moins</b>, même s\'ils sont plus lents. Puis, dans le même palier, le plus petit temps.</p>' +
     '<p class="tr-k">⏱️ Quand c\'est décidé</p><p class="tr-p">Dès que les ' + n + " pilotes ont trouvé : tout de suite. Sinon : le dernier soir du mois, à minuit" + (saison ? "" : " (le 31 décembre)") + ". Avant, le classement est provisoire. À égalité, le premier arrivé.</p>" +
-    '<p class="tr-k">🤔 Coincé ?</p><p class="tr-p">Pendant ta recherche, les aides se débloquent une par une, si tu n\'y arrives pas : <b>💡 Voir le 2<sup>e</sup> indice</b>, puis <b>🧭 Voir le 3<sup>e</sup> indice</b>, puis en dernier <b>🌡️ Activer la jauge chaud-froid</b>. Avec tout ça, tout le monde finit par trouver ! Ton chrono continue ; une aide demandée ne s\'annule pas.</p></div>';
+    '<p class="tr-k">🤔 Coincé ?</p><p class="tr-p">Pendant ta recherche, les aides se débloquent une par une, si tu n\'y arrives pas : <b>💡 Voir le 2<sup>e</sup> indice</b>, puis en dernier <b>🌡️ Activer la jauge chaud-froid</b>. Avec tout ça, tout le monde finit par trouver ! Ton chrono continue ; une aide demandée ne s\'annule pas.</p></div>';
 }
 /* 🎁 (Théo, 09/12/2026) « à chaque fois qu'il y a quelque chose à gagner, tu le mets en flou » : les récompenses de la fouille en petites images FLOUES
    (flou CSS fixe, mêmes classes que l'aperçu flou du Roi de Noël : .av-roi-flou / .av-rf-o / .av-rf-i), le nom en clair, nettes une fois gagnées.
@@ -1947,8 +1947,8 @@ function apercuCoupe() { if (!apercuAutorise()) return; ouvrirCoupe(COUPE_EX); }
     rien n'est gardé : « ✕ Quitter » (ou changer d'onglet ou de circuit) remet l'état réel. */
 /* v20.45 (Théo) : l'exemple dit vrai sur SA cachette (posée au hasard au ras du sol, près du milieu de l'écran) ; les vraies énigmes, elles, décrivent le décor exact autour de chaque trésor */
 const TAP_EX = { type: "gemme", enigme: "Énigme d'exemple : une petite gemme orange a roulé hors de la piste. Elle attend au ras du sol, pas loin du centre de la carte, là où personne ne regarde.",
-  ind: "Indice d'exemple : descends tout près du sol et zoome au maximum : elle n'apparaît que de très près.",
-  ind3: "3e indice d'exemple : elle est à quelques pas du centre de l'écran quand tu touches 🎯, côté gauche.", ch: [{ nom: "Pilote A", j: 20271104, s: 754, pa: 1 }, { nom: "Pilote B", j: 20271109, s: 1931, pa: 2 }] };   // v21.50 : paliers d'exemple (A sans aide, B avec le 2e indice)   // v20.74 : temps d'exemple (12 min 34 s, 32 min 11 s)
+  ind: "Indice d'exemple : elle est à quelques pas du centre de l'écran quand tu touches 🎯, côté gauche.",
+  ch: [{ nom: "Pilote A", j: 20271104, s: 754, pa: 1 }, { nom: "Pilote B", j: 20271109, s: 1931, pa: 2 }] };   // v21.50 : paliers d'exemple (A sans aide, B avec le 2e indice)   // v20.74 : temps d'exemple (12 min 34 s, 32 min 11 s)
 /** 🗝️ 28/12/2026 (Théo : « quand je clique sur aller à la fouille, il n'y a rien ») : à une date simulée, « 🗝️ Fouiller » joue une fouille INVENTÉE sur la carte du mois,
     comme un joueur (énigme, chrono, aides, trouvaille), sans les outils de l'aperçu. La cachette est une balise d'exemple de l'orientation : aucun lien avec la vraie. */
 function fouilleSimulee() {
@@ -1956,9 +1956,10 @@ function fouilleSimulee() {
   if (TRESOR_APERCU && TRESOR_APERCU.ci === ci) { poserTresorDOM(document); return; }   // déjà commencée : on la retrouve
   if (TRESOR_APERCU) quitterApercuTresor(false);
   const p = ((typeof ORI27_EXEMPLE !== "undefined" && ORI27_EXEMPLE[ci]) || [])[2] || null, lieu = p && typeof oriLieu === "function" ? oriLieu(ci, p) : "";
+  // 28/12/2026 (Théo : « le 2e indice, c'est évident ») : un vrai repère, le décor voisin (autre que celui de l'énigme), au lieu de « zoome au maximum »
+  const V = p && lieu && typeof ORI27_LIEUX === "object" && ORI27_LIEUX[ci] || [], pres = V.filter(l => lieu.replace(/\u00a0/g, " ").indexOf(l[0]) < 0).sort((a, b) => Math.hypot(a[1] - p[0], a[2] - p[2]) - Math.hypot(b[1] - p[0], b[2] - p[2]))[0];
   ouvrirApercuTresor({ p, enigme: "Énigme inventée : " + (lieu || "une petite gemme attend au ras du sol, là où personne ne regarde."),
-    ind: "Indice inventé : descends au ras du sol et zoome au maximum, la gemme n'apparaît que de très près.",
-    ind3: p ? "3e indice inventé : cherche dans la moitié " + (p[2] < 300 ? "haute" : "basse") + " de la carte 2D, côté " + (p[0] < 425 ? "gauche" : "droit") + "." : TAP_EX.ind3 });
+    ind: pres ? "Indice inventé : cherche du côté où l'on trouve aussi « " + pres[0] + " »." : TAP_EX.ind });   // 28/12/2026 (Théo) : comme les vraies fouilles, une énigme, UN indice, puis la jauge (jamais de 3e indice)
 }
 function ouvrirApercuTresor(J) {   // J : la fouille simulée, comme un joueur (fouilleSimulee) ; rien = le bac à sable de l'admin
   if (!J || J.p === undefined) J = null;
@@ -1972,11 +1973,11 @@ function ouvrirApercuTresor(J) {   // J : la fouille simulée, comme un joueur (
   const pi = document.getElementById("gp-piste");
   if (!pi) { toast("🗝️ L'aperçu se fait sur la page Course : elle n'est pas encore ouverte (passe en « Tout afficher »)."); return; }
   const ci = pi.dataset.circuit;
-  TRESOR_APERCU = { ci, F: { circuit: ci, type: TAP_EX.type, p: null, enigme: J ? J.enigme : TAP_EX.enigme }, niv: 1, joueur: !!J, J, avecCh: false, trouves: [],   // v21.50 : niv = aide demandée dans le parcours : 1, 2 (💡), 3 (🧭) ou 4 (🌡️)
+  TRESOR_APERCU = { ci, F: { circuit: ci, type: TAP_EX.type, p: null, enigme: J ? J.enigme : TAP_EX.enigme }, niv: 1, joueur: !!J, J, avecCh: false, trouves: [],   // v21.50 : niv = aide demandée dans le parcours : 1, 2 (💡) ou 4 (🌡️) ; pas de 3e indice, comme les vraies fouilles
     sauve: { T: TRESORS, Tt: TRESORS_T, gp2d: ETAT.gp2d, gpVue3: ETAT.gpVue3 },
     actif: false, lance: false, cumul: 0, depuis: null, pEx: J ? J.p : null,   // v20.74 : chrono inventé (la cachette d'exemple pEx ne sert que pendant une période active)
     lancer() { if (!this.actif) { this.actif = true; this.lance = true; this.depuis = Date.now(); } apDonnees(); return { ok: true, actif: true, depuis: this.depuis, cumul: this.cumul, maintenant: Date.now(), p: this.pEx }; },
-    aide(t, n) { if (!this.actif) return { ok: false, message: "Les aides se demandent pendant ta recherche (aperçu)." }; if (n > this.niv && n !== this.niv + 1) return { ok: false, message: "Les aides viennent une par une (aperçu)." };   // v21.50 : comme le serveur V111
+    aide(t, n) { if (!this.actif) return { ok: false, message: "Les aides se demandent pendant ta recherche (aperçu)." }; if (n > this.niv && n !== this.F.suivante) return { ok: false, message: "Les aides viennent une par une (aperçu)." };   // v21.50 : comme le serveur V111
       this.niv = Math.max(this.niv, n); apDonnees(); const F = this.F; return { ok: true, aide: this.niv, niveau: n, suivante: F.suivante, indice2: F.indice2, indice3: F.indice3, chaudFroid: F.chaudFroid, actif: true, depuis: this.depuis, cumul: this.cumul, maintenant: Date.now() }; },
     arreter() { if (this.actif) { this.cumul += (Date.now() - this.depuis) / 1000; this.actif = false; this.depuis = null; } apDonnees(); return { ok: true, actif: false, cumul: this.cumul, maintenant: Date.now() }; },
     trouver(t) { if (!this.actif) return { ok: false, message: "En pause : reprends ta recherche (aperçu)." }; const deja = this.trouves.indexOf(t.circuit) >= 0; if (!deja) this.trouves.push(t.circuit); const s = Math.max(1, Math.round(this.cumul + (Date.now() - this.depuis) / 1000)), ch = this.avecCh ? TAP_EX.ch : [];
@@ -1993,8 +1994,8 @@ function apDonnees() {
   const AP = TRESOR_APERCU; if (!AP) return; const F = AP.F;
   F.chrono = true; F.lance = AP.lance; F.actif = AP.actif; F.depuis = AP.depuis; F.cumul = AP.cumul; F.final = false; F.fige = false; F.pilotes = 5; F.enigmeCachee = !AP.actif;   // v20.86 : comme le serveur V96, l'énigme d'exemple n'apparaît qu'au lancement   // v20.74 : l'objet n'existe que pendant une période active
   if (AP.actif) F.p = AP.pEx; else delete F.p;
-  const vu = AP.actif || AP.trouves.length; F.aides = true; F.aide = AP.niv; F.suivante = AP.trouves.length ? 0 : AP.niv < 4 ? AP.niv + 1 : 0;
-  F.indice2 = AP.niv >= 2 && vu ? (AP.J || TAP_EX).ind : null; F.indice3 = AP.niv >= 3 && vu ? (AP.J || TAP_EX).ind3 : null; F.chaudFroid = AP.niv >= 4 && AP.actif && !AP.trouves.length;   // v21.50 : aides demandées dans le parcours (comme le serveur V111)
+  const vu = AP.actif || AP.trouves.length; F.aides = true; F.aide = AP.niv; F.suivante = AP.trouves.length ? 0 : AP.niv < 2 ? 2 : AP.niv < 4 ? 4 : 0;
+  F.indice2 = AP.niv >= 2 && vu ? (AP.J || TAP_EX).ind : null; F.indice3 = null; F.chaudFroid = AP.niv >= 4 && AP.actif && !AP.trouves.length;   // v21.50 : aides demandées dans le parcours (comme le serveur V111)
   if (!AP.trouves.length) F.chercheurs = AP.avecCh ? TAP_EX.ch.map(x => Object.assign({}, x)) : []; else if (!F.chercheurs) F.chercheurs = [];   // après la trouvaille : le classement renvoyé (avec ma place) reste
   TRESORS = { l: [F], trouves: AP.trouves.slice(), total: AP.trouves.length };
 }

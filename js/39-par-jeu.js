@@ -70,7 +70,7 @@ function pjxDef(k, mois, ex) {
       o.ecart = (a, b) => b.v > a.v ? "encore <b>" + esc(avFmt(J, b.v - a.v)) + "</b> pour passer 1er" : "même score que " + esc(b.nom) + " : le plus rapide passe devant"; } } catch (e) { } }
   else if (k === "photo") o = { ico: "📸", nom: "Le concours photo", debut: 8, mode: "photos jusqu'au 15, votes", note: "les votes restent secrets jusqu'au résultat : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale).", photo: true };
   else if (k === "chasse") { const F = typeof jxFouilleDe === "function" ? jxFouilleDe(mois) : null;
-    o = { ico: "🗝️", nom: "La fouille", debut: F ? F.debut % 100 : 16, mode: "une recherche chacun, avec pauses", note: "moins d'aide d'abord (sans indice, 2e indice, 3e indice, jauge), puis le temps de recherche." };
+    o = { ico: "🗝️", nom: "La fouille", debut: F ? F.debut % 100 : 16, mode: "une recherche chacun, avec pauses", note: "moins d'aide d'abord (sans indice, 2e indice, jauge), puis le temps de recherche." };
     if (!ex) try { const t = TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === +mois) : null;
       if (t) { o.l = (t.chercheurs || []).filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? " · " + PALIERS_TXT[palierDe(t, x)] : "") : "trouvé", v: x.s, p: palierDe(t, x) }));
         o.ecart = (a, b) => a.p === b.p && typeof a.v === "number" && typeof b.v === "number" ? "à <b>" + esc(dureeChrono(Math.max(1, a.v - b.v))) + "</b> du 1er" : b.p < a.p ? esc(b.nom) + " a pris moins d'aide" : ""; o.trouve = (TRESORS.trouves || []).includes(t.circuit); } } catch (e) { } }

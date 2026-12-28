@@ -1,5 +1,5 @@
 #!/bin/sh
-# Le robot des 12 mois (Théo, 28/12/2026 : « relance le robot avant chaque mise en ligne »). Environ 10 à 15 min, 3 mois à la fois.
+# Le robot des 12 mois (Théo, 28/12/2026 : « relance le robot avant chaque mise en ligne »). 3 à 15 min selon la machine, 3 mois à la fois.
 #   sh outils-tests/checkup.sh        code 0 = tout est OUI, on peut publier ; sinon les NON sont affichés
 cd "$(dirname "$0")/.." || exit 1
 D=$(mktemp -d); export PORT="${PORT:-8779}"

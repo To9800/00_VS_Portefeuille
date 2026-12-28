@@ -199,7 +199,7 @@ function coffreAllerCarte(ci) {
   try { if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); } catch (e) { }
   try { if (typeof choisirSaison === "function") choisirSaison(y); } catch (e) { }
   ETAT.podium = "gp"; GP_CHAUFFE = false;
-  try { const i = etapesGP(y).findIndex(e => e.k === k); GP_ETAPE = i >= 0 ? i : null; } catch (e) { GP_ETAPE = null; }
+  try { const i = rangEtapeGP(k); GP_ETAPE = i >= 0 ? i : null; } catch (e) { GP_ETAPE = null; }
   ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder();
   if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
   setTimeout(() => { try { const pi = document.getElementById("gp-piste"); if (pi && pi.classList.contains("en2d")) choisirVueGP("visite"); } catch (e) { }

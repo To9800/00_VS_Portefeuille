@@ -491,6 +491,10 @@ function etapeParDefaut(etapes, y) {
   const att = etapes.findIndex(e => e.avenir); return !sim && att >= 0 ? att : etapes.length - 1;
 }
 let GP_ETAPE = null, GP_ANIM = null;
+/** le rang de la manche du mois k (aaaamm) dans la saison VRAIMENT affichée, -1 si elle n'y est pas.
+    28/12/2026 (Théo : « ça met un mois de décalage ») : en « Tout afficher », la saison simulée porte les mois 2026 et commence par une étape « Départ » ;
+    chercher le mois dans une autre saison que celle affichée ouvrait la carte d'à côté. Toujours passer par ici. */
+function rangEtapeGP(k) { const l = etapesGP(yCourseGP(saisonCourante())), i = l.findIndex(e => e.k === k); return i >= 0 || !apercuSaison() || Math.floor(k / 100) !== SAISON.premiere ? i : l.findIndex(e => e.k && e.k % 100 === k % 100); }
 /** 🗺️ v24.25 (22/12/2026, enquête de Kévin : la carte ne s'ouvrait jamais) · prépare la page Course sur la carte d'un MOIS (aaaamm ; 202612 = la chauffe) avant de la dessiner,
     pour tous les jeux sur carte (enquête, fouille, course d'orientation, photo). Deux pièges évités :
     1. la saison SUIVANTE choisie au Stand (du 20 au 31 décembre, pour poser sa carte) n'a pas de page Course : on revient à la saison du mois ;
@@ -501,7 +505,8 @@ function preparerCarteGP(mois) {
   try { const d = new Date(), k = +mois || d.getFullYear() * 100 + d.getMonth() + 1, y = Math.floor(k / 100), ys = anneesPodium();
     if (saisonCourante() !== y && ys.includes(y)) choisirSaison(y);
     else if (y === SAISON.premiere - 1 && !ys.includes(y) && ys.includes(SAISON.premiere)) { choisirSaison(SAISON.premiere); GP_CHAUFFE = true; }
-    if (saisonCourante() === y && !estChauffe(y)) { const l = etapesGP(y), i = l.findIndex(e => e.k === k); if (i >= 0 && i !== etapeParDefaut(l, y)) GP_ETAPE = i; } } catch (e) { /* étape par défaut */ }
+    if (saisonCourante() === y && !estChauffe(y)) { const l = etapesGP(y), i = l.findIndex(e => e.k === k); if (i >= 0 && i !== etapeParDefaut(l, y)) GP_ETAPE = i; }
+    else if (apercuSaison() && y === SAISON.premiere) { const i = rangEtapeGP(k); if (i >= 0) GP_ETAPE = i; } } catch (e) { /* étape par défaut */ }
   garder();
 }
 /* Théo, 26/11 · 🔥 la puce « Chauffe » de la saison 1 : GP_CHAUFFE = on regarde la chauffe (décembre 2026) depuis la page Course de 2027 (le reste de la page, Stand, Écurie, reste en 2027) */

@@ -102,8 +102,6 @@ const capt = async (p, nom) => { if (!CAP) return; await p.evaluate(() => docume
     const ch = await p.textContent(".cof-t"); ok(/^1 min [01]\d s$/.test(ch), "le chrono tourne (« " + ch + " »)");
     await capt(p, "3-chasse" + sfx);
     // une autre carte : pas de coffre
-    // fausses données vides : on donne au Grand Prix 2027 ses 12 étapes (en vrai, en décembre 2027, les 11 premiers mois sont courus)
-    await p.evaluate(() => { const o = etapesGP; window.etapesGP = etapesGP = y => { const e = o(y); if (y !== 2027) return e; const pts = e[0].pts; return [{ k: null, pts }].concat(Array.from({ length: 12 }, (_, i) => ({ k: 202701 + i, pts: Object.assign({}, pts), avenir: true }))); }; });
     await p.evaluate(() => coffreAllerCarte("djeddah")); await p.waitForTimeout(2500);
     const ci1 = await p.evaluate(() => { const pi = document.getElementById("gp-piste"); return pi && pi.dataset.circuit; });
     await p.waitForFunction(() => "djeddah" in COFFRE_P && COFFRE_P.djeddah !== undefined, null, { timeout: 8000 }).catch(() => {});

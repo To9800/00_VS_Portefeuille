@@ -15,8 +15,9 @@
      Le gagnant reste PROVISOIRE (« en tête ») jusqu'à la fin de la chasse : le 1/1/2028, ou plus tôt quand tous les pilotes l'ont ouvert
      (le serveur envoie final). Tous ceux qui l'ouvrent lisent la fin de l'histoire tout de suite, les autres le 1/1/2028.
      Son temps compte aussi pour la Légende 🗺️ Explorateur.
-   🛠️ Aperçu admin (Réglages › Aperçus › 🗝️ Le coffre de la Coupe ; double sécurité apercuAutorise) : un EXEMPLE INVENTÉ, rien n'est envoyé ;
-   le coffre d'exemple est posé sur la Mer de dunes (janvier), près du centre de l'écran : rien à voir avec le vrai.
+   🛠️ Aperçu admin (Réglages › Aperçus › 🗝️ Le coffre de la Coupe ; double sécurité apercuAutorise) : un EXEMPLE INVENTÉ, rien n'est envoyé.
+   📅 Essai comme un joueur (Théo, 28/12/2026) : Réglages › Date par date › 2027 › décembre › 20 ou plus : mêmes écrans, signes et cachette inventés.
+   ⏱️ Pendant la recherche, le chrono reste en haut de l'appli (coffreHaut) et sur chaque carte ouverte, en plein écran compris.
    Test : outils-tests/tcoffre.js */
 "use strict";
 const COFFRE_DEBUT = 20271205, COFFRE_TOUS = 20271220, COFFRE_FIN = 20271231, COFFRE_REV = 20280101, COFFRE_LU = 20280131;
@@ -26,7 +27,11 @@ const COFFRE_SVG = '<svg viewBox="-14 -13 28 26"><path d="M-11 -2H11V10Q11 11.5 
 function coffreJour() { try { return typeof jxJour === "function" ? jxJour() : aujNum(); } catch (e) { return 0; } }
 /** le serveur peut-il avoir quelque chose à dire ? (jamais avant le 5/12/2027, jamais en simulation) */
 function coffrePossible() { const j = coffreJour(); return j >= COFFRE_DEBUT && j <= COFFRE_LU && typeof SOURCE !== "undefined" && SOURCE === "api" && !simulation(); }
-function coffreDonnees() { return COFFRE_AP ? COFFRE_AP.C : COFFRE; }
+function coffreDonnees() { if (!COFFRE_AP && coffreSimu()) coffreEssai(); return COFFRE_AP ? COFFRE_AP.C : COFFRE; }
+/** 📅 l'admin s'est mis à une date de décembre 2027 (Date par date) : un essai complet, sur de l'inventé (Théo, 28/12/2026) */
+function coffreSimu() { const j = coffreJour(); try { return j >= COFFRE_DEBUT && j <= COFFRE_LU && simulation() && apercuAutorise(); } catch (e) { return false; } }
+/** ma recherche est commencée (en route ou en pause) et le coffre pas encore ouvert */
+function coffreCherche() { const C = COFFRE_AP ? COFFRE_AP.C : COFFRE; return !!(C && C.etat === "ouvert" && C.lance && !C.trouve); }
 async function chargerCoffre(force) {
   if (COFFRE_AP || !coffrePossible() || (!force && Date.now() - COFFRE_T < 60000)) return; COFFRE_T = Date.now();
   const r = await posterAdmin({ action: "coffre" }).catch(() => null); if (!r || !r.ok || COFFRE_AP) return;
@@ -34,11 +39,21 @@ async function chargerCoffre(force) {
   if (!COFFRE || !COFFRE.actif) COFFRE_P = {};
   coffreRedessiner();
 }
-function coffreRedessiner() { try { if (typeof jxMajJouer === "function") jxMajJouer(); } catch (e) { } try { if (document.getElementById("gp-piste")) poserTresorDOM(document); } catch (e) { } }
+function coffreRedessiner() { coffreHaut(); try { if (typeof jxMajJouer === "function") jxMajJouer(); } catch (e) { } try { if (document.getElementById("gp-piste")) poserTresorDOM(document); } catch (e) { } }
 /** secondes de recherche (périodes closes + période en cours), à l'heure du serveur */
 function coffreChrono(C) { return !C ? 0 : (+C.cumul || 0) + (C.actif && C.depuis ? Math.max(0, (Date.now() + (C.decal || 0) - C.depuis) / 1000) : 0); }
-/** mes signes (les éclats trouvés de MA Coupe) */
-function coffreSignes() { try { const c = typeof coupeDonnees === "function" ? coupeDonnees() : null; return c && c.eclats ? { s: c.eclats.filter(e => e.etat === "trouve" && e.symbole).map(e => e.symbole), n: c.n || 0 } : null; } catch (e) { return null; } }
+/** ⏱️ le chrono en haut de l'appli, sur toutes les pages, tant que la recherche tourne (Théo, 28/12/2026) ; en plein écran, c'est la barre de la carte qui le montre */
+function coffreHaut() {
+  const top = document.querySelector("header.top"), C = COFFRE_AP ? COFFRE_AP.C : COFFRE, on = !!(C && C.actif && !C.trouve); let e = document.getElementById("cof-haut");
+  document.documentElement.classList.toggle("cof-court", on && !!top);
+  if (!on || !top) { if (e) e.remove(); return; }
+  if (e) return;
+  e = document.createElement("div"); e.id = "cof-haut"; e.className = "cof-haut"; e.setAttribute("role", "group"); e.setAttribute("aria-label", "Recherche du coffre en cours");
+  e.innerHTML = '<button type="button" class="cof-h-v" data-cof-jeux aria-label="Revoir l\'énigme et les cartes">🏆 Coffre <span aria-hidden="true">⏱️</span> <b class="cof-t">' + dureeChrono(coffreChrono(C)) + '</b><small>énigme ›</small></button><button type="button" class="cof-h-p" data-cof-pause>⏸️ Pause</button>';
+  top.appendChild(e);
+}
+/** mes signes (les éclats trouvés de MA Coupe ; à l'essai : des signes inventés) */
+function coffreSignes() { if (COFFRE_AP) return { s: COFFRE_EX.signes, n: COFFRE_EX.signes.length }; try { const c = typeof coupeDonnees === "function" ? coupeDonnees() : null; return c && c.eclats ? { s: c.eclats.filter(e => e.etat === "trouve" && e.symbole).map(e => e.symbole), n: c.n || 0 } : null; } catch (e) { return null; } }
 function coffreNomCarte(ci) { const G = typeof GPS !== "undefined" && GPS[ci]; return G ? G.drap + " " + (G.ville || G.gp) : ci; }
 function coffreJourTxt(j) { try { return jxJ(j, true); } catch (e) { return (j % 100) + "/" + (Math.floor(j / 100) % 100); } }
 
@@ -64,8 +79,8 @@ function coffreCarteJeux(j) {
   if (!COFFRE_AP && !COFFRE && coffrePossible()) chargerCoffre();
   const C = coffreDonnees(); if (!C) return "";
   const sg = coffreSignes(), signes = sg && sg.s.length ? '<p class="cof-sg"><span>Tes signes</span><b>' + sg.s.map(esc).join(" ") + "</b><small>" + sg.n + " éclat" + (sg.n > 1 ? "s" : "") + " sur 12</small></p>" : "";
-  const tete = '<div class="jxf-h"><b>🏆 Le coffre de la Coupe</b><small>' + (C.exemple ? "👁️ Aperçu admin · exemple inventé, rien n'est envoyé · " : "") + "La chasse finale de la Coupe brisée · jusqu'au 31 décembre à 23 h 59</small></div>";
-  const apx = C.exemple ? '<div class="chips adm-chips cof-ap" role="group" aria-label="États d\'exemple">' + [["ferme", "🔒 Fermé"], ["ouvert", "🗝️ Ouvert"], ["trouve", "✅ Trouvé"], ["fini", "🏁 Fini"]].map(([k, t]) =>
+  const tete = '<div class="jxf-h"><b>🏆 Le coffre de la Coupe</b><small>' + (C.exemple ? (COFFRE_AP.essai ? "👁️ Essai · tout est inventé, rien n'est envoyé · " : "👁️ Aperçu admin · exemple inventé, rien n'est envoyé · ") : "") + "La chasse finale de la Coupe brisée · jusqu'au 31 décembre à 23 h 59</small></div>";
+  const apx = C.exemple && !COFFRE_AP.essai ? '<div class="chips adm-chips cof-ap" role="group" aria-label="États d\'exemple">' + [["ferme", "🔒 Fermé"], ["ouvert", "🗝️ Ouvert"], ["trouve", "✅ Trouvé"], ["fini", "🏁 Fini"]].map(([k, t]) =>
     '<button type="button" class="chip" data-cofap="' + k + '" aria-pressed="' + (COFFRE_AP.vue === k) + '">' + t + "</button>").join("") + '<button type="button" class="chip" data-cofapx>✕ Quitter</button></div>' : "";
   let corps;
   if (C.etat === "ferme") corps = '<div class="jxf-l cof-l"><span class="jxf-i" aria-hidden="true">🔒</span><span class="jxf-t"><b>Pas encore pour toi</b><small>Trouve <b>ton éclat de décembre</b> (la fouille, juste au-dessus) pour partir à sa recherche. Sinon, il s\'ouvre pour tout le monde le <b>' + esc(coffreJourTxt(C.pourTous || COFFRE_TOUS)) + "</b>.</small></span></div>";
@@ -88,6 +103,7 @@ function coffreCarteJeux(j) {
   return '<section class="jxf jxf-ouvert cof' + (C.actif ? " cof-actif" : "") + '" aria-label="Le coffre de la Coupe">' + tete + apx + corps + (C.etat !== "ferme" && !C.trouve ? signes : "") + coffreTrouveursHTML(C) + "</section>";
 }
 function coffreTic() {
+  coffreHaut();
   clearInterval(coffreTic.id); coffreTic.id = 0; const C = coffreDonnees(); if (!C || !C.actif) return;
   coffreTic.id = setInterval(() => { const C2 = coffreDonnees(), els = document.querySelectorAll(".cof-t"); if (!C2 || !C2.actif || !els.length) { clearInterval(coffreTic.id); coffreTic.id = 0; return; }
     const t = dureeChrono(coffreChrono(C2)); els.forEach(e => { if (e.textContent !== t) e.textContent = t; }); }, 1000);
@@ -150,7 +166,7 @@ async function coffreTrouver(b) {
   const rep = COFFRE_AP ? COFFRE_AP.trouver(T.t.circuit) : await posterAdmin({ action: "coffreTrouve", circuit: T.t.circuit, jeton: C.depuis, app: typeof appareilJeu === "function" ? appareilJeu() : "" }).catch(() => null);
   if (rep && rep.ok && !rep.deja) {
     Object.assign(C, { trouve: true, actif: false, lance: true, depuis: null, moi: { s: rep.temps, rang: rep.rang }, revelation: rep.revelation || C.revelation, trouveurs: rep.trouveurs || C.trouveurs, final: !!rep.final, premier: rep.enTete || (rep.trouveurs && rep.trouveurs[0] && rep.trouveurs[0].nom) || C.premier });
-    COFFRE_P = {}; COFFRE_MODE = false;
+    COFFRE_P = {}; COFFRE_MODE = false; coffreHaut();
     setTimeout(() => ceremonieCoffre(rep), reduit ? 200 : 900); setTimeout(coffreRedessiner, reduit ? 0 : 700);
     try { if (typeof JXS !== "undefined" && JXS) { JXS.t = 0; } } catch (e) { }   // la Légende arrive avec le prochain classement des jeux
     return; }
@@ -159,10 +175,11 @@ async function coffreTrouver(b) {
 }
 /** quitter l'appli : pause toute seule (comme les trésors) ; au retour, on relit le serveur */
 function coffrePauseAuto() {
+  if (COFFRE_AP && COFFRE_AP.essai && COFFRE_AP.C.actif) { COFFRE_AP.arreter(); COFFRE_P = {}; COFFRE_QUITTE = true; return; }   // à l'essai, comme en vrai
   if (COFFRE_AP || !COFFRE || !COFFRE.actif || typeof apiUrl !== "function") return;
   try { fetch(apiUrl(), { method: "POST", keepalive: true, body: JSON.stringify({ cle: stock.get(CLES.cle), action: "coffreArret" }) }).catch(() => {}); COFFRE_QUITTE = true; COFFRE_P = {}; } catch (e) { }
 }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") coffrePauseAuto(); else if (COFFRE_QUITTE && !COFFRE_AP) { COFFRE_QUITTE = false; chargerCoffre(true); } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") coffrePauseAuto(); else if (COFFRE_QUITTE) { COFFRE_QUITTE = false; if (COFFRE_AP) coffreRedessiner(); else chargerCoffre(true); } });
 window.addEventListener("pagehide", coffrePauseAuto);
 
 /* ---------- 🗺️ fouiller une carte : la page Course de son mois, en 📺 Visite ---------- */
@@ -190,19 +207,21 @@ function coffrePoser() {
   const pi = document.getElementById("gp-piste"); if (!pi) return;
   pi.querySelectorAll(".cof-bar, .t-coffre, .cof-apb").forEach(e => e.remove()); pi.classList.remove("cof-on");
   const C = coffreDonnees(), ci = pi.dataset.circuit;
-  if (!COFFRE_MODE || !C || C.etat !== "ouvert" || C.trouve || !C.lance || !(C.cartes || []).includes(ci)) return;
+  if (!C || !(COFFRE_MODE || C.actif) || C.etat !== "ouvert" || C.trouve || !C.lance || !(C.cartes || []).includes(ci)) return;
+  if (C.actif) COFFRE_MODE = true;   // la barre reste après une pause, avec « ▶️ Reprendre »
   if (TRESOR_EL && TRESOR_EL.t && TRESOR_EL.t.actif && !TRESOR_EL.coffre && TRESOR_EL.t.circuit === ci && typeof arreterRecherche === "function") arreterRecherche(TRESOR_EL.t, null);   // une seule recherche à la fois
   pi.querySelectorAll(".gp-tresor, .gp-enigme, .gp-tresor-appel, .gp-jauge").forEach(e => e.remove()); pi.classList.add("cof-on", "avec-enigme"); pi.classList.remove("avec-appel");
   if (typeof sonChaleur === "function") sonChaleur(-1);
   const nm = esc(coffreNomCarte(ci)), plie = typeof PLIE_TRESOR !== "undefined" ? PLIE_TRESOR : "";
+  const sg = coffreSignes(), signes = sg && sg.s.length ? '<span class="cof-bs"><small>Tes signes</small> ' + [...new Set(sg.s)].map(esc).join(" ") + "</span>" : "";
   const barre = C.actif
-    ? '<span class="gp-lance on">🏆 <b class="gp-chr cof-t">' + dureeChrono(coffreChrono(C)) + '</b><button class="gp-arret" type="button" data-cof-pause>⏸️ Pause</button><button class="gp-aide-b" type="button" data-cof-jeux aria-label="Autres cartes">🗺️<span class="gp-aide-t"> Cartes</span></button>' + plie + "<small>Le coffre de la Coupe · ici : " + nm + "</small></span>" +
+    ? '<span class="gp-lance on">🏆 <b class="gp-chr cof-t">' + dureeChrono(coffreChrono(C)) + '</b><button class="gp-arret" type="button" data-cof-pause>⏸️ Pause</button><button class="gp-aide-b" type="button" data-cof-jeux aria-label="Autres cartes">🗺️<span class="gp-aide-t"> Cartes</span></button>' + plie + "<small>Le coffre de la Coupe · ici : " + nm + "</small></span>" + signes + '<span class="cof-lire">🗝️ Lire l\'énigme</span>' +
       '<span class="gp-txt">🗝️ <i>' + esc(C.enigme || "") + "</i></span>"
     : '<span class="gp-lance pause">🏆 ⏸️ <b>' + dureeChrono(coffreChrono(C)) + '</b><button class="gp-lancer" type="button" data-cof-go>▶️ Reprendre</button>' + plie + "<small>Le coffre de la Coupe · en pause : l'énigme et le coffre ont disparu.</small></span>";
   pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (C.actif ? "actif" : "repos") + ' cof-bar" aria-expanded="false" title="Le coffre de la Coupe : touche pour déplier ou replier">' + barre +
-    '<button class="tc-aide cof-x" type="button" data-cof-quitter>✕ Quitter le coffre (le chrono ' + (C.actif ? "continue : mets en pause" : "est en pause") + ")</button></div>");
+    (C.actif ? "" : '<button class="tc-aide cof-x" type="button" data-cof-quitter>✕ Quitter le coffre</button>') + "</div>");   // 28/12/2026 : tant que le chrono tourne, la barre reste sur chaque carte (mets en pause pour la quitter)
   const en = pi.querySelector(".cof-bar"); en.addEventListener("click", () => { if (typeof plierTresor === "function") plierTresor(en); });
-  if (COFFRE_AP) coffreApBande(pi, ci);
+  if (COFFRE_AP && !COFFRE_AP.essai) coffreApBande(pi, ci);
   if (!C.actif) { TRESOR_EL = null; return; }
   if (!(ci in COFFRE_P)) coffrePosition(ci);
   const p = COFFRE_P[ci] || null;
@@ -248,32 +267,43 @@ function coffreRevelation() {
 }
 
 /* ---------- 🛠️ l'aperçu admin : exemple inventé, rien n'est envoyé ---------- */
-const COFFRE_EX = { enigme: "Énigme d'exemple : le vrai lexique des signes n'arrive qu'au lancement de la vraie chasse. Ici, le coffre d'exemple attend sur la Mer de dunes (janvier), près du centre de la carte, au ras du sol.",
+/* des signes, une énigme et une cachette INVENTÉS : à déchiffrer comme en vrai, mais rien n'y ressemble au vrai coffre (n'en rien déduire) */
+const COFFRE_EX = { signes: ["🦉", "🪨", "🌉", "🦉", "🚩", "🪨", "🦉", "🌉", "🚩", "🪨"],
+  enigme: "Énigme inventée pour l'essai. Le lexique des signes : 🦉 une école où les hiboux apportent le courrier · 🪨 des pierres levées · 🌉 un pont de bois · 🚩 une tribune rouge · 🐛 un ver géant · 🚀 des vaisseaux · 🍫 du chocolat · 🗼 une tour de fer · 🐑 des moutons · ⚓ un port. " +
+    "Lis TES signes : ils disent d'abord quelle carte ouvrir, puis où chercher. Le coffre est au ras du sol, là où ils se rejoignent.",
   revelation: "Fin d'histoire d'exemple : la vraie fin ne s'affichera qu'à ceux qui ouvrent le vrai coffre (et à tous le 1er janvier 2028).",
-  trouveurs: [{ nom: "Pilote A", j: 20271221, s: 2734 }, { nom: "Pilote B", j: 20271223, s: 1489 }], ci: "silverstone" };
-function apercuCoffre() {
-  if (!apercuAutorise()) return;
-  const sauve = { mode: COFFRE_MODE, P: COFFRE_P };
-  COFFRE_AP = { sauve, vue: "ouvert", pEx: null, C: null,
+  trouveurs: [{ nom: "Pilote A", j: 20271221, s: 2734 }, { nom: "Pilote B", j: 20271223, s: 1489 }], ci: "djeddah", p: [215, 1.3, 380] };
+/** le faux serveur de l'exemple (rien ne part sur Internet) */
+function coffreExemple(essai) {
+  return { essai: !!essai, sauve: { mode: COFFRE_MODE, P: COFFRE_P }, vue: "ouvert", C: null,
     lancer() { const C = this.C; if (!C.actif) Object.assign(C, { actif: true, lance: true, depuis: Date.now() }); return { ok: true, actif: true, depuis: C.depuis, cumul: C.cumul, enigme: COFFRE_EX.enigme, maintenant: Date.now() }; },
     arreter() { const C = this.C; if (C.actif) { C.cumul += (Date.now() - C.depuis) / 1000; Object.assign(C, { actif: false, depuis: null }); } return { ok: true, actif: false, cumul: C.cumul, maintenant: Date.now() }; },
-    carte(ci) { return { ok: true, circuit: ci, p: ci === COFFRE_EX.ci ? this.pEx : null }; },
+    carte(ci) { return { ok: true, circuit: ci, p: ci === COFFRE_EX.ci ? COFFRE_EX.p.slice() : null }; },
     trouver() { const C = this.C, s = Math.max(1, Math.round(C.cumul + (Date.now() - C.depuis) / 1000)), moi = moiVrai() || "Toi", l = coffreTrouveurs({ trouveurs: COFFRE_EX.trouveurs.concat([{ nom: moi, j: 20271224, s }]) }), rang = l.findIndex(x => x.nom === moi) + 1;
       return { ok: true, temps: s, rang, premier: rang === 1, final: false, enTete: l[0].nom, revelation: COFFRE_EX.revelation, trouveurs: l }; } };   // comme le serveur : le plus rapide en tête, provisoire
+}
+/** l'essai du jour simulé : 🔒 fermé du 5 au 19 (sans l'éclat de décembre), ouvert du 20 au 31, fini ensuite */
+function coffreEssai() { const j = coffreJour(); COFFRE_AP = coffreExemple(true); coffreApBase(COFFRE_AP, j < COFFRE_TOUS ? "ferme" : j <= COFFRE_FIN ? "ouvert" : "fini"); }
+function apercuCoffre() {
+  if (!apercuAutorise()) return;
+  COFFRE_AP = coffreExemple(false);
   coffreApEtat("ouvert");
   try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } } catch (e) { }
   if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees();
   setTimeout(() => { jxMajJouer(); const s = document.querySelector("#v-trophees .cof"); if (s) s.scrollIntoView({ block: "center" }); }, 300);
-  toast("👁️ Aperçu du coffre : exemple inventé, rien n'est envoyé. Le coffre d'exemple est sur la Mer de dunes.");
+  toast("👁️ Aperçu du coffre : exemple inventé, rien n'est envoyé.");
 }
 function coffreApEtat(k) {
-  const A = COFFRE_AP; if (!A) return; A.vue = k; COFFRE_P = {}; COFFRE_MODE = false;
+  const A = COFFRE_AP; if (!A) return; COFFRE_P = {}; COFFRE_MODE = false; coffreApBase(A, k); coffreHaut(); jxMajJouer('[data-cofap="' + k + '"]');
+}
+function coffreApBase(A, k) {
+  A.vue = k;
   const base = { exemple: true, etat: k === "ferme" ? "ferme" : k === "fini" ? "fini" : "ouvert", pourTous: COFFRE_TOUS, fin: COFFRE_FIN, cartes: CAL_GP.slice(), lance: false, actif: false, depuis: null, cumul: 0, decal: 0,
     trouve: k === "trouve", trouveurs: coffreTrouveurs({ trouveurs: COFFRE_EX.trouveurs.map(x => Object.assign({}, x)) }), final: k === "fini", pilotes: 5 };
   if (k === "trouve") Object.assign(base, { lance: true, moi: { s: 1934, rang: 2 }, enigme: COFFRE_EX.enigme, revelation: COFFRE_EX.revelation, trouveurs: coffreTrouveurs({ trouveurs: base.trouveurs.concat([{ nom: moiVrai() || "Toi", j: 20271224, s: 1934 }]) }) });
   base.premier = base.trouveurs[0].nom;   // le plus rapide (Pilote B, 24 min 49 s, arrivé après Pilote A)
   if (k === "fini") base.revelation = COFFRE_EX.revelation;
-  A.C = base; jxMajJouer('[data-cofap="' + k + '"]');
+  A.C = base;
 }
 function quitterApercuCoffre() {
   const A = COFFRE_AP; if (!A) return; COFFRE_AP = null; COFFRE_MODE = A.sauve.mode; COFFRE_P = A.sauve.P;
@@ -282,29 +312,8 @@ function quitterApercuCoffre() {
 }
 /** le bandeau de l'aperçu sur la piste : 🎯 me placer près du coffre d'exemple, ✕ */
 function coffreApBande(pi, ci) {
-  const A = COFFRE_AP;
   pi.insertAdjacentHTML("beforeend", '<div class="tap-band cof-apb" role="group" aria-label="Aperçu admin du coffre (exemple inventé)"><button type="button" class="tap-plie" title="Aperçu admin · exemple inventé">👁️ Aperçu' + (ci === COFFRE_EX.ci ? "" : " · pas ici") + '</button><span class="tap-outils" style="display:inline-flex">' +
     (ci === COFFRE_EX.ci ? '<button type="button" data-cofpres title="Me placer près du coffre d\'exemple">🎯</button>' : "") + '</span><button type="button" class="tap-x" data-cofapx title="Quitter l\'aperçu" aria-label="Quitter l\'aperçu">✕</button></div>');
   const bd = pi.querySelector(".cof-apb"); bd.addEventListener("pointerdown", ev => ev.stopPropagation());
-  const pr = bd.querySelector("[data-cofpres]"); if (pr) pr.addEventListener("click", ev => { ev.stopPropagation(); const a = GP_INST && GP_INST.api; if (A.pEx && a && a.viser) { a.viser([A.pEx[0], A.pEx[2]], .07, .55); a.reveiller && a.reveiller(); } else toast("🎯 Le coffre d'exemple se pose… réessaie dans une seconde."); });
-  if (ci === COFFRE_EX.ci && !A.pEx && !A.cherche) coffreApCachette();
-}
-/** le coffre d'exemple : un point du sol près du centre de l'écran, que le décor ne cache pas (comme la cachette d'exemple des trésors) */
-function coffreApCachette() {
-  const A = COFFRE_AP; if (!A) return; A.cherche = true;
-  const essai = () => {
-    if (COFFRE_AP !== A || A.pEx) { A.cherche = false; return; }
-    const a = GP_INST && GP_INST.api, pi = document.getElementById("gp-piste");
-    if (!a || a.type !== "3d" || !a.projeter || !pi || pi.classList.contains("en2d") || a.mode() !== "helico" || a.enCours()) { setTimeout(essai, 600); return; }
-    a.viser(null, .07, .55);
-    setTimeout(() => {
-      if (COFFRE_AP !== A || A.pEx) { A.cherche = false; return; }
-      const { w, h } = a.taille(), cand = [];
-      for (let x = -600; x <= 600; x += 8) for (let z = -600; z <= 600; z += 8) { const e = a.projeter([x, 1, z]); if (!e || !e.vis || e.d / (a.recul ? a.recul() : 1) > TRESOR_D - 12) continue; cand.push({ s: Math.hypot(e.x - w / 2, e.y - h * .55), p: [x, .6, z] }); }
-      cand.sort((u, v) => u.s - v.s); const best = cand.slice(0, 40).find(c => !(a.masque && a.masque(c.p))) || cand[0] || null;
-      if (!best) { setTimeout(essai, 400); return; }
-      A.pEx = best.p; A.cherche = false; if (A.C && A.C.actif) delete COFFRE_P[COFFRE_EX.ci]; poserTresorDOM(document); a.viser(null, .3, .38);
-    }, 700);
-  };
-  setTimeout(essai, 300);
+  const pr = bd.querySelector("[data-cofpres]"); if (pr) pr.addEventListener("click", ev => { ev.stopPropagation(); const a = GP_INST && GP_INST.api; if (a && a.viser) { a.viser([COFFRE_EX.p[0], COFFRE_EX.p[2]], .07, .55); a.reveiller && a.reveiller(); } });
 }

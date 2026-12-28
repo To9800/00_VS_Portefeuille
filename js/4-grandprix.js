@@ -474,6 +474,8 @@ function etapesGP(y) {
   if (!c.chauffe) { const d = new Date(), kAuj = apercuSaison() ? y * 100 + 12 : d.getFullYear() * 100 + d.getMonth() + 1, der = etapes[etapes.length - 1];
     const kn = der.k ? (der.k % 100 === 12 ? 0 : der.k + 1) : y * 100 + 1;
     if (kn && Math.floor(kn / 100) === y && kn <= kAuj) { if (!der.k) Object.assign(der, { k: kn, avenir: true }); else etapes.push({ k: kn, pts: Object.assign({}, der.pts), avenir: true }); } }
+  // 28/12/2026 · pendant la recherche du coffre, les 12 cartes de 2027 s'ouvrent toutes, même un mois pas encore relevé (ou à une date simulée)
+  if (y === 2027 && typeof coffreCherche === "function" && coffreCherche()) { let der = etapes[etapes.length - 1]; while ((der.k ? der.k % 100 : 0) < 12) { const k = (der.k || y * 100) + 1; if (!der.k) Object.assign(der, { k, avenir: true }); else { der = { k, pts: Object.assign({}, der.pts), avenir: true }; etapes.push(der); } } }
   return etapes;
 }
 /** l'étape montrée par défaut : la course qui vient d'être courue si on ne l'a pas encore vue, sinon le mois en cours */

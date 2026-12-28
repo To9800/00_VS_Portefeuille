@@ -1,0 +1,62 @@
+/* Test (28/12/2026, Théo : « le chrono n'est pas visible quand je quitte la page », « pour essayer, je me mets en décembre 27 ? ») · l'essai du coffre par date,
+   du départ à la trouvaille, comme un joueur : signes et cachette INVENTÉS, rien n'est envoyé ; ⏱️ le chrono suit partout (haut de l'appli, cartes, plein écran).
+   SEUL=portrait|couche|dates   CAPTURES=dossier   PORT=8961 node outils-tests/tcoffre-essai.js */
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
+const PORT = process.env.PORT || 8961, CAP = process.env.CAPTURES || "", SEUL = process.env.SEUL || "";
+const donnees = quand => ({ ok: true, version: 999, genere: quand, majTexte: "", enveloppes: ["PEA"], personnes: ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].map(nom => ({ nom, rows: [] })),
+  marche: { indices: ["S&P 500"], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi: null, objectifs: [], journal: [], joursModif: 7,
+  ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {}, liaison: { active: true, personnes: [] }, lignes: {}, premierMillion: null,
+  session: { role: "admin", nom: "Théo" }, monRappel: null, rappelsReleve: {}, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {}, monVote: {} });
+let nko = 0; const ok = (c, t, d) => { if (!c) nko++; console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : " → " + JSON.stringify(d))); };
+const net = p => p.evaluate(() => { document.querySelectorAll(".revel:not(.cof-rev), .regles, .tuto, .nvs, .ba, .bulle-portrait, .av-ov, .mj-rev").forEach(x => x.remove()); document.documentElement.classList.remove("fige"); });
+const capt = async (p, n) => { if (CAP) { fs.mkdirSync(CAP, { recursive: true }); await p.screenshot({ path: path.join(CAP, n + ".png") }); } };
+async function page(b, o) {
+  const ctx = await b.newContext({ viewport: o.vp || { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block", colorScheme: o.clair ? "light" : "dark" }), p = await ctx.newPage(), err = [], req = [];
+  p.on("pageerror", e => err.push(e.message)); const quand = "2026-12-28T10:00:00"; await p.clock.install({ time: new Date(quand) });
+  await p.route("https://script.google.com/**", async r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } req.push(c); await r.fulfill({ contentType: "application/json", body: JSON.stringify(/^(coffre|tresor|ticket|mj|avent|jeux|semaine|demarrage)/.test(c.action || "") ? { ok: true } : donnees(quand)) }); });
+  await p.addInitScript(() => { for (const [k, v] of Object.entries({ "versus.cle": "x", "versus.q3dAffichette": "1", "versus.tuto1": "1", "versus.tresorAide": "1", "versus.saison1": "1" })) localStorage.setItem(k, v); sessionStorage.setItem("versus.adminOn", "1");
+    setInterval(() => document.querySelectorAll(".aw-ov, .tuto, .nvs, .ba, .av-ov, .mj-rev").forEach(x => x.remove()), 100); });
+  const pret = async () => { await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }); await p.waitForTimeout(1200); await net(p); };
+  await p.goto("http://localhost:" + PORT + "/index.html"); await pret();
+  await Promise.all([p.waitForNavigation(), p.evaluate(d => { allerDateSim(d); }, o.date)]); await pret();
+  await p.evaluate(() => { const s = document.querySelector("#v-trophees .cof"); if (s) s.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200);
+  return { ctx, p, err, req };
+}
+const haut = p => p.evaluate(() => { const e = document.getElementById("cof-haut"); if (!e) return null; const r = e.getBoundingClientRect(), b = e.querySelector(".cof-t"), x = document.elementFromPoint(r.left + 40, r.top + r.height / 2); return { t: b.textContent, sur: x && (x.id || x.className), vu: r.top >= 0 && r.bottom < innerHeight && !!x && e.contains(x), large: r.left >= 0 && r.right <= innerWidth + 1 && e.scrollWidth <= e.clientWidth + 1 }; });
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  if (!SEUL || SEUL === "dates") for (const [d, re] of [["2027-12-04", null], ["2027-12-05", /Pas encore pour toi/], ["2027-12-20", /Je pars à la recherche/], ["2027-12-31", /Je pars à la recherche/], ["2028-01-01", /La chasse est finie/]]) {
+    const { ctx, p, err } = await page(b, { date: d }); const t = await p.evaluate(() => (document.querySelector("#v-trophees .cof") || {}).textContent || "");
+    ok(re ? re.test(t) && /Essai · tout est inventé/.test(t) : !t, "essai au " + d + " : " + (re ? re.source : "pas de carte du coffre"), t.slice(0, 160)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
+  for (const [nom, vp, clair] of [["portrait", { width: 390, height: 844 }, false], ["couche", { width: 844, height: 390 }, true]]) { if (SEUL && SEUL !== nom) continue;
+    const { ctx, p, err, req } = await page(b, { date: "2027-12-21", vp, clair });
+    const t0 = await p.evaluate(() => document.querySelector("#v-trophees .cof").textContent); ok(/Tes signes/.test(t0) && !/lexique/.test(t0) && !/Aperçu admin/.test(t0), nom + " · avant le départ : les signes, pas l'énigme", t0.slice(0, 200)); ok(!await haut(p), nom + " · pas de chrono en haut avant le départ");
+    await p.click("[data-cof-go]"); await p.waitForTimeout(150); await p.click("[data-cof-go]"); await p.waitForTimeout(500);
+    await p.clock.runFor(2100); let h = await haut(p); ok(h && h.vu && h.large, nom + " · chrono en haut dès le départ", h); await net(p); await p.waitForTimeout(300); await capt(p, nom + "-1-depart");
+    for (const v of ["classement", "mois", "trophees"]) { await p.evaluate(v => { allerA(v); scrollTo(0, 600); }, v); await p.waitForTimeout(500); await net(p); const h2 = await haut(p); ok(h2 && h2.vu && h2.large, nom + " · page « " + v + " », défilée : le chrono reste visible", h2); if (v === "classement") await capt(p, nom + "-2-autre-page"); }
+    const a1 = (await haut(p)).t; await p.clock.runFor(3100); ok((await haut(p)).t !== a1, nom + " · il avance", a1);
+    ok(await p.evaluate(() => { const s = document.querySelector(".simu-band"), h = document.getElementById("cof-haut"); const a = s.getBoundingClientRect(), b = h.getBoundingClientRect(); return a.bottom <= 0 || a.top >= b.bottom - 1; }), nom + " · le chrono ne cache pas le bandeau de la date simulée");
+    // une mauvaise carte, puis la bonne
+    await p.evaluate(() => coffreAllerCarte("melbourne")); await p.waitForFunction(() => GP_INST && GP_INST.api && GP_INST.api.type === "3d" && document.getElementById("gp-piste").dataset.circuit === "melbourne", null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500);
+    const m = await p.evaluate(() => ({ ci: document.getElementById("gp-piste").dataset.circuit, bar: !!document.querySelector(".cof-bar .cof-t"), quitte: !!document.querySelector(".cof-bar .cof-x"), c: !!document.querySelector(".t-coffre"), bande: !!document.querySelector(".cof-apb") }));
+    ok(m.ci === "melbourne" && m.bar && !m.c && !m.quitte && !m.bande, nom + " · mauvaise carte : barre du chrono, pas de coffre, pas d'aide d'admin", m);
+    await p.evaluate(() => { COFFRE_MODE = false; GP_ETAPE = etapesGP(2027).findIndex(e => e.k === 202702); rendreTrophees(); }); await p.waitForFunction(() => GP_INST && GP_INST.api && GP_INST.api.type === "3d" && document.querySelector("#gp-piste .t-coffre"), null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1500);
+    ok(await p.evaluate(() => !!document.querySelector(".cof-bar .cof-t") && !!document.querySelector(".t-coffre")), nom + " · carte ouverte par un autre chemin : la barre et le coffre sont là aussi");
+    await capt(p, nom + "-3-carte");
+    await p.evaluate(() => (document.querySelector("#gp-plein-b, [data-plein], .gp-pl") || { click() { ouvrirPleinGP && ouvrirPleinGP(); } }).click()).catch(() => 0); await p.waitForTimeout(1500);
+    const pl = await p.evaluate(() => { const e = document.querySelector(".gp-plein .cof-bar .cof-t"); if (!e) return { plein: !!document.querySelector(".gp-plein") }; const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { plein: true, vu: r.top >= 0 && r.bottom <= innerHeight && x === e, t: e.textContent }; });
+    ok(pl.plein && pl.vu, nom + " · carte en plein écran : le chrono est visible", pl); await capt(p, nom + "-4-plein");
+    const gene = () => p.evaluate(() => { const c = document.querySelector(".gp-plein .cof-bar").getBoundingClientRect(); return { b: [Math.round(c.left), Math.round(c.top), Math.round(c.right), Math.round(c.bottom)], sur: [...document.querySelectorAll(".gp-plein button, .gp-plein .p3-joy")].filter(e => !e.closest(".cof-bar") && e.getClientRects().length && +getComputedStyle(e).opacity > .05).filter(e => { const r = e.getBoundingClientRect(); return r.width && r.left < c.right - 1 && r.right > c.left + 1 && r.top < c.bottom - 1 && r.bottom > c.top + 1; }).map(e => e.className || e.textContent) }; });
+    await p.evaluate(() => { GP_INST.api.viser(null, .3, .5); }); await p.touchscreen.tap(vp.width / 2, vp.height * .6); await p.waitForTimeout(700); let g = await gene(); ok(!g.sur.length, nom + " · la barre ne recouvre aucun bouton", g); await capt(p, nom + "-4b-boutons");
+    await p.click(".cof-bar .cof-lire"); await p.waitForTimeout(400); g = await gene(); ok(!g.sur.length && await p.evaluate(() => !!document.querySelector(".cof-bar .gp-txt").getClientRects().length), nom + " · « Lire l'énigme » l'ouvre, sans recouvrir de bouton", g); await capt(p, nom + "-4c-enigme"); await p.evaluate(() => document.querySelector(".cof-bar").click());
+    let vu = null; for (const [z, inc, orb] of [[.07, .55, 0], [.065, 1.1, 0], [.07, .55, 1.6], [.07, .55, 3.2], [.07, .55, 4.8]]) { await p.evaluate(([z, i, o]) => { const a = GP_INST.api, q = TRESOR_EL && TRESOR_EL.t.p; if (!q) return; a.viser([q[0], q[2]], z, i, o); a.reveiller(); }, [z, inc, orb]); await p.waitForTimeout(1300);
+      vu = await p.evaluate(() => { const b = document.querySelector(".t-coffre"); if (!b) return { op: 0 }; const r = b.getBoundingClientRect(); return { op: +getComputedStyle(b).opacity, touche: b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }); if (vu.op > .5 && vu.touche) break; }
+    ok(vu.op > .5 && vu.touche, nom + " · le coffre se voit et se touche de tout près", vu); await capt(p, nom + "-5-coffre");
+    if (nom === "portrait") { await p.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(500);
+      ok(await p.evaluate(() => !coffreDonnees().actif && !document.getElementById("cof-haut") && !document.querySelector(".t-coffre") && /Reprendre/.test((document.querySelector(".cof-bar") || {}).textContent || "")), "quitter l'appli : pause toute seule, comme en vrai", await p.evaluate(() => ({ act: coffreDonnees().actif, mode: COFFRE_MODE, ci: (document.getElementById("gp-piste") || { dataset: {} }).dataset.circuit, plein: !!document.querySelector(".gp-plein"), lance: coffreDonnees().lance, q: COFFRE_QUITTE, ess: COFFRE_AP && COFFRE_AP.essai, haut: !!document.getElementById("cof-haut") })));
+      await p.evaluate(() => (document.querySelector(".cof-bar [data-cof-go]") || document.body).click()); await p.waitForTimeout(1500); ok(await p.evaluate(() => !!document.querySelector(".t-coffre")), "▶️ reprise : le coffre revient"); }
+    await p.evaluate(() => { const b = document.querySelector(".t-coffre"); b && b.click(); }); await p.waitForTimeout(1800);
+    ok(await p.evaluate(() => /La Coupe est reforgée/.test((document.querySelector(".cof-rev") || {}).textContent || "") && !document.getElementById("cof-haut")), nom + " · trouvé : la cérémonie s'affiche, le chrono du haut disparaît"); await capt(p, nom + "-6-fin");
+    ok(!req.some(c => /^coffre/.test(c.action || "")), nom + " · aucune requête du coffre n'est partie", req.map(c => c.action)); ok(!err.length, nom + " · 0 erreur JS", err); await ctx.close(); }
+  await b.close(); console.log(nko ? nko + " NON" : "Tout est OUI"); process.exit(nko ? 1 : 0);
+})();

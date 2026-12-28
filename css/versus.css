@@ -4852,6 +4852,10 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 /* 🏆 le coffre de la Coupe (js/28-coffre.js, Théo 08/12/2026) */
 .cof { border-color: color-mix(in srgb, #E8B640 75%, var(--rule)); background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #F7CF55 24%, var(--panel)), var(--panel)); }
 .ori-et.cof-et { margin: 0; } .ori-et.cof-et li b { color: var(--ink); } .cof-et li { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font-size: 13.5px; } .cof-aide summary { cursor: pointer; padding: 10px 0; font: 700 14px/1.3 var(--f-text); color: var(--ink); }
+.cof-haut { flex: 0 0 100%; display: flex; gap: 8px; } html.cof-court .top { flex-wrap: wrap; } html.cof-court :is(.ecu-collant, .simu-band.apercu-date) { top: calc(env(safe-area-inset-top, 0px) + 116px); }
+.cof-haut button { min-height: 44px; border: 0; border-radius: 12px; font: 800 14.5px/1 var(--f-text); cursor: pointer; } .cof-h-v { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 12px; color: #3A2404; background: linear-gradient(180deg, #FFE38A, #F2B53A); white-space: nowrap; }
+.cof-h-v b { font-size: 17px; font-variant-numeric: tabular-nums; } .cof-h-v small { margin-left: auto; font: 700 12px/1 var(--f-text); } .cof-haut .cof-h-p { flex: none; padding: 0 12px; color: var(--ink); background: var(--panel-2); border: 1px solid var(--rule); }
+@media (max-width: 360px) { .cof-h-v small { display: none; } }
 .cof-go { width: 100%; min-height: 54px; border: 0; border-radius: 14px; font: 800 16px/1.2 var(--f-text); color: #3A2404; background: linear-gradient(180deg, #FFE38A, #F2B53A 55%, #C9861C); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 #8A5A10; }
 .cof-go.arme { background: linear-gradient(180deg, #FFB070, #E8701E); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 #8A3A06; }
 .cof-sg { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--panel-2) 85%, transparent); border: 1px dashed color-mix(in srgb, #E8B640 65%, var(--rule)); }
@@ -4869,6 +4873,11 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .cof-rv { font: italic 500 15px/1.55 var(--f-text); color: var(--ink); } .revel .cof-rv { color: inherit; }
 .cof-ap { flex-wrap: wrap; } .cof-ok .jxf-i { color: #2E9A55; }
 .gp-piste .cof-bar .cof-x { margin-top: 6px; }
+/* 28/12/2026 (Théo : « sur les cartes ouvertes, comment on le fait ? ») · pendant la recherche : chrono, signes et « Lire l'énigme » ; l'énigme s'ouvre d'un toucher. En plein écran : en haut à gauche, sous les boutons de vue */
+.cof-bar .cof-bs { display: block; font-size: 17px; letter-spacing: 3px; } .cof-bar .cof-bs small { font: 600 11px/1 var(--f-text); letter-spacing: 0; opacity: .85; } .cof-bar .cof-lire { display: inline-block; margin-top: 4px; font: 700 13px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; }
+.cof-bar.ouverte .cof-lire, .cof-bar.actif:not(.ouverte) .gp-txt { display: none !important; } .gp-piste .cof-bar.actif:not(.ouverte) { width: auto; right: auto; max-height: none; overflow: hidden; }
+.gp-plein.v2 .gp-piste .cof-bar { left: calc(env(safe-area-inset-left, 0px) + 10px); right: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: auto !important; height: auto; width: auto !important; max-width: calc(100% - 20px); } .gp-plein.v2 .gp-piste .cof-bar.ouverte { max-height: calc(100% - 330px); } .cof-bar .gp-chr { font-size: 17px; font-variant-numeric: tabular-nums; }
+@media (orientation: landscape) { .gp-plein.v2 .gp-piste .cof-bar.ouverte { left: calc(env(safe-area-inset-left, 0px) + 160px); max-width: min(560px, calc(100% - 190px)); max-height: calc(100% - 80px - var(--st, 0px)); } }
 .jxf-zone { display: grid; gap: 12px; min-width: 0; } .jxf-zone:empty { display: none; }
 #v-trophees.jx-jeux:not(.jxo-jouer) .jxf-zone { display: none; }
 .jxf, .jx-semsim { padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, #D49A57 50%, var(--rule)); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, #D49A57 14%, var(--panel)), var(--panel)); display: grid; gap: 8px; min-width: 0; }

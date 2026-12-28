@@ -294,9 +294,9 @@ async function etatJeu(p) {
           L(role, band, "🗳️ vote de Noël ouvert : bandeau « Vote pour ton jeu de Noël préféré » dans Jeux › Jouer", jouer.slice(0, 300));
           L(role, Array.isArray(E.vnJeux) && E.vnJeux.length === 20 && ["orientation", "enquete", "photo"].every(j => E.vnJeux.includes(j)) && E.vnNduels === 19, "🗳️ 20 jeux (🧭 orientation, 🔎 enquête, 📸 photo compris), 19 duels", E.vnJeux);
         } else L(role, !band, "🗳️ pas de vote de Noël ouvert ce jour-là", jouer.slice(0, 200));
-        if (j >= 20270101 && j <= 20270107) L(role, /jeu de Noël préféré : les résultats|Le jeu de Noël préféré/.test(jouer + " " + (r.jeuxstats || "")), "🗳️ du 1er au 7/1 : les résultats du vote de Noël (bandeau ou Stats)", (r.jeuxstats || "").slice(0, 200));
+        if (j >= 20270101 && j <= 20270107) L(role, /🎄 Noël 2026|Le jeu de Noël préféré/.test(jouer + " " + (r.jeuxstats || "")), "🗳️ du 1er au 7/1 : le vote de Noël rangé sous « 🎄 Noël 2026 »", (r.jeuxstats || "").slice(0, 200));
         // Roi de Noël
-        if (j >= 20261225 && j < 20270101) L(role, /Roi de Noël|roi de Noël|roi des jeux de Noël/i.test(jouer + acc) && /Kévin/.test(jouer + acc), "👑 dès le 25 : le Roi de Noël (Kévin) est affiché", (jouer.match(/.{0,80}[Rr]oi.{0,80}/) || [""])[0]);
+        if (j >= 20261225 && j < 20261228) L(role, /Roi de Noël|roi de Noël|roi des jeux de Noël/i.test(jouer + acc) && /Kévin/.test(jouer + acc), "👑 dès le 25 : le Roi de Noël (Kévin) est affiché", (jouer.match(/.{0,80}[Rr]oi.{0,80}/) || [""])[0]);
         // tour de chauffe et Nicolas
         const dec = decembreReleve(quand);
         if (!dec) {

@@ -4862,6 +4862,7 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .cof-tr { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .cof-tr li { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; color: var(--ink); } .cof-tr li span { flex: none; width: 26px; text-align: center; font-weight: 800; } .cof-tr li small { margin-left: auto; color: var(--ink-2); white-space: nowrap; } .cof-tr li.moi b { color: var(--accent-ink); }
 .cof-run { display: flex; align-items: center; gap: 10px; } .cof-chr { flex: 1; font: 800 22px/1 var(--f-text); color: var(--ink); font-variant-numeric: tabular-nums; } .cof-pause { min-height: 44px; }
+.cof-lex { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 2px 12px; margin: 6px 0; font-style: normal; } .cof-lex > span { display: block; }
 .cof-en { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #F7CF55 12%, var(--panel-2)); border-left: 4px solid #E8B640; font: 500 14px/1.5 var(--f-text); color: var(--ink); }
 .cof-k { margin: 0; font: 700 14px/1.3 var(--f-text); color: var(--ink); } .cof-k small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-2); }
 .cof-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -4873,8 +4874,10 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 /* 28/12/2026 (Théo : « sur les cartes ouvertes, comment on le fait ? ») · pendant la recherche : chrono, signes et « Lire l'énigme » ; l'énigme s'ouvre d'un toucher. En plein écran : en haut à gauche, sous les boutons de vue */
 .cof-bar .cof-bs { display: block; font-size: 17px; letter-spacing: 3px; } .cof-bar .cof-bs small { font: 600 11px/1 var(--f-text); letter-spacing: 0; opacity: .85; } .cof-bar .cof-lire { display: inline-block; margin-top: 4px; font: 700 13px/1.2 var(--f-text); text-decoration: underline; text-underline-offset: 3px; }
 .cof-bar.ouverte .cof-lire, .cof-bar.actif:not(.ouverte) .gp-txt { display: none !important; } .gp-piste .cof-bar.actif:not(.ouverte) { width: auto; right: auto; max-height: none; overflow: hidden; }
+.gp-plein .gp-piste .tap-band.cof-apb { top: calc(env(safe-area-inset-top, 0px) + 14px); }   /* 28/12/2026 : au-dessus du chrono du coffre, jamais dessus */
+@media (orientation: portrait) { .gp-plein .gp-piste .tap-band.cof-apb { top: auto; left: auto; right: calc(env(safe-area-inset-right, 0px) + 10px); bottom: calc(var(--st, 0px) + env(safe-area-inset-bottom, 0px) + 170px); } }
 .gp-plein.v2 .gp-piste .cof-bar { left: calc(env(safe-area-inset-left, 0px) + 10px); right: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: auto !important; height: auto; width: auto !important; max-width: calc(100% - 20px); } .gp-plein.v2 .gp-piste .cof-bar.ouverte { max-height: calc(100% - 330px); } .cof-bar .gp-chr { font-size: 17px; font-variant-numeric: tabular-nums; }
-@media (orientation: landscape) { .gp-plein.v2 .gp-piste .cof-bar.ouverte { left: calc(env(safe-area-inset-left, 0px) + 160px); max-width: min(560px, calc(100% - 190px)); max-height: calc(100% - 80px - var(--st, 0px)); } }
+@media (orientation: landscape) { .gp-plein.v2 .gp-piste .cof-bar.ouverte { left: calc(env(safe-area-inset-left, 0px) + 254px); max-width: min(560px, calc(100% - 270px)); max-height: calc(100% - 80px - var(--st, 0px)); } }
 .jxf-zone { display: grid; gap: 12px; min-width: 0; } .jxf-zone:empty { display: none; }
 #v-trophees.jx-jeux:not(.jxo-jouer) .jxf-zone { display: none; }
 .jxf, .jx-semsim { padding: 12px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, #D49A57 50%, var(--rule)); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, #D49A57 14%, var(--panel)), var(--panel)); display: grid; gap: 8px; min-width: 0; }
@@ -6058,11 +6061,16 @@ html.rcp-ouvert { overflow: hidden; }
 .ori-voici-b i { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%); min-width: 18px; padding: 1px 5px; border-radius: 9px; background: #FF6A13; color: #fff; font: 800 11px/1.1 var(--f-text); font-style: normal; text-align: center; }
 .ori-dep .ori-voici { margin: 6px 0; padding: 7px 10px; }
 /* 🧭 v22.93 · flèches d'inclinaison à côté du joystick (▲ voir de côté, ▼ voir d'en haut) */
-.p3-incl { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+.p3-incl { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); display: grid; grid-template: 44px 44px / 44px 44px 44px; gap: 6px; pointer-events: none; }   /* 28/12/2026 (Théo) : une croix, ◀ ▲▼ ▶ ; seuls les boutons se touchent, le vide laisse passer le doigt */
+.p3-incl button { pointer-events: auto; } .p3-incl [data-incl] { grid-column: 2; } .p3-incl [data-tour] { grid-row: 1 / 3; align-self: center; } .p3-incl [data-tour="-1"] { grid-column: 1; } .p3-incl [data-tour="1"] { grid-column: 3; }
 .p3-incl[hidden] { display: none; }
 .p3-incl button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.55); background: rgba(10,14,22,.45); color: #fff; font: 700 14px/1 var(--f-text); box-shadow: 0 2px 8px rgba(0,0,0,.35); touch-action: none; -webkit-tap-highlight-color: transparent; backdrop-filter: blur(3px); cursor: pointer; }
 .p3-incl button:active { background: rgba(255,255,255,.85); color: #111; }
 .p3-incl.a-droite { right: auto; left: calc(100% + 8px); }   /* 15/12 : joystick collé à gauche (énigme, enquête) → flèches à sa droite, jamais hors de l'écran */
+@media (orientation: portrait) {   /* 28/12/2026 : fouille en plein écran debout, l'énigme est à droite du joystick → les flèches montent au-dessus de lui, en carré (94 px), jamais sur le texte */
+  .gp-plein:not(:has(.enq-jeu)) .gp-piste:has(.gp-enigme:not(.cof-bar)) .p3-incl.a-droite { left: 0; top: auto; bottom: calc(100% + 54px); transform: none; grid-template: 44px 44px / 44px 44px; }
+  .gp-plein:not(:has(.enq-jeu)) .gp-piste:has(.gp-enigme:not(.cof-bar)) .p3-incl.a-droite button { grid-area: auto; }
+}
 /* 🕹️ 15/12/2026 (Théo) · joystick et flèches déplaçables (piste.js, joyPlacer) : la toute petite icône ✥ (cible de 44 px), le mode « déplacer » et sa barre */
 .p3-regl { position: absolute; left: 50%; bottom: calc(100% + 2px); width: 44px; height: 44px; margin-left: -22px; padding: 0; border: 0; background: none; color: #fff; touch-action: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
 .p3-regl.bas { bottom: auto; top: calc(100% + 2px); }
@@ -6071,7 +6079,7 @@ html.rcp-ouvert { overflow: hidden; }
 .p3-regl:active::before { background: rgba(255,255,255,.85); }
 .p3-bouge .p3-regl, .ph-pp .p3-regl, .photo .p3-regl { display: none; }
 .p3-joy.p3-bouge { z-index: 9 !important; outline: 2px dashed #FFD166; outline-offset: 3px; cursor: grab; }
-.p3-bouge .p3-incl { outline: 2px dashed #FFD166; outline-offset: 3px; border-radius: 24px; cursor: grab; }
+.p3-bouge .p3-incl { outline: 2px dashed #FFD166; outline-offset: 3px; border-radius: 24px; cursor: grab; pointer-events: auto; }
 .p3-bouge .p3-incl button { pointer-events: none; }
 .p3-place { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(300px, calc(100% - 24px)); box-sizing: border-box; padding: 12px; border-radius: 14px; background: rgba(8,10,14,.84); color: #FFF4DE; font: 500 14px/1.3 var(--f-text); text-align: center; box-shadow: 0 4px 18px rgba(0,0,0,.45); backdrop-filter: blur(4px); }
 .p3-place p { margin: 0 0 10px; }

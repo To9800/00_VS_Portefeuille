@@ -29,6 +29,9 @@ function aventNum() {
   try { const p = {}; AV_PARIS.formatToParts(t).forEach(x => { p[x.type] = x.value; }); return +p.year * 10000 + +p.month * 100 + +p.day; }
   catch (e) { return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); }
 }
+/** 📦 (Théo, 28/12/2026 : « tu peux dès maintenant les archiver ») dès le 28 : plus de calendrier ni de résultats du vote dans 🎮 Jouer ; tout est replié dans 🏆 Classement (htmlNoelRange) */
+const AV_RANGE = 20261228;
+function aventRange() { return !aventApercu() && aventNum() >= AV_RANGE; }
 function aventPeriode() { const n = aventNum(); return n >= AVENT.debut && n <= AVENT.fin; }
 /** le jour de décembre 2026 (1..31) ; 0 hors décembre 2026 */
 function aventJourDec() { return aventPeriode() ? aventNum() % 100 : 0; }
@@ -1363,7 +1366,7 @@ function poserAventEntree() {
     let el = v.querySelector(":scope > .av-bloc");
     chargerDoresAvent();   // 🏅 la plaque dorée, pour toujours : la liste du serveur (dès le 24/12/2026)
     if (typeof annoncerRoiNoel === "function") annoncerRoiNoel();   // 👑 roi déjà connu (réponse d'avant, autre onglet) : la cérémonie si elle n'a pas été vue
-    if (!aventPeriode() || typeof D === "undefined" || !D) { if (el) el.remove(); return; }
+    if (!aventPeriode() || aventRange() || typeof D === "undefined" || !D) { if (el) el.remove(); if (aventPeriode() && SOURCE === "api") chargerAvent(30000); return; }   // rangé : les scores continuent d'arriver (classement, file d'attente)
     const j = aventJour(), jd = aventJourDec(), vues = aventOuvertes(), fait = !j || vues.includes(j), man = !!j && !fait && !caseOuvrable(j) && caseManquee(j);
     const souv = !j && !vues.includes(24);   // après le 24, case 24 pas ouverte : le souvenir (offert à tous) attend quand même dans l'écurie
     const fine = fait || man, court = souv ? "" : texteCompteCourt(), R = rangRoiAvent(), cpt = texteCompteAvent();
@@ -1399,7 +1402,7 @@ function poserAventEntree() {
 /** la ligne de rappel du Classement (une seule ligne) : ce qui attend, et où */
 function poserRappelAvent() {
   try { const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope .afaire > .av-rappel");
-    if (!aventPeriode() || typeof D === "undefined" || !D) { if (r) r.remove(); if (typeof majZoneAFaire === "function") majZoneAFaire(v); return; }
+    if (!aventPeriode() || aventRange() || typeof D === "undefined" || !D) { if (r) r.remove(); if (typeof majZoneAFaire === "function") majZoneAFaire(v); return; }
     const ou = typeof jxActif === "function" && jxActif() ? "🎮 Jeux" : "le Podium";   // 08/12 (Théo) : le calendrier vit dans 🎮 Jeux (Podium) quand l'onglet existe ; court, sur une ligne à 390 px
     const j = aventJour(), t = aventCaseAttend() ? "🎁 La case du " + j + " t'attend dans " + ou : "🎄 Calendrier de l'Avent et " + (avRoiPoints() ? "roi de Noël" : "course au roi") + " : dans " + ou;
     if (!r) { zoneAFaire(v, true).querySelector(":scope > .af-t").insertAdjacentHTML("afterend", '<button type="button" class="av-rappel"></button>'); r = v.querySelector(":scope .afaire > .av-rappel"); r.addEventListener("click", () => { try { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("jouer"); } allerA("trophees"); } catch (e) { } }); }   // v22.03 (Théo, 04/12) : tout droit sur 🎮 Jeux › Jouer (là où est le calendrier),

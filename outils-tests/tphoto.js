@@ -138,7 +138,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
     const joy = await p.evaluate(() => { const j = document.querySelector(".gp-plein.ph-pp .p3-joy"), b = document.querySelector(".ph-barre"), f = j && j.querySelectorAll(".p3-incl button");
       if (!j || !b) return null; const r = j.getBoundingClientRect(), rb = b.getBoundingClientRect(), fl = f ? [...f].map(x => x.getBoundingClientRect()) : [];
       const sep = (a, c) => a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top;
-      return { vis: j.checkVisibility() && r.width > 40, fleches: fl.length === 2 && fl.every(x => x.width > 20), dedans: r.right <= innerWidth && r.bottom <= innerHeight && fl.every(x => x.left >= 0), libre: sep(r, rb) && fl.every(x => sep(x, rb)) }; });
+      return { vis: j.checkVisibility() && r.width > 40, fleches: fl.length === 4 && fl.every(x => x.width > 20), dedans: r.right <= innerWidth && r.bottom <= innerHeight && fl.every(x => x.left >= 0), libre: sep(r, rb) && fl.every(x => sep(x, rb)) }; });
     ok(joy && joy.vis && joy.fleches && joy.dedans && joy.libre, "🕹️ pendant la photo (" + nomCas + ") : joystick et flèches ▲ ▼ visibles d'emblée, dans l'écran, sans toucher la barre", joy);
     { const z0 = await p.evaluate(() => GP_INST.api.cible ? JSON.stringify(GP_INST.api.cible()) : ""); const jb = await p.$eval(".gp-plein .p3-joy", e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
       await p.mouse.move(jb[0], jb[1]); await p.mouse.down(); await p.mouse.move(jb[0], jb[1] - 30, { steps: 4 }); await p.waitForTimeout(500); await p.mouse.up(); await p.waitForTimeout(200);

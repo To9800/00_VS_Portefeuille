@@ -41,7 +41,7 @@ const ORI_BALISE_SVG = '<svg viewBox="-20 -20 40 40" aria-hidden="true"><ellipse
   '<path d="M-14 -9.5L0 -14L14 -9.5V7.5L0 12L-14 7.5ZM-14 -9.5L0 -5L14 -9.5M0 -5V12" fill="none" stroke="#4A1E05" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 /** « voici une balise » : le dessin, le numéro qui apparaît tout près, et comment incliner la vue */
 function oriVoici(court) { return '<div class="ori-voici"><span class="ori-voici-b">' + ORI_BALISE_SVG + '<i>3</i></span><p><b>Voici une balise</b> : une toile blanche et orange sur un piquet. Son numéro apparaît au-dessus quand tu es tout près. ' +
-  (court ? "" : "Pour voir de côté : zoome (la vue se penche toute seule), touche les flèches ▲ ▼ à côté du joystick, ou glisse deux doigts ensemble vers le haut ou le bas.") + '</p></div>'; }
+  (court ? "" : "Pour voir de côté : zoome (la vue se penche toute seule), touche les flèches ▲ ▼ à côté du joystick (◀ ▶ pour tourner), ou glisse deux doigts ensemble vers le haut ou le bas.") + '</p></div>'; }
 /** 🏁 l'arrivée secrète : un drapeau à damier (jamais la forme d'une balise) */
 const ORI_ARR_SVG = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M-8 -11V11" stroke="#3B2A1A" stroke-width="2.4" stroke-linecap="round"/><path d="M-7 -10H10V3H-7Z" fill="#fff" stroke="#111" stroke-width="1"/><path d="M-7 -10H-2.75V-5.7H-7ZM1.5 -10H5.75V-5.7H1.5ZM-2.75 -5.7H1.5V-1.3H-2.75ZM5.75 -5.7H10V-1.3H5.75ZM-7 -1.3H-2.75V3H-7ZM1.5 -1.3H5.75V3H1.5Z" fill="#111"/></svg>';
 /** l'ordre où les morceaux de la photo se découvrent (grille 3 × 2 : 0 1 2 / 3 4 5) : les coins d'abord, le milieu (l'arrivée) à la fin */

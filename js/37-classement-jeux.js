@@ -286,18 +286,25 @@ function htmlJxcEcran(M) {
   if (M.attente) return tete + (M.pers.length > 1 ? htmlJxcPeriodes(M) : "") + '<p class="jx-vide" data-jxb="att">' + esc(M.attente) + "</p>";
   return '<div class="jxc" data-jxb="jxc-' + M.mode + '" data-jxp>' + tete + htmlJxcPeriodes(M) + (M.mode === "2027" && !M.per.tout && typeof htmlPjxTableau === "function" && htmlPjxTableau(M) || htmlJxcClassement(M)) + htmlJxcCourse(M) + htmlJxcQbq(M) + htmlJxcDuo(M) + htmlJxcMenent(M) + "</div>";
 }
+/** 📦 Noël 2026 rangé (Théo, 28/12/2026) : le classement final, le vote et le calendrier, repliés ; en 2027, la puce « 🎄 Noël 2026 » prend le relais */
+function htmlNoelRange() {
+  return jxTete("📦 Noël 2026", "rangé ici, tout est gardé") + htmlNoelArchive() + htmlVoteNoelArchive() +
+    (aventPeriode() ? '<button type="button" class="jx-lien" data-av-rouvrir><span>🎄 <b>Revoir le calendrier de l\'Avent</b><small>tes cases ouvertes, jusqu\'au 31 décembre</small></span><i aria-hidden="true">›</i></button>' : "");
+}
 /** le contenu du sous-onglet 🏆 Classement (appelé par htmlJeuxOnglet, js/18-jeux.js), avant les annonces et 📜 Mois passés */
 function htmlClassementOnglet() {
   // 🎄 en 2027, TOUT Noël 2026 au même endroit (Théo, 26/12/2026) : le vote du jeu de Noël préféré est rangé dans « 🎄 Noël 2026 », avec les mini-jeux ; plus rien dans « 🎮 Saison 2027 »
   const s27 = typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible(), voteN = bas => typeof htmlVoteNoelStats === "function" ? htmlVoteNoelStats(bas) : "";
-  const haut = (s27 ? "" : voteN()) + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats() : "");
-  const bas = (s27 ? "" : voteN(true)) + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats(true) : "");
+  const range = !s27 && aventRange();
+  const haut = (s27 || range ? "" : voteN()) + (typeof htmlAwardsStats === "function" ? htmlAwardsStats() : "") + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats() : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats() : "");
+  const bas = (s27 || range ? "" : voteN(true)) + (typeof htmlVoteAventStats === "function" ? htmlVoteAventStats(true) : "") + (typeof htmlVoteMiStats === "function" ? htmlVoteMiStats(true) : "");
   // 🛠️ décembre, admin : l'aperçu de 2027 (exemple inventé) ou Noël 2026
   const ap = typeof jxsSaison === "function" && !jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? '<div class="chips jx27-vues" data-jxb="jx27-vues" role="group" aria-label="Quel classement">' + [["noel", "🎄 Noël 2026"], ["2027", "🎮 2027 · aperçu"]].map(v =>
     '<button type="button" class="chip" data-jx27-vue="' + v[0] + '" aria-pressed="' + (JX27.vue === v[0]) + '">' + v[1] + "</button>").join("") + "</div>" : "";
   // 🎄 en 2027 (Théo, 15/12/2026 : « tu peux laisser Noël, pas besoin de l'archiver ») : « 🎮 Saison 2027 » (par défaut) ou « 🎄 Noël 2026 », pour tout le monde
   const n26 = !ap && typeof jxsSaison === "function" && jxsSaison() && typeof jxsVisible === "function" && jxsVisible() ? '<div class="chips jxc-n26" data-jxb="jx27-n26" role="group" aria-label="Quel classement">' + [["0", "🎮 Saison 2027"], ["1", "🎄 Noël 2026"]].map(v =>
     '<button type="button" class="chip" data-jx27-n26="' + v[0] + '" aria-pressed="' + (!!JX27.n26 === (v[0] === "1")) + '">' + v[1] + "</button>").join("") + "</div>" : "";
+  if (range && !jxcEn2027()) return haut + ap + '<p class="jx-vide" data-jxb="noel-range">🎮 Le classement des jeux de 2027 commence le 1<sup>er</sup> janvier.</p>' + htmlNoelRange() + bas;
   let M; try { M = jxcEn2027() ? jxcModele27() : jxcModeleNoel(); } catch (e) { return haut + ap + n26 + '<p class="jx-vide" data-jxb="err">Le classement n\'a pas pu s\'afficher.</p>' + bas; }
   setTimeout(jxcCadrer, 0);
   return haut + ap + n26 + (s27 && JX27.n26 ? voteN() + voteN(true) : "") + htmlJxcEcran(M) + bas;

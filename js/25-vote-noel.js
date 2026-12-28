@@ -73,7 +73,7 @@ function vnHtmlBandeau() {
   if (ph === "vote") { const c = vnMonChoix();
     return c ? '<button type="button" class="vn-band fait" data-vn-ouvrir><span class="vn-bi" aria-hidden="true">✅</span><span class="vn-bt"><b>Tu as voté pour ton jeu de Noël préféré</b><small>' + esc(vnIco(c) + " " + vnNom(c)) + " · tu peux changer jusqu'au 31/12</small></span><span class=\"rp-f\" aria-hidden=\"true\">›</span></button>"
       : '<button type="button" class="vn-band" data-vn-ouvrir><span class="vn-bi" aria-hidden="true">🗳️</span><span class="vn-bt"><b>Vote pour ton jeu de Noël préféré</b><small>' + VN_JEUX.length + ' jeux, 2 minutes · jusqu\'au 31/12</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
-  if (ph === "res" && a <= VN.bandeauFin) { const r = VNS.srv && VNS.srv.res, g = r && r.jeux && r.jeux[0];
+  if (ph === "res" && a <= VN.bandeauFin && !aventRange()) { const r = VNS.srv && VNS.srv.res, g = r && r.jeux && r.jeux[0];
     return '<button type="button" class="vn-band fait" data-vn-res><span class="vn-bi" aria-hidden="true">🗳️</span><span class="vn-bt"><b>Le jeu de Noël préféré : les résultats</b><small>' + (g ? "🥇 " + esc(vnIco(g.j) + " " + vnNom(g.j)) + " · tout le classement" : "le podium et le classement en %") + '</small></span><span class="rp-f" aria-hidden="true">›</span></button>'; }
   return "";
 }
@@ -234,7 +234,7 @@ function htmlVoteNoelArchive() {
   if (typeof D === "undefined" || !D || vnPhase() !== "res") return "";
   const S = VNS.srv;
   if (!S || !S.res) vnCharger().then(s => { const el = document.getElementById("vn-arch"); if (el && s && s.res) el.innerHTML = htmlVnRes(s.res, s.chacun, s.manquent); });
-  return '<details class="jx-bloc jx-arch vn-arch-d"><summary class="jx-al"><span class="jx-ri" aria-hidden="true">🗳️</span><span class="jx-rt"><span class="jx-rn">Le jeu de Noël préféré</span><small>le vote de Noël 2026 : le podium et chaque jeu en %</small></span></summary>'
+  return '<details class="jx-bloc jx-arch vn-arch-d"><summary class="jx-al"><span class="jx-ri" aria-hidden="true">🗳️</span><span class="jx-rt"><span class="jx-rn">Le jeu de Noël préféré</span><small>le vote : podium et chaque jeu en %</small></span></summary>'
     + '<div class="jx-adet" id="vn-arch">' + (S && S.res ? htmlVnRes(S.res, S.chacun, S.manquent) : '<p class="info">Chargement…</p>') + "</div></details>";
 }
 function vnStatsCorps(S) { return "<h4>🗳️ Le jeu de Noël préféré <small>vote de Noël 2026" + (S.complet && vnAuj() <= VN.ferme ? " · tout le monde a voté" : "") + "</small></h4>" + htmlVnRes(S.res, S.chacun, S.manquent); }
@@ -265,7 +265,8 @@ async function vnEnvoyer(ov, b) {
   else { toast((r && r.message) || "Envoi impossible : réessaie."); b.disabled = false; b.textContent = "🗳️ Envoyer mon vote"; }
 }
 document.addEventListener("click", ev => {
-  if (ev.target.closest("[data-vn-ouvrir]")) ouvrirVoteNoel();
+  if (ev.target.closest("[data-av-rouvrir]")) ouvrirAvent();
+  else if (ev.target.closest("[data-vn-ouvrir]")) ouvrirVoteNoel();
   else if (ev.target.closest("[data-vn-res]")) ouvrirVoteNoel({ etape: "res" });
 });
 /* le bandeau suit l'onglet (comme le calendrier) */

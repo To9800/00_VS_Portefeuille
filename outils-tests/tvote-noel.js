@@ -226,9 +226,9 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     // v22.85 (Théo, 10/12) : plus de fenêtre toute seule le 1/1 ; les résultats s'ouvrent en touchant le bandeau
     ok(!(await p.evaluate(() => !!document.querySelector(".vn-ov"))), "1/1 : aucune fenêtre ne s'ouvre toute seule" + tag);
     await p.evaluate(() => { try { allerA("trophees"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(800);
-    await p.click("#v-trophees .vn-band"); await p.waitForTimeout(800);
+    await p.evaluate(() => ouvrirVoteNoel({ etape: "res" })); await p.waitForTimeout(800);
     const a = await p.evaluate(() => { const o = document.querySelector(".vn-ov"); return o ? { t: o.innerText, pod: o.querySelectorAll(".vn-pod figure").length, l: o.querySelectorAll(".vn-l li").length } : null; });
-    ok(!!a && a.pod === 3 && a.l === 17 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : le bandeau ouvre les résultats (podium 🥇🥈🥉 + 17 lignes en %)" + tag, a);
+    ok(!!a && a.pod === 3 && a.l === 17 && /🥇/.test(a.t) && /91 %/.test(a.t) && /préféré de 3 pilotes/.test(a.t), "1/1 : les résultats s'ouvrent (podium 🥇🥈🥉 + 17 lignes en %)" + tag, a);
     ok(a && !/€/.test(a.t), "1/1 : aucun montant" + tag);
     // 👀 le top 5 de chacun (après le résultat)
     const c0 = await p.evaluate(() => { const z = document.querySelector(".vn-ov .vt-chacun"); if (!z) return null; z.scrollIntoView({ block: "center" });
@@ -252,7 +252,7 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     await p.screenshot({ path: OUT + "/7-resultat" + suf + ".png" });
     await p.evaluate(() => document.querySelector(".vn-ov .rg-x").click()); await p.waitForTimeout(300);
     const band = await p.evaluate(() => (document.querySelector("#v-trophees .vn-band") || {}).innerText || "");
-    ok(/les résultats/.test(band) && /🥇/.test(band), "1/1 : bandeau des résultats sous le calendrier" + tag, band);
+    ok(!band, "1/1 : plus de bandeau des résultats dans 🎮 Jouer (rangé le 28/12/2026)" + tag, band);
     await p.evaluate(() => { jxChoisirOnglet("stats"); rendreTrophees(); }); await p.waitForTimeout(800); ok(await p.evaluate(() => !document.querySelector("#vn-stats") && !!document.querySelector('[data-jx27-n26="1"]')), "1/1 : « 🎮 Saison 2027 » : plus rien de Noël, il est rangé dans « 🎄 Noël 2026 »" + tag); await p.click('[data-jx27-n26="1"]'); await p.waitForTimeout(800); await p.evaluate(() => scrollTo(0, 0));
     const st = await p.evaluate(() => { const s = document.querySelector("#vn-stats"); return s ? { t: s.innerText, pod: s.querySelectorAll(".vn-pod figure").length, haut: s.getBoundingClientRect().top < innerHeight } : null; });
     ok(!!st && st.pod === 3 && /jeu de Noël préféré/.test(st.t) && st.haut, "1/1 : 🎮 Jeux › 📊 🏆 Classement › 🎄 Noël 2026 : le podium du vote et le classement en %, en haut" + tag, st);

@@ -72,7 +72,7 @@ async function enqAgir(id, corps) {
 /* ---------- 🛠️ l'exemple (admin seul, rien n'est envoyé) : même déroulé, sur l'appareil ---------- */
 function enqExVue() {
   const X = ENQ.ex; if (!X) return null;
-  const v = { id: "exemple", exemple: true, titre: "Exemple d'enquête", carte: "exemple inventé", n: ENQ_EX_Q.length, choix: 5, ouverte: true, finie: false, ouvre: 0, ferme: 0 };
+  const v = { id: "exemple", exemple: true, titre: "Exemple d'enquête", carte: "exemple inventé", circuit: X.circuit || "", n: ENQ_EX_Q.length, choix: 5, ouverte: true, finie: false, ouvre: 0, ferme: 0 };
   if (X.d) { const n = X.r.filter(Boolean).length, temps = Math.round(X.r.reduce((t, a, k) => t + (a ? a[1] - X.q[k] : 0), 0) / 1000), k = X.q.findIndex((d, i) => d && !X.r[i]);
     v.moi = { debut: X.d, n, temps };
     if (k >= 0) v.moi.question = { i: k, q: ENQ_EX_Q[k].q, choix: ENQ_EX_Q[k].choix.slice(), depuis: X.q[k] };
@@ -87,9 +87,11 @@ function enqExAgir(c) {
   else if (c.op === "repondre" && X.q[c.q] && !X.r[c.q]) X.r[c.q] = [c.choix, t];
 }
 function enqExemple0() { if (!ENQ.ex) ENQ.ex = { d: 0, q: ENQ_EX_Q.map(() => 0), r: ENQ_EX_Q.map(() => null) }; }   // 🎄 aperçu admin de l'Avent : la case 22 joue l'exemple
+/** 🛠️ 28/12/2026 (Théo) : date simulée par l'admin → la carte de l'enquête joue l'exemple inventé, sur la vraie carte 3D du mois simulé */
+function enqSimu() { try { return typeof jxSimAdmin === "function" && jxSimAdmin(); } catch (e) { return false; } }
 function enqExemple() {
   if (typeof apercuAutorise === "function" && !apercuAutorise()) return;   // 🛠️ admin seul (double sécurité)
-  ENQ.ex = null; enqExemple0(); ENQ.sel = {}; enqOuvrir("exemple");
+  ENQ.ex = null; enqExemple0(); ENQ.ex.circuit = enqSimu() ? CAL_GP[new Date().getMonth()] : ""; ENQ.sel = {}; enqOuvrir("exemple");
 }
 
 /* ---------- la case (ou sa fenêtre) : seulement la règle, « Lancer », puis la fin ---------- */
@@ -495,10 +497,11 @@ function enqCarte2027(mois, j) {
   const tete = '<div class="jxf-h"><b>🔎 L\'enquête du mois</b><small>' + ENQ_N_2027 + ' questions sur la carte 3D, une à une · le plus de bonnes réponses, puis le plus rapide · 🎮 5·3·2·1</small></div>';
   if (j < debut) return '<section class="jxf jxf-avenir" aria-label="' + esc(nom + " : ouvre le " + ENQ_JOUR) + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>🔎</i><span class="jxf-c">🔒 ouvre le ' + ENQ_JOUR + '</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + "</small><small class=\"jxf-d\">🔒 les questions arrivent ce jour-là</small></span></div></section>";
   const v = enqDe(mois); let det = "🔎 Ouverte : " + (v ? enqN(v) : ENQ_N_2027) + " questions t'attendent", bt = "🔎 Enquêter";
-  if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
+  if (!v && enqSimu()) det = "👁️ Simulation : 2 questions inventées, sur la carte du mois ; rien n'est envoyé";
+  else if (!v && ENQ.srv) det = "⏳ L'enquête de ce mois arrive bientôt";
   else if (v && v.moi && (v.moi.fini || v.finie)) { const k = (v.classement || []).findIndex(x => x.nom === enqMoi()); det = "✅ Fini : " + (v.moi.bonnes || 0) + "/" + enqN(v) + " · " + enqDuree(v.moi.s) + (k >= 0 ? " · " + (k ? k + 1 + "e" : "1er") : ""); bt = "Voir"; }
   else if (v && v.moi) { det = (v.moi.question ? "⏱️ Question en cours : " : "⏸️ En pause : ") + enqRepondues(v) + "/" + enqN(v) + " répondues"; bt = "Reprendre"; }
   else if (v && v.finie) { det = "L'enquête est fermée"; bt = "Voir"; }
   return '<section class="jxf jxf-ouvert enq27-c" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🔎</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
-    (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : "") + "</div></section>";
+    (v ? '<button type="button" class="btn acc jxf-b" data-jxenq="' + mois + '">' + bt + "</button>" : enqSimu() ? '<button type="button" class="btn acc jxf-b" data-jxap-enq>🔎 Enquêter</button>' : "") + "</div></section>";
 }

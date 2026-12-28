@@ -471,9 +471,10 @@ function etapesGP(y) {
   const etapes = [{ k: null, pts: Object.fromEntries(noms.map(n => [n, 0])) }];
   c.mois.forEach(m => { const prec = etapes[etapes.length - 1].pts, pts = {}; noms.forEach(n => pts[n] = m.cumul[n] !== undefined ? m.cumul[n] : prec[n]); etapes.push({ k: m.k, pts, m }); });
   // V16.10 · le mois en cours se montre dès le 1er : son circuit, les voitures sur la grille dans l'ordre du classement
-  if (!c.chauffe) { const d = new Date(), kAuj = apercuSaison() ? y * 100 + 12 : d.getFullYear() * 100 + d.getMonth() + 1, der = etapes[etapes.length - 1];
-    const kn = der.k ? (der.k % 100 === 12 ? 0 : der.k + 1) : y * 100 + 1;
-    if (kn && Math.floor(kn / 100) === y && kn <= kAuj) { if (!der.k) Object.assign(der, { k: kn, avenir: true }); else etapes.push({ k: kn, pts: Object.assign({}, der.pts), avenir: true }); } }
+  if (!c.chauffe) { const d = new Date(), kAuj = apercuSaison() ? y * 100 + 12 : d.getFullYear() * 100 + d.getMonth() + 1, fin = Math.min(kAuj, y * 100 + 12);
+    /* 28/12/2026 (Théo : « je me simule en décembre 2027 et ça affiche janvier ») : TOUS les mois jusqu'à aujourd'hui, même si un mois d'avant n'est pas encore relevé.
+       Avant, un seul mois s'ajoutait : le 8 février, relevés de janvier pas tous là, les jeux de février s'ouvraient sur la carte de janvier. */
+    for (let der = etapes[etapes.length - 1], kn; (kn = (der.k || y * 100) + 1) <= fin;) { if (!der.k) Object.assign(der, { k: kn, avenir: true }); else etapes.push(der = { k: kn, pts: Object.assign({}, der.pts), avenir: true }); } }
   // 28/12/2026 · pendant la recherche du coffre, les 12 cartes de 2027 s'ouvrent toutes, même un mois pas encore relevé (ou à une date simulée)
   if (y === 2027 && typeof coffreCherche === "function" && coffreCherche()) { let der = etapes[etapes.length - 1]; while ((der.k ? der.k % 100 : 0) < 12) { const k = (der.k || y * 100) + 1; if (!der.k) Object.assign(der, { k, avenir: true }); else { der = { k, pts: Object.assign({}, der.pts), avenir: true }; etapes.push(der); } } }
   return etapes;
@@ -484,7 +485,10 @@ function etapeParDefaut(etapes, y) {
   // une fois la saison ouverte, l'aperçu n'existe plus et c'est la règle ci-dessous (la dernière course courue, donc le mois en cours)
   try { if (typeof apercuSaison === "function" && apercuSaison()) { const j = etapes.findIndex(e => e.k && e.k % 100 === 1); return j >= 0 ? j : 0; } } catch (e) { /* règle normale */ }
   const vu = +(stock.get("versus.gpVu." + y) || 0); let j = etapes.length - 1; while (j > 0 && etapes[j].avenir) j--;
-  return etapes[j].k && !etapes[j].avenir && etapes[j].k > vu ? j : etapes.length - 1;
+  if (etapes[j].k && !etapes[j].avenir && etapes[j].k > vu) return j;
+  // plusieurs manches sans résultat (le mois d'avant attend encore des relevés) : la page s'ouvre sur la plus ancienne, celle qu'on attend ; à une date simulée, sur le mois simulé
+  let sim = false; try { sim = simulation(); } catch (e) { }
+  const att = etapes.findIndex(e => e.avenir); return !sim && att >= 0 ? att : etapes.length - 1;
 }
 let GP_ETAPE = null, GP_ANIM = null;
 /** 🗺️ v24.25 (22/12/2026, enquête de Kévin : la carte ne s'ouvrait jamais) · prépare la page Course sur la carte d'un MOIS (aaaamm ; 202612 = la chauffe) avant de la dessiner,
@@ -1464,7 +1468,7 @@ function majChronoTresor() {
 function armerLancement(bt, t, pi) {
   if (t.lance) { lancerRecherche(t, bt, pi); return; }
   if (bt.dataset.arme !== "1") { bt.dataset.arme = "1"; bt.classList.add("arme"); bt.innerHTML = "▶ Sûr ? Touche encore";
-    clearTimeout(bt._t); bt._t = setTimeout(() => { if (!bt.isConnected) return; bt.dataset.arme = ""; bt.classList.remove("arme"); bt.innerHTML = "▶ Lancer"; }, 4000); return; }
+    clearTimeout(bt._t); bt._t = setTimeout(() => { if (!bt.isConnected) return; bt.dataset.arme = ""; bt.classList.remove("arme"); bt.innerHTML = "▶ Lancer"; }, 8000); return; }
   clearTimeout(bt._t); lancerRecherche(t, bt, pi);
 }
 /** la caméra repart de la vue d'ensemble du circuit (comme au départ) : le trajet jusqu'à la cachette est toujours chronométré */
@@ -1689,6 +1693,8 @@ function fouilleDansJeux(t) { return !!t && Number(t.saison) * 100 + Number(t.mo
 function saisonJeux27() { try { return aujNum() >= 20261201; } catch (e) { return false; } }
 /** le circuit de la fouille ouverte par « 🗝️ Fouiller » (🎮 Jouer, js/18-jeux.js jxAllerFouille) : en 2027, l'encadré « ▶ Lancer » n'apparaît que là */
 var FOUILLE_ICI = null;
+/** 28/12/2026 (check-up) : un autre jeu tient la carte (orientation, photo, enquête) → l'encadré du trésor ne se pose pas par-dessus (il recouvrait le chrono de la course) */
+function carteOccupee() { try { return !!(typeof ORI !== "undefined" && ORI || typeof PH_PP !== "undefined" && PH_PP || typeof ENQ !== "undefined" && ENQ.jeu); } catch (e) { return false; } }
 /** pose (ou retire) le compteur, l'énigme du mois et l'objet dans la page Course ; sans rien recalculer d'autre */
 function poserTresorDOM(v) {
   const pi = (v || document).querySelector ? (v || document).querySelector("#gp-piste") : null; if (!pi) return;
@@ -1696,7 +1702,8 @@ function poserTresorDOM(v) {
   if (TRESOR_APERCU && pi.dataset.circuit !== TRESOR_APERCU.ci) quitterApercuTresor(false);   // v17.35 : autre circuit affiché → l'aperçu s'arrête, l'état réel revient
   const AP = TRESOR_APERCU;
   pi.querySelectorAll(".gp-tresor, .gp-enigme, .gp-tresor-appel, .gp-jauge, .tap-band").forEach(e => e.remove()); pi.classList.remove("avec-enigme", "avec-appel"); TRESOR_EL = null; sonChaleur(-1); majChronoTresor();
-  if (AP) { apBandeau(pi); apCachette(); }
+  if (carteOccupee()) return;
+  if (AP) { if (!AP.joueur) apBandeau(pi); apCachette(); }
   const met = document.querySelector(".gp-h .gp-met"), cpt = met && met.querySelector(".gp-tresors"), ga = GP_INST && GP_INST.api;
   if (!TRESORS || !(AP || tresorsOuverts())) { if (cpt) cpt.remove(); return; }
   const sans27 = !AP && saisonJeux27(); if (sans27 && cpt) cpt.remove();   // 2027 : le compteur part dans 🎮 Jeux (🎖️ Butin › 🏆 Coupe brisée)
@@ -1942,7 +1949,19 @@ function apercuCoupe() { if (!apercuAutorise()) return; ouvrirCoupe(COUPE_EX); }
 const TAP_EX = { type: "gemme", enigme: "Énigme d'exemple : une petite gemme orange a roulé hors de la piste. Elle attend au ras du sol, pas loin du centre de la carte, là où personne ne regarde.",
   ind: "Indice d'exemple : descends tout près du sol et zoome au maximum : elle n'apparaît que de très près.",
   ind3: "3e indice d'exemple : elle est à quelques pas du centre de l'écran quand tu touches 🎯, côté gauche.", ch: [{ nom: "Pilote A", j: 20271104, s: 754, pa: 1 }, { nom: "Pilote B", j: 20271109, s: 1931, pa: 2 }] };   // v21.50 : paliers d'exemple (A sans aide, B avec le 2e indice)   // v20.74 : temps d'exemple (12 min 34 s, 32 min 11 s)
-function ouvrirApercuTresor() {
+/** 🗝️ 28/12/2026 (Théo : « quand je clique sur aller à la fouille, il n'y a rien ») : à une date simulée, « 🗝️ Fouiller » joue une fouille INVENTÉE sur la carte du mois,
+    comme un joueur (énigme, chrono, aides, trouvaille), sans les outils de l'aperçu. La cachette est une balise d'exemple de l'orientation : aucun lien avec la vraie. */
+function fouilleSimulee() {
+  const pi = document.getElementById("gp-piste"), ci = pi && pi.dataset.circuit; if (!ci) return;
+  if (TRESOR_APERCU && TRESOR_APERCU.ci === ci) { poserTresorDOM(document); return; }   // déjà commencée : on la retrouve
+  if (TRESOR_APERCU) quitterApercuTresor(false);
+  const p = ((typeof ORI27_EXEMPLE !== "undefined" && ORI27_EXEMPLE[ci]) || [])[2] || null, lieu = p && typeof oriLieu === "function" ? oriLieu(ci, p) : "";
+  ouvrirApercuTresor({ p, enigme: "Énigme inventée : " + (lieu || "une petite gemme attend au ras du sol, là où personne ne regarde."),
+    ind: "Indice inventé : descends au ras du sol et zoome au maximum, la gemme n'apparaît que de très près.",
+    ind3: p ? "3e indice inventé : cherche dans la moitié " + (p[2] < 300 ? "haute" : "basse") + " de la carte 2D, côté " + (p[0] < 425 ? "gauche" : "droit") + "." : TAP_EX.ind3 });
+}
+function ouvrirApercuTresor(J) {   // J : la fouille simulée, comme un joueur (fouilleSimulee) ; rien = le bac à sable de l'admin
+  if (!J || J.p === undefined) J = null;
   if (!apercuAutorise()) return;   // v20.40 : double sécurité
   if (TRESOR_APERCU) { quitterApercuTresor(true); return; }
   // 09/12/2026 (tour téléphone + ordinateur) : comme la fouille d'un joueur (« 🗝️ Fouiller »), on passe d'abord en 🏁 Bourse ; sinon, Podium laissé sur 🎮 Jeux, l'aperçu restait invisible
@@ -1953,9 +1972,9 @@ function ouvrirApercuTresor() {
   const pi = document.getElementById("gp-piste");
   if (!pi) { toast("🗝️ L'aperçu se fait sur la page Course : elle n'est pas encore ouverte (passe en « Tout afficher »)."); return; }
   const ci = pi.dataset.circuit;
-  TRESOR_APERCU = { ci, F: { circuit: ci, type: TAP_EX.type, p: null, enigme: TAP_EX.enigme }, niv: 1, avecCh: false, trouves: [],   // v21.50 : niv = aide demandée dans le parcours : 1, 2 (💡), 3 (🧭) ou 4 (🌡️)
+  TRESOR_APERCU = { ci, F: { circuit: ci, type: TAP_EX.type, p: null, enigme: J ? J.enigme : TAP_EX.enigme }, niv: 1, joueur: !!J, J, avecCh: false, trouves: [],   // v21.50 : niv = aide demandée dans le parcours : 1, 2 (💡), 3 (🧭) ou 4 (🌡️)
     sauve: { T: TRESORS, Tt: TRESORS_T, gp2d: ETAT.gp2d, gpVue3: ETAT.gpVue3 },
-    actif: false, lance: false, cumul: 0, depuis: null, pEx: null,   // v20.74 : chrono inventé (la cachette d'exemple pEx ne sert que pendant une période active)
+    actif: false, lance: false, cumul: 0, depuis: null, pEx: J ? J.p : null,   // v20.74 : chrono inventé (la cachette d'exemple pEx ne sert que pendant une période active)
     lancer() { if (!this.actif) { this.actif = true; this.lance = true; this.depuis = Date.now(); } apDonnees(); return { ok: true, actif: true, depuis: this.depuis, cumul: this.cumul, maintenant: Date.now(), p: this.pEx }; },
     aide(t, n) { if (!this.actif) return { ok: false, message: "Les aides se demandent pendant ta recherche (aperçu)." }; if (n > this.niv && n !== this.niv + 1) return { ok: false, message: "Les aides viennent une par une (aperçu)." };   // v21.50 : comme le serveur V111
       this.niv = Math.max(this.niv, n); apDonnees(); const F = this.F; return { ok: true, aide: this.niv, niveau: n, suivante: F.suivante, indice2: F.indice2, indice3: F.indice3, chaudFroid: F.chaudFroid, actif: true, depuis: this.depuis, cumul: this.cumul, maintenant: Date.now() }; },
@@ -1966,6 +1985,7 @@ function ouvrirApercuTresor() {
   apDonnees();
   if (vuesV2(ci)) choisirVueGP("visite"); else if (piste3D()) { ETAT.gp2d = "0"; garder(); rendreTrophees(); }   // autres circuits : la vue 3D libre (hélico) tient lieu de Visite
   poserTresorDOM(document);
+  if (J) { toast("👁️ Simulation : fouille inventée, rien n'est envoyé."); return; }
   toast("👁️ Aperçu du trésor : exemple inventé, rien n'est envoyé. Zoome au maximum, au ras du sol (ou 🎯 dans le bandeau).");
 }
 /** les données d'exemple, telles que le serveur les donnerait */
@@ -1974,7 +1994,7 @@ function apDonnees() {
   F.chrono = true; F.lance = AP.lance; F.actif = AP.actif; F.depuis = AP.depuis; F.cumul = AP.cumul; F.final = false; F.fige = false; F.pilotes = 5; F.enigmeCachee = !AP.actif;   // v20.86 : comme le serveur V96, l'énigme d'exemple n'apparaît qu'au lancement   // v20.74 : l'objet n'existe que pendant une période active
   if (AP.actif) F.p = AP.pEx; else delete F.p;
   const vu = AP.actif || AP.trouves.length; F.aides = true; F.aide = AP.niv; F.suivante = AP.trouves.length ? 0 : AP.niv < 4 ? AP.niv + 1 : 0;
-  F.indice2 = AP.niv >= 2 && vu ? TAP_EX.ind : null; F.indice3 = AP.niv >= 3 && vu ? TAP_EX.ind3 : null; F.chaudFroid = AP.niv >= 4 && AP.actif && !AP.trouves.length;   // v21.50 : aides demandées dans le parcours (comme le serveur V111)
+  F.indice2 = AP.niv >= 2 && vu ? (AP.J || TAP_EX).ind : null; F.indice3 = AP.niv >= 3 && vu ? (AP.J || TAP_EX).ind3 : null; F.chaudFroid = AP.niv >= 4 && AP.actif && !AP.trouves.length;   // v21.50 : aides demandées dans le parcours (comme le serveur V111)
   if (!AP.trouves.length) F.chercheurs = AP.avecCh ? TAP_EX.ch.map(x => Object.assign({}, x)) : []; else if (!F.chercheurs) F.chercheurs = [];   // après la trouvaille : le classement renvoyé (avec ma place) reste
   TRESORS = { l: [F], trouves: AP.trouves.slice(), total: AP.trouves.length };
 }

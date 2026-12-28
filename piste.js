@@ -5775,7 +5775,7 @@
         [[711, 366, .6], [700, 347, .7], [702, 366, .5]].forEach(([a, b, R]) => courge(a, b, R, v("#F09A30")));
         for (let q = 0; q < 10; q++) g.boule(698.6 + r() * 1.6, .25, 346 + q * 2.1, .7, v("#4E8A34"), 0, .35);   // les feuilles des courges, le long de la clôture
         // la fumée de la cheminée
-        for (let q = 0; q < 3; q++) { const f = new Geo(); f.boule(0, 0, 0, 1.4, v("#E6E8EC"), .25, .9); rotors.push({ g: f, x: x + 3.2, y: 12.6, z: z - 3, cap: q * 2.1, v: .3, a: { ax: "y", p: 4.5, ph: q / 3, h: 9, dx: 3, dz: -1.5, souffle: true, k0: .6, k1: 1.8 } }); }
+        for (let q = 0; q < 3; q++) { const f = new Geo(); f.boule(0, 0, 0, 1.4, v("#E6E8EC"), .25, .9); rotors.push({ g: f, x: x + 3.2, y: 12.6, z: z - 3, cap: q * 2.1, v: .3, a: { ax: "y", p: 4.5, ph: q / 3, h: 9, dx: 3, dz: -1.5, souffle: true, garde: true, k0: .6, k1: 1.8 } }); }
         occupe.push([x, z, 20]); }
       // LE SAULE COGNEUR : un tronc noueux, et ses grandes branches qui fouettent l'air (chacune à son rythme)
       { const x = 296, z = 262, b = v("#5A4630"); branche(g, [x, 0, z], [x + .6, 5, z - .4], 1.6, 1.2, b); branche(g, [x + .6, 5, z - .4], [x - .3, 9, z + .3], 1.2, .9, b);
@@ -6823,7 +6823,7 @@
       for (let q = 0; q < 3; q++) { const o = new Geo(); for (let w = 0; w < 18; w++) { const a0 = w / 18 * TAU, a1 = (w + 1) / 18 * TAU; o.quad([Math.cos(a0) * 5, 0, Math.sin(a0) * 5], [Math.cos(a1) * 5, 0, Math.sin(a1) * 5], [Math.cos(a1) * 5.9, 0, Math.sin(a1) * 5.9], [Math.cos(a0) * 5.9, 0, Math.sin(a0) * 5.9], v("#E8A860"), .3, [0, 1, 0]); }
         rotors.push({ g: o, x: ix, y: .4, z: iz, cap: 0, v: 0, a: { p: 2.7, ph: q / 3, k0: .7, k1: 4.2, coule: 1.4 } }); }
       for (let q = 0; q < 4; q++) { const d = new Geo(), an = q / 4 * TAU + .4, L = 9 + q * 2; d.boule(0, 0, 0, 1.1, v("#C8762A"), .2, 1.2);
-        rotors.push({ g: d, x: ix, y: .3, z: iz, cap: 0, v: 0, a: { p: .9 + q * .13, ph: q * .27, chemin: [0, .2, .4, .6, .8, 1].map(t => [Math.cos(an) * L * t, 9 * 4 * t * (1 - t), Math.sin(an) * L * t]), souffle: true } }); } }
+        rotors.push({ g: d, x: ix, y: .3, z: iz, cap: 0, v: 0, a: { p: .9 + q * .13, ph: q * .27, chemin: [0, .2, .4, .6, .8, 1].map(t => [Math.cos(an) * L * t, 9 * 4 * t * (1 - t), Math.sin(an) * L * t]), souffle: true, garde: true } }); } }
     // sur la flaque : deux sucres-icebergs, une rondelle de citron, une cuillère qui dépasse
     [[.42, .28, 9, .5], [.6, -.08, 7, 1.2]].forEach(([u, w, s, a]) => { const g = new Geo(); g.boite(0, -s * .3, 0, s, s, s, v("#FFFFFF"), 0, a); sol.poser(g, lx + u * lrx, 0, lz + w * lrz, 0, 1); });
     { const g = new Geo(); g.cylindre(0, .26, 0, 9, .5, 16, v("#F7E04A")); g.ov().cylindre(0, .3, 0, 7.6, .5, 16, v("#FFF6B0")); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; branche(g.ov(), [0, .82, 0], [Math.cos(a) * 7, .82, Math.sin(a) * 7], .25, .2, v("#F2D040")); } sol.poser(g, lx - .36 * lrx, 0, lz + .42 * lrz, 0, 1); }
@@ -6918,7 +6918,7 @@
       // v20.45 · de vrais ronds de fumée qui montent, grossissent et s'effacent
       const cC = vers(p[0], p[1], T.cx, T.cz) - PI / 2, bo = monde([6.4, 40, 1.4], p[0], 0, p[1], cC), rond = new Geo();
       for (let q = 0; q < 12; q++) { const a = q / 12 * TAU; rond.boule(Math.cos(a) * 3.2, Math.sin(a) * 2.2, 0, .9, v("#EEF4FF"), .3, 1); }
-      for (let q = 0; q < 3; q++) rotors.push({ g: rond, x: bo[0] * 1.3 - p[0] * .3, y: bo[1] * 1.3, z: bo[2] * 1.3 - p[1] * .3, cap: cC, v: 0, a: { p: 7.5, ph: q / 3, h: 38, dx: 6, k0: .5, k1: 2.2, souffle: true } }); } }
+      for (let q = 0; q < 3; q++) rotors.push({ g: rond, x: bo[0] * 1.3 - p[0] * .3, y: bo[1] * 1.3, z: bo[2] * 1.3 - p[1] * .3, cap: cC, v: 0, a: { p: 7.5, ph: q / 3, h: 38, dx: 6, k0: .5, k1: 2.2, souffle: true, garde: true } }); } }
     // ---- 12. la grande tasse fumante, dans le coin en bas à droite (comme sur la carte)
     { const p = place(m(1050), m(706), 46); if (p) { const g = new Geo(); tasse(g, 0, 0, 0, 34, PORC, ROUGE); g.ov().cylindre(0, 14, 0, 30.6, 3, 16, ROUGE, 0, 32);
       poser(g, p[0], p[1], 52, r() * TAU); vapeur(p[0], 38, p[1], 6, 46, 4);
@@ -13011,11 +13011,14 @@
       BC: tampon(gl, ciel), FEU: tampon(gl, feu), roues: ROUES.map(([x, z, r, l]) => [tampon(gl, roue(r, l, 1)), tampon(gl, roue(r, l, -1))]) };
   }
   /* Scènes déjà construites, gardées en mémoire : revenir sur un mois ne recalcule rien */
+  /* 28/12/2026 (Théo : « les éléments 3D superflus, tu les enlèves ») · les bouffées (fumée, poussière, vapeur, écume, étincelles, pétales : tout ce qui « souffle ») ne sont plus
+     dessinées : de grosses boules sans intérêt au téléphone, et un objet de plus à chaque image. Les décors les créent toujours (les tirages au sort, donc la place du reste, ne bougent pas) ;
+     « garde: true » = on la garde (une énigme peut en parler : cheminée de la cabane, ronds de fumée de la chenille, jet de thé). */
   const SCENES = new Map();
   function sceneDe(cle, fab) {
     if (SCENES.has(cle)) { const v = SCENES.get(cle); SCENES.delete(cle); SCENES.set(cle, v); return v; }
     const S = fab(), fige = g => ({ f: new Float32Array(g.d) });
-    const v = { sol: fige(S.sol), solOv: fige(S.sol.ov()), piste: fige(S.piste), pisteOv: fige(S.piste.ov()), eau: S.eau.n ? fige(S.eau) : null, lum: S.lum, portique: S.portique, rotors: (S.rotors || []).map(o => ({ f: new Float32Array(o.g.d), x: o.x, y: o.y, z: o.z, cap: o.cap, v: o.v, a: o.a })),
+    const v = { sol: fige(S.sol), solOv: fige(S.sol.ov()), piste: fige(S.piste), pisteOv: fige(S.piste.ov()), eau: S.eau.n ? fige(S.eau) : null, lum: S.lum, portique: S.portique, rotors: (S.rotors || []).filter(o => !(o.a && o.a.souffle && !o.a.garde)).map(o => ({ f: new Float32Array(o.g.d), x: o.x, y: o.y, z: o.z, cap: o.cap, v: o.v, a: o.a })),
       voiles: [S.voile, S.lueur, S.rayons].map(g => g && g.d.length ? new Float32Array(g.d) : null) };
     SCENES.set(cle, v); while (SCENES.size > 2) SCENES.delete(SCENES.keys().next().value);
     return v;

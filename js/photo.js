@@ -547,15 +547,17 @@ function photoPrendre() {
    sous d'autres angles) et un résultat d'exemple. Bandeau « 🧪 Essai : rien n'est envoyé, rien ne compte » tout du long.
    Seulement pour l'admin (le serveur a dit « admin » + mode admin allumé, pas en 👁️ Vue joueur) ; possible dans toutes les phases, la vraie photo ne bouge pas. */
 let PHOTO_ESSAI = null;   // null hors essai ; sinon { moi: image, ex: [4 images], ordre: [index classés] }
-function photoEssaiPermis() { try { return apercuAutorise() && !vueJoueur(); } catch (e) { return false; } }
+function photoEssaiPermis() { try { return apercuAutorise() && (!vueJoueur() || !!window.DATE_SIM); } catch (e) { return false; } }
 function htmlPhotoEssai() { return photoEssaiPermis() ? '<div class="ph-essai-z"><p>🛠️ <b>Admin</b> : essaie tout le concours comme un joueur (photo, vote, résultat). Rien n\'est envoyé, rien ne compte, ta vraie photo ne bouge pas.</p><button class="btn ghost" type="button" data-ph-essai>🧪 Essayer (rien n\'est envoyé)</button></div>' : ""; }
 function photoEssaiBandeau(on) {
   document.querySelectorAll(".ph-essai-band").forEach(x => x.remove()); if (!on) return;
   const d = document.createElement("div"); d.className = "ph-essai-band"; d.setAttribute("role", "status"); d.textContent = "🧪 Essai : rien n'est envoyé, rien ne compte"; document.body.appendChild(d);
 }
-function photoEssaiCommencer() {
+/** le concours essayé : le vrai (sa case, sa carte) ou, à une date simulée, celui du mois simulé (28/12/2026) */
+function photoEssaiP() { return PHOTO_ESSAI && PHOTO_ESSAI.mois ? { mois: PHOTO_ESSAI.mois, bonus: PH_GAINS_2027[0], bonus2: PH_GAINS_2027[1] } : PHOTO; }
+function photoEssaiCommencer(mois) {
   if (!photoEssaiPermis()) return;
-  PHOTO_ESSAI = { moi: null, ex: null, ordre: [] }; photoEssaiBandeau(true); photoAllerCarte(true);
+  PHOTO_ESSAI = { moi: null, ex: null, ordre: [], mois: mois || 0 }; photoEssaiBandeau(true); photoAllerCarte(true);
 }
 /** une image neutre (sans 3D) : un dégradé et un dessin de Noël */
 function photoEssaiNeutre(i) {
@@ -583,7 +585,7 @@ function photoEssaiEnvoye(u) {
 }
 /** les écrans de l'essai, dans une fenêtre par-dessus l'appli (comme l'aperçu « Ta photo ») */
 function photoEssaiEcran(etape) {
-  const E = PHOTO_ESSAI; if (!E || !E.moi) return;
+  const E = PHOTO_ESSAI; if (!E || !E.moi) return; const PHOTO = photoEssaiP();
   let o = document.querySelector(".ph-essai-ov");
   if (!o) { o = document.createElement("div"); o.className = "ph-apercu ph-essai-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Essai du concours photo"); document.body.appendChild(o); o.addEventListener("click", photoEssaiClic); }
   const avant = o.dataset.etape, c0 = o.querySelector(".ph-ap-c"), st = c0 ? c0.scrollTop : 0; o.dataset.etape = etape;
@@ -625,7 +627,7 @@ function photoEssaiClic(e) {
   if (x.dataset.pheSuite !== undefined) { photoEssaiEcran("vote"); return; }
   if (x.dataset.pheClasser !== undefined) { const k = +x.dataset.pheClasser, i = E.ordre.indexOf(k); if (i >= 0) E.ordre.splice(i, 1); else if (E.ordre.length < 4) E.ordre.push(k); photoEssaiEcran("vote"); return; }
   if (x.dataset.pheVoter !== undefined) { if (E.ordre.length === 4) photoEssaiEcran("resultat"); return; }
-  if (x.dataset.pheFin !== undefined) { const ap = !!E.apercu, mois = PHOTO && PHOTO.mois; photoQuitter(); toast("🧪 Essai terminé : rien n'a été envoyé."); if (mois) setTimeout(() => photoRetourMois(), 60); else photoRetourCase(ap); }
+  if (x.dataset.pheFin !== undefined) { const ap = !!E.apercu, P = photoEssaiP(), mois = P && P.mois; photoQuitter(); toast("🧪 Essai terminé : rien n'a été envoyé."); if (mois) setTimeout(() => photoRetourMois(), 60); else photoRetourCase(ap); }
 }
 /* ---------- 📸 les cartes postales (vitrine) ---------- */
 let PHOTO_CP_EN = null;   // ⚡ 15/12/2026 : la demande en route (la vitrine, le lien des stats et le bandeau la demandaient chacun : jusqu'à 5 questions à l'ouverture de 📊 Stats)
@@ -668,7 +670,7 @@ function photoCarte2027(mois, j) {
   if (j < debut) return '<section class="jxf jxf-avenir ph-jxf" aria-label="' + esc(nom + " : ouvre le 8") + '">' + tete + '<div class="jxf-l"><span class="jxf-v" aria-hidden="true"><i>📸</i><span class="jxf-c">🔒 ouvre le 8</span></span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">🔒 ouvre le 8 · le thème arrive ce jour-là</small></span></div></section>';
   if (!sim && typeof SOURCE !== "undefined" && SOURCE === "api" && Date.now() - PH_CARTE.t > 60000) { PH_CARTE.t = Date.now(); photoCharger(true).then(() => { if (typeof jxMajJouer === "function") jxMajJouer(); }).catch(() => { }); }
   const C = sim ? null : photoConnu(), P = C && C.mois === mois ? C : null; let det = "", bt = "📸 Ouvrir";   // ⚡ 15/12/2026 : le dernier état connu (mémoire, sinon l'appareil), tout de suite
-  if (sim) det = "▶ ouvert · 👁️ simulation : le concours vient du serveur (pas appelé ici) · 🎬 l'aperçu montre un résultat d'exemple";
+  if (sim) det = "👁️ Simulation : photo, vote et résultat pour essayer ; rien n'est envoyé";
   else if (!P) det = PHOTO_ERR ? "📴 Le concours n'a pas pu se charger : touche « Ouvrir » pour réessayer" : "⏳ Chargement du concours…";
   else {
     const c = P.compte || { photos: 0, votes: 0, sur: 5 }, th = P.theme ? "🎨 « " + P.theme + " » · " : "";
@@ -680,7 +682,7 @@ function photoCarte2027(mois, j) {
     else det = "🔒 ouvre le 8";
   }
   return '<section class="jxf jxf-ouvert ph-jxf" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">📸</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
-    (sim ? '<button type="button" class="btn ghost jxf-b" data-ph-apercu27="' + mois + '">🎬 Aperçu</button>' : '<button type="button" class="btn acc jxf-b" data-ph-mois>' + esc(bt) + "</button>") + "</div></section>";
+    (sim ? '<button type="button" class="btn acc jxf-b" data-ph-essai27="' + mois + '">📸 Participer</button>' : '<button type="button" class="btn acc jxf-b" data-ph-mois>' + esc(bt) + "</button>") + "</div></section>";
 }
 /** la fenêtre du concours du mois (la même que la case 13 de Noël) */
 function photoOuvrir2027() {
@@ -724,10 +726,12 @@ function photoApercu2027(mois, exaequo) {
     if (b.dataset.phQui) { PH_QUI_SEL = b.dataset.phQui; zone.querySelectorAll("[data-ph-qui]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); zone.querySelectorAll("[data-ph-son]").forEach(x => { x.hidden = x.dataset.phSon !== PH_QUI_SEL; }); } });
   return o;
 }
-document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-apercu27]"); if (b) photoApercu2027(+b.dataset.phApercu27); });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-apercu27], [data-ph-essai27]"); if (!b) return;
+  if (b.dataset.phEssai27) photoEssaiCommencer(+b.dataset.phEssai27); else photoApercu2027(+b.dataset.phApercu27); });
 /** après l'envoi de la photo (ou ✕) : retour à 🎮 Jeux › Jouer, concours rouvert */
 function photoRetourMois() {
   try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); if (vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }
+  if (typeof jxSimAdmin === "function" && jxSimAdmin()) return;   // date simulée : pas de vrai concours à rouvrir (28/12/2026)
   photoOuvrir2027();
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-mois]"); if (b) photoOuvrir2027(); });

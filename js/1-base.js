@@ -469,7 +469,8 @@ function afficherTout() {
 /* ---------- Codes personnels (administrateur) ---------- */
 let CODES = [], aRevoquer = null;
 async function posterAdmin(corps, ms) {   // v20.84 : délai optionnel (ms), 30 s par défaut
-  if (simulation()) return { ok: false, erreur: "simulation", message: MSG_SIMULATION };
+  // 28/12/2026 (Théo) : à une date simulée, l'aperçu admin des grands jeux reste jouable (une lecture : le serveur invente, rien n'est gardé)
+  if (simulation() && !(corps && corps.action === "mj" && corps.op === "apercu" && apercuAutorise())) return { ok: false, erreur: "simulation", message: MSG_SIMULATION };
   const mes = (t0, r) => { try { if (window.Mouchard && Mouchard.mesure) Mouchard.mesure(corps && corps.action, corps && corps.op, Date.now() - t0, r); } catch (x) { /* jamais gênant */ } };   // ⏱️ vitesse du serveur (js/mouchard.js)
   if (navigator.onLine === false) { mes(Date.now(), { ok: false, erreur: "horsligne" }); return { ok: false, erreur: "reseau", message: "📴 Hors connexion : réessaie quand le réseau revient." }; }
   oublierDemarrage(corps);   // v21.70

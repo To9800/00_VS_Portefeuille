@@ -86,14 +86,15 @@ function ouvrirVoteMi(o) {
   if (!VMV || VMV.apercu !== !!o.apercu || VMV.E !== E) VMV = vmNeuf(!!o.apercu, E);
   if (o.etape) VMV.etape = o.etape; else if (VMV.etape === "merci" || VMV.etape === "res") VMV.etape = "intro";
   if (!o.etape && !VMV.apercu && vmPhase(E) === "res") VMV.etape = "res";
+  if (!VMV.apercu && VMV.etape === "intro" && vmPhase(E) === "vote") { const v = voteReprendre("vm" + E.ed); if (v && /^(c|cR|cF|rv|envoi)$/.test(v.etape) && Array.isArray(v.pile) && Array.isArray(v.rv) && v.ry && (v.c || !/^c/.test(v.etape))) Object.assign(VMV, v); }
   VMV.annonce = !!o.annonce;
   const ov = document.createElement("div"); ov.className = "regles vm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", E.nom);
   ov.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🗳️ ' + E.nom + (VMV.apercu ? ' <small class="aw-ap">aperçu</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps aw-corps vm-corps"></div></div>';
   document.body.appendChild(ov);
-  const clavier = ev => { if (ev.key === "Escape") fermer(); };
+  const clavier = ev => { if (ev.key === "Escape" && !voteRetour(ov)) fermer(); };
   const fermer = () => { ov.remove(); document.removeEventListener("keydown", clavier); try { vmPoser(); } catch (e) { } }; ov._fermer = fermer;
   document.addEventListener("keydown", clavier);
-  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov) fermer(); else vmClic(ev, ov); });
+  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov) { if (!ov._plein) fermer(); } else vmClic(ev, ov); });
   vmRendre(ov);
   if (!VMV.apercu) vmCharger(E, true).then(() => { if (ov.isConnected && (VMV.etape === "intro" || VMV.etape === "res")) { if (VMV.etape === "intro" && vmPhase(E) === "res") VMV.etape = "res"; vmRendre(ov); } });
 }
@@ -102,12 +103,15 @@ function vmRendre(ov) {
   c.innerHTML = e === "intro" ? vmHtmlIntro() : e === "cT" ? t5Html(VMV.ed, vmT()) : e === "c" || e === "cR" ? vmHtmlDuel(e === "cR") : e === "cF" ? vmHtmlJeu() :
     e === "rv" ? vmHtmlRdv() : e === "envoi" ? vmHtmlEnvoi() : e === "merci" ? vmHtmlMerci() : e === "res" ? vmHtmlRes() : "";
   c.scrollTop = 0;
+  const cours = /^(c|cR|cF|cT|rv|envoi)$/.test(e), T = VMV.c, N = vmJeux().length - 1;
+  votePlein(ov, cours ? { t: e === "envoi" ? "Dernière étape" : "Partie " + (e === "rv" ? 2 : 1) + " sur 2", p: e === "envoi" ? 95 : e === "rv" ? 80 : e === "cF" || e === "cT" ? 75 : 70 * T.duels.length / N * (e === "cR" ? 1 : .9) } : null, VMV.apercu);
+  if (!VMV.apercu) { if (cours && e !== "cT") voteGarder("vm" + VMV.E.ed, { etape: e, c: VMV.c, rv: VMV.rv, ry: VMV.ry, pile: VMV.pile }); else if (e === "merci") voteGarder("vm" + VMV.E.ed, null); }
   if (e === "res" && !VMV.apercu && VMV.E.srv && VMV.E.srv.res) try { stock.set(VMV.E.cleRes, "1"); } catch (x) { }
   if (e === "c" && VMV.c) [VMV.c.tour[VMV.c.i + 2], VMV.c.tour[VMV.c.i + 3]].filter(Boolean).forEach(x => { const i = new Image(); i.src = vmImgJeu(x); });
   const z = c.querySelector("[data-vm-focus]"); if (z) try { z.focus({ preventScroll: true }); } catch (x) { /* rien */ }
 }
 const vmTete = (t, s) => '<div class="aw-duel-t" tabindex="-1" data-vm-focus><b>' + t + "</b><small>" + s + "</small></div>";
-const vmRetour = () => VMV.pile.length ? '<button type="button" class="aw-lien" data-vm="annuler">↩︎ Revenir en arrière</button>' : "";
+const vmRetour = () => '<button type="button" class="aw-lien" data-vm="annuler">↩︎ Revenir en arrière</button>';
 const vmPasser = t => '<button type="button" class="aw-lien" data-vm="passer">' + t + "</button>";
 function vmHtmlIntro() {
   const E = VMV.E, S = E.srv, fait = !VMV.apercu && vmAVote(E), li = (i, b, s) => '<li><span aria-hidden="true">' + i + "</span><b>" + b + "</b><small>" + s + "</small></li>";
@@ -132,13 +136,13 @@ function vmHtmlDuel(rep) {
 function vmHtmlJeu() {
   const c = awTop5(VMV.c)[0];
   return '<div class="aw-champ vn-champ va-champ"><p class="aw-tag">👑 Ton jeu préféré</p><img src="' + vmImgJeu(c) + '" alt=""><h4>' + esc(vmNomJeu(c)) + "</h4><small>" + esc(vmSousJeu(c)) + "</small>" + t5HtmlFin(VMV.c, vmNomJeu, "vm") +
-    '<button class="btn acc" type="button" data-vm="suite">Suivant : les rendez-vous ▸</button><button type="button" class="aw-lien" data-vm="annuler">↩︎ Revenir en arrière</button></div>';
+    voteSuite("Les jeux : c'est fait.", "Il reste les rendez-vous.", "vm", "suite", "Suivant : les rendez-vous ▸") + "</div>";
 }
 function vmHtmlRdv() {
   const K = Object.keys(VM_RDV);
   return vmTete("📅 Les 4 rendez-vous", "ton classement") + '<p class="aw-q">Ils reviennent chaque mois. Touche-les dans ton ordre de préférence.</p>' + juGrille(K, VMV.rv, vmNomRdv, vmImgRdv, k => VM_RDV[k][2]) +
     '<h5 class="vm-h5">' + VMV.E.suite + ' <small>facultatif</small></h5>' + K.map(k => '<div class="vm-ry"><b>' + esc(vmNomRdv(k)) + '</b><div role="group" aria-label="' + esc(VM_RDV[k][1]) + ' : la suite">' +
-      Object.keys(VM_RY).map(r => '<button type="button" class="vt-nom" data-vm-ry="' + r + '" data-vm-k="' + k + '" aria-pressed="' + (VMV.ry[k] === r) + '">' + VM_RY[r] + "</button>").join("") + "</div></div>").join("") + juPied(VMV.rv.length, 4, "vm", VMV.pile.length, "Passer les rendez-vous");
+      Object.keys(VM_RY).map(r => '<button type="button" class="vt-nom" data-vm-ry="' + r + '" data-vm-k="' + k + '" aria-pressed="' + (VMV.ry[k] === r) + '">' + VM_RY[r] + "</button>").join("") + "</div></div>").join("") + juPied(VMV.rv.length, 4, "vm", true, "Passer les rendez-vous");
 }
 /** ce qui part au serveur : une partie passée ou pas finie = null */
 function vmCorps() {
@@ -152,7 +156,7 @@ function vmRecap(V) {
 function vmHtmlEnvoi() {
   const V = vmCorps(), vide = !V.c && !V.rv;
   return vmTete("✅ Ton vote", "dernière étape") + vmRecap(V) + (vide ? '<p class="info">Tu as tout passé : réponds à une partie au moins pour voter.</p>' : "") +
-    '<div class="aw-pied"><button class="btn acc" type="button" data-vm="envoyer"' + (vide ? " disabled" : "") + ">" + (vmSansEnvoi() ? "Terminer (aperçu : rien n'est envoyé)" : "🗳️ Envoyer mon vote") + "</button>" + vmRetour() + "</div>";
+    '<div class="aw-pied">' + (vide ? "" : '<p class="vp-reste">Ton vote n\'est pas encore parti. <b>Il reste à l\'envoyer.</b></p>') + '<button class="btn acc" type="button" data-vm="envoyer"' + (vide ? " disabled" : "") + ">" + (vmSansEnvoi() ? "Terminer (aperçu : rien n'est envoyé)" : "🗳️ Envoyer mon vote") + "</button>" + vmRetour() + "</div>";
 }
 function vmHtmlMerci() {
   const E = VMV.E, der = !VMV.apercu && vmComplet(E);
@@ -223,7 +227,7 @@ function vmClic(ev, ov) {
   if (a === "go") { VMV = vmNeuf(V.apercu, V.E); vmAller("c"); VMV.pile = []; }
   else if (a === "ok") { const S = vmSel(); if (!S || S[0].length !== S[1]) return; vmAller("envoi"); }
   else if (a === "passer") { vmAller(e === "rv" ? "envoi" : "rv"); if (e === "c") V.c = null; else { V.rv = []; V.ry = {}; } }
-  else if (a === "annuler") { const p = V.pile.pop(); if (p) Object.assign(V, JSON.parse(p)); }
+  else if (a === "annuler") { const p = V.pile.pop(); if (p) Object.assign(V, JSON.parse(p)); else { V.etape = "intro"; voteGarder("vm" + V.E.ed, null); } }
   else if (a === "top5") { V.ed = awTop5(V.c).slice(); V.etape = "cT"; }
   else if (a === "top5ok" || a === "top5non") { const T = V.c; if (a === "top5non") delete T.t; else if (V.ed.length !== 5) return; else T.t = V.ed.slice(); V.etape = "cF"; }
   else if (a === "suite") vmAller("rv");

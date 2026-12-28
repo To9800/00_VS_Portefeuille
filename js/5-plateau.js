@@ -1240,7 +1240,7 @@ function ouvrirGuide(titre, diapos, finLib) {
     o.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { const n = i + +b.dataset.t; if (n >= diapos.length) { o.remove(); return; } i = Math.max(0, n); peindre(); }));
   };
   peindre(); document.body.appendChild(o);
-  o.addEventListener("click", e => { if (e.target === o) o.remove(); });
+  o.addEventListener("click", e => { if (e.target === o && diapos.length === 1) o.remove(); });   // 28/12/2026 : plusieurs écrans = « Suivant » jusqu'au bout, toucher à côté ne ferme plus
 }
 /* Guide du relevé mensuel du Versus (ouvert tout seul la première fois, puis depuis « ❓ ») */
 const TUTO_RELEVE = [

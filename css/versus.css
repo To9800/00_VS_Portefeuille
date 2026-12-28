@@ -4863,6 +4863,8 @@ main > .view[hidden] *, main > .view[hidden] *::before, main > .view[hidden] *::
 .cof-tr li { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; color: var(--ink); } .cof-tr li span { flex: none; width: 26px; text-align: center; font-weight: 800; } .cof-tr li small { margin-left: auto; color: var(--ink-2); white-space: nowrap; } .cof-tr li.moi b { color: var(--accent-ink); }
 .cof-run { display: flex; align-items: center; gap: 10px; } .cof-chr { flex: 1; font: 800 22px/1 var(--f-text); color: var(--ink); font-variant-numeric: tabular-nums; } .cof-pause { min-height: 44px; }
 .cof-lex { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 2px 12px; margin: 6px 0; font-style: normal; } .cof-lex > span { display: block; }
+.cof-lex > span.moi { padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, #F2B53A 34%, transparent); box-shadow: inset 3px 0 0 #E8A020; font-weight: 700; } .cof-lex > span.non { padding: 3px 8px; opacity: .62; filter: grayscale(1); }
+.cof-leg { display: block; margin: 0 0 8px; font: 500 12.5px/1.35 var(--f-text); font-style: normal; opacity: .9; }
 .cof-en { margin: 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #F7CF55 12%, var(--panel-2)); border-left: 4px solid #E8B640; font: 500 14px/1.5 var(--f-text); color: var(--ink); }
 .cof-k { margin: 0; font: 700 14px/1.3 var(--f-text); color: var(--ink); } .cof-k small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-2); }
 .cof-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -6479,3 +6481,34 @@ html.calme .av-case *, html.calme .gp-plein *, html.calme .ver-ov *, html.calme 
 @supports (-webkit-touch-callout: none) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
 }
+
+/* ---------- v24.57 · 🖥️ le vote en plein écran (Théo, 28/12/2026) : js/22-awards.js votePlein, commun aux Awards, au vote de mi-saison et aux Failles ---------- */
+.regles.vote-plein { align-items: stretch; background: var(--bg); backdrop-filter: none; }
+.regles.vote-plein .rg-c, html.ordi .regles.vote-plein .rg-c { width: 100%; max-width: 560px; max-height: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; padding-top: env(safe-area-inset-top, 0px); }
+html.ordi .regles.vote-plein { align-items: stretch; padding: 0; } html.ordi .regles.vote-plein .rg-c { max-width: 980px; }
+.vote-plein .rg-h { border-bottom: 0; padding-bottom: 6px; } .vote-plein .rg-h b { font-size: 17px; } .vote-plein .rg-x[hidden] { display: none; }
+.vote-plein .rg-x.vp-quitter { width: auto; height: auto; min-height: 36px; padding: 6px 10px; border-radius: 999px; font: 600 12.5px/1 var(--f-text); color: var(--ink-2); white-space: nowrap; }
+.vote-plein .aw-ap { display: none; }
+.vp-etape { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 0 14px 10px; border-bottom: 1px solid var(--rule-2); }
+.vp-etape small { color: var(--ink-2); font: 700 12.5px/1 var(--f-text); } .vp-etape .aw-barre { height: 7px; }
+.vote-plein .rg-corps .aw-barre { display: none; }
+.vote-plein .rg-corps { padding-bottom: 0; }
+.vote-plein :is(.aw-champ, .ju-ecran) { min-height: 100%; display: flex; flex-direction: column; } .vote-plein .aw-champ > .aw-tag { align-self: center; }
+.vote-plein .aw-champ > .aw-lien { align-self: center; }
+.vote-plein .rg-corps .aw-pied { position: sticky; bottom: 0; z-index: 4; margin: auto -16px 0; padding: 10px 16px 8px; background: var(--bg); border-top: 1px solid var(--rule-2); text-align: center; }
+.vote-plein .rg-corps:has(.aw-duo, .vn-duo) { padding-bottom: 12px; }
+.t5-ajuste { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 4px; width: min(340px, 100%); min-height: 52px; margin: 12px auto 8px; padding: 9px 14px; border: 2px solid var(--accent); border-radius: 14px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--ink); text-align: center; -webkit-tap-highlight-color: transparent; }
+.t5-ajuste b { font: 800 15.5px/1.2 var(--f-text); } .t5-ajuste small { color: var(--ink-2); font: 500 12.5px/1.25 var(--f-text); } .t5-ajuste:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vp-reste { margin: 0 0 8px; color: var(--ink-2); font: 500 14px/1.35 var(--f-text); } .vp-reste b { color: var(--ink); }
+.vote-plein .aw-champ .aw-pied .btn { min-height: 54px; margin: 0; font-size: 17px; } .vote-plein .aw-pied .btn.acc:not([disabled]) { animation: vpAppel 1.8s ease-in-out infinite; }
+.vote-plein .aw-pied .btn { margin: 0; }
+@keyframes vpAppel { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .vote-plein .aw-pied .btn.acc:not([disabled]) { animation: none; } }
+html.calme .vote-plein .aw-pied .btn.acc:not([disabled]) { animation: none; }
+/* la grande image rétrécit pour que tout tienne au-dessus du bouton */
+.vote-plein .aw-champ:not(.vn-champ) > img { flex: none; width: auto; max-width: 100%; margin: 0 auto; height: clamp(110px, calc(100dvh - 590px), 230px); }
+.vote-plein .rg-corps:has(> .aw-pied) { display: flex; flex-direction: column; } .vote-plein .rg-corps:has(> .aw-pied) > * { flex-shrink: 0; }
+/* téléphone couché : le bas tient sur une ligne, pour laisser la place au choix */
+@media (orientation: landscape) and (max-height: 500px) { .regles.vote-plein .rg-c { max-width: 860px; } .vote-plein .rg-h { padding: 6px 14px 4px; } .vote-plein .vp-etape { padding-bottom: 6px; }
+  .vote-plein .rg-corps .aw-pied { display: flex; align-items: center; gap: 12px; padding: 6px 16px; } .vote-plein .vp-reste { margin: 0; flex: 0 1 auto; text-align: left; font-size: 13px; } .vote-plein .aw-champ .aw-pied .btn, .vote-plein .aw-pied .btn { flex: 1 1 200px; width: auto; min-height: 44px; font-size: 15px; } .vote-plein .aw-pied .aw-lien { flex: none; margin: 0; }
+  .vote-plein .aw-champ.vn-champ > img { width: auto; height: 120px; } .vote-plein .va-duo .vn-c img { width: 100%; height: calc(100dvh - 215px); aspect-ratio: auto; object-fit: cover; } }

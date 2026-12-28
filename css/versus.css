@@ -2696,7 +2696,7 @@ summary.rm-t { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap
 .cb-m { font: 600 12px var(--f-num); color: var(--ink-3); text-transform: uppercase; padding-top: 2px; }
 .cb-l b { display: block; } .cb-l small { display: block; color: var(--ink-2); margin-top: 2px; } .cb-l p { margin: 6px 0 0; line-height: 1.45; font-size: 14px; }
 .cb-s { font-size: 22px; line-height: 1; }
-.cb-rev .rg-c { text-align: center; max-width: 380px; border-top: 3px solid var(--gold); }
+.cb-rev .rg-c { text-align: center; max-width: 380px; border-top: 3px solid var(--gold); padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px)); }
 .cb-rev .cb-svg { width: 170px; margin: 8px auto; } .cb-rev .tuto-k { display: block; margin-top: 8px; }
 .cb-rev h3 { margin: 4px 0 6px; } .cb-rev p { line-height: 1.5; } .cb-rev .btn-row { justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .cb-l.flash { animation: none; } }
@@ -4247,8 +4247,6 @@ html.ordi .aw-duo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); a
 .aw-jm { position: absolute; top: 6px; right: 6px; font-size: 26px; line-height: 1; font-style: normal; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
 .aw-top { line-height: 1.6; font-weight: 600; }
 .aw-pied { position: sticky; bottom: -24px; padding: 10px 0 14px; background: linear-gradient(transparent, var(--bg) 30%); }
-.aw-mot { box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: 15px/1.4 var(--f-text); resize: vertical; }
-.aw-n { display: block; text-align: right; color: var(--ink-3); font-size: 12px; }
 .aw-gm { padding: 12px 0; border-bottom: 1px solid var(--rule-2); }
 .aw-gm h5, .aw-rs h5 { margin: 0 0 4px; font: 800 15px/1.2 var(--f-text); } .aw-gm h5 small, .aw-rs h5 small { color: var(--ink-3); font-weight: 600; font-size: 12px; }
 .aw-gm p { margin: 0 0 8px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
@@ -4263,7 +4261,6 @@ html.ordi .aw-duo { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); a
 .aw-l li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aw-l li i { display: block; height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--p), var(--rule) var(--p)); }
 .aw-l li b { text-align: right; font-variant-numeric: tabular-nums; }
-.aw-mots { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .aw-stats .btn { margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .aw-c, .aw-barre i { transition: none; } }
 /* 🗳️ (Théo, 08/12/2026) LE VOTE DE NOËL 2026 (js/25-vote-noel.js) : le bandeau sous le calendrier, le bouton dans le calendrier, les duels de deux jeux, le podium */

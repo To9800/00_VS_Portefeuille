@@ -194,7 +194,8 @@ function jxHtmlGrandSim(mois) {
   const inc = typeof incursionVisible === "function" && typeof incVoirApercu === "function" && incursionVisible(mois);   // 🌀 la 4e semaine : le jeu ne se lance pas en simulation, le décor se voit dans l'aperçu
   return '<section class="jxf jxf-ouvert jxf-grand">' + jxTeteCarte("🎮 Le grand jeu du mois", esc(MOIS_L[mois % 100 - 1]) + " · tout le mois, du 1er au dernier jour" + JX_PTS) +
     '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">' + G[0] + '</span><span class="jxf-t"><b>Le grand jeu ' + jxDuMois(mois) + (G[3] ? " · " + esc(G[2]) : "") + (typeof incPuce === "function" ? incPuce(mois) : "") + "</b><small>du " + esc(jxJ(mois * 100 + 1)) + " au " + esc(jxJ(mois * 100 + jxDernier(mois))) +
-    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : le jeu ne se lance pas ici' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
+    '</small><small class="jxf-d">▶ ouvert · 👁️ simulation : partie d\'essai, rien n\'est envoyé' + (inc ? " · 🌀 le décor se voit dans l'aperçu" : "") + "</small></span>" +
+    (G[3] ? '<button type="button" class="btn acc jxf-b" data-jxap-mj="' + mois + '">▶ Jouer</button>' : "") +
     (inc ? '<button type="button" class="btn acc jxf-b jxf-b-bas" data-jx-incap="' + mois + '">🌀 Voir le décor (quitte la simulation)</button>' : "") + "</div></section>";   // 🐛 17/12/2026 : le bouton sous le texte, toute la largeur (le texte n'est plus écrasé)
 }
 /** 🛠️ vue joueur simulée : la VRAIE carte du petit jeu (js/17-semaine.js), à la date simulée ; « ▶ Jouer » ouvre son aperçu (rien n'est envoyé) */
@@ -244,6 +245,7 @@ function jxAllerFouille() {
   try { const pi0 = document.getElementById("gp-piste");   // le circuit affiché n'est pas celui du trésor : la 🔥 chauffe (décembre 2026 vu de 2027) l'est peut-être
     if (ci && pi0 && pi0.dataset.circuit !== ci && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; rendreTrophees();
       const pi1 = document.getElementById("gp-piste"); if (!pi1 || pi1.dataset.circuit !== ci) { GP_CHAUFFE = false; rendreTrophees(); } } } catch (x) { }
+  try { if (jxSimAdmin() && typeof fouilleSimulee === "function") fouilleSimulee(); } catch (x) { }   // 🛠️ date simulée : une fouille inventée sur la carte du mois
   setTimeout(() => { const p = document.querySelector("#gp-piste"); if (p) p.scrollIntoView({ block: "center", behavior: reduit ? "auto" : "smooth" }); }, 300);
 }
 function jxClicJouer(e) {

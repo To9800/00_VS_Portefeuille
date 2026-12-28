@@ -159,7 +159,7 @@ function oriOuvrirCarte(relancer) {
   try { preparerCarteGP(P.mois || 202612); } catch (e) { }
   try { if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }
   try { const pi0 = document.getElementById("gp-piste"); if (P.mois && pi0 && pi0.dataset.circuit !== P.circuit && typeof etapesGP === "function") { GP_CHAUFFE = false;   // 🧭 2027 (10/12/2026) : la manche du mois de la course
-    const i = etapesGP(Math.floor(P.mois / 100)).findIndex(e => e.k === P.mois); if (i >= 0) { GP_ETAPE = i; rendreTrophees(); } } } catch (e) { }
+    const i = rangEtapeGP(P.mois); if (i >= 0) { GP_ETAPE = i; rendreTrophees(); } } } catch (e) { }
   try { let pi0 = document.getElementById("gp-piste"); if (!P.mois && pi0 && pi0.dataset.circuit !== P.circuit && typeof GP_CHAUFFE !== "undefined" && !GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; rendreTrophees(); } } catch (e) { }
   const pi = document.getElementById("gp-piste");
   if (!pi || pi.dataset.circuit !== P.circuit) { const R = ORI; oriFermer(); toast("🧭 La course se court sur la carte de " + P.lieu + " : elle n'est pas affichée sur la page Course."); return R; }

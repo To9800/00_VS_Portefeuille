@@ -61,7 +61,7 @@ function coffreJourTxt(j) { try { return jxJ(j, true); } catch (e) { return (j %
 /** la règle en 4 étapes (Théo, 27/12/2026 : « pour le coffre, j'ai pas compris comment ça fonctionne ») */
 function coffreEtapes() { return '<ol class="ori-et cof-et">' + [["🧩", "Toute l'année 2027 :", "chaque fouille du mois te donne un éclat de la Coupe, avec un signe gravé dessus. Garde-les : ce sont tes seuls indices."],
   ["🗝️", "En décembre :", "touche le bouton, le chrono part et une énigme s'affiche. Elle explique ce que veulent dire les signes."],
-  ["🗺️", "Trouve la bonne carte :", "tes signes disent laquelle des 12 cartes de 2027 cache le coffre, et à quel endroit. Ouvre-la, zoome au ras du sol, touche le coffre."],
+  ["🗺️", "Trouve la bonne carte :", "tes signes disent laquelle des 12 cartes de 2027 cache le coffre, et à quel endroit. Ouvre-la, zoome au ras du sol, à l'intérieur ou à l'extérieur de la piste, et touche le coffre."],
   ["🏆", "Le plus rapide gagne", "la Légende « La Coupe reforgée ». Seul ton temps de recherche compte ; la pause arrête le chrono."]].map(x => '<li><i aria-hidden="true">' + x[0] + "</i><span><b>" + x[1] + "</b> " + x[2] + "</span></li>").join("") + "</ol>"; }
 /** ceux qui l'ont ouvert, du plus rapide au plus lent (le serveur les envoie déjà triés ; tri stable : à temps égal, le premier arrivé) */
 function coffreTrouveurs(C) { return (C.trouveurs || []).map((x, i) => ({ x, i })).sort((a, b) => ((typeof a.x.s === "number" ? a.x.s : 1e12) - (typeof b.x.s === "number" ? b.x.s : 1e12)) || a.i - b.i).map(o => o.x); }

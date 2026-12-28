@@ -96,14 +96,15 @@ function ouvrirVoteAvent(o) {
   if (!VAV || VAV.apercu !== !!o.apercu) VAV = { apercu: !!o.apercu, etape: "intro", T: null, pile: [] };
   VAV.etape = o.etape || (VAV.etape === "top" ? "fin" : VAV.etape === "fin" || VAV.etape === "merci" || VAV.etape === "res" ? "intro" : VAV.etape);
   if (!o.etape && !VAV.apercu && vaPhase() === "res") VAV.etape = "res";
+  if (!VAV.apercu && VAV.etape === "intro" && vaPhase() === "vote") { const v = voteReprendre("va2027"); if (v && v.T && Array.isArray(v.T.duels) && Array.isArray(v.pile)) { VAV.T = v.T; VAV.pile = v.pile; VAV.etape = vaEtapeDe(v.T); } }
   VAV.annonce = !!o.annonce;
   const ov = document.createElement("div"); ov.className = "regles va-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Le jeu des Failles préféré");
   ov.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🌀 Le jeu des Failles préféré' + (VAV.apercu ? ' <small class="aw-ap">aperçu</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps aw-corps va-corps"></div></div>';
   document.body.appendChild(ov);
-  const clavier = ev => { if (ev.key === "Escape") fermer(); };
+  const clavier = ev => { if (ev.key === "Escape" && !voteRetour(ov)) fermer(); };
   const fermer = () => { ov.remove(); document.removeEventListener("keydown", clavier); try { vaPoser(); } catch (e) { } }; ov._fermer = fermer;
   document.addEventListener("keydown", clavier);
-  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov) fermer(); });
+  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov && !ov._plein) fermer(); });
   ov.addEventListener("click", ev => vaClic(ev, ov));
   vaRendre(ov);
   if (!VAV.apercu) vaCharger(true).then(() => { if (ov.isConnected && (VAV.etape === "intro" || VAV.etape === "res")) vaRendre(ov); });
@@ -112,6 +113,9 @@ function vaRendre(ov) {
   const c = ov.querySelector(".va-corps"), e = VAV.etape;
   c.innerHTML = e === "intro" ? vaHtmlIntro() : e === "duel" ? vaHtmlDuel() : e === "rep" ? vaHtmlRep() : e === "top" ? t5Html(VAV.ed, VA_T5) : e === "fin" ? vaHtmlChamp() : e === "merci" ? vaHtmlMerci() : e === "res" ? vaHtmlResOv() : "";
   c.scrollTop = 0;
+  const cours = /^(duel|rep|top|fin)$/.test(e), nb = cours ? VAV.T.duels.length : 0;
+  votePlein(ov, cours ? { t: e === "duel" ? "Duel " + (nb + 1) + " sur " + VA_NDUELS : e === "rep" ? "Presque fini" : "Dernière étape", p: e === "duel" ? 85 * nb / VA_NDUELS : e === "rep" ? 88 : 95 } : null, VAV.apercu);
+  if (!VAV.apercu) { if (cours && e !== "top") voteGarder("va2027", { T: VAV.T, pile: VAV.pile }); else if (e === "merci") voteGarder("va2027", null); }
   if (e === "res" && !VAV.apercu && VAS.srv && VAS.srv.res) try { stock.set("versus.vaRes2027", "1"); } catch (x) { }   // vus : pas d'autre annonce
   if (e === "duel") { const T = VAV.T; [T.tour[T.i + 2], T.tour[T.i + 3]].filter(Boolean).forEach(x => { const i = new Image(); i.src = vaImg(x); }); }
   if (e === "rep" && !VAV.T.r) awRepListe(VAV.T.duels).forEach(x => { const i = new Image(); i.src = vaImg(x); });
@@ -139,7 +143,7 @@ function vaHtmlDuel() {
   return '<div class="aw-duel-t" tabindex="-1" data-va-focus aria-label="Duel ' + n + " sur " + VA_NDUELS + ' : lequel as-tu préféré ?"><b>🌀 Ton jeu préféré</b><small>duel ' + n + " / " + VA_NDUELS + "</small></div>" +
     '<div class="aw-barre" aria-hidden="true"><i style="width:' + Math.round(100 * (n - 1) / VA_NDUELS) + '%"></i></div>' +
     '<p class="aw-q">Lequel as-tu préféré ? Touche-le.</p><div class="vn-duo va-duo">' + vaCarte(d[0]) + '<span class="vn-vs" aria-hidden="true">VS</span>' + vaCarte(d[1]) + "</div>" +
-    (VAV.pile.length ? '<button type="button" class="aw-lien" data-va="annuler">↩︎ Revenir au duel d\'avant</button>' : "");
+    '<button type="button" class="aw-lien" data-va="annuler">↩︎ ' + (VAV.pile.length ? "Revenir au duel d'avant" : "Revenir en arrière") + "</button>";
 }
 /** 🔁 un duel du repêchage (comme le vote de Noël 2026) */
 function vaHtmlRep() {
@@ -158,8 +162,7 @@ function vaHtmlChamp() {
   const T = VAV.T, c = awTop5(T)[0];
   return '<div class="aw-champ vn-champ va-champ"><p class="aw-tag">👑 Ton jeu des Failles préféré</p><img src="' + vaImg(c) + '" alt="" width="320" height="200"><h4>' + esc(vaIco(c) + " " + vaNom(c)) + "</h4><small>" + esc(vaCase(c)) + "</small>" +
     t5HtmlFin(T, VA_T5.nom, "va") +
-    '<button class="btn acc" type="button" data-va="envoyer" data-va-focus>' + (vaSansEnvoi() ? "Terminer (aperçu : rien n'est envoyé)" : "🌀 Envoyer mon vote") + "</button>" +
-    '<button type="button" class="aw-lien" data-va="annuler">↩︎ Revenir au dernier duel</button></div>';
+    voteSuite("Les duels : c'est fait.", "Il reste à envoyer ton vote.", "va", "envoyer", vaSansEnvoi() ? "Terminer (aperçu : rien n'est envoyé)" : "🌀 Envoyer mon vote") + "</div>";
 }
 function vaHtmlMerci() {
   const c = VAV.T && VAV.T.champ && awTop5(VAV.T)[0], img = c ? '<img src="' + vaImg(c) + '" alt="" width="320" height="200"><h4>' + esc(vaIco(c) + " " + vaNom(c)) + "</h4>" : "";
@@ -220,7 +223,7 @@ function vaClic(ev, ov) {
     VAV.pile.push(JSON.stringify(VAV.T)); b.classList.add("pris"); ov.querySelectorAll(".vn-c").forEach(x => { if (x !== b) x.classList.add("perdu"); });
     setTimeout(() => { if (e === "duel") awChoisir(VAV.T, b.dataset.vaPick); else awRepChoisir(VAV.T, b.dataset.vaPick); VAV.etape = vaEtapeDe(VAV.T); if (ov.isConnected) vaRendre(ov); }, ANIM ? 260 : 0); return; }
   if (a === "go") { VAV.T = awTournoi(VA_JEUX); VAV.pile = []; VAV.etape = "duel"; }
-  else if (a === "annuler") { const p = VAV.pile.pop(); if (p) { VAV.T = JSON.parse(p); VAV.etape = vaEtapeDe(VAV.T); } }
+  else if (a === "annuler") { const p = VAV.pile.pop(); if (p) { VAV.T = JSON.parse(p); VAV.etape = vaEtapeDe(VAV.T); } else { VAV.etape = "intro"; voteGarder("va2027", null); } }
   else if (a === "top5") { VAV.ed = awTop5(VAV.T).slice(); VAV.etape = "top"; }
   else if (a === "top5ok") { if (!awTop5Ok(VAV.ed, VA_JEUX)) return; VAV.T.t = VAV.ed.slice(); VAV.etape = "fin"; }
   else if (a === "top5non") { delete VAV.T.t; VAV.etape = "fin"; }

@@ -56,7 +56,10 @@ function coffreHaut() {
 function coffreEnigmeHTML(x) {
   const l = String(x || "").split(" · "), a = l[0].lastIndexOf(" : "), z = l[l.length - 1], f = z.indexOf(". "); if (l.length < 4 || a < 0 || f < 0) return esc(x || "");
   const s = [l[0].slice(a + 3)].concat(l.slice(1, -1), z.slice(0, f));
-  return esc(l[0].slice(0, a)) + ' :<span class="cof-lex">' + s.map(v => "<span>" + esc(v) + "</span>").join("") + "</span>" + esc(z.slice(f + 2));
+  // 28/12/2026 (Théo : « oui ») : les lignes de MES signes en couleur, les autres grisées (mais lisibles : un éclat raté peut être l'un d'eux). Aucun signe reconnu : rien n'est grisé
+  const nu = t => String(t).replace(/\uFE0F/g, "").trim(), M = coffreSignes(), mes = (M && M.s || []).map(nu).filter(Boolean), aMoi = v => mes.some(m => nu(v).indexOf(m) === 0), tri = s.some(aMoi);
+  return esc(l[0].slice(0, a)) + ' :<span class="cof-lex">' + s.map(v => "<span" + (!tri ? "" : aMoi(v) ? ' class="moi"' : ' class="non"') + ">" + esc(v) + "</span>").join("") + "</span>" +
+    (tri ? '<small class="cof-leg"><b>En couleur</b> : tes signes. En gris : ceux que tu n\'as pas' + (M.n < 12 ? " (un éclat manqué peut en cacher un)" : "") + ".</small>" : "") + esc(z.slice(f + 2));
 }
 /** mes signes (les éclats trouvés de MA Coupe ; à l'essai : des signes inventés) */
 function coffreSignes() { if (COFFRE_AP) return { s: COFFRE_EX.signes, n: COFFRE_EX.signes.length }; try { const c = typeof coupeDonnees === "function" ? coupeDonnees() : null; return c && c.eclats ? { s: c.eclats.filter(e => e.etat === "trouve" && e.symbole).map(e => e.symbole), n: c.n || 0 } : null; } catch (e) { return null; } }

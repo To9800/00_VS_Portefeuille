@@ -111,7 +111,7 @@ async function duels(p, n, autre) { for (let i = 0; i < n; i++) { await nettoyer
     { const bas = await p.evaluate(() => Math.max(...[...document.querySelectorAll(".va-ov .vn-c")].map(x => x.getBoundingClientRect().bottom))); ok(bas <= 844, "repêchage : les deux jeux visibles en entier sans défiler" + tag, bas); }
     await p.screenshot({ path: OUT + "/A2a-repechage" + suf + ".png" }); await rep(p);
     const ch = await p.evaluate(() => ({ e: VAV.etape, n: VAV.T.duels.length, vus: new Set(VAV.T.duels.flatMap(d => [d[0], d[1]])).size, t: document.querySelector(".va-ov").innerText }));
-    ok(ch.e === "fin" && ch.n === 17 && ch.vus === 18 && /Ton jeu des Failles préféré/.test(ch.t) && /🥈/.test(ch.t) && /🥉/.test(ch.t) && /5e/.test(ch.t) && /Ajuster mon top 5 \(facultatif\)/.test(ch.t), "17 duels, les 18 jeux vus → « 👑 Ton jeu des Failles préféré », les places 2 à 5 et « ✏️ Ajuster mon top 5 (facultatif) »" + tag, ch);
+    ok(ch.e === "fin" && ch.n === 17 && ch.vus === 18 && /Ton jeu des Failles préféré/.test(ch.t) && /🥈/.test(ch.t) && /🥉/.test(ch.t) && /5e/.test(ch.t) && /Ajuster mon top 5/.test(ch.t), "17 duels, les 18 jeux vus → « 👑 Ton jeu des Failles préféré », les places 2 à 5 et « ✏️ Ajuster mon top 5 »" + tag, ch);
     await p.screenshot({ path: OUT + "/A2-apercu-prefere" + suf + ".png" });
     { await nettoyer(p); const auto = await p.evaluate(() => awTop5(VAV.T)); await p.click('.va-ov [data-va="top5"]'); await p.waitForTimeout(250);
       const a = await top5(p); ok(a.noms.join() === auto.join() && a.reste === 13 && a.ok && !(await deborde(p)).length, "✏️ top 5 : prérempli par les duels, les 13 autres jeux en dessous, rien ne déborde" + tag, a);

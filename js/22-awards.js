@@ -114,10 +114,12 @@ function awTop5Ok(t, liste) { return Array.isArray(t) && t.length === 5 && new S
 function awTop5(T) { return Array.isArray(T.t) ? T.t : awOrdre(T.duels, T.r).slice(0, 5).map(x => x.c); }
 /** les premiers d'un votant, après le résultat : son top à la main s'il l'a fait, sinon l'ordre de ses duels */
 function awTopDe(d, r, t, n, liste) { return awTop5Ok(t, liste) ? t.map((c, i) => ({ c, pl: i + 1, eq: false })) : awTopN(d, r, n); }
+/** ✏️ un vrai bouton, juste sous le classement (Théo, 28/12/2026 : « ajuster le top 5 plus mis en avant aussi ») */
+function t5Bouton(cle, action, n, fait) { return '<button type="button" class="t5-ajuste" data-' + cle + '="' + action + '"><b>✏️ ' + (fait ? "Changer encore mon top " + n : "Ajuster mon top " + n) + "</b><small>" + (fait ? "✓ ajusté à la main" : "facultatif : l'ordre ne te va pas ? Change-le") + "</small></button>"; }
 /** sous le préféré : les places 2 à 5 et le bouton facultatif */
 function t5HtmlFin(T, nom, cle) {
   return '<ol class="t5-fin" start="2">' + awTop5(T).slice(1).map((c, i) => "<li><i>" + (VT_MED[i + 1] || (i + 2) + "<sup>e</sup>") + "</i> " + esc(nom(c)) + "</li>").join("") + "</ol>" +
-    '<button type="button" class="aw-lien t5-lien" data-' + cle + '="top5">✏️ ' + (T.t ? "Changer encore mon top 5" : "Ajuster mon top 5 (facultatif)") + "</button>";
+    t5Bouton(cle, "top5", 5, T.t);
 }
 /** l'écran du top 5 ; E = la liste en cours (0 à 5) ; O = { liste, nom, img, cle, titre } ; facultatifs : n (5), q, garde (🗳️ le top 7 du vote de mi-saison : n = toute la liste, on ne fait que changer l'ordre) */
 function t5Html(E, O) {
@@ -171,6 +173,33 @@ const juMed = r => r < 0 ? "" : '<i class="aw-jm' + (r > 2 ? " num" : "") + '" a
 function juGrille(liste, sel, nom, img, sous) {
   return '<div class="aw-jeux vm-g">' + liste.map(c => { const r = sel.indexOf(c); return '<button type="button" class="aw-j' + (r >= 0 ? " pris" : "") + '" data-ju-sel="' + c + '" aria-pressed="' + (r >= 0) + '" aria-label="' + esc(nom(c)) + '"><img src="' + img(c) + '" alt="" decoding="async"><span class="aw-jn">' + esc(nom(c)).replace(/^(\S+) /, '<span class="ju-e">$1 </span>') + (sous ? "<small>" + esc(sous(c)) + "</small>" : "") + "</span>" + juMed(r) + "</button>"; }).join("") + "</div>";
 }
+/* ---------- 🖥️ LE VOTE EN PLEIN ÉCRAN (Théo, 28/12/2026 : « rester sur la même interface tout du long sans pouvoir quitter ») ----------
+   Commun aux Awards, au vote de mi-saison et au vote des Failles. Du premier au dernier écran : tout l'écran, pas de ✕ ni de « toucher à côté », une seule barre d'avancement en haut.
+   Le bouton retour du téléphone (et Échap) revient UN écran en arrière ; avant le premier écran, on retrouve l'accueil du vote, qui a son ✕. */
+/** e = null hors des étapes du vote, sinon { t : « Étape 2 sur 10 », p : avancement en % } */
+function votePlein(ov, e, apercu) {
+  const x = ov.querySelector(".rg-x"), h = ov.querySelector(".rg-h"); let b = ov.querySelector(".vp-etape");
+  ov.classList.toggle("vote-plein", !!e); ov._plein = !!e;
+  x.hidden = !!e && !apercu; x.classList.toggle("vp-quitter", !!e && !!apercu); x.textContent = e && apercu ? "Quitter l'aperçu" : "✕"; x.setAttribute("aria-label", e && apercu ? "Quitter l'aperçu" : "Fermer");
+  if (!e) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.className = "vp-etape"; b.innerHTML = '<small></small><div class="aw-barre" aria-hidden="true"><i></i></div>'; h.after(b); }
+  b.querySelector("small").textContent = e.t; b.querySelector("i").style.width = Math.max(3, Math.min(100, Math.round(e.p))) + "%";
+}
+/** un écran en arrière (bouton retour du téléphone, Échap) ; vrai si le vote est en cours : la fenêtre ne se ferme pas */
+function voteRetour(ov) {
+  if (!ov || !ov._plein) return false;
+  if (ov.querySelector(".vn-c.pris")) return true;   // un choix en train de s'afficher
+  const b = ["annuler", "top5non"].map(a => ov.querySelector('[data-aw="' + a + '"], [data-va="' + a + '"], [data-vm="' + a + '"]')).find(Boolean); if (b) b.click();
+  return true;
+}
+/** le vote commencé est gardé sur l'appareil (appli fermée au milieu : on reprend au même écran) ; v = null : on l'efface */
+const voteCle = k => "versus.enCours." + k + "." + ((typeof moiPilote === "function" && moiPilote()) || "");
+function voteGarder(k, v) { try { stock.set(voteCle(k), v ? JSON.stringify(v) : ""); } catch (e) { /* rien */ } }
+function voteReprendre(k) { try { return JSON.parse(stock.get(voteCle(k)) || "null"); } catch (e) { return null; } }
+/** le bas d'un écran « ta meilleure carte », « ton jeu préféré » : dire que ce n'est PAS la fin, puis le gros bouton */
+function voteSuite(fait, reste, cle, action, lib) {
+  return '<div class="aw-pied"><p class="vp-reste">✓ ' + fait + " <b>" + reste + '</b></p><button class="btn acc" type="button" data-' + cle + '="' + action + '">' + lib + '</button><button type="button" class="aw-lien" data-' + cle + '="annuler">↩︎ Revenir en arrière</button></div>';
+}
 function juLibOk(n, max) { return n === max ? "Suivant ▸" : n ? "Encore " + (max - n) + " à choisir" : "Choisis ton 🥇"; }
 /** le pied : Suivant, revenir, passer */
 function juPied(n, max, cle, retour, passer) {
@@ -193,8 +222,8 @@ function juHtmlTop(f, J, liste, n, cle, suivant) {
   const F = JU_F[f], T = juTop(J, liste, n), P = juPoints(Object.values(J.k), liste);
   return '<div class="aw-champ"><p class="aw-tag">👑 Ta meilleure carte ' + F.nom + '</p><img src="' + awImg(T[0], F.v) + '" alt="" width="960" height="600"><h4>' + esc(awNomCarte(T[0])) + "</h4>" +
     '<ol class="t5-fin" start="2">' + T.slice(1).map((c, i) => "<li><i>" + (VT_MED[i + 1] || (i + 2) + "<sup>e</sup>") + "</i> " + esc(awNomCarte(c)) + (J.t ? "" : " <small>" + P.find(x => x.c === c).pts + " pts</small>") + "</li>").join("") + "</ol>" +
-    '<button type="button" class="aw-lien" data-' + cle + '="top">✏️ ' + (J.t ? "Changer encore mon top " + n : "Ajuster mon top " + n + " (facultatif)") + '</button><p class="info">Le groupe est départagé par les points de tes 4 critères ; ton top ' + n + " sera affiché à ton nom.</p>" +
-    '<button class="btn acc" type="button" data-' + cle + '=' + (suivant ? '"suite">Suivant : ' + suivant + " ▸" : '"envoyer">' + awTxtEnvoi()) + '</button><button type="button" class="aw-lien" data-' + cle + '="annuler">↩︎ Revenir en arrière</button></div>';
+    t5Bouton(cle, "top", n, J.t) + '<p class="info">Le groupe est départagé par les points de tes 4 critères ; ton top ' + n + " sera affiché à ton nom.</p>" +
+    voteSuite("Cartes " + F.nom + " : c'est fait.", suivant ? "Il reste " + suivant + "." : "Il reste à envoyer ton vote.", cle, suivant ? "suite" : "envoyer", suivant ? "Suivant : " + suivant + " ▸" : awTxtEnvoi()) + "</div>";
 }
 /** ce qu'il faut à t5Html pour ajuster le top n des cartes */
 function juT5(f, liste, n, cle) {
@@ -328,14 +357,15 @@ function ouvrirAwards(o) {
   o = o || {}; document.querySelectorAll(".aw-ov").forEach(x => x._fermer ? x._fermer() : x.remove());
   if (!AWV || AWV.apercu !== !!o.apercu) AWV = { apercu: !!o.apercu, etape: "intro", a: { k: {} }, b: { k: {} }, pile: [] };
   if (o.etape) AWV.etape = o.etape; else if (/^[ab]T$/.test(AWV.etape)) AWV.etape = AWV.etape[0] + "F"; else if (AWV.etape === "aw_fin" || AWV.etape === "res" || AWV.etape === "galerie") AWV.etape = "intro";
+  if (!AWV.apercu && !o.etape && AWV.etape === "intro" && awOuvert()) { const v = voteReprendre("aw" + AW.annee); if (v && /^([ab][0-3F]|envoi)$/.test(v.etape) && v.a && v.a.k && v.b && v.b.k && Array.isArray(v.pile)) { Object.assign(AWV, v); AWV.touche = true; } }
   AWV.annonce = !!o.annonce;
   const ov = document.createElement("div"); ov.className = "regles aw-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Versus Awards " + AW.annee);
   ov.innerHTML = '<div class="rg-c"><div class="rg-h"><b>🏆 Versus Awards ' + AW.annee + (AWV.apercu ? ' <small class="aw-ap">aperçu</small>' : "") + '</b><button class="icon-btn rg-x" type="button" aria-label="Fermer">✕</button></div><div class="rg-corps aw-corps"></div></div>';
   document.body.appendChild(ov);
   const fermer = () => { ov.remove(); document.removeEventListener("keydown", clavier); }; ov._fermer = fermer;
-  const clavier = ev => { if (ev.key === "Escape") fermer(); };
+  const clavier = ev => { if (ev.key === "Escape" && !voteRetour(ov)) fermer(); };
   document.addEventListener("keydown", clavier);
-  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov) fermer(); });
+  ov.querySelector(".rg-x").addEventListener("click", fermer); ov.addEventListener("click", ev => { if (ev.target === ov && !ov._plein) fermer(); });
   ov.addEventListener("click", ev => awClic(ev, ov));
   awRendre(ov);
   if (!AWV.apercu) awCharger().then(() => { if (ov.isConnected && (AWV.etape === "intro" || AWV.etape === "res")) awRendre(ov);
@@ -343,9 +373,12 @@ function ouvrirAwards(o) {
 }
 function awRendre(ov) {
   const c = ov.querySelector(".aw-corps"), e = AWV.etape;
-  c.innerHTML = e === "intro" ? awHtmlIntro() : /^[ab]\d$/.test(e) ? juHtmlCritere(e[0], +e[1], AWV[e[0]].k[JU_CRIT[e[0]][+e[1]][0]] || [], AW_CARTES, "aw", AWV.pile.length, awNote(e)) : /^[ab]F$/.test(e) ? juHtmlTop(e[0], AWV[e[0]], AW_CARTES, 5, "aw", e === "aF" ? "les cartes 3D" : "") :
+  c.innerHTML = e === "intro" ? awHtmlIntro() : /^[ab]\d$/.test(e) ? juHtmlCritere(e[0], +e[1], AWV[e[0]].k[JU_CRIT[e[0]][+e[1]][0]] || [], AW_CARTES, "aw", true, awNote(e)) : /^[ab]F$/.test(e) ? juHtmlTop(e[0], AWV[e[0]], AW_CARTES, 5, "aw", e === "aF" ? "les cartes 3D" : "") :
     /^[ab]T$/.test(e) ? t5Html(AWV.ed, awT5(e)) : e === "envoi" ? awHtmlEnvoi() : e === "aw_fin" ? awHtmlMerci() : e === "galerie" ? awHtmlGalerie() : e === "res" ? awHtmlResOv() : "";
   c.scrollTop = 0;
+  const cours = /^([ab][0-3FT]|envoi)$/.test(e), n = e === "envoi" ? 10 : (e[0] === "b" ? 5 : 0) + (/\d/.test(e[1]) ? +e[1] + 1 : 5);
+  votePlein(ov, cours ? { t: "Étape " + n + " sur 10", p: (n - 1) * 10 + (/F|T/.test(e) ? 5 : 0) } : null, AWV.apercu);
+  if (!AWV.apercu) { if (cours && e[1] !== "T") voteGarder("aw" + AW.annee, { etape: e, a: AWV.a, b: AWV.b, pile: AWV.pile, src: AWV.src }); else if (e === "aw_fin") voteGarder("aw" + AW.annee, null); }
   const f = c.querySelector("[data-aw-focus]"); if (f) try { f.focus({ preventScroll: true }); } catch (x) { /* rien */ }
 }
 /** le départ d'un vote : rien n'est choisi d'avance (Théo, 26/12/2026 : « pourquoi les votes sont préremplis ? C'est dommage »). Seulement si l'on REVOTE : on retrouve son propre vote, pour le changer (AWV.src) */
@@ -377,7 +410,7 @@ function awTxtEnvoi() { return AWV.apercu ? "Terminer (aperçu : rien n'est envo
 function awHtmlEnvoi() {
   const vide = !["a", "b"].some(f => juFini(AWV[f], f));
   return '<div class="aw-duel-t"><b>🏆 Ton vote</b><small>dernière étape</small></div>' + (vide ? '<p class="info">Tu as passé les cartes 2D et 3D : juge au moins l\'une des deux pour voter.</p>' : '<p class="info">Tu as passé les cartes 3D : seul ton jury 2D compte.</p>') +
-    '<div class="aw-pied"><button class="btn acc" type="button" data-aw="envoyer" data-aw-focus' + (vide ? " disabled" : "") + ">" + awTxtEnvoi() + '</button></div><button type="button" class="aw-lien" data-aw="annuler">↩︎ Revenir en arrière</button>';
+    '<div class="aw-pied"><button class="btn acc" type="button" data-aw="envoyer" data-aw-focus' + (vide ? " disabled" : "") + ">" + awTxtEnvoi() + '</button><button type="button" class="aw-lien" data-aw="annuler">↩︎ Revenir en arrière</button></div>';
 }
 function awHtmlMerci() {
   if (!AWV.apercu && awComplet()) return '<div class="aw-champ"><p class="aw-tag">✅ Tu as voté !</p><h4>Ton vote est enregistré</h4>' +
@@ -465,7 +498,7 @@ function awClic(ev, ov) {
   const a = b.dataset.aw, sauver = () => AWV.pile.push(JSON.stringify({ etape: AWV.etape, a: AWV.a, b: AWV.b }));
   if (b.dataset.juSel) { if (!/^[ab]\d$/.test(e)) return; const k = JU_CRIT[f][+e[1]][0]; if (juToucher(ov, b.dataset.juSel, AWV[f].k[k] = AWV[f].k[k] || [], 3)) { delete AWV[f].t; AWV.touche = true; } return; }   // un critère changé : le top se recalcule
   if (a === "go") { awDepart(); AWV.pile = []; AWV.etape = "a0"; }
-  else if (a === "annuler") { const p = AWV.pile.pop(); if (p) Object.assign(AWV, JSON.parse(p)); }
+  else if (a === "annuler") { const p = AWV.pile.pop(); if (p) Object.assign(AWV, JSON.parse(p)); else { AWV.etape = "intro"; voteGarder("aw" + AW.annee, null); } }
   else if (a === "ok") { if ((AWV[f].k[JU_CRIT[f][+e[1]][0]] || []).length !== 3) return; sauver(); AWV.etape = e[1] === "3" ? f + "F" : f + (+e[1] + 1); }
   else if (a === "vider") { delete AWV[f].k[JU_CRIT[f][+e[1]][0]]; delete AWV[f].t; AWV.touche = true; }
   else if (a === "passer") { sauver(); AWV[f] = { k: {} }; AWV.etape = f === "a" ? "b0" : "envoi"; }

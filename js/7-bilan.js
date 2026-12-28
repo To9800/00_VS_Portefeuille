@@ -393,7 +393,7 @@ function rendreFiche() {
 
     v.innerHTML = haut + chiffres(filtres(true) +
       '<div class="periode">' + esc(textePeriode(deb, finP, s.n)) + (s.debutK && deb && s.debutK > cleMoins(deb, -1) ? " · enveloppe ouverte plus tard" : "") + "</div>" +
-      '<div class="hero"><span class="eyebrow">' + esc(ENVELOPPES[env]) + " · " + esc(p.nom) + '</span><span class="big"' + (estPrive(p.nom) ? "" : ' data-cv="' + s.valeur + '" data-cf="eur"') + ">" + (estPrive(p.nom) ? pct(s.twr) : eur(s.valeur)) + '</span><div class="sous"><span class="badge ' + sens(estPrive(p.nom) ? s.twr : s.pvPeriode) + '">' + (estPrive(p.nom) ? "🔒 montants privés" : eur(s.pvPeriode, 0, true) + " · " + pct(s.twr)) + "</span><span>" + ({ mois: "sur 1 mois", "6m": "sur 6 mois", ytd: "depuis janvier", "12m": "sur 1 an", tout: "depuis le début" }[ETAT.per] || "sur la période") + " · versements exclus</span></div></div>" +   // v20.15 (Théo) : la valeur reste fixe, la variation suit la période
+      '<div class="hero"><span class="eyebrow">' + esc(ENVELOPPES[env]) + " · " + esc(p.nom) + '</span><span class="big"' + (estPrive(p.nom) ? "" : ' data-cv="' + s.valeur + '" data-cf="eur"') + ">" + (estPrive(p.nom) ? pct(s.twr) : eur(s.valeur)) + '</span><div class="sous">' + (estPrive(p.nom) ? "" : '<span class="badge ' + sens(s.pvPeriode) + '">' + eur(s.pvPeriode, 0, true) + " · " + pct(s.twr) + "</span>") + "<span>" + ({ mois: "sur 1 mois", "6m": "sur 6 mois", ytd: "depuis janvier", "12m": "sur 1 an", tout: "depuis le début" }[ETAT.per] || "sur la période") + " · versements exclus</span></div></div>" +   // v20.15 (Théo) : la valeur reste fixe, la variation suit la période
       (s.n ? '<div class="tuiles">' +
         // lot69 (Théo : « sobre, droit au but ») : libellés courts, une ligne par tuile (valeur + une ligne courte), plus de graphique
         tuile("Performance TWR", pct(s.twr), sens(s.twr), "MWR <b>" + pct(s.mwr) + "</b>" + timingVersements(s)) +
@@ -401,7 +401,7 @@ function rendreFiche() {
         tuile("Pire baisse", pct(s.baisseMax), sens(s.baisseMax), "Actuelle <b>" + pct(s.baisseActuelle) + "</b>") +
         tuile("Volatilité", volTxt(s), "", s.n < RECUL ? "moins de " + RECUL + " mois" : "Sharpe <b>" + sharpeTxt(s) + "</b>") +
         tuile("Meilleur mois · " + moisCourt(s.meilleur.k), pct(s.meilleur.r), sens(s.meilleur.r), "Pire · " + moisCourt(s.pire.k) + " <b>" + pct(s.pire.r) + "</b>") +
-        (estPrive(p.nom) ? tuile("Gain total", pct(s.pvLatentePct), sens(s.pvLatentePct), "🔒 montants privés") : tuile("Plus-value totale", eur(s.pvLatente, 0, true), sens(s.pvLatente), (ok(s.pvLatentePct) ? "<b>" + pct(s.pvLatentePct) + "</b> · " : "") + eur(s.verse) + " versés")) +   // v20.15 : la plus-value de la période est montée sous la valeur
+        (estPrive(p.nom) ? tuile("Gain total", pct(s.pvLatentePct), sens(s.pvLatentePct), "depuis le début") : tuile("Plus-value totale", eur(s.pvLatente, 0, true), sens(s.pvLatente), (ok(s.pvLatentePct) ? "<b>" + pct(s.pvLatentePct) + "</b> · " : "") + eur(s.verse) + " versés")) +   // v20.15 : la plus-value de la période est montée sous la valeur
         "</div>" : '<div class="vide">Pas de rendement sur cette période.</div>') +
       '<div class="f-plis">' +
       (env === 0 && envs.length > 1 ? pli("env", "Toutes enveloppes", "même période", '<div class="scroll-x"><table class="tab"><thead><tr><th>Enveloppe</th><th>TWR</th><th>Volatilité</th><th>Valeur</th><th>Plus-value</th><th>Poids</th></tr></thead><tbody>' +

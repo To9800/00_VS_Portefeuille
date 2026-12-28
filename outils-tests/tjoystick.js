@@ -66,7 +66,7 @@ async function passage(b, sombre) {
   // 1. de près : tout est là
   let e = await p.evaluate(etat), defaut = e;
   ok(e && e.joy && e.fl && e.regl && e.dans && !e.place, th + " · de près en Visite : joystick, flèches ▲▼ et icône ✥ visibles, dans l'écran", e);
-  ok(e && e.btn.length === 2 && e.btn.every(([w, h]) => w >= 44 && h >= 44) && e.G.w >= 44 && e.G.h >= 44 && e.J.w >= 44, th + " · cibles ≥ 44 px (flèches, icône, joystick)", e && { btn: e.btn, G: [e.G.w, e.G.h] });
+  ok(e && e.btn.length === 4 && e.btn.every(([w, h]) => w >= 44 && h >= 44) && e.G.w >= 44 && e.G.h >= 44 && e.J.w >= 44, th + " · cibles ≥ 44 px (flèches, icône, joystick)", e && { btn: e.btn, G: [e.G.w, e.G.h] });
   ok(e && Math.hypot(e.G.x - e.F.x, e.G.y - e.F.y) > 40 && !(e.G.r > e.F.l && e.G.l < e.F.r && e.G.b > e.F.t && e.G.t < e.F.b), th + " · l'icône ✥ ne recouvre pas les flèches", e && { G: e.G, F: e.F });
   // 2. mode « déplacer »
   await p.click(".p3-regl"); await p.waitForTimeout(400);
@@ -76,15 +76,15 @@ async function passage(b, sombre) {
   const cib0 = await p.evaluate(() => GP_INST.api.cible());
   await tirer(p, e.J, { x: 80, y: 300 }); let e2 = await p.evaluate(etat);
   ok(pres(e2.J.x, 80) && pres(e2.J.y, 300) && pres(e2.F.x, e.F.x) && pres(e2.F.y, e.F.y), th + " · le joystick se glisse où l'on veut (les flèches ne bougent pas)", { J: [e2.J.x, e2.J.y], F: [e2.F.x, e2.F.y], avant: [e.F.x, e.F.y] });
-  await tirer(p, e2.F, { x: 330, y: 520 }); e = await p.evaluate(etat);
-  ok(pres(e.F.x, 330) && pres(e.F.y, 520) && pres(e.J.x, 80) && pres(e.J.y, 300), th + " · les flèches se glissent séparément (le joystick reste où il est)", { J: [e.J.x, e.J.y], F: [e.F.x, e.F.y] });
+  await tirer(p, e2.F, { x: 300, y: 520 }); e = await p.evaluate(etat);
+  ok(pres(e.F.x, 300) && pres(e.F.y, 520) && pres(e.J.x, 80) && pres(e.J.y, 300), th + " · les flèches se glissent séparément (le joystick reste où il est)", { J: [e.J.x, e.J.y], F: [e.F.x, e.F.y] });
   const cib1 = await p.evaluate(() => GP_INST.api.cible());
   ok(Math.hypot(cib1.x - cib0.x, cib1.z - cib0.z) < .5, th + " · pendant le mode « déplacer », glisser le joystick ne déplace pas la carte", { cib0, cib1 });
   await p.screenshot({ path: path.join(DOSSIER, "1-mode-deplacer-" + th + ".png") });
   // 3. Valider
   await p.click(".p3-pl-v"); await p.waitForTimeout(400);
   e = await p.evaluate(etat); const lu = await p.evaluate(() => localStorage.getItem("versus.joyPortrait"));
-  ok(!e.place && !e.bouge && e.regl && e.dans && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 330) && pres(e.F.y, 520), th + " · « ✓ Valider » : la barre part, l'icône revient, joystick et flèches restent à leur nouvelle place", e);
+  ok(!e.place && !e.bouge && e.regl && e.dans && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 300) && pres(e.F.y, 520), th + " · « ✓ Valider » : la barre part, l'icône revient, joystick et flèches restent à leur nouvelle place", e);
   let pos = null; try { pos = JSON.parse(lu); } catch (x) { }
   ok(pos && pos.j && pos.f && pres(pos.j[0], e.J.fx, .005) && pres(pos.f[1], e.F.fy, .005) && !(await p.evaluate(() => localStorage.getItem("versus.joyPaysage"))), th + " · place gardée pour l'écran debout (versus.joyPortrait, en fractions), rien pour l'écran couché", lu);
   await p.screenshot({ path: path.join(DOSSIER, "2-apres-validation-" + th + ".png") });
@@ -101,7 +101,7 @@ async function passage(b, sombre) {
   await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); allerA("trophees"); choisirVueGP("visite"); }); await p.waitForTimeout(3500); await enGrand(p);
   e = await p.evaluate(etat);
-  ok(e.joy && e.fl && e.dans && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 330) && pres(e.F.y, 520), th + " · page rechargée : même place", e && { J: [e.J.x, e.J.y], F: [e.F.x, e.F.y] });
+  ok(e.joy && e.fl && e.dans && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 300) && pres(e.F.y, 520), th + " · page rechargée : même place", e && { J: [e.J.x, e.J.y], F: [e.F.x, e.F.y] });
   await ferme(p); await deplus(p); e = await p.evaluate(etat);
   ok(e.joy && e.dans && pres(e.J.fx, ref.jx, .015) && pres(e.J.fy, ref.jy, .02) && pres(e.F.fx, ref.fx, .02) && pres(e.F.fy, ref.fy, .03), th + " · dans la page (carte plus petite) : même place, ramenée dans la boîte", e && { J: [e.J.fx, e.J.fy], F: [e.F.fx, e.F.fy], ref, hote: e.hote });
   { const autre = await p.evaluate(async () => { ouvrirCircuits2027(CAL_GP[2]); await new Promise(r => setTimeout(r, 300)); document.querySelector('.circ-gal [data-cgv="visite"]').click(); return CAL_GP[2]; });
@@ -120,7 +120,7 @@ async function passage(b, sombre) {
   e = await p.evaluate(etat); const pay = await p.evaluate(() => localStorage.getItem("versus.joyPaysage"));
   ok(pres(e.J.x, 120) && pres(e.J.y, 200) && !!pay && JSON.parse(pay).j, th + " · écran couché : sa place à lui, gardée (versus.joyPaysage)", pay);
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(1200); await deplus(p); e = await p.evaluate(etat);
-  ok(e.dans && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 330) && pres(e.F.y, 520), th + " · retour à l'écran debout : sa place à lui", e && { J: [e.J.x, e.J.y] });
+  ok(e.dans && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 300) && pres(e.F.y, 520), th + " · retour à l'écran debout : sa place à lui", e && { J: [e.J.x, e.J.y] });
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(1200); await deplus(p); e = await p.evaluate(etat);
   ok(e.dans && pres(e.J.x, 120) && pres(e.J.y, 200), th + " · et de nouveau couché : la place couchée", e && { J: [e.J.x, e.J.y] });
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(1200); await deplus(p);
@@ -137,13 +137,17 @@ async function passage(b, sombre) {
   await p.click(".p3-pl-o"); await p.waitForTimeout(200); await p.click(".p3-pl-v"); await p.waitForTimeout(300);
   e = await p.evaluate(etat); const o = await p.evaluate(() => localStorage.getItem("versus.joyPortrait"));
   ok(o === "0" && e.dans && pres(e.J.x, defaut.J.x) && pres(e.J.y, defaut.J.y) && pres(e.F.x, defaut.F.x) && pres(e.F.y, defaut.F.y), th + " · « ↺ Place d'origine » puis Valider : place d'origine (« 0 » gardé)", { o, J: [e.J.x, e.J.y], d: [defaut.J.x, defaut.J.y] });
+  // 6 bis. place gardée du temps de la colonne ▲▼ : la croix (plus large) ne chevauche pas le joystick
+  for (const [jx, fx] of [[338, 268], [52, 122], [180, 250]]) { await p.evaluate(([j, f]) => { localStorage.setItem("versus.joyPortrait", JSON.stringify({ j: [j / 390, 600 / 844], f: [f / 390, 600 / 844] })); window.dispatchEvent(new Event("versus-joy")); }, [jx, fx]); await p.waitForTimeout(300);
+    e = await p.evaluate(etat); ok(e.dans && (e.F.l >= e.J.r || e.F.r <= e.J.l), th + " · ancienne place, flèches collées au joystick (" + jx + ") : la croix s'écarte, sans le recouvrir", e && { J: e.J, F: e.F }); }
+  await p.evaluate(() => { localStorage.setItem("versus.joyPortrait", "0"); window.dispatchEvent(new Event("versus-joy")); }); await p.waitForTimeout(300);
   // 8. mémoire 🧠
   const m = await p.evaluate(() => { localStorage.setItem("versus.joyPortrait", JSON.stringify({ j: [.3, .4], f: [.8, .7] })); const l = memLocal();
     return { tp: memType("versus.joyPortrait"), tl: memType("versus.joyPaysage"), part: "versus.joyPortrait" in l, val: l["versus.joyPortrait"] }; });
   ok(m.tp === "p" && m.tl === "p" && m.part && !/€|\d{4,}/.test(m.val), th + " · mémoire 🧠 : les deux places sont des réglages qui voyagent (« le dernier changé gagne »), sans montant", m);
   await p.evaluate(() => memRafraichir(["versus.joyPortrait"])); await p.waitForTimeout(300); e = await p.evaluate(etat);
   ok(pres(e.J.fx, .3, .01) && pres(e.F.fy, .7, .01), th + " · une place arrivée d'un autre appareil s'applique tout de suite", e && [e.J.fx, e.J.fy, e.F.fx, e.F.fy]);
-  await p.evaluate(() => { localStorage.setItem("versus.joyPortrait", JSON.stringify({ j: [80 / 390, 300 / 844], f: [330 / 390, 520 / 844] })); window.dispatchEvent(new Event("versus-joy")); });
+  await p.evaluate(() => { localStorage.setItem("versus.joyPortrait", JSON.stringify({ j: [80 / 390, 300 / 844], f: [300 / 390, 520 / 844] })); window.dispatchEvent(new Event("versus-joy")); });
   // 9. mode photo : pas d'icône
   await p.evaluate(() => modePhotoGP(true, saisonCourante() || 2026)); await p.waitForTimeout(2000);
   const ph = await p.evaluate(() => { const g = document.querySelector(".p3-regl"); return { photo: !!(GP_PLEIN && GP_PLEIN.photo), regl: !!g && g.getClientRects().length > 0 && getComputedStyle(g).display !== "none" }; });
@@ -158,7 +162,7 @@ async function passage(b, sombre) {
   await p.click("[data-ori-go]").catch(() => null); await p.waitForTimeout(1500);
   const oc = await p.evaluate(() => ({ ori: !!ORI, circ: (document.getElementById("gp-piste") || { dataset: {} }).dataset.circuit, plein: !!GP_PLEIN }));
   await deplus(p); e = await p.evaluate(etat);
-  ok(oc.ori && oc.plein && e && e.joy && e.fl && e.dans && e.btn.length === 2 && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 330) && pres(e.F.y, 520),
+  ok(oc.ori && oc.plein && e && e.joy && e.fl && e.dans && e.btn.length === 4 && pres(e.J.x, 80) && pres(e.J.y, 300) && pres(e.F.x, 300) && pres(e.F.y, 520),
     th + " · course d'orientation de décembre : joystick ET flèches ▲▼ présents, à la même place", { oc, J: e && [e.J.x, e.J.y], F: e && [e.F.x, e.F.y], fl: e && e.fl });
   await p.screenshot({ path: path.join(DOSSIER, "3-orientation-fleches-" + th + ".png") });
   // place d'origine dans la course (sans place choisie) : les flèches y sont aussi

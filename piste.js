@@ -13149,7 +13149,7 @@
         if (I.survol) { const S = I.survol, q = Math.min(1, (performance.now() - S.t0) / S.dur), w = Math.sin(Math.PI * q), e = q * q * (3 - 2 * q), p = T.a(S.s0 + e * T.L * .92, 0);
           I.pan = [(p.x - T.cx) * Math.min(1, w * 1.6), (p.z - T.cz) * Math.min(1, w * 1.6)]; I.zoom = 1 - .72 * w; I.incl = .72 - .42 * w; I.orbite = S.o0 + e * 2.4;
           if (q >= 1) { const fin = S.fin; I.survol = null; I.pan = [0, 0]; I.zoom = 1; I.incl = .72; if (fin) setTimeout(fin, 0); } }
-        else if (!I.fixe && !I.tir && !I.joy && I.zoom >= ZOOM_EXPLO && ANIM() && decorVif(performance.now())) I.orbite += dt * .05;   // v20.39 : de près, la carte ne tourne plus toute seule ; v21.64 · 🔋 la rotation lente s'arrête avec le décor (Économie : 10 s après un geste)
+        else if (!I.fixe && !I.tir && !I.joy && !I.tourV && I.zoom >= ZOOM_EXPLO && ANIM() && decorVif(performance.now())) I.orbite += dt * .05;   // v20.39 : de près, la carte ne tourne plus toute seule ; v21.64 · 🔋 la rotation lente s'arrête avec le décor (Économie : 10 s après un geste)
         if (I.joy && !I.survol) { const k = Math.max(T.rx, T.rz) * I.zoom * dt * 1.1, an = I.orbite + .6, s = Math.sin(an), c = Math.cos(an), dx = I.joy[0], dy = I.joy[1];   // v20.39 : pousser vers le haut = avancer, vers la droite = aller à droite
           I.pan = [clamp(I.pan[0] + (dx * s + dy * c) * k, -T.rx * PAN_LARGE, T.rx * PAN_LARGE), clamp(I.pan[1] + (-dx * c + dy * s) * k, -T.rz * PAN_LARGE, T.rz * PAN_LARGE)]; }
         const fov = .9, rv = Math.max(T.rx, T.rz / Math.min(1, asp * .9) * (asp < 1 ? 1.25 : 1)), dist = rv / Math.tan(fov / 2) * .92 * I.zoom;
@@ -13388,7 +13388,7 @@
       try { imageCorps(now, calme, plafond, horsEcran); } finally { dansImage = false; }
       // cadence : 60 i/s en mouvement, 30 au repos, rien quand tout est calme
       // v21.64 · 🔋 le décor (particules, éclairs, eau…) bouge 40 s après un geste en Toutes et en plein écran, 10 s en Économie, jamais en Aucune
-      const bouge = encore || (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.inclV || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
+      const bouge = encore || (I.anim && !I.suspendu) || I.survol || I.tir || I.joy || I.inclV || I.tourV || I.enRoute || I.artifice.length || (decorVif(now) && (nbP || A.eclairs || (ANIM() && I.mode !== "bord")));
       encore = false;
       if (I.actif && bouge && document.visibilityState !== "hidden") planifier(); else I.endormi = true;
     }
@@ -13412,7 +13412,7 @@
       // feu d'artifice
       I.artifice.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 18 * dt; p.v -= dt * .7; }); I.artifice = I.artifice.filter(p => p.v > 0);
       if (!horsEcran) { dessiner(t, dt); I.nImages = (I.nImages || 0) + 1; if (o.image) o.image(api); }
-      I.inactif += dt; if (I.anim || I.tir || I.joy || I.inclV) { I.inactif = 0; I.geste = now; } majJoy();   // v21.64 : le décor se compte en vraies secondes (I.geste), même quand les images sont lentes
+      I.inactif += dt; if (I.anim || I.tir || I.joy || I.inclV || I.tourV) { I.inactif = 0; I.geste = now; } majJoy();   // v21.64 : le décor se compte en vraies secondes (I.geste), même quand les images sont lentes
     }
     /* 14/12/2026 (Théo, 12/12 : « un vrai enfer » sur tablette ; VALIDÉ : « l'appli allège d'elle-même la 3D quand ça rame, sans réglage ») ·
        ALLÈGEMENT AUTOMATIQUE, dans toute la 3D (Podium, Visite, course d'orientation, fouilles…) : on mesure les images PENDANT qu'il se passe
@@ -13520,12 +13520,13 @@
     /* v22.93 (Théo, 10/12/2026 : « des flèches, pour que ce soit plus intuitif ») · à côté du joystick, deux flèches pour INCLINER la vue :
        ▲ = voir de côté, ▼ = voir d'en haut ; garder le doigt dessus incline en continu. Même endroit que le joystick (elles le suivent dans ses déplacements CSS). */
     const incl = document.createElement("div"); incl.className = "p3-incl"; incl.hidden = true;
-    incl.innerHTML = '<button type="button" data-incl="-1" aria-label="Incliner : voir de côté">▲</button><button type="button" data-incl="1" aria-label="Incliner : voir d\'en haut">▼</button>';
+    incl.innerHTML = '<button type="button" data-incl="-1" aria-label="Incliner : voir de côté">▲</button><button type="button" data-incl="1" aria-label="Incliner : voir d\'en haut">▼</button>' +
+      '<button type="button" data-tour="-1" aria-label="Tourner la vue à gauche">◀</button><button type="button" data-tour="1" aria-label="Tourner la vue à droite">▶</button>';   // 28/12/2026 (Théo) : ◀ ▶ tournent la vue, sans avoir à poser deux doigts
     joy.appendChild(incl);
     incl.addEventListener("pointerdown", ev => { if (I.place) placeGlisser(ev, "f"); });   // 15/12 : mode « déplacer »
     incl.querySelectorAll("button").forEach(b => {
-      const lacher = () => { I.inclV = 0; };
-      b.addEventListener("pointerdown", ev => { if (I.place) return; ev.stopPropagation(); ev.preventDefault(); I.survol = null; I.inclV = +b.dataset.incl; try { b.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });
+      const lacher = () => { I.inclV = 0; I.tourV = 0; };
+      b.addEventListener("pointerdown", ev => { if (I.place) return; ev.stopPropagation(); ev.preventDefault(); I.survol = null; I.inclV = +b.dataset.incl || 0; I.tourV = +b.dataset.tour || 0; try { b.setPointerCapture(ev.pointerId); } catch (e) { } reveiller(); });
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => b.addEventListener(t, lacher));
       b.addEventListener("click", ev => ev.stopPropagation());
     });
@@ -13542,7 +13543,7 @@
     joy.appendChild(regl);
     regl.addEventListener("pointerdown", ev => { ev.stopPropagation(); });
     regl.addEventListener("click", ev => { ev.stopPropagation(); ev.preventDefault(); placeDebut(); });
-    const JOY_CLES = { p: "versus.joyPortrait", l: "versus.joyPaysage" }, JOY_M = 6, JOY_IW = 44, JOY_IH = 94;   // marge au bord ; taille de la colonne des flèches (2 × 44 + 6)
+    const JOY_CLES = { p: "versus.joyPortrait", l: "versus.joyPaysage" }, JOY_M = 6, JOY_IW = 144, JOY_IH = 94;   // marge au bord ; taille de la croix des flèches (3 × 44 + 2 × 6 ; 2 × 44 + 6)
     const joyOri = () => innerHeight >= innerWidth ? "p" : "l";
     function joyLu(o) { try { const v = JSON.parse(localStorage.getItem(JOY_CLES[o]) || "null"), bon = a => Array.isArray(a) && a.length === 2 && a.every(x => typeof x === "number" && isFinite(x));
       return v && bon(v.j) && bon(v.f) ? { j: v.j.map(x => clamp(x, 0, 1)), f: v.f.map(x => clamp(x, 0, 1)) } : null; } catch (e) { return null; } }
@@ -13559,7 +13560,9 @@
       }
       const W = hote.clientWidth, H = hote.clientHeight, js = joy.offsetWidth || 72;
       const jx = clamp(pos.j[0] * W - js / 2, JOY_M, Math.max(JOY_M, W - js - JOY_M)), jy = clamp(pos.j[1] * H - js / 2, JOY_M, Math.max(JOY_M, H - js - JOY_M));
-      const ax = clamp(pos.f[0] * W - JOY_IW / 2, JOY_M, Math.max(JOY_M, W - JOY_IW - JOY_M)), ay = clamp(pos.f[1] * H - JOY_IH / 2, JOY_M, Math.max(JOY_M, H - JOY_IH - JOY_M));
+      let ax = clamp(pos.f[0] * W - JOY_IW / 2, JOY_M, Math.max(JOY_M, W - JOY_IW - JOY_M)), ay = clamp(pos.f[1] * H - JOY_IH / 2, JOY_M, Math.max(JOY_M, H - JOY_IH - JOY_M));
+      if (!I.place && ax < jx + js && jx < ax + JOY_IW && ay < jy + js && jy < ay + JOY_IH) {   // 28/12/2026 : place gardée du temps de la colonne ▲▼ (plus étroite) : la croix s'écarte du joystick, du côté où il y a la place
+        const l = [jx - JOY_IW - 8, jx + js + 8].filter(x => x >= JOY_M && x + JOY_IW + JOY_M <= W); if (l.length) ax = l.sort((p, q) => Math.abs(p - ax) - Math.abs(q - ax))[0]; }
       joySt(joy, "left", jx + "px"); joySt(joy, "top", jy + "px"); joySt(joy, "right", "auto"); joySt(joy, "bottom", "auto"); joySt(joy, "margin-left", "0");
       joySt(incl, "left", (ax - jx) + "px"); joySt(incl, "top", (ay - jy) + "px"); joySt(incl, "right", "auto"); joySt(incl, "transform", "none");
       incl.classList.remove("a-droite"); regl.classList.toggle("bas", jy < 52);
@@ -13569,10 +13572,10 @@
       return { j: c(joy), f: c(incl) }; }
     function placeDebut() {
       if (I.place || !hote || joy.hidden || hote.closest(".ph-pp, .photo")) return;
-      I.joy = null; I.inclV = 0; bouton.style.transform = "";
+      I.joy = null; I.inclV = 0; I.tourV = 0; bouton.style.transform = "";
       I.place = { pos: joyActuel(), ori: joyOri(), origine: false };
       const b = document.createElement("div"); b.className = "p3-place"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Déplacer le joystick et les flèches");
-      b.innerHTML = '<p>Fais glisser le <b>joystick</b> et les <b>flèches ▲▼</b> où tu veux.<small>' + (I.place.ori === "p" ? "Écran debout" : "Écran couché") + " · même place sur toutes les cartes</small></p>" +
+      b.innerHTML = '<p>Fais glisser le <b>joystick</b> et les <b>flèches</b> où tu veux.<small>' + (I.place.ori === "p" ? "Écran debout" : "Écran couché") + " · même place sur toutes les cartes</small></p>" +
         '<div><button type="button" class="p3-pl-o">↺ Place d\'origine</button><button type="button" class="p3-pl-v">✓ Valider</button></div>';
       ["pointerdown", "pointermove", "wheel", "touchstart"].forEach(t => b.addEventListener(t, ev => ev.stopPropagation(), { passive: true }));
       b.querySelector(".p3-pl-o").addEventListener("click", ev => { ev.stopPropagation(); I.place.pos = null; I.place.origine = true; joyPlacer(); I.place.pos = joyActuel(); I.place.bouge = false; });
@@ -13598,10 +13601,11 @@
     }
     const joyAilleurs = () => { if (!I.place) joyPlacer(); };   // réglage changé dans une autre carte, ou arrivé d'un autre appareil (mémoire 🧠)
     window.addEventListener("versus-joy", joyAilleurs); window.addEventListener("orientationchange", joyAilleurs);
-    function majJoy() { const photo = !!(hote && hote.closest(".ph-pp")), voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV || photo || !!I.place);   // 13/12/2026 (Théo) : pendant la prise de photo, joystick et flèches toujours là
+    function majJoy() { const photo = !!(hote && hote.closest(".ph-pp")), voir = I.mode === "helico" && !I.survol && (I.zoom < ZOOM_EXPLO || !!I.joy || !!I.inclV || !!I.tourV || photo || !!I.place);   // 13/12/2026 (Théo) : pendant la prise de photo, joystick et flèches toujours là
       // 15/12/2026 · 🩹 depuis v23.38 ces deux lignes étaient restées DANS le commentaire ci-dessus : joystick et flèches ne s'affichaient plus (sauf en photo)
       if (joy.hidden === voir) { joy.hidden = !voir; incl.hidden = !voir; if (voir) joyPlacer(); else if (I.place) placeFin(false); }
       if (voir && (photo !== I.joyPhoto || performance.now() - (I.joyChk || 0) > 1000)) { I.joyPhoto = photo; joyPlacer(); }   // une fois par seconde au plus (place libre à côté du joystick, photo)
+      if (I.tourV) I.orbite += I.tourV * Math.min(.05, (performance.now() - (I.inclT || 0)) / 1000) * 1.1;   // ◀ ▶ : un tour complet en 6 s environ
       if (I.inclV) { const dt = Math.min(.05, (performance.now() - (I.inclT || 0)) / 1000); I.incl = clamp((I.incl || .72) + I.inclV * dt * .9, .18, 1.4); } I.inclT = performance.now();
       /* v20.66 (Théo : « difficile de manipuler la carte ») : de près, un doigt déplace la carte dans tous les sens ; avant, glisser vers le haut ou le bas
          faisait défiler la page (touch-action pan-y) et le geste s'arrêtait net. Loin, la page défile toujours en glissant sur la carte. */

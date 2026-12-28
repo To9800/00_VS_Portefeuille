@@ -287,7 +287,7 @@ function jxJeuDuJour() { try { const c = typeof caseAvent === "function" ? caseA
 function jxRecOuvert(jeu) { return typeof JX_REC[jeu] === "boolean" ? JX_REC[jeu] : jeu === jxJeuDuJour(); }
 /** la ligne « 👑 Roi de Noël : tu es 3e · voir » du calendrier : la page Jeux, puis le classement du roi */
 function jxAllerRoi() {
-  try { if (jxMode() !== "jeux" || jxOnglet() !== "classement") { jxChoisir("jeux"); jxChoisirOnglet("classement"); rendreTrophees(); }   // 🗂️ le roi vit dans 🏆 Classement
+  try { if (aventRange()) JX27.noel = true; if (jxMode() !== "jeux" || jxOnglet() !== "classement") { jxChoisir("jeux"); jxChoisirOnglet("classement"); rendreTrophees(); }   // 🗂️ le roi vit dans 🏆 Classement
     const r = document.querySelector("#v-trophees .jx-roi"); if (!r) return;
     r.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); const h = r.querySelector("h4"); if (h) h.focus({ preventScroll: true }); } catch (e) { /* jamais bloquant */ }
 }

@@ -52,6 +52,12 @@ function coffreHaut() {
   e.innerHTML = '<button type="button" class="cof-h-v" data-cof-jeux aria-label="Revoir l\'énigme et les cartes">🏆 Coffre <span aria-hidden="true">⏱️</span> <b class="cof-t">' + dureeChrono(coffreChrono(C)) + '</b><small>énigme ›</small></button><button type="button" class="cof-h-p" data-cof-pause>⏸️ Pause</button>';
   top.appendChild(e);
 }
+/** 28/12/2026 (Théo : « l'énigme n'a aucun sens ») : le lexique des signes en liste, un signe par ligne, au lieu d'un pavé. Autre forme d'énigme : le texte tel quel */
+function coffreEnigmeHTML(x) {
+  const l = String(x || "").split(" · "), a = l[0].lastIndexOf(" : "), z = l[l.length - 1], f = z.indexOf(". "); if (l.length < 4 || a < 0 || f < 0) return esc(x || "");
+  const s = [l[0].slice(a + 3)].concat(l.slice(1, -1), z.slice(0, f));
+  return esc(l[0].slice(0, a)) + ' :<span class="cof-lex">' + s.map(v => "<span>" + esc(v) + "</span>").join("") + "</span>" + esc(z.slice(f + 2));
+}
 /** mes signes (les éclats trouvés de MA Coupe ; à l'essai : des signes inventés) */
 function coffreSignes() { if (COFFRE_AP) return { s: COFFRE_EX.signes, n: COFFRE_EX.signes.length }; try { const c = typeof coupeDonnees === "function" ? coupeDonnees() : null; return c && c.eclats ? { s: c.eclats.filter(e => e.etat === "trouve" && e.symbole).map(e => e.symbole), n: c.n || 0 } : null; } catch (e) { return null; } }
 function coffreNomCarte(ci) { const G = typeof GPS !== "undefined" && GPS[ci]; return G ? G.drap + " " + (G.ville || G.gp) : ci; }
@@ -61,7 +67,7 @@ function coffreJourTxt(j) { try { return jxJ(j, true); } catch (e) { return (j %
 /** la règle en 4 étapes (Théo, 27/12/2026 : « pour le coffre, j'ai pas compris comment ça fonctionne ») */
 function coffreEtapes() { return '<ol class="ori-et cof-et">' + [["🧩", "Toute l'année 2027 :", "chaque fouille du mois te donne un éclat de la Coupe, avec un signe gravé dessus. Garde-les : ce sont tes seuls indices."],
   ["🗝️", "En décembre :", "touche le bouton, le chrono part et une énigme s'affiche. Elle explique ce que veulent dire les signes."],
-  ["🗺️", "Trouve la bonne carte :", "tes signes disent laquelle des 12 cartes de 2027 cache le coffre, et à quel endroit. Ouvre-la, zoome au ras du sol, à l'intérieur ou à l'extérieur de la piste, et touche le coffre."],
+  ["🗺️", "Trouve la bonne carte :", "il n'y a qu'un seul coffre, sur une seule des 12 cartes de 2027. Tes signes disent laquelle, et à quel endroit : pas besoin de les fouiller toutes. Ouvre-la, zoome au ras du sol, à l'intérieur ou à l'extérieur de la piste, et touche le coffre."],
   ["🏆", "Le plus rapide gagne", "la Légende « La Coupe reforgée ». Seul ton temps de recherche compte ; la pause arrête le chrono."]].map(x => '<li><i aria-hidden="true">' + x[0] + "</i><span><b>" + x[1] + "</b> " + x[2] + "</span></li>").join("") + "</ol>"; }
 /** ceux qui l'ont ouvert, du plus rapide au plus lent (le serveur les envoie déjà triés ; tri stable : à temps égal, le premier arrivé) */
 function coffreTrouveurs(C) { return (C.trouveurs || []).map((x, i) => ({ x, i })).sort((a, b) => ((typeof a.x.s === "number" ? a.x.s : 1e12) - (typeof b.x.s === "number" ? b.x.s : 1e12)) || a.i - b.i).map(o => o.x); }
@@ -96,7 +102,7 @@ function coffreCarteJeux(j) {
   else if (!C.actif) corps = '<div class="jxf-l cof-l"><span class="jxf-i" aria-hidden="true">⏸️</span><span class="jxf-t"><b>En pause à ' + dureeChrono(coffreChrono(C)) + "</b><small>L'énigme et le coffre ont disparu. Ils reviennent à la reprise.</small></span>" +
     '<button type="button" class="btn acc jxf-b" data-cof-go>▶️ Reprendre</button></div>';
   else corps = '<div class="cof-run"><span class="cof-chr">⏱️ <b class="cof-t">' + dureeChrono(coffreChrono(C)) + '</b></span><button type="button" class="btn ghost cof-pause" data-cof-pause>⏸️ Pause</button></div>' +
-    (C.enigme ? '<p class="cof-en">🗝️ <i>' + esc(C.enigme) + "</i></p>" : "") +
+    (C.enigme ? '<p class="cof-en">🗝️ <i>' + coffreEnigmeHTML(C.enigme) + "</i></p>" : "") +
     '<p class="cof-k">🗺️ Choisis une carte à fouiller <small>(celle que désignent tes signes ; puis zoome au ras du sol : le coffre n\'apparaît que tout près)</small></p><div class="cof-cartes">' +
     (C.cartes || []).map((ci, i) => '<button type="button" data-cof-carte="' + esc(ci) + '"><small>' + (MOIS_COUPE ? MOIS_COUPE[i] : "") + "</small>" + esc(coffreNomCarte(ci)) + "</button>").join("") + "</div>";
   if (C.lance && !C.trouve && C.etat !== "ferme" && C.etat !== "fini") corps += '<details class="cof-aide"><summary>❓ Comment ça marche</summary>' + coffreEtapes() + "</details>";
@@ -216,7 +222,7 @@ function coffrePoser() {
   const sg = coffreSignes(), signes = sg && sg.s.length ? '<span class="cof-bs"><small>Tes signes</small> ' + [...new Set(sg.s)].map(esc).join(" ") + "</span>" : "";
   const barre = C.actif
     ? '<span class="gp-lance on">🏆 <b class="gp-chr cof-t">' + dureeChrono(coffreChrono(C)) + '</b><button class="gp-arret" type="button" data-cof-pause>⏸️ Pause</button><button class="gp-aide-b" type="button" data-cof-jeux aria-label="Autres cartes">🗺️<span class="gp-aide-t"> Cartes</span></button>' + plie + "<small>Le coffre de la Coupe · ici : " + nm + "</small></span>" + signes + '<span class="cof-lire">🗝️ Lire l\'énigme</span>' +
-      '<span class="gp-txt">🗝️ <i>' + esc(C.enigme || "") + "</i></span>"
+      '<span class="gp-txt">🗝️ <i>' + coffreEnigmeHTML(C.enigme) + "</i></span>"
     : '<span class="gp-lance pause">🏆 ⏸️ <b>' + dureeChrono(coffreChrono(C)) + '</b><button class="gp-lancer" type="button" data-cof-go>▶️ Reprendre</button>' + plie + "<small>Le coffre de la Coupe · en pause : l'énigme et le coffre ont disparu.</small></span>";
   pi.insertAdjacentHTML("beforeend", '<div class="gp-enigme ' + (C.actif ? "actif" : "repos") + ' cof-bar" aria-expanded="false" title="Le coffre de la Coupe : touche pour déplier ou replier">' + barre +
     (C.actif ? "" : '<button class="tc-aide cof-x" type="button" data-cof-quitter>✕ Quitter le coffre</button>') + "</div>");   // 28/12/2026 : tant que le chrono tourne, la barre reste sur chaque carte (mets en pause pour la quitter)
@@ -269,8 +275,8 @@ function coffreRevelation() {
 /* ---------- 🛠️ l'aperçu admin : exemple inventé, rien n'est envoyé ---------- */
 /* des signes, une énigme et une cachette INVENTÉS : à déchiffrer comme en vrai, mais rien n'y ressemble au vrai coffre (n'en rien déduire) */
 const COFFRE_EX = { signes: ["🦉", "🪨", "🌉", "🦉", "🚩", "🪨", "🦉", "🌉", "🚩", "🪨"],
-  enigme: "Énigme inventée pour l'essai. Le lexique des signes : 🦉 une école où les hiboux apportent le courrier · 🪨 des pierres levées · 🌉 un pont de bois · 🚩 une tribune rouge · 🐛 un ver géant · 🚀 des vaisseaux · 🍫 du chocolat · 🗼 une tour de fer · 🐑 des moutons · ⚓ un port. " +
-    "Lis TES signes : ils disent d'abord quelle carte ouvrir, puis où chercher. Le coffre est au ras du sol, là où ils se rejoignent.",
+  enigme: "Énigme inventée pour l'essai. Chaque signe désigne un lieu : 🦉 une école où les hiboux apportent le courrier · 🪨 un cercle de pierres levées · 🌉 un pont de bois qui grince · 🚩 une tribune rouge · 🐛 un ver géant sous le sable · 🚀 des vaisseaux · 🍫 une rivière de chocolat · 🗼 une tour de fer · 🐑 des moutons · ⚓ un port. " +
+    "Une seule carte réunit tous TES signes : ouvre-la (les autres lieux sont des pièges). Puis va là où les pierres, le pont et la tribune sont voisins : le coffre est posé au ras du sol, à deux pas de la tribune.",
   revelation: "Fin d'histoire d'exemple : la vraie fin ne s'affichera qu'à ceux qui ouvrent le vrai coffre (et à tous le 1er janvier 2028).",
   trouveurs: [{ nom: "Pilote A", j: 20271221, s: 2734 }, { nom: "Pilote B", j: 20271223, s: 1489 }], ci: "djeddah", p: [215, 1.3, 380] };
 /** le faux serveur de l'exemple (rien ne part sur Internet) */

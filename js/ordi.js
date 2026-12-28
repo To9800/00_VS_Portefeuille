@@ -58,7 +58,7 @@
   /* ---------- mots de l'écran tactile → mots de la souris (seulement en version ordinateur ; remis à l'identique en sortant) ---------- */
   const MOTS = [
     /* 10/12/2026 · course d'orientation : sur ordinateur, ni joystick ni flèches ▲ ▼ (cachés) ; la vue se penche avec la molette ou au clic droit + glisser */
-    [/zoome \(la vue se penche toute seule\), touche les flèches ▲ ▼ à côté du joystick, ou glisse deux doigts ensemble vers le haut ou le bas\./g, "zoome avec la molette (la vue se penche toute seule), ou garde le clic droit appuyé et glisse vers le haut ou le bas."],
+    [/zoome \(la vue se penche toute seule\), touche les flèches ▲ ▼ à côté du joystick \(◀ ▶ pour tourner\), ou glisse deux doigts ensemble vers le haut ou le bas\./g, "zoome avec la molette (la vue se penche toute seule), ou garde le clic droit appuyé et glisse vers le haut ou le bas."],
     [/\bune touche pour\b/g, "un clic pour"], [/\b([Tt])ouche un peu\b/g, (m, t) => maj(t, "clique un peu")],   // (09/12/2026) avant les règles plus larges
     [/\bTouche (un|une|deux|le|la|les) /g, "Clique sur $1 "], [/\bTouche l'/g, "Clique sur l'"], [/\bTouche encore\b/g, "Clique encore"],
     [/Toucher long : un marché seul/g, "Clic droit : un marché seul"], [/\bToucher pour\b/g, "Cliquer pour"],
@@ -72,7 +72,7 @@
     [/\btouche à (gauche|droite)/g, "clique à $1"],
     [/\bTouche à droite pour avancer, à gauche pour revenir/g, "Clique à droite (ou →) pour avancer, à gauche (ou ←) pour revenir"], [/\bTouche à (gauche|droite)/g, "Clique à $1"], [/\bTouche Auto\b/g, "Clique sur Auto"], [/: touche !/g, ": clique !"],
     [/glisse pour tourner, pince pour zoomer\. De près, glisse pour te déplacer, ou utilise le joystick \([^)]*\)\./g, "glisse avec la souris pour tourner, molette pour zoomer. De près, glisse pour te déplacer (clic droit + glisser pour tourner)."],
-    [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer ; de près, les flèches ▲ ▼ inclinent la vue\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
+    [/glisse pour tourner, vers le haut ou le bas pour incliner, pince pour zoomer, deux doigts pour te déplacer ; de près, les flèches ▲ ▼ inclinent la vue, ◀ ▶ la tournent\./g, "glisse avec la souris pour tourner et incliner, molette pour zoomer ; de près, glisse pour te déplacer et clic droit + glisser pour tourner."],
     [/\bpince pour zoomer\b/g, "molette pour zoomer"], [/Tourne-la · 🤏 zoome/g, "Fais glisser à la souris pour la tourner · molette pour zoomer"],
     /* 09/12/2026 (Théo) : les formes qui restaient (« Touche-la », « Touche l’… » à l'apostrophe courbe, « Glisse pour tourner », « touche ton nom »…).
        « touche » n'est changé que s'il dit au joueur quoi faire : jamais après « qui », « il », « on », « le »… (« un cadeau qui touche le sol » reste tel quel) */

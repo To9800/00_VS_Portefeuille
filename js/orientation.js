@@ -61,7 +61,7 @@ function oriFermee(jeu) { const P = ORI_PARCOURS[jeu]; return !!(P && P.caseAven
 function oriEcoule() { if (!ORI || !ORI.t0) return 0; const now = ORI.pause ? ORI.pause.d : Date.now(); return Math.max(0, (now - ORI.t0) / 1000 - (ORI.pc || 0)); }
 /** 🧭 la règle de 2027 en 4 étapes courtes (Théo, 26/12/2026 : « j'ai pas compris les indices… à quoi ça sert, les photos à côté ») : [icône, titre, texte] */
 function oriEtapes(P) { return [
-  ["🔎", "Trouve les " + P.n + " balises", "dans l'ordre, à l'intérieur comme à l'extérieur du circuit. Elles ne se voient que de près : zoome !"],
+  ["🔎", "Trouve les " + P.n + " balises", "dans l'ordre, à l'intérieur ou à l'extérieur de la piste. Elles ne se voient que de près : zoome !"],
   ["💡", "Les indices :", "en haut à gauche, une petite énigme désigne un personnage ou un lieu de la carte : la balise est dans le coin. Toujours rien après 2 minutes ? Un cercle montre la zone, puis un plus petit."],
   ["📸", "La photo :", "chaque balise en découvre un morceau. Elle montre l'arrivée secrète (au milieu), pas les balises."],
   ["🏁", "L'arrivée :", "photo complète ? Reconnais l'endroit, va toucher le drapeau : le chrono s'arrête."]]; }

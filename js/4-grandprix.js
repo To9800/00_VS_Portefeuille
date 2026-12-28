@@ -1482,7 +1482,7 @@ async function lancerRecherche(t, bt, pi) {
     if (rep.aides) Object.assign(t, { aides: true, aide: +rep.aide || 1, suivante: rep.suivante, chaudFroid: !!rep.chaudFroid });   // v21.50 : les aides déjà demandées reviennent avec la reprise (serveur V111)
     if (TRESORS && typeof rep.maintenant === "number") TRESORS.decal = rep.maintenant - Date.now();
     if (window.SONS) { try { SONS.vibrer([30, 40, 30]); } catch (e) { /* sans vibreur */ } }
-    toast(rep.deja ? "⏱️ Ta recherche est déjà lancée : le chrono tourne." : reprise ? "▶️ Reprise : le chrono repart, et toi aussi, du départ du circuit." : "⏱️ C'est parti ! Le chrono tourne : trouve l'objet en Visite 3D.");
+    toast(rep.deja ? "⏱️ Ta recherche est déjà lancée : le chrono tourne." : reprise ? "▶️ Reprise : le chrono repart, et toi aussi, du départ du circuit." : "⏱️ C'est parti ! Le chrono tourne : trouve l'objet en Visite 3D, à l'intérieur ou à l'extérieur de la piste.");
     cameraAuDepart(); poserTresorDOM(document);
     if (pi && pi.classList.contains("en2d")) { SANS_AIDE_VUE = true; try { if (pi.classList.contains("v2")) choisirVueGP("visite"); else { const bv = document.getElementById("gp-vue"); if (bv) bv.click(); } } finally { SANS_AIDE_VUE = false; } }
     return; }
@@ -1622,7 +1622,7 @@ function htmlRegleTresor() {
   return '<div class="tr-regle">' +
     '<ol class="tr-etapes">' +
       et("1", "🗝️", "Je lance ma recherche", "L'énigme apparaît et le chrono démarre. Avant : rien à lire, rien à préparer.") +
-      et("2", "🧭", "Cherche", "Lis l'énigme, puis trouve l'objet dans le décor de la Visite 3D.") +
+      et("2", "🧭", "Cherche", "Lis l'énigme, puis trouve l'objet dans la Visite 3D. Il peut être <b>à l'intérieur ou à l'extérieur de la piste</b>.") +
       et("3", "⏸️", "Mettre en pause", "Tout disparaît : énigme, indice, objet. À chaque reprise, tu repars du départ et tout revient. Tu quittes l'appli ? Pause toute seule.") +
       et("4", "✅", "Trouvé !", "Touche l'objet : ton temps s'affiche dans le classement, et l'énigme reste à toi en souvenir.") + "</ol>" +
     '<p class="tr-k">🏆 Ce que tu gagnes</p>' + htmlAGagnerTresor(saison) +

@@ -2531,6 +2531,9 @@ function brancherGP0(v, y) {
   }
   // V16.10 · une manche par mois : grille de départ dans l'ordre du classement d'avant le mois ; le meilleur du mois boucle exactement un tour
   if (vue && vue !== "2d") appliquerVue3(GP_INST.api, vue);
+  // v24.64 (Théo, 30/12/2026) · Atelier du Père Noël, Carte 2D : une fois l'arrivée vue sur cet appareil, la voiture reste découverte, à la couleur du vainqueur, pour toujours
+  if (GP_INST.api.vainqueurs) { const AR = APERCU_RIDEAU, fini = kGP === CHAUFFE_K && !AR && et.m && !et.avenir;
+    GP_INST.api.vainqueurs(AR ? (AR.leve && AR.arr || []).slice(0, 1) : fini ? et.m.l.filter(z => z.rg === 1).map(z => z.nom) : [], AR ? AR.leve : fini && !rideauGP(y, et)); }
   const api = GP_INST.api, mc = mancheGP(etapes, i, kGP), SC = i > 0 && !et.avenir && et.m && api.jouerScenario ? scenarioCourse(mc) : null;
   const DR = SC ? null : courseDirect(etapes, i, kGP);   // v20.47 : la course en direct (tour 1, le peloton avance avec le mois et le S&P)
   const demoVive = !!(DM && DM.enCours && !DM.lance && api.enCours());   // v20.52 : page redessinée sur la même piste pendant la démo : elle continue

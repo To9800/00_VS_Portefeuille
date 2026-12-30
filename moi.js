@@ -6693,6 +6693,7 @@ function lireAvis(brut) {
   if (/\bSens\b/.test(t) && /Montant\s+net/i.test(t)) return lireFortuneo(t);
   if (/Niveau de risque/i.test(t) && /^\s*Valeur\d?\s+\d/im.test(t)) return lireQuintessa(t);
   if (/SURAVENIR|LINXEA AVENIR/i.test(t) && /Confirmation d.arbitrage|Confirmation de versement/i.test(t)) return lireSuravenir(t);
+  if (/arbitrage/i.test(t) && /d[ée]sinvestissement suivant/i.test(t) && /r[ée]investissement suivant/i.test(t)) return lireSpiricaArb(t);   // v24.62 : courrier Spirica « opération d'arbitrage »
   if (/Caract[ée]ristiques/i.test(t) && /Nbr\.? de parts|Montant (?:prime|net distribution)|Pr[ée]l[èe]vements sociaux/i.test(t)) return lireLinxeaSite(t);   // v21.16 : page de détail copiée du site Linxea   // v21.16 : Linxea Avenir 2
   { const fr = lireFraisSpirit(t); if (fr) return fr; }   // v24.23 : page « Frais de gestion sur UC » copiée du site
   if (/linxea|spirica|nombre de parts|valeur de (?:la )?parts?|versement libre|frais de gestion sur UC|rachat partiel/i.test(t)) return lireLinxea(t);
@@ -6873,6 +6874,29 @@ function lireSuravenir(t) {
     if (b > 0 && nn > 0 && b - nn >= .005) { const d0 = (ops.find(o => o.date) || {}).date || "";
       ops.push(finirOp({ src: "linxea", type: "Frais", nom: "Frais et prélèvements de l'arbitrage", isin: "", date: d0, montant: saisieNombre(b - nn, 2), note: "Montant brut désinvesti " + brutArb + " € − montant net réinvesti " + netArb + " € (frais de gestion, prélèvements sociaux du fonds en euros)." }, ["date", "montant"])); } }
   return { compte: "LINXEA", ops: sansDoublons(ops) };
+}
+/* v24.62 (Théo, 30/12/2026) · Linxea Spirit 2 (assureur Spirica) : courrier PDF « détail de l'opération d'arbitrage ».
+   Page 1 : montant désinvesti, supports vendus, montant net réinvesti, supports achetés. Page 2 : la NOUVELLE RÉPARTITION (parts après l'arbitrage) : jamais des achats,
+   seulement un contrôle (`apres`). Une ligne : NOM  ISIN  [%]  date  valeur de part €  parts  montant € ; un nom long passe au-dessus et en dessous de sa ligne.
+   Frais = désinvesti − réinvesti annoncés par le courrier (`lu`), jamais devinés d'après les lignes : une part vers le fonds en euros (sans parts) n'est pas un frais. */
+function lireSpiricaArb(t) {
+  const L = t.split("\n").map(x => x.replace(/\s+/g, " ").trim()), ops = [], apres = [], iso = d => d.slice(6, 10) + "-" + d.slice(3, 5) + "-" + d.slice(0, 2);
+  const annonce = re => { const x = t.replace(/\s+/g, " ").match(new RegExp(re + "[^\\d€]{0,25}" + NUM_AV + "\\s*€", "i")); return x ? chiffre(x[1]) : ""; };
+  const brut = annonce("montant d[ée]sinvesti est"), net = annonce("montant net r[ée]investi est") || annonce("montant r[ée]investi est");
+  const reL = new RegExp("^(.*?)\\s*\\b([A-Z]{2}[A-Z0-9]{9}\\d)\\s+(?:" + NUM_AV + "\\s*%\\s+)?(\\d{2}\\/\\d{2}\\/\\d{4})\\s+" + NUM_AV + "\\s*€\\s+" + NUM_AV + "\\s+" + NUM_AV + "\\s*€(?:\\s+" + NUM_AV + "\\s*%)?$");
+  const libre = x => x && /[A-Za-z]{2}/.test(x) && !/€|%|\d{2}\/\d{2}|^Page\b|ISIN|^Supports?\b|^Gestion\b|de parts|(?:dés|r[ée])investi|pourcentage|^Vo(?:tre|us)\b|^Le montant|[.:]$/i.test(x) && !L.some(y => y !== x && y.includes(x) && reL.test(y));
+  let sens = "";
+  L.forEach((l, n) => {
+    if (/d[ée]sinvestissement suivant/i.test(l)) sens = "Vente"; else if (/r[ée]investissement suivant/i.test(l)) sens = "Achat"; else if (/nouvelle r[ée]partition|valeur atteinte/i.test(l)) sens = "apres";
+    const m = l.match(reL); if (!m || !sens) return;
+    let nom = m[1].trim(); if (nom.length < 6) nom = [libre(L[n - 1]) ? L[n - 1] : "", nom, !nom && libre(L[n + 1]) ? L[n + 1] : ""].filter(Boolean).join(" ");
+    if (sens === "apres") { apres.push({ nom, isin: m[2], src: "linxea", qte: chiffre(m[6]) }); return; }
+    const mt = chiffre(m[7]); ops.push(finirOp({ src: "linxea", texte: sens + " " + l, type: sens, nom, isin: m[2], date: iso(m[4]), qte: chiffre(m[6]), cours: chiffre(m[5]), montant: mt, brut: mt, net: mt, frais: "" }, ["date", "qte", "cours", "montant"]));
+  });
+  const b = lireNombre(brut), nn = lireNombre(net), fr = b > 0 && nn > 0 && b - nn >= .005 ? saisieNombre(b - nn, 2) : "";
+  if (fr) ops.push(finirOp({ src: "linxea", type: "Frais", nom: "Frais et prélèvements de l'arbitrage", isin: "", date: (ops[0] || {}).date || "", montant: fr, note: "Montant désinvesti " + brut + " € − montant net réinvesti " + net + " €." }, ["date", "montant"]));
+  ["Vente", "Achat"].forEach((k, i) => { if (ops.length && !ops.some(o => o.type === k)) ops[0].noteArb = "Le courrier annonce " + (i ? net + " € réinvestis" : brut + " € vendus") + ", mais aucun support n'a été lu de ce côté. " + (i ? "Si c'est le fonds en euros, enregistre seulement cette vente : l'argent reste dans les espèces du compte. Sinon, ajoute l'achat après." : "Si l'argent vient du fonds en euros, enregistre seulement cet achat. Sinon, ajoute la vente."); });
+  return { compte: "LINXEA", ops: sansDoublons(ops), apres, lu: b > 0 && nn > 0 ? { brut: b, net: nn } : null };
 }
 /* v21.16 (Théo, 27/11) · Linxea (site/appli) : page de détail d'une opération COPIÉE (Versement, Souscription, Arbitrage, Distribution,
    Prime exceptionnelle, Revalorisation, Prélèvements sociaux). Supports : NOM, ISIN, (répartition %), montant €, nombre de parts (0.2729), « 378,42 € au 01/12/2025 ».
@@ -7151,14 +7175,27 @@ function arbBloque(T) {
   if (T.h.some(l => !(lireNombre(l.q) > 0) || !(lireNombre(l.m) > 0))) return "Achat : indique les parts et le montant.";
   if (L.some(l => millierDouteux(l.m)) || (T.fraisTape && millierDouteux(T.frais))) return "Un montant comme « 1.500 » peut se lire de deux façons : écris 1500 ou 1,50.";
   if (new Set(L.map(l => l.a)).size < L.length) return "Le même support est choisi deux fois.";
+  if (arbDeja(T)) return "Cette vente est déjà dans ton journal. Pour ajouter des frais oubliés : onglet Historique, « Modifier » sur la vente.";
   { const l = T.v.find(x => lireNombre(x.q) > arbParts(T.env, x.a) + 1e-9); if (l) return "Tu ne détiens que " + qteBrute(arbParts(T.env, l.a)) + " " + l.a + " sur ce compte."; }
   if (!/^\d{4}-\d\d-\d\d$/.test(T.date)) return "Indique la date de l'arbitrage.";
   if (T.date > aujourdhuiISO()) return "La date ne peut pas être dans le futur.";
   if (!(C.f >= 0) || isNaN(C.f)) return "Les frais ne sont pas un nombre valable.";
   if (C.f >= Math.max(...T.v.map(l => lireNombre(l.m)))) return "Les frais dépassent la vente : vérifie les montants.";
   { const e = especesEnv(T.env); if (C.reste < -.005 && -C.reste > Math.max(0, e || 0) + .005) return "Tu achètes pour plus que ta vente : vérifie les montants."; }
-  if (arbDeja(T)) return "Cette vente est déjà dans ton journal. Pour ajouter des frais oubliés : onglet Historique, « Modifier » sur la vente.";
   return "";
+}
+/** v24.62 · contrôle avec le courrier de l'assureur : montants annoncés, puis parts restantes (nouvelle répartition). → { ok, txt } ou null.
+    Rien si des ordres plus récents que l'arbitrage existent sur ces supports (les parts d'aujourd'hui ne sont plus celles du courrier). */
+function arbControle(T) {
+  if (!T.lu && !T.apres) return null; const C = arbCalc(T), dis = ETAT.discret === "oui", e = v => (dis ? "•••" : nf(2, 2).format(v)) + NB + "€", ko = [], bon = [], deja = arbDeja(T);
+  if (T.lu && C.V && Math.abs(C.V - T.lu.brut) > .011) ko.push("Le courrier annonce " + e(T.lu.brut) + " vendus, l'écran " + e(C.V) + " (fonds en euros, ou support pas lu ?).");
+  if (T.lu && C.H && Math.abs(C.H - T.lu.net) > .011) ko.push("Le courrier annonce " + e(T.lu.net) + " réinvestis, l'écran " + e(C.H) + " (fonds en euros, ou support pas lu ?).");
+  const J = (refData().journal || []).concat(ordresEnregistres), q5 = q => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 5 }).format(q);
+  (T.apres || []).forEach(x => { const lv = T.v.find(l => l.a && (l.isin ? l.isin === x.isin : l.a === x.a)), lh = T.h.find(l => l.a && (l.isin ? l.isin === x.isin : l.a === x.a)), a = (lv || lh || x).a; if (!a || !(x.q > 0)) return;
+    if (J.some(o => o.enveloppe === T.env && o.actif === a && o.date > T.date && (typeInfo(o.type).quantite || 0))) return;
+    const nous = arbParts(T.env, a) + (deja ? 0 : (lh ? lireNombre(lh.q) || 0 : 0) - (lv ? (lireNombre(lv.q) || 0) + (T.solde ? arbReste(T, lv) : 0) : 0)), ec = nous - x.q;
+    if (Math.abs(ec) <= .00002) bon.push(q5(x.q) + " " + a); else ko.push(a + " : le courrier dit " + q5(x.q) + " parts après l'arbitrage, ton fichier en aur" + (deja ? "ait " : "a ") + q5(nous) + " (écart de " + q5(Math.abs(ec)) + ")." + (ec > 0 ? " Il manque sans doute des frais de gestion à saisir." : " Il manque sans doute un achat, ou des frais ont été comptés en trop.")); });
+  return ko.length ? { ok: false, txt: "⚠️ " + ko.join(" ") } : bon.length ? { ok: true, txt: "✓ Pareil que le courrier : " + (deja ? "tu as " : "il te restera ") + bon.join(" et ") + "." } : null;
 }
 function arbDeja(T) { return T.v.some(l => dejaDansJournal("Vente", T.env, l.a, lireNombre(l.m), l.d || T.date) || dejaDansJournal("Vente", T.env, l.a, +((lireNombre(l.m) || 0) - arbCalc(T).f).toFixed(2), l.d || T.date)); }
 function arbOrdres(T) {
@@ -7200,7 +7237,7 @@ function htmlArb() {
     '<div class="champ"><label for="f-arb-frais">Frais (€)</label><input id="f-arb-frais" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0,00" class="' + (T.fraisTape ? "" : "auto") + '" value="' + esc(T.fraisTape ? T.frais : C.auto === null ? "" : saisieNombre(C.auto, 2)) + '">' +
       '<span class="aide lie" id="f-arb-faide"></span></div>' +
     '<label class="m-arb-s" id="f-arb-sl"><input type="checkbox" id="f-arb-solde"' + (T.solde ? " checked" : "") + '><span id="f-arb-st"></span></label>' +
-    '<p class="phrase-ordre" id="f-arb-ph"></p><p class="m-imp-msg" role="alert" id="f-arb-msg"></p>' +
+    '<p class="phrase-ordre" id="f-arb-ph"></p><p class="m-imp-n" id="f-arb-ctl" hidden></p><p class="m-imp-msg" role="alert" id="f-arb-msg"></p>' +
     '<button class="btn plein acc" type="button" id="f-arb-ok"' + (b || T.envoi ? " disabled" : "") + "></button>" +
     '<div class="m-imp-a"><button class="lien" type="button" id="f-imp-fin">Fermer</button>' + '<button class="lien" type="button" id="f-arb-vider">Vider</button></div></div>';
 }
@@ -7214,6 +7251,7 @@ function arbMaj() {
   const R = T.v.map(l => [l, arbReste(T, l)]).filter(x => x[1]); $f("f-arb-sl").hidden = !R.length;
   $f("f-arb-st").textContent = R.length ? "J'ai tout vendu : retire aussi " + R.map(x => (x[1] >= 1e-4 ? qteBrute(+x[1].toFixed(4)) : "< 0,0001") + " part de " + x[0].a).join(" et ") + ", déjà prise par l'assureur en frais de gestion." : "";
   $f("f-arb-ph").innerHTML = arbRecap(T); $f("f-arb-ph").hidden = !$f("f-arb-ph").innerHTML;
+  { const c = arbControle(T), z = $f("f-arb-ctl"); z.hidden = !c; z.textContent = c ? c.txt : ""; z.classList.toggle("warn", !!c && !c.ok); }
   const vu = arbEntame(T); $f("f-arb-msg").textContent = T.msg || (vu && /détiens|plus que|dépassent|deux façons|deux fois|déjà dans|futur|valable/.test(b) ? b : ""); $f("f-arb-msg").hidden = !$f("f-arb-msg").textContent;
   const btn = $f("f-arb-ok"); btn.disabled = !!b || T.envoi; btn.textContent = T.envoi ? "Enregistrement…" : b ? (/^(Choisis|Vente|Achat|Indique)/.test(b) ? b.replace(/\.$/, "") : "À corriger") : T.msg && (T.forcer || T.okFrais) ? "Enregistrer quand même" : T.renvoyer ? "Renvoyer ce qui manque" : "Enregistrer l'arbitrage"; btn.classList.toggle("manque", !!b);
 }
@@ -7263,7 +7301,10 @@ function arbDepuisAvis(r) {
   if (r.compte !== "LINXEA" || !V.length || !H.length || X.length > 1 || V.length + H.length + X.length !== L.length || V.length * 2 + H.length > 6 || L.some(o => o.fait || o.apport || o.versDoc || o.liste)) return null;
   const e = envDeAvis("LINXEA"), T = arbNeuf(); if (e.nom) T.env = e.nom; T.date = V[0].date || H[0].date || "";
   const li = o => { const a = actifDeAvis(o); return { a: a.sur ? a.code : "", nom: o.nom || "", isin: o.isin || "", q: o.qte || "", m: o.montant || "", d: o.date && o.date !== T.date ? o.date : undefined }; };
-  T.v = V.map(li); T.h = H.map(li); if (X.length) { T.frais = X[0].montant; T.fraisTape = true; } return T;
+  T.v = V.map(li); T.h = H.map(li); if (X.length) { T.frais = X[0].montant; T.fraisTape = true; }
+  if (r.lu) { T.lu = r.lu; if (!X.length && Math.abs(arbCalc(T).V - arbCalc(T).H) >= .005) { T.frais = "0"; T.fraisTape = true; } }   // le courrier dit « gratuit » : l'écart n'est pas un frais (fonds en euros)
+  if (r.apres && r.apres.length) T.apres = r.apres.map(o => { const a = actifDeAvis(o); return { a: a.sur ? a.code : "", isin: o.isin, q: lireNombre(o.qte) }; });
+  return T;
 }
 /** le type « Frais » n'existe pas dans tous les fichiers (Paramètres › Types d'ordre) : sans lui, les frais lus vont dans l'achat du même document au lieu d'être refusés */
 function fraisDansAchat(ops) {
@@ -7295,6 +7336,7 @@ function htmlImport(bourse) {
   const op = IMP.ops[IMP.i] || {}, im = F.imp && F.imp.i === IMP.i ? F.imp : null, n = IMP.ops.length;
   const notes = [];
   if (op.manque && op.manque.length) notes.push('<p class="m-imp-n warn">⚠ Pas trouvé dans ' + (IMP.compte === "LINXEA" ? "le document" : "l\'avis") + ' : <b>' + esc(op.manque.join(", ")) + "</b>. Laissé vide : recopie-le.</p>");
+  if (op.noteArb && etape < 4) notes.push('<p class="m-imp-n">ℹ️ ' + esc(op.noteArb) + "</p>");
   if (op.note) notes.push('<p class="m-imp-n">ℹ️ ' + esc(op.note) + "</p>");
   if (op.ecart) notes.push('<p class="m-imp-n warn">⚠ Sur le document, quantité × cours ± frais ne donne pas le montant : vérifie ces chiffres.</p>');
   if (im && !im.envSur) notes.push('<p class="m-imp-n">Compte de l\'avis : <b>' + esc(IMP.compte || "non trouvé") + "</b>. Choisis le bon compte ci-dessous.</p>");
@@ -7573,6 +7615,7 @@ function rendreFormulaire() {
   else { const ma = lireNombre(F.montantApport), m = lireNombre(F.montant), im = F.imp || {};
     const vers = F.type !== "Achat" ? "" : '<p class="m-vers-l">' + (F.apport ? "💶 + versement de " + euros(ma > 0 ? ma : m > 0 ? m : 0) : payeDividende() ? "💶 + dividende réinvesti de " + euros(m > 0 ? m : 0) : "💶 Sans versement : " + (im.versDoc ? "déjà enregistré avec le 1er support du document" : im.bascule ? "payé par la vente du même avis" : "payé par les espèces du compte")) + "</p>" + (F.imp && (im.versDoc ? F.apport : !(im.bascule && !F.apport)) ? '<span class="aide lie m-garde">' + esc(gardeImport()) + "</span>" : "");
     corps = (IMP && IMP.ops && F.imp && IMP.ops.length > 1 ? '<p class="m-imp-n petit">📄 Opération ' + (F.imp.i + 1) + "/" + IMP.ops.length + " de l'avis</p>" : F.imp ? '<p class="m-imp-n petit">📄 Lu dans ton avis : relis, puis enregistre.</p>' : "") +
+      (IMP && IMP.ops && F.imp && (IMP.ops[F.imp.i] || {}).noteArb ? '<p class="m-imp-n">ℹ️ ' + (ETAT.discret === "oui" ? esc(IMP.ops[F.imp.i].noteArb.replace(/[\d ]+(?:,\d+)? €/, " ••• €")) : esc(IMP.ops[F.imp.i].noteArb)) + "</p>" : "") +   // v24.62
       '<div class="m-relire"><p class="phrase-ordre" id="m-phrase"></p>' + champPrix + vers + '<p class="m-pru" id="m-pru" hidden></p>' +
       '<div class="m-relire-a"><button class="lien" type="button" data-etape="2">Modifier les chiffres</button>' + (F.type === "Achat" ? '<button class="lien" type="button" data-etape="3">Modifier le versement</button>' : "") + "</div></div>" +
       '<div class="recap" id="m-recap"></div>'; }

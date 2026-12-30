@@ -74,7 +74,7 @@ function ouvrirCeremonieRoiNoel(g, o) {
   const roi = g.roi, moi = g.moi || "", toi = !!roi && roi === moi, P = (g.podium || []).slice(), top = P.slice(0, 3), i = P.findIndex(x => x.nom === moi), R = P[0] || { nom: roi, pts: 0 };
   const calme = reduit || document.documentElement.classList.contains("anim-aucune");
   let tete = "", couronne = "";
-  try { const e = Object.assign({}, equipDe(roi), { vignette: true }); tete = avatar(roi, Object.assign({}, e, { finition: e.finition === "houx" ? "aucune" : e.finition })); couronne = avatar(roi, Object.assign({}, e, { finition: "houx" })); } catch (e) { }
+  try { const e = Object.assign({}, equipDe(roi), { vignette: true }); tete = avatar(roi, Object.assign({}, e, { finition: e.finition === "houx" ? "aucune" : e.finition })); couronne = avatar(roi, Object.assign({}, e, { finition: "houx", pilote: "tete", accessoire: "", skin: null })); } catch (e) { }
   const et = Math.max(0, Number(R.or) || 0);
   // l'ordre à l'écran : 2e, 1er, 3e (le 1er au milieu, plus haut)
   const ordre = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];

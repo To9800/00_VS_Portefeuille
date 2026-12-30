@@ -1328,7 +1328,7 @@ function apercuAnnonceLegende(toi) {
  *  FLOUES tant qu'il n'y a pas de roi, nettes une fois couronné. 2D seulement (la voiture dessinée, jamais la photo 3D). */
 function htmlGainsRoiNoel(nom, pris) {
   let h = "";
-  try { const n = nom || (D.personnes[0] || {}).nom || "", e = Object.assign({}, n ? equipDe(n) : {}, { finition: "houx", livree: "roinoel", plaque: "roinoel26", trainee: "", vignette: true });
+  try { const n = nom || (D.personnes[0] || {}).nom || "", e = Object.assign({}, n ? equipDe(n) : {}, { finition: "houx", livree: "roinoel", plaque: "roinoel26", trainee: "", vignette: true, pilote: "tete", accessoire: "", skin: null });   // v24.64 : la couronne se voit toujours ici, même si le roi a choisi « aucun accessoire » ou son casque
     const bout = (x, lib, c) => '<span class="av-rf-o' + (c ? " " + c : "") + '"><span class="av-rf-i" aria-hidden="true">' + x + "</span><small>" + lib + "</small></span>";
     h = bout(avatar(n, e), "la couronne de houx d'or") + bout(svgVoiture({ nom: n, e }), "la livrée", "av-rf-v") + bout(plaqueEmail("roinoel26", { deux: true, max: 8 }) || '<span class="plaque grande">🎅</span>', "la plaque"); }
   catch (er) { return ""; }

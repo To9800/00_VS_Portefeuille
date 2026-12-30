@@ -32,6 +32,15 @@ const data = { ok: true, version: 87, genere: "2026-12-30T10:00:00", majTexte: "
     const ko = r.filter(x => !x[1]); ko.forEach(x => console.log("   " + x[0] + " : " + x[2] + " au lieu de " + x[3]));
     ok(!ko.length && r.length > 90, (sombre ? "sombre" : "clair") + " · " + r.length + " cosmétiques, le portrait ne bouge jamais");
     await p.locator("#rg").screenshot({ path: path.join(DOS, "rangee-" + (sombre ? "sombre" : "clair") + ".png") });
+    // les récompenses du Roi de Noël (Butin › Légendes) : la couronne visible même si le roi a choisi « aucun accessoire » ou son casque, jamais sur la légende
+    const L = await p.evaluate(() => { const vrai = equipDe, z = document.body.lastElementChild, out = [];
+      [["aucun", "tete"], ["", "casque"], ["", "tete"]].forEach(([accessoire, pilote], i) => { window.equipDe = n => Object.assign({}, vrai(n), { accessoire, pilote, finition: "houx" });
+        z.innerHTML = '<div id="rec" style="position:absolute;left:5px;top:0;width:380px;padding:14px;box-sizing:border-box;background:var(--card, #171b24)">' + htmlGainsRoiNoel("Nicolas", true) + "</div>";
+        const o = [...z.querySelectorAll(".av-rf-o")].find(x => /couronne/.test(x.textContent)), a = o.querySelector(".av").getBoundingClientRect(), t = o.querySelector("small").getBoundingClientRect(), pl = [...z.querySelectorAll(".av-rf-o small")].pop().getBoundingClientRect();
+        out.push({ ecart: +(t.top - a.bottom).toFixed(1), couronne: !!o.querySelector(".houx-scint"), centre: Math.abs((a.left + a.right) / 2 - (t.left + t.right) / 2) < 1, ligne: Math.abs(pl.top - t.top) < 1 }); });
+      window.equipDe = vrai; return out; });
+    ok(L.every(x => x.ecart >= 3 && x.couronne && x.centre && x.ligne), "récompenses du Roi de Noël : couronne visible, centrée, jamais sur son texte " + JSON.stringify(L));
+    await p.locator("#rec").screenshot({ path: path.join(DOS, "legende-" + (sombre ? "sombre" : "clair") + ".png") });
     ok(!err.length, "0 erreur JS" + (err.length ? " : " + err[0] : "")); await ctx.close();
   }
   await b.close(); console.log(non ? non + " NON" : "tout OUI"); process.exit(non ? 1 : 0);

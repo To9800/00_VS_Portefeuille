@@ -3680,8 +3680,8 @@ html.anim-aucune .avj.fa-pre { animation: none; }
 .av-records li { display: flex; justify-content: space-between; gap: 8px; font: 500 13px/1.3 var(--f-text); color: #E6EDF8; }
 .av-records li span { min-width: 0; }
 .av-records li b { flex: none; color: #fff; text-align: right; }
-.av-roi { margin: 10px 0 0; font: 600 14px/1.4 var(--f-text); color: #fff; }
-.av-roi small { display: block; color: #C9D6EA; font-weight: 500; }
+p.av-roi { margin: 10px 0 0; font: 600 14px/1.4 var(--f-text); color: #fff; }   /* « p » obligatoire : le portrait du roi porte aussi la classe av-roi (halo doré), il prenait cette marge et glissait de 10 px (Théo, 30/12/2026) */
+p.av-roi small { display: block; color: #C9D6EA; font-weight: 500; }
 /* v20.62 · plein écran : le ▶ porte son nom (« Course de démo » avant le 1/12, puis « Rejouer ») */
 .gpp-b.gpp-texte { width: auto; padding: 0 14px; border-radius: 999px; font-size: 13.5px; white-space: nowrap; background: var(--accent); border-color: rgba(255,255,255,.35); }
 .gpp-b[hidden] { display: none !important; }

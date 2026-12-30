@@ -6108,9 +6108,6 @@ html.ordi .pj-j .avj-voile p { font-size: 15px; }
 .ordi-clavier kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; margin: 0 1px; border-radius: 5px; border: 1px solid currentColor; font: 700 12px/1.45 var(--f-num, system-ui, sans-serif); text-align: center; opacity: .95; }
 /* 💻 (10/12/2026) grands jeux en colonne : les compteurs (et le ✕) au-dessus de la colonne de jeu, pas aux bords de l'écran (variables posées par Ordi.colonne) */
 html.ordi :is(.ver-hud, .ver-barres, .hib-hud, .cq-hud, .fu-hud, .cho-hud, .cf-hud) { left: var(--ordi-col-g, 10px); right: var(--ordi-col-d, 10px); }
-.art-verif .art-dec { display: inline-flex; gap: 4px; margin-left: 4px; vertical-align: middle; }
-.art-verif .art-dec button { all: unset; cursor: pointer; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line, #ccc); color: var(--ink-2); white-space: nowrap; }
-.art-verif .art-dec button[aria-pressed="true"] { background: var(--ink); color: var(--bg, #fff); border-color: var(--ink); }
 .adm-onglets .adm-badge.adm-bug7 { background: color-mix(in srgb, var(--txt2, #8A93A6) 18%, transparent); color: var(--txt2, #8A93A6); }   /* 🐞 Théo, 12/12/2026 : signalements en gris discret, plus en rouge */
 /* ✂️ (Théo, 12/12/2026 : « le bouton Voir est un peu plus bas que son texte ») · le bouton se cale sur la LIGNE D'ÉCRITURE de son texte (même taille de lettres,
    même interligne ; rangée en « align-items: baseline » dans moi.js) : le mot « Voir » et le texte sur la même ligne quel que soit le navigateur (Firefox, Chrome, iPhone) */

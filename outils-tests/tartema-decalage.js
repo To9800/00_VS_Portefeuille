@@ -31,7 +31,7 @@ async function page(b, theme, posts) {
     if (/FAUXMOI/.test(r.request().url()) && !/"action":"data"/.test(d) && r.request().method() === "POST") { posts.push(JSON.parse(d)); return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) }); }
     return r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? moi() : versus) });
   });
-  await p.addInitScript(() => { localStorage.setItem("versus.cle", "c"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
+  await p.addInitScript(() => { localStorage.setItem("versus.cle", "c"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.moi.pref", JSON.stringify({ artDec: 2 }));
     localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "c"); localStorage.setItem("versus.etat", JSON.stringify({ ouverture: "moi" })); });
   await p.goto("http://localhost:" + PORT + "/index.html");
   await p.waitForFunction(() => window.Moi && document.querySelector("#v-moi [data-m-ong]"), null, { timeout: 20000 }).catch(() => {});
@@ -66,17 +66,9 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
     });
     if (!r) { ok(false, theme + " · écran Artema et sa courbe"); await ctx.close(); continue; }
     if (mode === "verif") {
-      const v = r.aide.match(/🔍[^\n]*/) || [""];
-      ok(/Sur tes 11 points, la part suit le mieux l'indice avec 1 jour de retard en plus/.test(r.aide), theme + " · 🔍 11 points (le 1er, avant le 1er indice, n'est plus montré) : 1 jour trouvé (" + v[0] + ")");
-      if (theme === "clair") {
-        const ch = await p.evaluate(() => [...document.querySelectorAll("[data-art-dec]")].map(b => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")).join(" "));
-        ok(ch === "0 j 1 j ✓* 2 j", "🔍 trois petits boutons 0 / 1 ✓ / 2, 1 choisi par défaut (" + ch + ")");
-        await p.evaluate(() => document.querySelector('[data-art-dec="2"]').click()); await p.waitForTimeout(500);
-        const apres = await p.evaluate(() => ({ pref: JSON.parse(localStorage.getItem("versus.moi.pref") || "{}").artDec, ouvert: !!(document.querySelector(".art-journal") || {}).open,
-          note: (document.querySelector(".art-journal") || {}).textContent || "" }));
-        ok(apres.pref === 2 && apres.ouvert && /part : 2 séances avant/.test(apres.note), "🔍 un clic sur « 2 j » : retenu, « Mes points » reste ouvert, la note suit");
-        await p.evaluate(() => document.querySelector('[data-art-dec="1"]').click()); await p.waitForTimeout(400);
-      }
+      const b = await p.evaluate(() => document.querySelectorAll("[data-art-dec], .art-verif").length);
+      ok(!/🔍|retard/i.test(r.aide) && !b, theme + " · 11 points : plus d'outil 🔍 ni de boutons 0/1/2 j (retiré v24.63)");
+      ok(/part : une séance avant/.test(r.aide), theme + " · un ancien choix « 2 j » gardé dans le téléphone est ignoré : une séance");
     }
     if (theme === "clair" && mode === "base") {
       // indices : 04, 08, 09, 10, 11, 14 → cx[0..5] ; parts saisies le 09, 10, 11, 14 → rangées au 08, 09, 10, 11
@@ -90,7 +82,7 @@ const path = require("path"), DOSSIER = process.env.CAPTURES || "";
       ok(/€ séance 16\/12/.test(l11) && /€ séance 17\/12/.test(l14), "Mes points : sous la part, une séance de plus");
       ok(/^04\/12 ?départ ?1\s?305,12 ?100\s?% ?100\s?€/.test(l04), "le 4 déc. est la ligne « départ » de « Mes points » (1 305,12 · 100 % · 100 €) (" + l04 + ")");
       ok(/le « au … » de Natixis/.test(r.aide) && /part : une séance avant/.test(r.aide), "Mes points : la note ¹ explique les deux décalages");
-      ok(/Vérification du retard dans 6 points/.test(r.aide), "🔍 avant 10 points : une seule petite ligne « dans 6 points »");
+      ok(!/🔍/.test(r.aide), "Mes points : plus de ligne 🔍");
       ok(r.dep === "", "plus de ligne « Décembre » sur la fiche (le bilan est dans 📅 Mois par mois)");
     }
     ok(!err.length, theme + " · 0 erreur JS " + JSON.stringify(err));

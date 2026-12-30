@@ -67,12 +67,12 @@ function etat() {
     if (n < attendu) manque.push(n ? "questions (" + n + "/" + attendu + ")" : "enquête à écrire"); if (!tEnq) manque.push("test");
     jeux.push({ d: m === 202612 ? 20261222 : m * 100 + 12, type: "enquete", id: String(m), ico: "🔎", nom: "L'enquête " + (m === 202612 ? "de Noël" : (/^[aeiouo]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), q: n, manque });
   }
-  // 🧭 la course d'orientation de chaque mois de 2027, le 22 (10/12/2026) : on ne lit QUE le nombre de balises du serveur (versus/Orientation.js), jamais leur position
+  // 🧭 la course d'orientation de chaque mois de 2027, le 16, février le 14 (26/12/2026 ; même calcul que ori27Jour, js/36-orientation-2027.js) : on ne lit QUE le nombre de balises du serveur (versus/Orientation.js), jamais leur position
   const ORI = {}; try { const ctx = {}; vm.runInNewContext(lire(path.join(V, "Orientation.js")) + "\n;this.L = Object.keys(VS_ORI_PARCOURS).map(k => [k, (VS_ORI_PARCOURS[k].balises || []).length + (VS_ORI_PARCOURS[k].arrivee ? 1 : 0)]);", ctx); ctx.L.forEach(([id, n]) => { ORI[id] = n; }); } catch (e) { }
   const tOri = existe(path.join(R, "outils-tests/torientation-2027.js"));
   [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => 202700 + x).forEach(m => { const n = ORI["ori" + m] || 0, manque = [];
     if (n < 7) manque.push(n ? "balises et arrivée (" + n + "/7)" : "balises à poser"); if (!tOri) manque.push("test");
-    jeux.push({ d: m * 100 + 22, type: "orientation", id: "ori" + m, ico: "🧭", nom: "La course d'orientation " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque }); });
+    jeux.push({ d: m * 100 + Math.min(16, new Date(Math.floor(m / 100), m % 100, 0).getDate() - 14), type: "orientation", id: "ori" + m, ico: "🧭", nom: "La course d'orientation " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque }); });
   return jeux.sort((a, b) => a.d - b.d || a.type.localeCompare(b.type));
 }
 function texte(jeux) {

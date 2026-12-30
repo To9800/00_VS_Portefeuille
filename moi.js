@@ -1513,7 +1513,7 @@ async function charger(frais) {
     const txt = JSON.stringify(json), pareil = SRC === "cache" && !erreurAvant && stock.get(K.cache) === txt;   // 02/12 (Théo) : rien de neuf → pas de 2e dessin (la page ne « saute » plus)
     if (!pareil) recevoir(json); SRC = "api"; dernierAppel = Date.now(); inchange = pareil;
     if (stock.set(K.cache, txt) !== false) stock.set(K.cacheLe, String(Date.now()));   // 17/12/2026 (check-up) : stockage plein → l'ancienne copie garde son heure
-    setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); departArtemaAuto(); }, 0);
+    setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); departArtemaAuto(); reprendrePointArtema(); }, 0);
   } catch (e) {
     if (perime()) return;
     erreur = (e && e.message) || String(e);
@@ -7690,6 +7690,10 @@ function nomParDefaut() {
 }
 async function posterFichier(corps) {
   if (simulationM()) return { ok: false, erreur: "simulation", message: MSG_SIM };
+  // 30/12/2026 (Théo : « Le fichier est occupé, réessaie dans un instant ») : dans ce cas rien n'a été écrit → l'appli réessaie toute seule, 2 fois
+  for (let i = 0; ; i++) { const rep = await posterUneFois(corps); if (!rep || rep.erreur !== "occupe" || i >= 2) return rep; await new Promise(f => setTimeout(f, 2500)); }
+}
+async function posterUneFois(corps) {
   const ctrl = window.AbortController ? new AbortController() : null;
   const minuteur = setTimeout(() => { if (ctrl) ctrl.abort(); }, 45000);
   try {
@@ -9848,6 +9852,7 @@ function ouvrirPointArtema(k, dMod) {
     if (x.m) { const pt = etatArtema().partsA(dMod), calc = x.u && pt > 0 ? x.u * pt : null;   // v22.89 : total enregistré différent du calcul (déjà corrigé à la main) → on le montre tel quel
       if (!calc || Math.abs(x.m - calc) > .5) { PA.ligne = saisieNombre(x.m, 2); PA.ligneMain = true; } }
   }
+  if (paGarde) { const g = paGarde; paGarde = null; if (g.adr === adresse() && (!dMod || dMod === g.S.date)) PA = Object.assign({}, g.S); }   // 30/12/2026 : la saisie refusée revient remplie
   // v22.74 (Théo, 10/12/2026) : chaque mois, juste la valeur d'UNE part (celle de l'appli de la banque) ; le niveau de l'indice seulement en décembre (ou sur demande)
   // v22.78 (Théo) : la case de l'indice est toujours là, facultative (attendue seulement au point annuel de décembre), avec le lien vers la page de l'indice
   PA.annuel = !!(PA.mod && PA.mod.n) || k === "artemaActuel" || aujourdhuiISO().slice(5, 7) === "12" || rappelsFichier().some(x => cleRappel(x.nom) === "artemaActuel" && rappelDu(x)); PA.indice = true;
@@ -9997,62 +10002,97 @@ function majPA() {
   btn.textContent = (a.avert || PA.forcer) && PA.arme ? "Oui, enregistrer quand même" : lib;
   btn.classList.toggle("arme", !!((a.avert || PA.forcer) && PA.arme));
 }
-/** envoi : l'ordre « Relevé » ARTEMA (action « ordre ») puis le niveau (action « artema », quoi « actuel ») ; une alerte demande un 2e appui */
+/* ---- envoi du Point Artema : la fenêtre se ferme tout de suite, l'enregistrement continue derrière (30/12/2026, Théo : « pourquoi l'enregistrement est très long et pas immédiat ? »).
+   Avant : 2 ou 3 envois, dont 2 en même temps ; le fichier n'en traite qu'un à la fois, le 2e attendait 20 s puis était refusé (« occupé »).
+   Renvoyer le même point ne double jamais rien (relevé, niveau et parts du même jour se remplacent). ---- */
+let paEnvoi = null, paGarde = null;   // l'envoi en cours ; la saisie refusée, rouverte remplie
+const clePaAttente = () => cleStock("paAttente");
 async function envoyerPA() {
   if (!PA) return;
   const a = Object.assign({}, analysePA()); if (a.bloque) return;
   if (PA.mod) {   // v22.87 : en modification, on n'envoie que ce qui change
     if (a.v !== null && (PA.mod.m ? Math.abs(a.total - PA.mod.m) < .005 : PA.mod.u && Math.abs(a.v - PA.mod.u) < .005)) a.v = null;   // v22.89 : c'est le total de la ligne qui compte (part ou ligne corrigée)
     if (a.n !== null && PA.mod.n && Math.abs(a.n - PA.mod.n) < .005 && (a.seance || "") === (PA.mod.id || "")) a.n = null;
-    if (a.v === null && a.n === null) { fermerPointArtema(); toast("Rien n'a changé."); return; }
+    if (a.v === null && a.n === null && !a.q) { fermerPointArtema(); toast("Rien n'a changé."); return; }
   }
   if ((a.avert || PA.forcer) && !PA.arme) { PA.arme = true; majPA(); $f("pa-envoyer").focus(); return; }
-  const btn = $f("pa-envoyer"); btn.disabled = true; btn.textContent = "Enregistrement…";
-  const date = PA.date, env = envQuintessa(), faits = [];
-  let probleme = "";
-  const E0q = etatArtema().partsQ;
-  if (a.q && !(E0q && Math.abs(E0q.n - a.q) < 1e-7 && E0q.d <= date)) {   // 12/12/2026 : la « Quantité » de la banque, gardée par ton fichier
-    const rq = await posterFichier({ action: "artema", quoi: "parts", parts: a.q, date });
-    if (rq.erreur === "cle") { cleRefusee(rq.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
-    if (!rq.ok) { PA.erreur = "Nombre de parts non enregistré : " + (/Niveau de l'indice/.test(rq.message || "") ? "ton fichier doit d'abord être mis à jour." : rq.message || "erreur inattendue."); PA.arme = false; majPA(); return; }
-    const ar = (M.parametres = M.parametres || {}).artema = Object.assign({}, (M.parametres || {}).artema); ar.parts = { date, n: a.q }; PA.parts = ""; faits.push("parts");
-    if (a.v === null && a.n === null) { fermerPointArtema(); toast("Nombre de parts enregistré : ta ligne tombera pile."); artSim.v = null; if (vueMoi()) rendre(); charger(true); return; }
+  if (simulationM()) { PA.erreur = MSG_SIM; PA.arme = false; majPA(); return; }
+  if (paEnvoi) { PA.erreur = "Ton point précédent part encore : attends quelques secondes, puis touche Enregistrer."; PA.arme = false; majPA(); return; }
+  const q0 = etatArtema().partsQ, date = PA.date, neuve = a.q && !(q0 && Math.abs(q0.n - a.q) < 1e-7 && q0.d <= date);   // 12/12/2026 : la « Quantité » de la banque, gardée par ton fichier
+  const P = { date, enveloppe: envQuintessa(), parts: neuve ? a.q : null, montant: a.v !== null ? a.total : null, niveau: a.n, seance: a.n !== null ? a.seance || null : null, forcer: !!PA.forcer };
+  if (P.parts === null && P.montant === null && P.niveau === null) { fermerPointArtema(); toast("Rien n'a changé."); return; }
+  const saisie = Object.assign({}, PA);
+  fermerPointArtema();
+  await expedierPA(P, saisie);
+}
+/** montre le point tout de suite dans Moi, l'envoie, puis confirme ; refusé : tout revient comme avant et la saisie se rouvre remplie */
+async function expedierPA(P, saisie) {
+  const M0 = M, copie = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x)), avant = { histoAV: copie(M.histoAV), supports: copie(M.supports), parametres: copie(M.parametres) };
+  const e = paEnvoi = { adr: adresse() }, k = clePaAttente(), fini = () => { if (paEnvoi === e) paEnvoi = null; stock.del(k); };
+  try { stock.set(k, JSON.stringify({ adr: e.adr, t: Date.now(), P })); } catch (x) { /* stockage plein : l'envoi part quand même */ }
+  const reprise = !saisie, dire = [P.montant !== null && "valeur", P.niveau !== null && "niveau", P.parts !== null && P.montant === null && "nombre de parts"].filter(Boolean).join(" et ");
+  appliquerPA(P); artSim.v = null; signalerCloche(); if (vueMoi()) rendre();
+  toast(reprise ? "🎯 Je termine l'envoi de ton point Artema…" : "🎯 Point Artema : envoi à ton fichier…");
+  let rep = await posterPA(P); if (rep && rep.erreur === "incertain") rep = await posterPA(P);   // pas de réponse : le même point repart, sans risque de doublon
+  fini();
+  if (e.adr !== adresse()) return;   // on a changé de fichier entre-temps
+  if (rep.ok) {
+    appliquerPA(P); signalerCloche(); if (window.SONS && SONS.succes) SONS.succes();
+    toast("✓ Point Artema enregistré : " + dire + "."); if (vueMoi()) rendre(); charger(true); return;
   }
-  // 12/12/2026 : plus d'effacement préalable de l'ancien relevé du jour : le serveur le remplace lui-même (jamais deux relevés le même jour, un appel en moins)
-  // 12/12/2026 (Théo : « ça met 20 secondes ») : la valeur et le niveau partent en même temps (avant : l'un après l'autre)
-  const pRel = a.v !== null ? posterFichier({ action: "ordre", ordres: [{ date, enveloppe: env, type: "Relevé", actif: "ARTEMA", quantite: null, montant: a.total, frais: null }], forcer: !!PA.forcer }) : null;
-  const pNiv = a.n !== null ? posterFichier({ action: "artema", quoi: "actuel", niveau: a.n, date, seance: a.seance || undefined }) : null;
-  if (a.v !== null) {
-    const rep = await pRel;
-    if (rep.erreur === "simulation") { PA.erreur = rep.message; PA.arme = false; majPA(); return; }
-    if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
-    if (rep.ok || rep.erreur === "incertain") {
-      faits.push("releve"); if (PA) { PA.valeur = ""; PA.ligne = ""; PA.ligneMain = false; PA.forcer = false; }
-      if (rep.ok) { const h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA")).concat([[date, "Relevé", "ARTEMA", a.total]]); const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= (etatArtema().releve || "")) r.valeur = a.total; }
-      else probleme = "La valeur a peut-être été enregistrée : vérifie l'Historique (➕) avant de la renvoyer.";
-    } else if (rep.erreur === "avertissement") { PA.forcer = rep.message || "Ton fichier demande une confirmation."; PA.arme = false; majPA(); return; }
-    else { PA.erreur = (PA.efface ? "L'ancienne valeur a été effacée mais la nouvelle n'est pas encore enregistrée (" + (rep.message || "erreur inattendue") + ") : touche Enregistrer pour la renvoyer." : "Valeur non enregistrée : " + (rep.message || "erreur inattendue.")); PA.arme = false; majPA(); return; }
+  if (M === M0) Object.assign(M, avant);
+  if (rep.erreur !== "cle") charger(true);   // une partie a pu passer : on relit le fichier
+  signalerCloche(); if (vueMoi()) rendre();
+  if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
+  const S = saisie || saisieDePA(P); S.arme = false; S.erreur = ""; S.forcer = false;
+  if (rep.erreur === "avertissement") S.forcer = rep.message || "Ton fichier demande une confirmation.";
+  else S.erreur = "Pas encore enregistré : " + String(rep.message || "erreur inattendue.").replace(/ : c'est peut-être.*$/, ".") + " Ta saisie est gardée : touche Enregistrer (rien ne sera compté deux fois).";
+  paGarde = { adr: adresse(), S };
+  const libre = !PA && ![...document.querySelectorAll(".voile")].some(x => !x.hidden && x.getClientRects().length);
+  if (libre && vueMoi()) ouvrirPointArtema(S.cle || null); else toast("🎯 Ton point Artema n'est pas encore enregistré : rouvre « Point Artema », ta saisie est gardée.", { reste: true });
+}
+function saisieDePA(P) { return { valeur: "", ligne: P.montant !== null ? saisieNombre(P.montant, 2) : "", ligneMain: P.montant !== null, niveau: P.niveau !== null ? saisieNombre(P.niveau, 2) : "", parts: P.parts !== null ? saisieNombre(P.parts, 5) : "", date: P.date, seance: P.seance || "", seanceMain: !!P.seance, cle: "", annuel: P.niveau !== null, indice: true }; }
+/** un seul envoi (fichier V18) ; fichier pas encore à jour : l'un après l'autre, jamais en même temps */
+async function posterPA(P) {
+  if (Number(M.version) >= 18) return posterFichier(Object.assign({ action: "pointArtema" }, P));
+  const suite = [];
+  if (P.parts !== null) suite.push({ action: "artema", quoi: "parts", parts: P.parts, date: P.date });
+  if (P.montant !== null) suite.push({ action: "ordre", ordres: [{ date: P.date, enveloppe: P.enveloppe, type: "Relevé", actif: "ARTEMA", quantite: null, montant: P.montant, frais: null }], forcer: P.forcer });
+  if (P.niveau !== null) suite.push({ action: "artema", quoi: "actuel", niveau: P.niveau, date: P.date, seance: P.seance || undefined });
+  for (const c of suite) { const rep = await posterFichier(c); if (!rep.ok) return c.quoi === "parts" && /Niveau de l'indice/.test(rep.message || "") ? Object.assign({}, rep, { message: "ton fichier doit d'abord être mis à jour." }) : rep; }
+  return { ok: true };
+}
+/** le point dans les chiffres affichés, en attendant la relecture du fichier (sans rien doubler si on le refait) */
+function appliquerPA(P) {
+  const faits = [], date = P.date, neuf = () => { const ar = Object.assign({}, (M.parametres || {}).artema); (M.parametres = M.parametres || {}).artema = ar; return ar; };
+  if (P.parts !== null) { neuf().parts = { date, n: P.parts }; faits.push("parts"); }
+  if (P.montant !== null) {
+    const der = etatArtema().releve || "", h = (M.histoAV = M.histoAV || {}); h.ordres = (h.ordres || []).filter(o => !(String(o[0]).slice(0, 10) === date && o[1] === "Relevé" && o[2] === "ARTEMA")).concat([[date, "Relevé", "ARTEMA", P.montant]]);
+    const r = (M.supports || []).find(x => /artema/i.test(x.nom || "")); if (r && date >= der) r.valeur = P.montant; faits.push("releve");
   }
-  if (a.n !== null) {
-    const rep = await pNiv;
-    if (rep.erreur === "simulation") { if (PA) { PA.erreur = rep.message; PA.arme = false; majPA(); } return; }
-    if (rep.erreur === "cle") { cleRefusee(rep.message); fermerPointArtema(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
-    if (rep.ok) {
-      faits.push("artemaActuel");
-      const ar = (M.parametres = M.parametres || {}).artema = Object.assign({}, (M.parametres || {}).artema);
-      if (!ar.date || date >= String(ar.date).slice(0, 10)) { ar.actuel = a.n; ar.date = date; }   // v22.87 : corriger un point plus ancien ne remplace pas le niveau actuel
-      if (Array.isArray(ar.histo)) ar.histo = ar.histo.filter(x => String(x[0]).slice(0, 10) !== date).concat([a.seance ? [date, a.n, a.seance] : [date, a.n]]);
-    } else {
-      if (PA) { PA.erreur = (faits.length ? "Valeur enregistrée. " : "") + "Niveau non enregistré : " + (rep.message || "erreur inattendue."); PA.arme = false; PA.niveau = String(PA.niveau); rendrePA(); }
-      marquerFaits(faits); signalerCloche(); if (faits.length) charger(true);
-      return;
-    }
+  if (P.niveau !== null) {
+    const ar = neuf(); if (!ar.date || date >= String(ar.date).slice(0, 10)) { ar.actuel = P.niveau; ar.date = date; }   // v22.87 : corriger un point plus ancien ne remplace pas le niveau actuel
+    if (Array.isArray(ar.histo)) ar.histo = ar.histo.filter(x => String(x[0]).slice(0, 10) !== date).concat([P.seance ? [date, P.niveau, P.seance] : [date, P.niveau]]); faits.push("artemaActuel");
   }
   marquerFaits(faits);
-  fermerPointArtema();
-  if (window.SONS && SONS.succes && !probleme) SONS.succes();
-  toast(probleme || (faits.length > 1 ? "Point Artema enregistré : valeur et niveau." : faits[0] === "releve" ? "Point Artema enregistré : ta ligne est à jour." : "Niveau de l'indice enregistré."));
-  artSim.v = null; signalerCloche(); if (vueMoi()) rendre(); charger(true);
+}
+/** appli fermée pendant l'envoi : à l'ouverture suivante (moins de 24 h), on regarde dans le fichier relu ; ce qui manque repart tout seul, une saisie faite depuis n'est jamais écrasée */
+async function reprendrePointArtema() {
+  try {
+    if (paEnvoi || PA || !M || simulationM() || !aArtema()) return;
+    const k = clePaAttente(), x = JSON.parse(stock.get(k) || "null"); if (!x) return;
+    stock.del(k); if (!x.P || x.adr !== adresse() || !(Date.now() - x.t < 864e5)) return;
+    const P = Object.assign({}, x.P), ar = (M.parametres || {}).artema || {}, duJour = l => String(l[0]).slice(0, 10) === P.date;
+    // déjà dans le fichier → rien à renvoyer ; un AUTRE chiffre à cette date (correction pas partie, ou saisie faite depuis ailleurs) → c'est toi qui décides
+    let autre = false; const juger = (lu, voulu, tol) => { if (lu === undefined) return voulu; if (Math.abs(+lu - voulu) > tol) autre = true; return null; };
+    const rl = ((M.histoAV || {}).ordres || []).find(o => duJour(o) && o[1] === "Relevé" && o[2] === "ARTEMA"), nv = (ar.histo || []).find(duJour), pq = ar.parts && String(ar.parts.date).slice(0, 10) >= P.date ? ar.parts.n : undefined;
+    if (P.montant !== null) P.montant = juger(rl && rl[3], P.montant, .005);
+    if (P.niveau !== null) P.niveau = juger(nv && nv[1], P.niveau, .005);
+    if (P.parts !== null) P.parts = juger(pq, P.parts, 1e-6);
+    if (autre) { paGarde = { adr: adresse(), S: saisieDePA(x.P) }; toast("🎯 Ton point Artema du " + frDate(x.P.date) + " n'est peut-être pas parti : rouvre « Point Artema », ta saisie est gardée.", { reste: true }); return; }
+    if (P.montant === null && P.niveau === null && P.parts === null) return;
+    await expedierPA(P, null);
+  } catch (e) { /* jamais bloquant */ }
 }
 let artDoublonEnCours = false;   // jamais deux suppressions en même temps (doublon ou ✕ : elles pourraient effacer les deux relevés)
 /** 12/12/2026 (Théo : « supprimer une ligne si on a fait une erreur, avec une petite croix ») : ✕ dans « Mes points » (moins de 7 jours, comme ✏️)

@@ -80,7 +80,10 @@ function verdictMois(env, k) {
   const fin = k || finGlobale(D, env); if (!fin) return null;
   const du = rendementsDuMois(env, fin).sort((a, b) => b.r - a.r);
   const prev = cleMoins(fin, 1);
-  const attendus = D.personnes.filter(p => aRendement(p, env, prev) || aRendement(p, env, fin)).map(p => p.nom);
+  // 30/12/2026 (Théo : « Nicolas fait partie du jeu ») : depuis décembre 2026, un pilote SANS relevé le mois d'avant (le tout premier) est attendu aussi, 7 jours comme les autres ;
+  // pas s'il a déjà envoyé son relevé sans rien d'investi (ligne « pct » sans rendement).
+  const nouveauAttendu = p => env === 0 && fin >= 202612 && !delaiReleveDepasse(fin) && !p.rows.some(r => r[0] === fin && r[4] === "pct");
+  const attendus = D.personnes.filter(p => aRendement(p, env, prev) || aRendement(p, env, fin) || nouveauAttendu(p)).map(p => p.nom);
   const manquent = attendus.filter(n => !du.some(x => x.nom === n));
   const delai = manquent.length > 0 && delaiReleveDepasse(fin);   // v20.31 (Théo, 24/11) : 7 jours après le jour du relevé, le mois se joue sans le retardataire
   if (du.length < 2) return manquent.length && du.length ? { k: fin, env, du, manquent, complet: false } : null;
@@ -144,7 +147,8 @@ function brancherVerdict(v) {
     const k = +b.dataset.vk, l = moisVerdict(ETAT.env);
     VK = k === l[l.length - 1] ? null : k;
     const nv = verdictMois(ETAT.env, k);
-    boite.classList.remove("calme"); boite.innerHTML = carteVerdict(nv); brancherVerdict(nv); compterChiffres(boite);
+    const rid = rideauVerdict(nv);   // 30/12/2026 : la flèche « mois suivant » ne dévoile jamais une course pas encore regardée
+    boite.classList.remove("calme"); boite.innerHTML = rid ? htmlRideauVerdict(rid) : carteVerdict(nv); brancherVerdict(nv); if (!rid) compterChiffres(boite);
   }));
 }
 

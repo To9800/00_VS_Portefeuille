@@ -18,7 +18,7 @@ const ECH_ETATS = {
   fouille:        ["oui",       "oui",       "ok"],
   enquete:        ["oui",       "oui",       "ok"],
   photo27:        ["oui",       "oui",       "ok",   "captures validées le 11/12, chaque 8 en 2027"],
-  ori27:          ["oui",       "oui",       "ok",   "captures validées le 11/12, une seule tentative"],
+  ori27:          ["oui",       "oui",       "ok",   "ouvre le 16 (février : le 14), une seule tentative"],
   annonce20:      ["oui",       "oui",       "ok",   "captures validées le 11/12, chaque 20 en 2027"],
   manche:         ["oui",       "oui",       "ok"],
   saison27:       ["oui",       "oui",       "ok"],
@@ -32,7 +32,7 @@ const ECH_ETATS = {
   awards27:       ["oui",       "oui",       "?"],
   votemi27:       ["oui",       "oui",       "?"],
   va27:           ["oui",       "oui",       "?"],
-  bascule2028:    ["à faire",   "oui",       "?",    "branchement 2028 à faire"],
+  bascule2028:    ["oui",       "oui",       "ok",   "branchée le 17/12 (v24.01), jusqu'en 2050"],
   cartes2028:     ["oui",       "oui",       "ok"],
   cartes2029:     ["oui",       "oui",       "?"],
   cartes2030:     ["oui",       "oui",       "?"]
@@ -43,16 +43,16 @@ const ECH_CHANTIERS = [
   //  état        validé       icône  intitulé                                   petite note                                       clé                 séances  quand (avant 1er janvier « noel » | « 2027 » | « plus tard »)
   // 🔝 CE QUI RESTE, par priorité (mis à jour le 17/12/2026 : Théo a tout validé, « pour éviter d'avoir 66 chantiers ») ; tout en bas, ce qui est fait
   // avant le 1er janvier
-  ["en cours", "à valider", "🌀", "Variantes des Failles plus douces", "pause + zone sûre au changement, houle au surf, brouillard qui s'épaissit, vent qu'on sent, toile entre les mondes", "ch-failles-douces", 1, "noel"],
-  ["en cours", "à valider", "💀", "Finale du Fléau : éclats bleus jamais en même temps que les rouges", "retour de tes essais du 17/12", "ch-fleau-eclats", 1, "noel"],
+  ["fait", "oui", "🌀", "Variantes des Failles plus douces", "✅ v24.00 · pause + zone sûre au changement, houle au surf, brouillard qui s'épaissit, vent qu'on sent, toile entre les mondes", "ch-failles-douces", 1, "noel"],
+  ["fait", "oui", "💀", "Finale du Fléau : éclats bleus jamais en même temps que les rouges", "✅ v24.00 · retour de tes essais du 17/12", "ch-fleau-eclats", 1, "noel"],
   ["fait", "oui", "🩺", "Check-up de Moi", "✅ v24.13 · petites corrections, point rouge et 2 défauts, pour toi et les autres joueurs (validé le 18/12)", "ch-checkup-moi", 1, "noel"],
   ["fait", "oui", "🧹", "Retours du 17/12", "✅ carte du grand jeu en simulation, Butin et Succès plus compacts, messages des incursions plus clairs", "ch-retours-17", 1, "noel"],
   ["à faire", "oui", "🎬", "À toi : mettre à jour puis envoyer les vidéos (Bourse vers le 18/12, puis jeux)", "Bourse : Fusée au lieu du Flair, 24 succès ; 12 univers : sans numéro d'épisode, nouveau Gant ; jeux : + course d'orientation", "ch-videos-maj", 0, "noel"],
   // pendant 2027
-  ["à faire", "oui", "📈", "Artema : décalage d'une séance", "quand il y aura assez de points (10), vérifié avec l'outil 🔍", "ch-artema-decalage", 1, "2027"],
+  ["fait", "oui", "📈", "Artema : décalage d'une séance", "✅ confirmé le 30/12 avec tes 10 points (v24.63)", "ch-artema-decalage", 1, "2027"],
   // 2028 et après
-  ["à faire",  "oui", "🔌", "Brancher 2028 sur le championnat",         "+ diapo « nouvelle année » chaque 1er janvier", "ch-branchement-2028", 3, "plus tard"],
-  ["à faire",  "oui", "📜", "Calendriers de 2028 à 2050",               "après 2030 : circuits tirés au hasard une fois pour toutes", "ch-calendriers", 3, "plus tard"],
+  ["fait",     "oui", "🔌", "Brancher 2028 sur le championnat",         "✅ v24.01 + serveur V193 · et la petite carte « ce qui change » chaque 1er janvier", "ch-branchement-2028", 3, "plus tard"],
+  ["fait",     "oui", "📜", "Calendriers de 2028 à 2050",               "✅ v24.01 · après 2030, les 36 cartes de 2028 à 2030 tournent en boucle", "ch-calendriers", 3, "plus tard"],
   ["à faire",  "oui", "🔥", "Paliers qui durcissent sur tous les grands jeux", "", "ch-paliers", 2, "plus tard"],
   ["à faire",  "oui", "🎨", "12 nouveaux décors de petits jeux pour 2028", "", "ch-decors-2028", 3, "plus tard"],
   ["à faire",  "oui", "🎄", "Avent 2028, 2029, 2030…",                  "jeux repris avec d'autres habillages et des règles qui changent (miroir, vent…)", "ch-avent-futur", 2, "plus tard"],
@@ -148,7 +148,7 @@ function echEvenements() {
   add(ap("avent"), "🎄", "Calendrier de l'Avent 2026 : une case par jour", "avent26", { fin: apFin("avent"), voir: "data-baavent" });
   add(apFin("avent"), "🎄", "Dernier jour de l'Avent 2026", "avent26");
   if (apFin("avent")) add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26", { voir: "data-baroinoel" });   // 👑 la cérémonie (js/43-roi-noel.js) ; 16/12/2026 (Théo) : plus de ligne « archives »
-  if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); add(VN.resultats, "🏆", "Résultats du vote de Noël", "votenoel"); }
+  if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); }   // 30/12/2026 (Théo) : plus de ligne « Résultats » le 1/1 (déjà vus dès le 5e vote ; rangés dans 🏆 Classement depuis le 28/12)
   // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"], orientation: ["🧭", "Course d'orientation", "ori27"] };
   const P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : null;

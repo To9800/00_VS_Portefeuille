@@ -45,7 +45,8 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
   { const { p, ctx } = await page(b);
     ok(await p.evaluate(() => BATTERIE.mode() === "eco" && document.documentElement.classList.contains("anim-eco")), "mode par défaut : Économie");
     await p.evaluate(course2D); await p.waitForTimeout(1500); let e = await etat2D(p);
-    ok(!e.absente && !e.pause && !e.dort && !e.piDort, "Économie · arrivée sur la course : décor de la piste 2D animé " + JSON.stringify(e));
+    const roule = await p.evaluate(() => GP_INST.api.enCours());   // v24.65 : la course part toute seule → décor figé dès le départ ; sinon animé 5 s
+    ok(!e.absente && (roule ? e.pause && e.dort && e.piDort : !e.pause && !e.dort && !e.piDort), "Économie · arrivée sur la course : décor " + (roule ? "figé (la course roule) " : "animé ") + JSON.stringify(e));
     await p.waitForTimeout(5500); e = await etat2D(p);
     ok(e.pause && e.dort && e.piDort, "Économie · après 5 s : décor figé (SMIL en pause, têtes et effets en pause) " + JSON.stringify(e));
     ok(await p.evaluate(() => { const s = document.querySelector("svg.p2-svg"); return s.querySelectorAll("*").length > 50 && s.getBoundingClientRect().height > 100; }), "Économie · figé mais complet : la piste reste dessinée");
@@ -91,6 +92,9 @@ const course2D = () => { ETAT.podium = "gp"; ETAT.gp2d = "1"; allerA("trophees")
     await p.evaluate(() => { const bt = document.querySelector("#gp-plein-gros, #gp-plein"); if (bt) bt.click(); }); await p.waitForTimeout(12500); e = await etat2D(p);
     ok(e.plein && !e.pause && !e.dort, "Économie · plein écran : décor animé, même après 12 s sans toucher " + JSON.stringify(e));
     ok(!e.repos, "Économie · plein écran : jamais de mode repos");
+    await p.evaluate(() => { const a = GP_INST.api, c = a.courant(), f = {}; Object.keys(c).forEach(k => f[k] = (c[k] || 0) + .3); a.jouer(c, f, 3000); }); await p.waitForTimeout(500); e = await etat2D(p);
+    ok(e.plein && e.pause && e.dort, "Économie · plein écran, une course roule : décor figé " + JSON.stringify(e));
+    await p.waitForTimeout(4200); e = await etat2D(p); ok(e.plein && !e.pause, "Économie · plein écran, course finie : le décor repart " + JSON.stringify(e));
     await p.evaluate(() => { if (typeof fermerPleinGP === "function") fermerPleinGP(); }); await p.waitForTimeout(1500); e = await etat2D(p);
     ok(!e.plein && e.pause, "Économie · plein écran fermé : la piste de la page est figée " + JSON.stringify(e));
     // la page de la course au repos (mode repos atteint) : presque rien

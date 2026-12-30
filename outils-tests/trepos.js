@@ -25,6 +25,10 @@ const ko = [], ok = (c, m) => { console.log((c ? "OUI " : "NON ") + m); if (!c) 
   const cpu = async ms => { const m = async () => (await cdp.send("Performance.getMetrics")).metrics.find(x => x.name === "TaskDuration").value; const a = await m(); await p.waitForTimeout(ms); return Math.round((await m() - a) / (ms / 1000) * 100); };
   const etat = () => p.evaluate(() => ({ repos: document.body.classList.contains("repos"), svg: [...document.querySelectorAll("svg.p2-svg")].map(s => s.animationsPaused()) }));
   const nSvg = await p.evaluate(() => document.querySelectorAll("svg.p2-svg").length);
+  // v24.65 : pendant une course en 2D le décor est figé, même touché ; on vérifie, puis on attend l'arrivée
+  if (await p.evaluate(() => !!(GP_INST && GP_INST.api.type === "2d" && GP_INST.api.enCours()))) { await p.evaluate(() => ["touchstart", "touchend"].forEach(t => document.querySelector("svg.p2-svg").dispatchEvent(new Event(t, { bubbles: true })))); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => ({ roule: GP_INST.api.enCours(), fige: document.querySelector("svg.p2-svg").animationsPaused() })); ok(!r.roule || r.fige, "course en cours : décor figé, même touché (v24.65) " + JSON.stringify(r)); }
+  await p.waitForFunction(() => !(GP_INST && GP_INST.api.enCours()), null, { timeout: 90000 }); await p.waitForTimeout(300);
   await p.evaluate(() => ["touchstart", "touchend"].forEach(t => document.querySelector("svg.p2-svg").dispatchEvent(new Event(t, { bubbles: true }))));   // 02/12 : repos à 5 s, la mesure « active » part d'un toucher SUR la piste
   const actif = await cpu(3500); let e = await etat();
   ok(nSvg > 0 && !e.repos && e.svg.every(x => !x), "page de la course, on vient de toucher : animations en marche (" + actif + " % du processeur) " + JSON.stringify(e));

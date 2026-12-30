@@ -99,7 +99,8 @@ function sharpeTxt(s) { return s.n < RECUL || !ok(s.sharpe) ? "—" : F2.format(
 function pts(v) { if (!ok(v)) return "—"; const r = Math.round(v * 1000); return sg(r) + F1.format(Math.abs(v * 100)) + NB + "pt" + (Math.abs(v * 100) >= 2 ? "s" : ""); }
 /** v21.39 (Théo, 01/12) · le chiffre d'un indice pour le mois k est PROVISOIRE tant que ce mois n'est pas fini (heure de Paris) : le cours de fin de mois
  *  n'existe qu'après la clôture du dernier jour de bourse (ex. 30/11 : −2,2 % le jour, −0,8 % le soir). Il se fige le 1er du mois suivant. */
-function moisProvisoire(k) { const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1; return k >= kc; }
+// v24.65 (Théo, 30/12/2026) : le Sheet prend désormais le cours du jour même le soir du relevé (avant : celui de la veille jusqu'au lendemain) → plus « provisoire » dès 19 h ce soir-là
+function moisProvisoire(k) { const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1; if (k !== kc) return k > kc; const r = jourReleve(d.getFullYear(), d.getMonth() + 1); r.setHours(19, 0, 0, 0); return d < r; }
 function sens(v) { return !ok(v) || Math.abs(v) < 1e-9 ? "flat" : v > 0 ? "up" : "down"; }
 function esc(t) { return String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 /** trésor compact, 26/11 · où poser une fenêtre : dans l'élément en plein écran s'il y en a un (le navigateur ne montre rien d'autre), sinon dans la page */

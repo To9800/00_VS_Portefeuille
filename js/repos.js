@@ -12,7 +12,7 @@
      1. Le décor de la course (piste 2D : SMIL + animations CSS de la piste, des têtes et des effets ; décor 3D : voir piste.js) ne bouge que
         5 s après l'arrivée sur la page de la course, 5 s après un toucher SUR LA PISTE (pas ailleurs), toujours en plein écran (.gp-plein)
         et pendant une course qui roule en 3D. Le reste du temps il est figé mais complet. Une piste hors de l'écran est toujours en pause.
-        10/12/2026 (Théo) : une course en 2D sur la page ne réveille plus le décor (il garde ses 5 s, puis reste figé) ; seules les voitures (et les têtes qui les suivent) roulent
+        v24.65 (Théo, 30/12/2026) : pendant une course en 2D, sur la page ou en plein écran, le décor est figé du départ à l'arrivée ; seules les voitures (et les têtes qui les suivent) roulent
         jusqu'à l'arrivée (mesuré au processeur ralenti ×4 : 21-28 → 41-45 images/s).
      2. Le mode repos : REPOS_MS (5 s, Théo 02/12 ; avant 10 s) sans toucher l'écran → les autres animations décoratives (CSS de main et du calendrier fermé) s'arrêtent ;
         le moindre geste les relance (mais ne réveille pas la piste : c'est la règle 1 qui décide pour elle).
@@ -23,7 +23,7 @@
 (() => {
   const REPOS_MS = 5000, EVEIL_MS = 5000,   /* Théo, 02/12 (nuit) : 5 s au lieu de 10 */ CLE = "versus.anim", MODES = ["complet", "eco", "aucune"];
   const lireMode = () => { try { const m = localStorage.getItem(CLE); return MODES.includes(m) ? m : "eco"; } catch (e) { return "eco"; } };
-  let MODE = lireMode(), dernier = Date.now(), dort = false, reveil2D = Date.now() + EVEIL_MS, present2D = false;
+  let MODE = lireMode(), dernier = Date.now(), dort = false, reveil2D = Date.now() + EVEIL_MS, present2D = false, vue2D = 0;
   const html = document.documentElement;
   const poserClasse = () => MODES.forEach(m => html.classList.toggle("anim-" + m, m === MODE));
   poserClasse();
@@ -52,7 +52,7 @@
   /** une course roule (départ, dépassements) sur cette piste */
   const courseRoule = api => { try { const a = api || (typeof GP_INST !== "undefined" && GP_INST ? GP_INST.api : null); return !!(a && a.enCours && a.enCours() && !(a.suspendu && a.suspendu())); } catch (e) { return false; } };
 
-  /** une course roule en 2D sur la carte de la page Course (pas en plein écran) : les voitures avancent seules (JS), le décor n'a pas à bouger */
+  /** une course roule en 2D sur la carte de la page Course (plein écran compris) : les voitures avancent seules (JS), le décor n'a pas à bouger */
   const course2DPage = el => { try { if (!el.closest("#gp-piste")) return false; const a = typeof GP_INST !== "undefined" && GP_INST ? GP_INST.api : null; return !!(a && a.type === "2d" && courseRoule(a)); } catch (e) { return false; } };
 
   /* ---------- 1. le décor de la piste (2D surtout ; les têtes et effets CSS de la page de la course, en 2D comme en 3D) ---------- */
@@ -61,8 +61,9 @@
     if (MODE === "aucune" || document.hidden || !affiche(el) || !visible(el)) return false;
     if (api && api.cachee && api.cachee()) return false;   // onglet quitté (js/7-bilan.js, endormirGP)
     if (MODE !== "complet" && typeof gcDecorFige === "function" && gcDecorFige(el)) return false;   // v22.18 (Théo, 05/12 : « la course est un peu saccadée ») : pendant la grande course en 2D, le décor reste figé (complet), même en plein écran
-    if (MODE === "complet" || el.closest(".gp-plein")) return true;
-    if (course2DPage(el)) return Date.now() < reveil2D;   // 10/12 (Théo) : sur la page, une course en 2D ne réveille plus le décor ; passé ses 5 s, il reste figé et seules les voitures (et leurs têtes) roulent jusqu'à l'arrivée
+    if (MODE === "complet") return true;
+    if (course2DPage(el)) { reveil2D = 0; return false; }   // v24.65 (Théo, 30/12/2026 : « corrige le décor qui bouge pendant la course ») : figé dès le départ (avant, les 5 s de l'arrivée sur la page couraient encore), en plein écran aussi ; un toucher ne le réveille qu'après l'arrivée
+    if (el.closest(".gp-plein")) return true;
     return Date.now() < reveil2D || courseRoule(api);
   }
   function majPistes() {
@@ -70,8 +71,9 @@
       if (DEFILE) return;   // v24.29 : rien ne change pendant un défilement (changer l'état de la piste recalculait le style de ses ~2 000 dessins) ; remis à jour 1 s après
       // arrivée sur la page de la course : une piste vient d'apparaître (onglet, sous-onglet, ouverture de l'appli) → 5 s de décor animé
       const pi = document.getElementById("gp-piste"), p = affiche(pi);
-      if (p && !present2D) reveil2D = Date.now() + EVEIL_MS;
-      present2D = p;
+      // v24.65 : pas quand la page se redessine toute seule (arrivée d'une course : la piste disparaît un instant)
+      if (p && !present2D && Date.now() - vue2D > 1500) reveil2D = Date.now() + EVEIL_MS;
+      present2D = p; if (p) vue2D = Date.now();
       svgs().forEach(s => { const on = eveillee(s, s._api);
         try { const pa = s.animationsPaused(); if (on && pa) s.unpauseAnimations(); else if (!on && !pa) s.pauseAnimations(); } catch (e) { }
         const b = s.parentNode; if (b && b.classList) b.classList.toggle("p2-dort", !on); });

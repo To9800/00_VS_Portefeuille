@@ -14009,16 +14009,25 @@
       const AIL = "M-306 -142Q-244 -150 -172 -138L-170 -120Q-240 -128 -304 -122Z", DER = "M-314 -152Q-306 -156 -300 -150L-298 -98Q-306 -94 -314 -98Z";
       const CAP = "M-238 -36Q-242 -76 -212 -90Q-190 -97 -168 -90Q-138 -76 -142 -36Q-160 -28 -176 -34Q-190 -26 -206 -33Q-222 -27 -238 -36Z";
       const roue = (x0, y0, R, col) => '<circle cx="' + x0 + '" cy="' + y0 + '" r="' + R + '" fill="#0B0C10" ' + INK + '/><circle cx="' + x0 + '" cy="' + y0 + '" r="' + O.f(R * .86) + '" fill="none" stroke="#2A2C34" stroke-width="2"/><circle cx="' + x0 + '" cy="' + y0 + '" r="' + O.f(R * .56) + '" fill="' + col + '" stroke="#FFFFFF" stroke-width="2.4"/><circle cx="' + x0 + '" cy="' + y0 + '" r="' + O.f(R * .15) + '" fill="#141215"/>';
-      const reveler = n => { fait = true; O.son("bache"); const col = (x.V[n] && x.V[n].couleur) || "#4C9AFF";
-        // la monoplace révélée : même place et même échelle que la bâche peinte (elle la recouvre entièrement, museau compris)
-        const auto = O.cache('<g transform="translate(' + MX + " " + MY + ") scale(" + S + ')"><ellipse cx="40" cy="-60" rx="380" ry="96" fill="' + col + '" opacity=".28"/>' +
+      /* v24.64 (Théo, 30/12/2026 : « laisse la voiture de Noël à la couleur du vainqueur ») · la voiture reste découverte. Elle vit dans le décor, juste
+         au-dessus de l'image peinte. QUI = les vainqueurs de la vraie manche ; FIXE = leur résultat est connu ET déjà vu sur cet appareil (js/4-grandprix.js) :
+         sans cela, rien ne le montre avant l'arrivée. Une course (raz) remet la bâche, l'arrivée la retire ; une démonstration ne laisse rien sur la carte. */
+      let AUTO = null, QUI = [], FIXE = false;
+      const image = x.svg.querySelector("image"), oterAuto = () => { if (AUTO) AUTO.g.remove(); AUTO = null; };
+      const poserAuto = (noms, op) => { const cle = noms.join("|"); if (AUTO && AUTO.cle === cle) return AUTO.g; oterAuto();
+        const cs = noms.map(n => (x.V[n] && x.V[n].couleur) || "#4C9AFF"), L = cs.length;   // ex æquo : une bande par vainqueur
+        const g = O.el((L > 1 ? '<defs><linearGradient id="g6-exaequo" gradientUnits="userSpaceOnUse" x1="-314" y1="0" x2="370" y2="0">' + cs.map((c, i) => '<stop offset="' + i / L + '" stop-color="' + c + '"/><stop offset="' + (i + 1) / L + '" stop-color="' + c + '"/>').join("") + "</linearGradient></defs>" : "") + monoplace(L > 1 ? "url(#g6-exaequo)" : cs[0]), image.parentNode);
+        g.setAttribute("class", "p2-gagnante"); g.dataset.noms = cle; g.setAttribute("opacity", op); image.after(g); AUTO = { cle, g }; return g; };
+      // la monoplace révélée : même place et même échelle que la bâche peinte (elle la recouvre entièrement, museau compris)
+      const monoplace = col => '<g transform="translate(' + MX + " " + MY + ") scale(" + S + ')"><ellipse cx="40" cy="-60" rx="380" ry="96" fill="' + col + '" opacity=".28"/>' +
           '<path d="M-262 -124V-46M-212 -128V-56" stroke="#1A1B22" stroke-width="6.5" stroke-linecap="round"/><path d="' + AIL + '" fill="' + col + '" ' + INK + '/><path d="' + DER + '" fill="#14121A"/>' +
           '<path d="M-262 -10L-266 -42Q-210 -50 -160 -62Q-100 -80 -62 -108L-48 -130L-34 -106Q-26 -92 -6 -88Q24 -100 54 -92Q84 -82 112 -72L160 -62Q250 -50 356 -28L358 -16Q250 -14 160 -12Q80 -6 -40 -12Q-140 -6 -262 -10Z" fill="' + col + '" ' + INK + '/>' +
           '<path d="M-262 -16Q-40 -20 160 -18L330 -20" stroke="#14121A" stroke-width="9" fill="none"/><path d="M-200 -46Q-60 -60 110 -54L300 -36" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round" opacity=".75"/>' +
           '<ellipse cx="-50" cy="-118" rx="7" ry="9" fill="#14121A"/><circle cx="16" cy="-98" r="15" fill="#F4F4F4" ' + INK + '/><path d="M6 -102H30V-94H8Z" fill="#14121A"/><path d="M-22 -100Q18 -124 62 -96" stroke="#1A1B22" stroke-width="6" fill="none" stroke-linecap="round"/>' +
-          '<circle cx="-110" cy="-58" r="17" fill="#FFFFFF" ' + INK + '/><text x="-110" y="-50" text-anchor="middle" style="font: 900 24px sans-serif; stroke: none" fill="#14121A">1</text>' +
+          '<circle cx="-110" cy="-58" r="17" fill="#FFFFFF" ' + INK + '/><text x="-110" y="-50" text-anchor="middle" style="font: 900 24px sans-serif; stroke: none; fill: #14121A">1</text>' +
           roue(-190, -44, 44, col) + roue(214, -40, 40, col) +
-          '<path d="M244 -12Q300 -14 364 -8L364 -1Q300 -4 244 -3Z" fill="' + col + '" ' + INK + '/><path d="M262 -24Q306 -27 354 -20L354 -13Q306 -18 262 -16Z" fill="#14121A"/><path d="M346 -32Q364 -34 368 -26L370 0L344 0Z" fill="' + col + '" ' + INK + '/></g>');
+          '<path d="M244 -12Q300 -14 364 -8L364 -1Q300 -4 244 -3Z" fill="' + col + '" ' + INK + '/><path d="M262 -24Q306 -27 354 -20L354 -13Q306 -18 262 -16Z" fill="#14121A"/><path d="M346 -32Q364 -34 368 -26L370 0L344 0Z" fill="' + col + '" ' + INK + '/></g>';
+      const reveler = n => { fait = true; O.son("bache"); const col = (x.V[n] && x.V[n].couleur) || "#4C9AFF", duo = QUI.length > 1 && QUI.includes(n), auto = poserAuto(duo ? QUI : [n], "0");
         // une copie de la bâche peinte, posée exactement dessus : c'est elle qui frémit puis s'envole
         const bache = O.el('<g><path d="' + BA + '" fill="#E9EDF4" ' + INK + '/><path d="' + AIL + '" fill="#E9EDF4" ' + INK + '/><path d="' + DER + '" fill="#E9EDF4" ' + INK + '/><path d="' + CAP + '" fill="#E9EDF4" ' + INK + '/><path d="M-48 -126Q-80 -70 -118 -12M-46 -124Q-52 -60 -66 -12M-42 -120Q-10 -64 4 -10M54 -90Q90 -50 112 -10" stroke="#2A2C3C" stroke-opacity=".3" stroke-width="5" fill="none" stroke-linecap="round"/></g>');
         const place = (dx, dy, rot, s) => "translate(" + O.f(MX + dx) + " " + O.f(MY + dy) + ") rotate(" + O.f(rot) + ") scale(" + O.f(S * s) + ")";
@@ -14026,12 +14035,12 @@
         // 1. la bâche frémit (900 ms), 2. elle s'envole et la monoplace apparaît ; une seule bulle, à la révélation
         O.anim(900, q => bache.setAttribute("transform", place(Math.sin(q * 40) * 3 * q, -q * 6, 0, 1)), () => {
           const eclat = O.el('<g>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => '<path d="M' + O.f(Math.cos(i * Math.PI / 6) * 90) + " " + O.f(Math.sin(i * Math.PI / 6) * 50) + "L" + O.f(Math.cos(i * Math.PI / 6) * 220) + " " + O.f(Math.sin(i * Math.PI / 6) * 120) + '" stroke="' + (i % 2 ? "#FFD86B" : col) + '" stroke-width="6" stroke-linecap="round"/>').join("") + "</g>");
-          const b2 = O.bulle(MX + 40, MY - 200, "…la tienne, " + n + " !", 24);
+          const b2 = O.bulle(MX + 40, MY - 200, duo ? "…la vôtre, " + QUI.join(" et ") + " !" : "…la tienne, " + n + " !", 24);
           const anneau = O.el('<circle r="10" fill="none" stroke="#FFD86B" stroke-width="4"/>');
           O.anim(1100, q => { bache.setAttribute("transform", place(-q * 90, -q * 280, -q * 30, 1 + q * .2)); bache.setAttribute("opacity", O.f(1 - q));
             auto.setAttribute("opacity", O.f(Math.min(1, q * 3))); eclat.setAttribute("opacity", O.f(1 - q)); eclat.setAttribute("transform", "translate(" + O.f(MX + 40) + " " + O.f(MY - 60) + ") scale(" + O.f(.6 + q * .6) + ")");
             const p = O.voiture(n); if (p) { anneau.setAttribute("transform", "translate(" + O.f(p[0]) + " " + O.f(p[1]) + ")"); anneau.firstChild.setAttribute("r", O.f(O.rp() * (1.2 + (q * 3 % 1) * 1.2))); anneau.firstChild.setAttribute("opacity", O.f(1 - (q * 3 % 1))); } },
-            () => { bache.remove(); eclat.remove(); anneau.remove(); setTimeout(() => { O.fondu(b2, 300); O.fondu(auto, 700); }, 1500); }); }); };
+            () => { bache.remove(); eclat.remove(); anneau.remove(); setTimeout(() => O.fondu(b2, 300), 1500); }); }); };
       /* v20.48 · DÉCOR VIVANT du traîneau du Père Noël (TRN2D). À l'arrivée : tour d'honneur au-dessus du vainqueur, pluie de flocons et de cadeaux,
          puis il s'envole. Le traîneau qui traverse la halle au repos (.g6-trn) se cache pendant la course.
          v20.58 (Théo : « trop agressif, il gâche le suivi de la course ») : PENDANT la course, il ne suit plus le premier et ne lâche plus de cadeaux.
@@ -14074,7 +14083,9 @@
           () => oter()); };
       const majTr = (e, c, en) => { if (!x.anime) return; if (en && e < .985 && !fini) { if (!enC) { enC = true; amb(false); } passage(c); return; }
         if (en && e >= .985 && !fini) { finPa(); const n = O.premier(c); honneur(n, c[n].s); return; } if (!en && !fini && (tr || enC)) oter(); };
-      return { raz() { fait = false; fini = false; oter(); }, maj(e, c, enCourse) { try { majTr(e, c, enCourse); } catch (er) { } if (enCourse && !fait && e >= .985 && x.anime) reveler(O.premier(c)); } };
+      const fige = net => { if (FIXE && QUI.length) poserAuto(QUI, "1"); else if (net) oterAuto(); };   // net : retour à la grille ou au direct
+      return { raz() { fait = false; fini = false; oter(); oterAuto(); }, fige, laisser(noms, montrer, enCourse) { QUI = noms; FIXE = montrer; if (!enCourse && montrer) fige(); },
+        maj(e, c, enCourse) { try { majTr(e, c, enCourse); } catch (er) { } if (enCourse && !fait && e >= .985 && x.anime) reveler(O.premier(c)); } };
     },
     /* février · au 2e tour, un escalier pivote en travers de la piste… et s'écarte de justesse devant le leader
        + décor VIVANT (25/11/2026, comme en 3D) : la petite balle d'entraînement ailée (argentée, bleutée) volette au-dessus du PREMIER et file vers le nouveau premier quand la tête change */
@@ -14529,7 +14540,7 @@
       if (a.att) { a.t0 += now - a.att; a.att = 0; }
       const e = clamp((now - a.t0) / a.duree, 0, 1), k = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
       I.e = e; if (a.scen) { I.pts = a.scen(e); if (EV && EV.permuter) try { EV.permuter(e, I.pts); } catch (er) { } } else Object.keys(a.a).forEach(n => I.pts[n] = (a.de[n] || 0) + ((a.a[n] || 0) - (a.de[n] || 0)) * k); poser();
-      if (e < 1) raf = requestAnimationFrame(boucle); else { I.anim = null; poser(); if (a.fin) a.fin(); }   // v22.18 : à l'arrivée, l'ordre d'affichage final (le 1er dessus) tout de suite
+      if (e < 1) raf = requestAnimationFrame(boucle); else { I.anim = null; poser(); if (EV && EV.fige) EV.fige(); if (a.fin) a.fin(); }   // v22.18 : à l'arrivée, l'ordre d'affichage final (le 1er dessus) tout de suite
     }
     function ecran(n) { const v = V[n]; if (!v) return null; const G = geo(); if (!G) return null; const px = v.x, py = v.y - (v.gs ? 0 : 9 * k), q = { x: G.a * px + G.c * py + G.e, y: G.b * px + G.d * py + G.f }, r = { left: 0, top: 0, width: G.w, height: G.h }, ctm = G;   // v22.18 : sans relire la page
       if (v.gs) {   // v20.52 (Théo) · grille de départ en quinconce : une pastille d'un côté de la piste, la suivante de l'autre (la place manque au bord : 2e rang du côté libre)
@@ -14578,7 +14589,9 @@
     const api = {
       type: "2d", T, zones: Z,
       equipes: () => Object.keys(V).map(n => ({ nom: n, livree: V[n].v.livree || null, casque: V[n].v.casqueModele || null, finition: V[n].v.finition || null, trainee: V[n].v.trainee || null, numero: V[n].v.numero || null, pierres: (V[n].v.pierres || []).filter(Boolean).length })),
-      placer(pts) { I.anim = null; I.suspendu = null; I.pts = Object.assign({}, pts); poser(); },
+      placer(pts) { I.anim = null; I.suspendu = null; I.pts = Object.assign({}, pts); if (EV && EV.fige) EV.fige(true); poser(); },
+      /** v24.64 · les vainqueurs de la manche ; montrer = le résultat a déjà été vu ici (Atelier du Père Noël : la voiture reste à leur couleur) */
+      vainqueurs(noms, montrer) { if (EV && EV.laisser) EV.laisser((noms || []).filter(n => V[n]), !!montrer, !!I.anim); },
       regler(x) { Object.assign(o, x); },
       /** v20.52 · écart de la grille (unités de la piste) : la démo part exactement de là */
       pasGrille: () => { const g = grille2D(); return g ? g.pas : 9; },

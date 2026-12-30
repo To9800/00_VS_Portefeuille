@@ -1513,7 +1513,7 @@ async function charger(frais) {
     const txt = JSON.stringify(json), pareil = SRC === "cache" && !erreurAvant && stock.get(K.cache) === txt;   // 02/12 (Théo) : rien de neuf → pas de 2e dessin (la page ne « saute » plus)
     if (!pareil) recevoir(json); SRC = "api"; dernierAppel = Date.now(); inchange = pareil;
     if (stock.set(K.cache, txt) !== false) stock.set(K.cacheLe, String(Date.now()));   // 17/12/2026 (check-up) : stockage plein → l'ancienne copie garde son heure
-    setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); departArtemaAuto(); reprendrePointArtema(); }, 0);
+    setTimeout(() => { verifierPaliers(); revendiquerMillion(); revendiquerFichier(); lierVersus(); departArtemaAuto(); reprendrePointArtema(); reprendreReglage(); }, 0);
   } catch (e) {
     if (perime()) return;
     erreur = (e && e.message) || String(e);
@@ -1593,7 +1593,10 @@ function reprendrePt() {
   ENV_OUV.add(b.env);
 }
 function suivrePt(f, k, env, codes) {   // codes : les fonds dans l'ordre des cases (s'ils ont changé, les chiffres gardés ne sont pas remis : ils iraient au mauvais fonds)
-  const b = ptBrouillon(), noter = () => { const v = {}; f.querySelectorAll("input[id]").forEach(i => { v[i.id] = i.value; }); stock.set(cleStock("ptBrouillon"), JSON.stringify({ k, env, codes, t: Date.now(), v })); };
+  let b = ptBrouillon();
+  if (ptRefus[k] && !(b && b.k === k)) { try { b = JSON.parse(ptRefus[k]); } catch (e) { /* illisible */ } }
+  delete ptRefus[k];
+  const noter = () => { const v = {}; f.querySelectorAll("input[id]").forEach(i => { v[i.id] = i.value; }); stock.set(cleStock("ptBrouillon"), JSON.stringify({ k, env, codes, t: Date.now(), v })); };
   if (b && b.k === k && b.env === env && b.codes === codes) Object.keys(b.v).forEach(id => { const i = f.querySelector("#" + id); if (i && i.value !== b.v[id]) { i.value = b.v[id]; i.dispatchEvent(new Event(i.type === "date" ? "change" : "input")); } });
   f.addEventListener("input", noter); f.addEventListener("change", noter);
 }
@@ -2776,21 +2779,31 @@ function lxPruDirect(l, tv, tp) {
   return Math.abs(e) <= 1 ? '<span class="lx-dir ok">✓ même prix de revient que Moi</span>' : '<span class="lx-dir ko">⚠ écart de ' + eur(Math.abs(e)) + " avec le prix de revient de Moi (" + eur(cM) + ")</span>";
 }
 function lxMoiTxt(v) { return ok(v) ? "Valeur suivie par Moi ce jour-là : <b>" + eur(v, 2) + "</b>" : "Moi n'a pas de relevé à cette date : choisis un jour plus récent."; }
-async function envoyerPointLx(point, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = "Enregistrement…"; }
-  const rep = await posterFichier({ action: "pointAV", point });
+const envoyerPointLx = point => envoyerPoint(PT_LX, point);
+/* 30/12/2026 (Théo : « fais pareil pour le Point PEA et les réglages ») · le formulaire se ferme tout de suite, l'enregistrement continue derrière.
+   La saisie reste gardée (ptBrouillon) jusqu'à la confirmation : refus ou appli fermée = le formulaire revient rempli. Renvoyer un point le remplace, jamais de doublon. */
+const PT_LX = { k: "lx", action: "pointAV", nom: "Linxea", lu: "pointAV", env: () => envLxNom(), ouvrir: (e, m) => { lxForm = e; lxMsg = m; }, form: () => lxForm };
+const PT_PE = { k: "pe", action: "pointPEA", nom: "PEA", lu: "pointPEApt", env: () => envPeNom(), ouvrir: (e, m) => { peForm = e; peMsg = m; }, form: () => peForm };
+const ptRefus = {};   // saisie refusée, remise dans les cases à la réouverture
+async function envoyerPoint(T, point) {
+  const M0 = M, avant = M[T.lu], adr = adresse(), env = (point && point.env) || T.env(), kB = cleStock("ptBrouillon"), saisi = point ? stock.get(kB) : null;
+  const dessiner = () => { signalerCloche(); if (vueMoi()) rendreAuto(); };
+  delete ptRefus[T.k]; M[T.lu] = point; T.ouvrir(null, null); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendre();
+  toast(point ? "📍 Point " + T.nom + " : envoi à ton fichier…" : "Point " + T.nom + " : suppression…");
+  const rep = await posterFichier({ action: T.action, point });
+  if (adr !== adresse()) return;   // on a changé de fichier entre-temps
   if (rep.ok) {
-    M.pointAV = rep.pointAV !== undefined ? rep.pointAV : point; lxForm = null; lxMsg = null; oublierPtBrouillon();
-    toast(rep.message || (point ? "Point enregistré." : "Point effacé.")); rendre(); charger(true); return;
+    M[T.lu] = rep[T.lu] !== undefined ? rep[T.lu] : point; if (point && stock.get(kB) === saisi) stock.del(kB);
+    toast(rep.message || (point ? "Point enregistré." : "Point effacé.")); dessiner(); charger(true); return;
   }
+  if (M === M0) M[T.lu] = avant; else charger(true);
   if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); rendre(); return; }
-  lxMsg = /action inconnue/i.test(rep.message || "") ? ["info", "Ton fichier n'a pas encore la mise à jour pour le point Linxea : elle arrive très bientôt. Rien n'a été changé."] : ["err", (rep.message || "Erreur inattendue.") + " Tes chiffres sont gardés : touche Enregistrer pour réessayer."];
-  // v22.87 : on ne redessine pas (les chiffres tapés resteraient perdus) : alerte dans le formulaire, bouton réactivé
-  const f = btn && btn.closest("form");
-  if (!f) { rendre(); return; }
-  const z = f.querySelector(".alerte"); if (z) z.remove();
-  (f.querySelector(".art-btns") || btn).insertAdjacentHTML("beforebegin", '<div class="alerte ' + lxMsg[0] + '">' + esc(lxMsg[1]) + "</div>");
-  btn.disabled = false; btn.textContent = "Enregistrer";
+  const m = /action inconnue/i.test(rep.message || "") ? ["info", "Ton fichier n'a pas encore la mise à jour pour le point " + T.nom + " : elle arrive très bientôt. Rien n'a été changé."]
+    : ["err", (rep.message || "Erreur inattendue.") + (point ? " Tes chiffres sont gardés : touche Enregistrer pour réessayer." : " Le point est toujours là.")];
+  if (point) { ptRefus[T.k] = saisi; ENV_OUV.add(env); }
+  if (!T.form()) T.ouvrir(point ? env : null, m);   // déjà rouvert et en cours de frappe : on n'y touche pas
+  toast("📍 Point " + T.nom + (point ? " pas encore enregistré : tes chiffres sont gardés." : " non effacé."), { reste: !vueMoi() });
+  dessiner(); if (rep.erreur === "incertain") charger(true);
 }
 function brancherPointLx(v) {
   v.querySelectorAll("[data-pt-pli]").forEach(d => d.addEventListener("toggle", () => { if (d.open) PT_OUVERTS.add(d.dataset.ptPli); else PT_OUVERTS.delete(d.dataset.ptPli); }));
@@ -2918,21 +2931,7 @@ function peFormHtml(g, p, msg) {
     (lignes.length ? '<b class="lx-st">Ligne par ligne</b>' + lignes.map(ligneF).join("") : "") + msg +
     '<div class="art-btns"><button class="btn acc" type="submit">Enregistrer</button><button class="btn" type="button" data-pe-annuler>Annuler</button></div></form>';
 }
-async function envoyerPointPe(point, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = "Enregistrement…"; }
-  const rep = await posterFichier({ action: "pointPEA", point });
-  if (rep.ok) {
-    M.pointPEApt = rep.pointPEApt !== undefined ? rep.pointPEApt : point; peForm = null; peMsg = null; oublierPtBrouillon();
-    toast(rep.message || (point ? "Point enregistré." : "Point effacé.")); rendre(); charger(true); return;
-  }
-  if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); rendre(); return; }
-  peMsg = /action inconnue/i.test(rep.message || "") ? ["info", "Ton fichier n'a pas encore la mise à jour pour le point PEA : elle arrive très bientôt. Rien n'a été changé."] : ["err", (rep.message || "Erreur inattendue.") + " Tes chiffres sont gardés : touche Enregistrer pour réessayer."];
-  const f = btn && btn.closest("form");
-  if (!f) { rendre(); return; }
-  const z = f.querySelector(".alerte"); if (z) z.remove();
-  (f.querySelector(".art-btns") || btn).insertAdjacentHTML("beforebegin", '<div class="alerte ' + peMsg[0] + '">' + esc(peMsg[1]) + "</div>");
-  btn.disabled = false; btn.textContent = "Enregistrer";
-}
+const envoyerPointPe = point => envoyerPoint(PT_PE, point);
 function brancherPointPe(v) {
   v.querySelectorAll("[data-pe-voir]").forEach(b => b.addEventListener("click", () => { const ce = b.closest("[data-env-nom]"); if (ce && !estOuverte(ce)) basculerEnv(ce); const z = ce && ce.querySelector('[data-pt-pli="pe"], .lx-pt'); if (z) { if (z.tagName === "DETAILS") z.open = true; z.scrollIntoView({ block: "nearest" }); } }));
   v.querySelectorAll("[data-pe-ouvrir]").forEach(b => b.addEventListener("click", () => { peForm = b.closest("[data-env-nom]").dataset.envNom; peMsg = null; garderPlace(b, rendre); }));
@@ -7688,16 +7687,22 @@ function nomParDefaut() {
   const m = lireNombre(F.montant);
   return (F.type + (F.actif ? " " + F.actif : "") + (m > 0 ? " " + saisieNombre(m, 0) + " €" : "")).slice(0, 40);
 }
-async function posterFichier(corps) {
+/** 30/12/2026 : les écritures partent l'une après l'autre (ton fichier n'en traite qu'une à la fois), vers le fichier ouvert au moment où tu as validé */
+let fileEcritures = Promise.resolve();
+function posterFichier(corps) {
+  const a = adresse(), k = cle(), r = fileEcritures.then(() => posterEssais(corps, a, k));
+  fileEcritures = r.catch(() => {}); return r;
+}
+async function posterEssais(corps, adr, k) {
   if (simulationM()) return { ok: false, erreur: "simulation", message: MSG_SIM };
   // 30/12/2026 (Théo : « Le fichier est occupé, réessaie dans un instant ») : dans ce cas rien n'a été écrit → l'appli réessaie toute seule, 2 fois
-  for (let i = 0; ; i++) { const rep = await posterUneFois(corps); if (!rep || rep.erreur !== "occupe" || i >= 2) return rep; await new Promise(f => setTimeout(f, 2500)); }
+  for (let i = 0; ; i++) { const rep = await posterUneFois(corps, adr, k); if (!rep || rep.erreur !== "occupe" || i >= 2) return rep; await new Promise(f => setTimeout(f, 2500)); }
 }
-async function posterUneFois(corps) {
+async function posterUneFois(corps, adr, k) {
   const ctrl = window.AbortController ? new AbortController() : null;
   const minuteur = setTimeout(() => { if (ctrl) ctrl.abort(); }, 45000);
   try {
-    const rep = await fetch(adresse(), { method: "POST", body: JSON.stringify(Object.assign({ cle: cle() }, corps)), signal: ctrl ? ctrl.signal : undefined });
+    const rep = await fetch(adr, { method: "POST", body: JSON.stringify(Object.assign({ cle: k }, corps)), signal: ctrl ? ctrl.signal : undefined });
     return await rep.json();
   } catch (e) {
     /* v16.83 · sans réseau (TypeError), rien n'est parti : on peut renvoyer. Délai dépassé ou réponse illisible : le fichier a PEUT-ÊTRE écrit */
@@ -8228,12 +8233,13 @@ function rendreMaj() {
         '<button class="btn ghost" type="submit">Ajouter l\'alerte</button>' +
       "</form></details>";
   alertePre = null;
+  Object.keys(reglageVals).forEach(k => { const f = z.querySelector('form[data-form="' + (k === "alertes" ? "alerte" : k) + '"]'); if (f) Object.keys(reglageVals[k]).forEach(id => { const i = f.querySelector("#" + id); if (i) i.value = reglageVals[k][id]; }); });   // saisie refusée : remise telle quelle
   z.querySelectorAll("[data-rap]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.rap;
     if ((k === "artemaActuel" || k === "releve") && aArtema()) { fermerSaisieM(); ouvrirPointArtema(k); return; }   // même chemin que « Faire » de la cloche
     const pr = partielRappel(k); if (pr) { F = formulaire(pr); synchroniser(); paneSaisie("ordre"); return; }
     reglageOuvert = reglageOuvert === k ? null : k;
-    delete reglageMsg[k];
+    delete reglageMsg[k]; delete reglageVals[k];
     rendreMaj();
   }));
   z.querySelectorAll("form[data-form]").forEach(f => f.addEventListener("submit", e => { e.preventDefault(); soumettreReglage(f.dataset.form, f); }));
@@ -8253,26 +8259,27 @@ function soumettreReglage(type, form) {
     if (!lireChamp("r-date") || !ids.length || vals.some(x => !(x >= 0 && x < 20))) { reglageMsg.taux = ["err", "Saisis la date et les taux en % (ex. 1,5)."]; rendreMaj(); return; }
     const corps = { action: "taux", date: lireChamp("r-date") };
     ids.forEach((x, i) => { corps[x[1]] = vals[i] / 100; });
-    return envoyerReglage("taux", corps, form, () => { p.taux = Object.assign({}, p.taux, corps, { date: lireChamp("r-date") }); propagerTaux(corps); });
+    return envoyerReglage("taux", corps, form, () => { p.taux = Object.assign({}, p.taux, corps); }, () => propagerTaux(corps));
   }
   if (type === "fondsEuros") {
     const an = n("r-an"), t = n("r-taux"), bo = lireChamp("r-bonus") ? n("r-bonus") : null, bf = lireChamp("r-bfin") || null;
     if (!(an >= 2020) || !(t >= 0 && t < 20)) { reglageMsg.fondsEuros = ["err", "Saisis l'année et le taux en % (ex. 3,1)."]; rendreMaj(); return; }
     if (bo !== null && !(bo >= 0 && bo < 10)) { reglageMsg.fondsEuros = ["err", "Bonus en % entre 0 et 10 (ex. 1,3)."]; rendreMaj(); return; }
     return envoyerReglage("fondsEuros", { action: "fondsEuros", annee: an, taux: t / 100, bonus: bo === null ? null : bo / 100, bonusFin: bf }, form, () => {
-      p.fondsEuros = Object.assign({}, p.fondsEuros, { annee: an, taux: t / 100 }, bo === null ? {} : { bonus: bo / 100 }, bf ? { bonusFin: bf } : {}); stock.set(cleStock("feVu"), String(Date.now())); });
+      p.fondsEuros = Object.assign({}, p.fondsEuros, { annee: an, taux: t / 100 }, bo === null ? {} : { bonus: bo / 100 }, bf ? { bonusFin: bf } : {}); }, () => stock.set(cleStock("feVu"), String(Date.now())));
   }
   if (type === "artemaInitial" || type === "artemaActuel") {
     const niv = n("r-niv");
     if (!(niv > 0)) { reglageMsg[type] = ["err", "Saisis le niveau de l'indice."]; rendreMaj(); return; }
     const ini0 = +((p.artema || {}).initial) || 0;
     if (type === "artemaActuel" && ini0 && (niv < ini0 / 3 || niv > ini0 * 3)) { reglageMsg[type] = ["err", "Niveau très loin du départ : faute de frappe ?"]; rendreMaj(); return; }
-    return envoyerReglage(type, { action: "artema", quoi: type === "artemaInitial" ? "initial" : "actuel", niveau: niv, remplacer: type === "artemaInitial", date: lireChamp("r-date") }, form);
+    return envoyerReglage(type, { action: "artema", quoi: type === "artemaInitial" ? "initial" : "actuel", niveau: niv, remplacer: type === "artemaInitial", date: lireChamp("r-date") }, form,
+      () => { p.artema = Object.assign({}, p.artema, type === "artemaInitial" ? { initial: niv } : { actuel: niv, date: lireChamp("r-date") || aujourdhuiISO() }); });
   }
   if (type === "appart") {
     const v = n("r-prix");
     if (!(v > 1000)) { reglageMsg.appart = ["err", "Saisis une valeur en euros."]; rendreMaj(); return; }
-    return envoyerReglage("appart", { action: "appart", prix: v }, form);
+    return envoyerReglage("appart", { action: "appart", prix: v }, form, () => { p.appart = Object.assign({}, p.appart, { prix: v }); });
   }
   if (type === "actif") {
     const a = { code: lireChamp("a-code").toUpperCase(), nom: lireChamp("a-nom"), ticker: lireChamp("a-ticker").toUpperCase(), classe: lireChamp("a-classe"), zone: lireChamp("a-zone"), levier: n("a-levier") || 1, coursManuel: n("a-manuel") };
@@ -8296,23 +8303,48 @@ async function propagerTaux(corps) {
     toast(rep.message || (rep.ok ? "Taux recopiés chez les autres." : "Taux non recopiés chez les autres."));
   } catch (e) { toast("Taux enregistrés chez toi, mais pas recopiés chez les autres (Versus injoignable)."); }
 }
-async function envoyerReglage(k, corps, form, local) {
+const NOM_REG = { taux: "Taux des livrets", fondsEuros: "Taux du fonds euros", artemaInitial: "Niveau de départ d'Artema", artemaActuel: "Niveau d'Artema", appart: "Valeur de l'appartement", alertes: "Alertes de cours" };
+let regEnCours = 0, reglageVals = {};   // ce que tu avais tapé, remis dans les cases si le fichier refuse
+const majOuverte = () => paneCourant === "maj" && $f("m-saisie") && !$f("m-saisie").hidden;
+const cleRegAttente = () => cleStock("regAttente");
+/** local : le changement montré tout de suite ; apres : ce qui attend la confirmation du fichier.
+ *  30/12/2026 (Théo) : le réglage se referme tout de suite, l'enregistrement continue derrière ; refusé = tout revient, avec ta saisie. */
+async function envoyerReglage(k, corps, form, local, apres) {
+  if (k === "actif") return envoyerActifAttendu(corps, form, local);   // un actif doit exister dans le fichier avant qu'on s'en serve
+  if (simulationM()) { reglageMsg[k] = ["err", MSG_SIM]; rendreMaj(); return; }
+  const M0 = M, copie = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x)), avant = { parametres: copie(M.parametres), alertes: copie(M.alertes) }, adr = adresse(), kA = cleRegAttente(), nom = NOM_REG[k] || "Réglage";
+  const vals = {}; if (form) form.querySelectorAll("input[id],select[id]").forEach(i => { vals[i.id] = i.value; });
+  const jeton = JSON.stringify({ nom, adr, t: Date.now() }); stock.set(kA, jeton);
+  if (local) local();
+  delete reglageMsg[k]; delete reglageVals[k]; if (k !== "alertes") reglageOuvert = null;
+  rendreMaj(); signalerCloche(); toast(nom + " : envoi à ton fichier…");
+  regEnCours++; const rep = await posterFichier(corps); regEnCours--;
+  if (stock.get(kA) === jeton) stock.del(kA);
+  if (adr !== adresse()) return;
+  const redessiner = () => { if (majOuverte() && !$f("m-pane-maj").contains(document.activeElement)) rendreMaj(); signalerCloche(); };
+  if (rep.ok) { if (apres) apres(); toast(rep.message || "Enregistré."); redessiner(); if (!regEnCours) charger(true); return; }   // un autre réglage part encore : on relira après lui (sinon il disparaîtrait de l'écran)
+  if (M === M0) Object.assign(M, avant);
+  if (rep.erreur === "cle") { cleRefusee(rep.message); fermerSaisieM(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
+  reglageMsg[k] = ["err", rep.message || "Erreur inattendue."]; if (form) reglageVals[k] = vals;
+  if (k !== "alertes" && !reglageOuvert) reglageOuvert = k;
+  redessiner(); charger(true);   // on relit le fichier : c'est lui qui a raison
+  if (majOuverte()) { const t = document.getElementById("toast"); if (t) t.hidden = true; }   // tout est dit dans la fenêtre : aucune bulle par-dessus
+  else toast(nom + " : pas enregistré. " + (rep.message || "Erreur inattendue."), { reste: true });
+}
+async function envoyerActifAttendu(corps, form, local) {
   const btn = form ? form.querySelector('button[type="submit"]') : null;
   if (btn) { btn.disabled = true; btn.textContent = "Enregistrement…"; }
   const rep = await posterFichier(corps);
-  if (rep.ok) {
-    if (local) local();
-    delete reglageMsg[k];
-    if (k !== "alertes" && k !== "actif") reglageOuvert = null;
-    toast(rep.message || "Enregistré.");
-    rendreMaj(); signalerCloche();
-    charger(true);
-  } else {
-    if (rep.erreur === "cle") { cleRefusee(rep.message); fermerSaisieM(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
-    reglageMsg[k] = ["err", rep.message || "Erreur inattendue."];
-    rendreMaj();
-    if (rep.erreur === "incertain") charger(true);   // v16.83 : on relit le fichier pour voir si c'est passé
-  }
+  if (rep.ok) { if (local) local(); delete reglageMsg.actif; toast(rep.message || "Enregistré."); rendreMaj(); signalerCloche(); charger(true); return; }
+  if (rep.erreur === "cle") { cleRefusee(rep.message); fermerSaisieM(); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
+  reglageMsg.actif = ["err", rep.message || "Erreur inattendue."]; rendreMaj(); if (rep.erreur === "incertain") charger(true);
+}
+/** appli fermée pendant l'envoi d'un réglage : à l'ouverture suivante, on le dit (sans rien renvoyer tout seul) */
+function reprendreReglage() {
+  try {
+    const k = cleRegAttente(), x = JSON.parse(stock.get(k) || "null"); if (!x || Date.now() - x.t < 60000) return;
+    stock.del(k); if (x.adr === adresse() && Date.now() - x.t < 7 * 864e5) toast(x.nom + " : l'appli s'est fermée pendant l'envoi. Vérifie la valeur dans Mon fichier.", { reste: true });
+  } catch (e) { /* jamais bloquant */ }
 }
 
 /* ================= Missions (privé) : le million, la série de versements, les paliers (repris de Cote) ================= */

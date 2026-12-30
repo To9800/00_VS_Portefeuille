@@ -3428,41 +3428,21 @@ function etatArtema() {
 }
 /* 11/12/2026 (Théo : « je suis moins en négatif alors que l'indice a baissé ») : l'assureur publie la valeur d'une part SANS date
    et avec du retard sur l'indice. On la range à la séance d'avant (ART_DECALAGE séances de bourse de Paris, week-ends et fériés sautés),
-   pour la courbe, le détail d'un point et « depuis le » ; ce qui est saisi ne change pas. À revoir sur les vrais points (1 ou 2 séances).
+   pour la courbe, le détail d'un point et « depuis le » ; ce qui est saisi ne change pas. Vérifié le 30/12/2026 sur les vrais points de Théo : UNE séance (corrélation 0,995 ; 0 séance : 0,67 ; 2 : 0,55) ; l'outil 🔍 et ses boutons 0/1/2 j sont retirés (v24.63).
    Précision de Théo (11/12) : la page Natixis affiche le niveau de l'indice « au » jour de bourse de la VEILLE. Chaque niveau saisi est donc
    rangé à la séance d'avant (sauf le départ du 4 déc., officiel), et la part ART_DECALAGE séance(s) plus tôt encore (retard de la part sur l'indice). */
 const ART_DECALAGE = 1, ART_RETARD_IDX = 1;
 /* 12/12/2026 (Théo) : on note désormais la date « au … » que Natixis écrit à côté du niveau (un samedi, ce n'est pas forcément la veille) ;
    la règle « séance d'avant » ne sert plus qu'aux anciens niveaux sans date. Points d'avant le 10/12 masqués (relevés gardés dans le fichier). */
 const ART_POINTS_DES = "2026-12-10";
-function artDecalage() { return [0, 1, 2].includes(PREF.artDec) ? PREF.artDec : ART_DECALAGE; }   // le retard choisi d'un clic (🔍), sinon 1 séance
 function seanceAvant(d, n) {
   const x = new Date(d + "T12:00:00");
   while (n > 0) { x.setDate(x.getDate() - 1); const iso = isoJour(x); if (x.getDay() % 6 && !ferie(iso, "paris")) n--; }
   return isoJour(x);
 }
 function valeurIdxDu(d) { return d <= ARTEMA.emission ? d : seanceAvant(d, ART_RETARD_IDX); }
-function valeurPartDu(d, k) { return seanceAvant(d, ART_RETARD_IDX + (k === undefined ? artDecalage() : k)); }
-/* 11/12/2026 (Théo) · 🔍 quel retard colle le mieux ? À partir de ART_VERIF points (part + indice), on range la part 0, 1 ou 2 séances
-   plus tôt et on regarde avec lequel ses variations suivent le mieux celles de l'indice (corrélation des variations d'un point à l'autre). */
-const ART_VERIF = 10;
-let artJOuvert = false, artN1 = false;   // artN1 : notes ¹ dépliées (gardé quand l'écran se redessine)   // « Mes points » reste ouvert quand on change le retard
-function verifDecalage(E) {
-  const idx = {}; (E.histo || []).forEach(([d, n]) => { idx[(E.iDate || {})[d] || valeurIdxDu(d)] = n; });
-  const nb = (E.unites || []).length; if (nb < ART_VERIF) return { reste: ART_VERIF - nb };
-  const score = k => {
-    const P = E.unites.map(([d, u]) => [u, idx[valeurPartDu(d, k)]]).filter(x => x[1] > 0 && x[0] > 0), a = [], b = [];
-    for (let i = 1; i < P.length; i++) { a.push(Math.log(P[i][0] / P[i - 1][0])); b.push(Math.log(P[i][1] / P[i - 1][1])); }
-    if (a.length < ART_VERIF - 4) return null;
-    const m = t => t.reduce((x, y) => x + y, 0) / t.length, ma = m(a), mb = m(b);
-    let c = 0, va = 0, vb = 0; a.forEach((x, i) => { c += (x - ma) * (b[i] - mb); va += (x - ma) ** 2; vb += (b[i] - mb) ** 2; });
-    return va > 0 && vb > 0 ? c / Math.sqrt(va * vb) : null;
-  };
-  const S = [0, 1, 2].map(score), ok = S.filter(x => x !== null);
-  if (!ok.length) return { nb, flou: true };
-  const top = Math.max(...ok), best = S.indexOf(top), net = ok.every((x, k) => S.indexOf(x) === best || top - x >= .1);
-  return { nb, best, net };
-}
+function valeurPartDu(d) { return seanceAvant(d, ART_RETARD_IDX + ART_DECALAGE); }
+let artJOuvert = false, artN1 = false;   // « Mes points » et notes ¹ : restent ouverts quand l'écran se redessine
 /** LA fonction de calcul (sans effet de bord) : ce qui se passe au rendez-vous i (0 à 5) si l'indice y est à r × son départ */
 function issueArtema(E, r, i) {
   const [ev, pay, c, fin] = ARTEMA.rdv[i], base = E.partsA(pay) * ARTEMA.nominal, o = { ev, pay, c, fin: !!fin, r };
@@ -3653,15 +3633,9 @@ function journalArtema(E) {
     (x.dep ? ' <small class="art-ud">départ</small>' : "") + (x.d >= lim && !x.dep ? ' <button type="button" class="art-jmod" data-art-mod="' + x.d + '" aria-label="Modifier le point du ' + esc(frDate(x.d)) + '">✏️</button><button type="button" class="art-jsup" data-art-sup="' + x.d + '" aria-label="Supprimer le point du ' + esc(frDate(x.d)) + '">✕</button>' : "") + "</td>" +
     td(x.n ? ptsIdx(x.n).replace(/\s*pts$/, "") + (x.id && x.id !== x.d ? '<small class="art-ud">séance ' + frDate(x.id).slice(0, 5) + "</small>" : "") : null) + (x.n && E.ini ? '<td class="' + coulArt(x.n / E.ini) + '">' + pcIdx(x.n / E.ini) + NBS + "%</td>" : td(null)) +
     td(x.u ? saisieNombre(x.u, 2) + NBS + "€" + (x.ud && x.ud !== x.d ? '<small class="art-ud">séance ' + frDate(x.ud).slice(0, 5) + "</small>" : "") : null) + td(x.m ? '<span class="m-num">' + eur(x.m) + "</span>" : null) + "</tr>";
-  const V = verifDecalage(E), k = artDecalage(), jr = n => n + (n > 1 ? " jours" : " jour");
-  const verif = V.reste ? '<p class="art-gris art-jaide art-verif art-note1"' + (artN1 ? "" : " hidden") + '>🔍 Vérification du retard dans ' + V.reste + " point" + (V.reste > 1 ? "s" : "") + ".</p>"
-    : '<p class="art-gris art-jaide art-verif art-note1"' + (artN1 ? "" : " hidden") + '>🔍 ' + (V.flou ? "Retard : pas encore assez de points comparables."
-      : V.net ? "Sur tes " + V.nb + " points, la part suit le mieux l'indice avec <b>" + (V.best ? jr(V.best) + " de retard en plus" : "le même jour") + "</b>."
-      : "Sur tes " + V.nb + " points, pas de retard nettement meilleur (le plus proche : " + (V.best ? jr(V.best) : "aucun") + ").") +
-      ' <span class="art-dec" role="group" aria-label="Retard de la part">' + [0, 1, 2].map(n => '<button type="button" data-art-dec="' + n + '" aria-pressed="' + (n === k) + '">' + n + " j" + (!V.flou && n === V.best ? " ✓" : "") + "</button>").join("") + "</span></p>";
   return '<details class="art-d art-journal"' + (artJOuvert ? " open" : "") + '><summary>📋 Mes points (' + L.length + ")</summary>" +
     moisParMoisArtema(E) + '<table class="art-t art-jt"><tr><th>Saisi le</th><th>Indice<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>% départ</th><th>Val. unit.<button type="button" class="art-n1" data-art-n1 aria-expanded="' + artN1 + '" aria-label="Que veut dire « séance » ?">¹</button></th><th>Valeur totale</th></tr>' + L.map(ligne).join("") + "</table>" +
-    '<p class="art-gris art-jaide art-note1"' + (artN1 ? "" : " hidden") + '>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : ' + (k ? (k > 1 ? k + " séances" : "une séance") + " avant" : "la même séance") + ").</p>" + verif +
+    '<p class="art-gris art-jaide art-note1"' + (artN1 ? "" : " hidden") + '>¹ séance = jour de bourse du chiffre (indice : le « au … » de Natixis ; part : une séance avant).</p>' +
     (L.length > 5 ? '<button type="button" class="lien" data-art-jtout>Tout voir (' + L.length + ") ›</button>" : "") +
     '<button type="button" class="lien art-jsaisir" data-art-point>＋ Saisir un Point Artema</button></details>';
 }
@@ -3835,8 +3809,7 @@ function brancherArtema(v) {
       : (L.u ? " · val. unit. <b>" + saisieNombre(L.u, 2) + NBS + "€</b>" : "")) + ' <small class="art-gris">(saisi le ' + frDate(d).slice(0, 5) + ")</small>";
   });
   const jd = v.querySelector(".art-journal"); if (jd) jd.addEventListener("toggle", () => { artJOuvert = jd.open; });
-  v.querySelectorAll("[data-art-dec]").forEach(b => b.addEventListener("click", () => { PREF.artDec = +b.dataset.artDec; garderPref(); artJOuvert = true; garderPlace(b, rendre); }));
-  v.querySelectorAll("[data-art-n1]").forEach(b => b.addEventListener("click", () => { artN1 = !artN1; v.querySelectorAll(".art-note1").forEach(n => { n.hidden = !artN1; }); v.querySelectorAll("[data-art-n1]").forEach(x => x.setAttribute("aria-expanded", String(artN1))); }));   // 12/12/2026 (Théo) : la note « séance » et la 🔍 vérification se replient ensemble derrière le ¹   // v23.26 (Théo) : la note « séance » se replie derrière le ¹
+  v.querySelectorAll("[data-art-n1]").forEach(b => b.addEventListener("click", () => { artN1 = !artN1; v.querySelectorAll(".art-note1").forEach(n => { n.hidden = !artN1; }); v.querySelectorAll("[data-art-n1]").forEach(x => x.setAttribute("aria-expanded", String(artN1))); }));   // 12/12/2026 (Théo) : la note « séance » se replie derrière le ¹   // v23.26 (Théo) : la note « séance » se replie derrière le ¹
   const jt = v.querySelector("[data-art-jtout]");
   if (jt) jt.addEventListener("click", () => { v.querySelectorAll(".art-j-plus").forEach(x => { x.hidden = false; }); jt.remove(); });
   const bt = v.querySelector("[data-art-tout]");

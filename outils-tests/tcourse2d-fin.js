@@ -69,7 +69,7 @@ async function ouvrir(b, theme) {
     const rel = [];
     for (let i = 0; i < 80; i++) {
       const r = await p.evaluate(() => { const sv = document.querySelector("svg.p2-svg"), a = GP_INST && GP_INST.api, c = a ? a.courant() : {};
-        return { en: !!(a && a.enCours()), pause: sv.animationsPaused(), horloge: sv.getCurrentTime(), dort: document.getElementById("gp-piste").classList.contains("p2-dort"), somme: Object.values(c).reduce((s, v) => s + v, 0) }; });
+        return { en: !!(a && a.enCours()), pause: sv.animationsPaused(), horloge: sv.getCurrentTime(), dort: document.getElementById("gp-piste").classList.contains("p2-dort") || BATTERIE.defile(), somme: Object.values(c).reduce((s, v) => s + v, 0) }; });
       rel.push(r); if (!r.en) break; await p.waitForTimeout(250);
     }
     const enCourse = rel.filter(r => r.en), figes = enCourse.filter(r => r.pause && r.dort);
@@ -83,6 +83,7 @@ async function ouvrir(b, theme) {
     const fin = await p.evaluate(() => { const a = GP_INST.api, c = a.courant(), F = GP_SCEN && GP_SCEN.scen ? GP_SCEN.scen(1) : null;
       return { ecart: F ? Math.max(...Object.keys(F).map(n => Math.abs((c[n] || 0) - F[n]))) : null, sv: document.querySelector("svg.p2-svg").animationsPaused() }; });
     ok(fin.ecart !== null && fin.ecart < 1e-6, T + " · à l'arrivée, chaque voiture est exactement à sa place finale", fin);
+    await p.waitForTimeout(1200); await p.waitForFunction(() => !BATTERIE.defile(), null, { timeout: 8000 }); await p.waitForTimeout(300);   // l'arrivée redessine la page et la fait défiler : on juge une fois le geste fini
     const h1 = await p.evaluate(() => document.querySelector("svg.p2-svg").getCurrentTime()); await p.waitForTimeout(1500);
     const h2 = await p.evaluate(() => ({ t: document.querySelector("svg.p2-svg").getCurrentTime(), dort: document.getElementById("gp-piste").classList.contains("p2-dort") }));
     ok(Math.abs(h2.t - h1) < .05 && h2.dort, T + " · après l'arrivée, le décor reste figé", { h1, h2 });

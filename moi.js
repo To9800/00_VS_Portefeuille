@@ -702,6 +702,7 @@ function injecterStyle() {
 .moi .m-mk-chips .chip[aria-pressed="false"] b.flat, .moi .m-mk-chips .chip[aria-pressed="false"] span { color: var(--ink-3); }
 .moi .m-mk-res .lien { margin-right: 8px; }
 .moi .m-mk-chips .chip.m-mk-moi { grid-column: 1 / -1; }   /* lot 63 : « Mon portefeuille » en tête, sur toute la largeur */
+.moi .m-mk-chips .m-mk-moi ~ .m-mk-plus:nth-child(even), .moi .m-mk-chips .chip:first-child:not(.m-mk-moi) ~ .m-mk-plus:nth-child(odd) { grid-column: 1 / -1; }   /* 30/12/2026 : « + N autres » seul sur sa ligne : toute la largeur, pas de case vide */
 /* 25/11/2026 (Théo) : volatilité 1 an de chaque marché, la même pastille que les lignes du portefeuille (sous le nom dans la case, à côté du nom dans « un marché seul ») */
 .moi .m-mk-chips .chip.avec-vo { flex-wrap: wrap; row-gap: 1px; align-content: center; }
 .moi .m-mk-chips .chip span.nv-vo, .moi .m-mk-res .nv-vo { flex: none; overflow: visible; font: 500 12px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
@@ -3901,13 +3902,15 @@ function pretHtml() {
     "</div>";
 }
 /* ---- V15.4 · Marchés : 8 cases (variation du jour, lue dans le Versus), courbe d'un an au toucher, « Comparer » en base 100 ---- */
-const COUL_MK = ["#5B8DEF", "#2BB673", "#9B6BFF", "#E5484D", "#F2A33A", "#18A9C7", "#D6619E", "#C9A227", "#8C7B5A", "#E8590C", "#F7931A", "#627EEA", "#00B3A4", "#B8336A"];   // v20.35 : 13e Semi-conducteurs, 14e Semis ×3   // v19.0 : 11e Bitcoin, 12e Ethereum   // v17.41 : 10e = Nasdaq ×3
+const COUL_MK = ["#5B8DEF", "#2BB673", "#9B6BFF", "#E5484D", "#F2A33A", "#18A9C7", "#D6619E", "#C9A227", "#8C7B5A", "#E8590C", "#F7931A", "#627EEA", "#00B3A4", "#B8336A", "#E21CC0"];   // 15e MSCI ACWI (30/12/2026)   // v20.35 : 13e Semi-conducteurs, 14e Semis ×3   // v19.0 : 11e Bitcoin, 12e Ethereum   // v17.41 : 10e = Nasdaq ×3
 let marcheOuvert = "cmp", mkTemp = null;   // lot 62 c (Théo) : la comparaison est toujours là ; un nombre = la courbe d'un seul marché (toucher long)   // lot 62 : mkTemp = vue passagère (« Comparer l'or couvert et non couvert »), jamais mémorisée
-/* lot 62 (Théo, Conseil) : « Comparer » montre 4 courbes par défaut (le monde, les États-Unis, la tech, l'or) ; les autres s'allument d'un toucher
+/* lot 62 (Théo, Conseil) : « Comparer » montre 5 courbes par défaut (les États-Unis, le monde avec et sans émergents (ACWI, 30/12/2026), la tech, l'or) ; les autres s'allument d'un toucher
    sur leur pastille. C'est un filtre : le choix est mémorisé sur l'appareil (PREF.mkVis = noms affichés). */
-const MK_DEFAUT = ["S&P 500", "MSCI Monde", "Nasdaq-100", "Or"];
+const MK_DEFAUT = ["S&P 500", "MSCI ACWI", "MSCI Monde", "Nasdaq-100", "Or"];
 function mkVisibles(noms) {
   if (mkTemp) return mkTemp;
+  if (!PREF.mkAcwi && noms.includes("MSCI ACWI")) {   // 30/12/2026 (Théo) : sa courbe s'allume UNE fois chez ceux qui avaient déjà choisi leurs courbes ; ensuite, leur choix
+    PREF.mkAcwi = 1; if (Array.isArray(PREF.mkVis) && PREF.mkVis.length && !PREF.mkVis.includes("MSCI ACWI")) PREF.mkVis = noms.filter(n => n === "MSCI ACWI" || PREF.mkVis.includes(n)); garderPref(); }
   const l = Array.isArray(PREF.mkVis) ? PREF.mkVis.filter(n => noms.includes(n)) : null;
   if (l && (l.length || PREF.mkVis.length === 0)) return new Set(l);
   const d = MK_DEFAUT.filter(n => noms.includes(n)); return new Set(d.length ? d : noms.slice(0, 4));
@@ -3922,7 +3925,7 @@ function marchesMoi() { const Dv = dVersus(); const m = Dv && Dv.marchesMoi; if 
 const CRYPTO_MK = ["Bitcoin", "Ethereum"];   // v19.0 (Théo) : deux cryptos « pour rigoler », 24 h sur 24
 const NOMS_MK = { "Or": "Or non couvert", "Or couvert €": "Or couvert", "Semi-conducteurs": "Semi-conducteurs" };
 /* v20.35 (Théo, 24/11) : 6 marchés en vue, les autres derrière « + N autres » (ceux dont la courbe est affichée restent toujours visibles) */
-const PRIO_MK = ["S&P 500", "Nasdaq-100", "Nasdaq ×2", "Semi-conducteurs", "Or", "Bitcoin"];   // v17.49 : nom affiché dans la case (le nom technique reste « Or »)
+const PRIO_MK = ["S&P 500", "MSCI ACWI", "Nasdaq-100", "Nasdaq ×2", "Semi-conducteurs", "Or", "Bitcoin"];   // v17.49 : nom affiché dans la case (le nom technique reste « Or »)
 /* v17.41 (Théo) : les cases suivent la période de la carte Bourse (Jour · 5 j · 1 M · 6 M · Janv. · 1 an), mêmes bornes (`debutPer`).
    Source : clôtures quotidiennes `quot` (serveur Versus V63) ; à défaut, les courbes hebdomadaires (≈). En « Jour », bourse fermée :
    la dernière séance du marché (clôture / clôture d'avant) au lieu d'un tiret. En séance, la variation en direct s'ajoute à la dernière clôture. */
@@ -4100,7 +4103,7 @@ function panneauMarche() {
     const S = mkVisibles(lignes.map(l => l.nom)), vis = lignes.filter(l => S.has(l.nom) && l.d), fm = moiVisible() ? fenMoi(per) : null;
     if (fm) vis.push({ nom: NOM_MOI, d: fm.d, v: fm.v, c: "var(--ink)", w: 2.6, halo: couleurMoi() });   // lot 63 : toujours au premier plan (dessinée en dernier)
     const d0 = debut(vis.length ? vis : lignes.filter(l => l.d)), dm = per === "tout" && fm ? fm.d[0] : null, dmk = per === "tout" ? debut(vis.filter(l => l.nom !== NOM_MOI)) : null;
-    const autre = !mkParDefaut() ? '<button class="lien" type="button" data-mk-defaut="1">Revenir aux 4 courbes de base</button>' : "";
+    const autre = !mkParDefaut() ? '<button class="lien" type="button" data-mk-defaut="1">Revenir aux courbes de base</button>' : "";
     return (vis.length ? courbesSVG(vis, true, per) || '<p class="info">Pas encore assez d\'historique pour cette période.</p>' : '<p class="info m-mk-rien">Aucune courbe : touche une pastille pour l\'afficher.</p>') +
       savoir('<p class="info m-mk-base">' + (d0 ? txtBase(d0, per, lignes.some(l => l.hebdo)) + ". " : "") + (dm && dmk && dmk > dm ? "Les marchés n'ont pas d'historique avant le " + frDate(isoN(dmk)) + " : leurs courbes partent de là. " : "") + "ETF en euros (Or couvert ≈ GLD, Nasdaq ×3 ≈ TQQQ). " + (m.jour.some(x => volMk(x.nom)) ? (() => { const vs2 = m.jour.map(x => volMk(x.nom)).filter(Boolean), p = VOL_PER[perPastille()][0];
         return "Vol. = volatilité " + (/^depuis/.test(p) ? p : "sur " + p) + " (🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %" + (vs2.some(x => x.trop) ? " · — trop court" : vs2.some(x => x.court) ? " · indicatif sous 60 séances" : "") + "). "; })() : "") + "Toucher long : un marché seul.</p>", "m-mk-sav") + (autre ? '<p class="info">' + autre + "</p>" : "");
@@ -4672,7 +4675,7 @@ function feuVol(v) { return v < .15 ? { e: "🟢", m: "calme", c: "calme" } : v 
 /* Lignes sans cours de la ligne : le marché équivalent du Versus (mêmes noms que les cases Marchés) */
 const VOL_PROXY = { LQQ: "Nasdaq ×2", QQQ3: "Nasdaq ×3", ANX: "Nasdaq-100", PUST: "Nasdaq-100", PANX: "Nasdaq-100", CNDX: "Nasdaq-100", EQQQ: "Nasdaq-100",
   PSP5: "S&P 500", ESE: "S&P 500", PE500: "S&P 500", CSPX: "S&P 500", "500": "S&P 500", CW8: "MSCI Monde", EWLD: "MSCI Monde", DCAM: "MSCI Monde", WPEA: "MSCI Monde", WLD: "MSCI Monde", IWDA: "MSCI Monde",
-  PAEEM: "Émergents", AEEM: "Émergents", EIMI: "Émergents", EMPEA: "Émergents", GOLD: "Or", IGLN: "Or", BTC: "Bitcoin", ETH: "Ethereum", SEME: "Semi-conducteurs", SOXL: "Semis ×3", ETZ: "Stoxx 600", MEUD: "Stoxx 600" };
+  PAEEM: "Émergents", AEEM: "Émergents", EIMI: "Émergents", EMPEA: "Émergents", GOLD: "Or", IGLN: "Or", BTC: "Bitcoin", ETH: "Ethereum", SEME: "Semi-conducteurs", SOXL: "Semis ×3", ETZ: "Stoxx 600", MEUD: "Stoxx 600", ACWI: "MSCI ACWI", ALLCE: "MSCI ACWI", SSAC: "MSCI ACWI" };
 /** 26/11/2026 (Théo, v20.96) · TOUTES les pastilles de volatilité d'Aujourd'hui (lignes, total, marchés, détail d'une ligne, un marché seul)
  *  suivent la période choisie en haut (5 j · 1 M · 6 M · YTD · 1 an · Tout ; « Jour » et « Séance » = 1 an, la référence).
  *  Même méthode partout : écart type des variations quotidiennes de la période × √252 (√365 pour la crypto).

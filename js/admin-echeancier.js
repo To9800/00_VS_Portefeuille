@@ -160,12 +160,12 @@ function echEvenements() {
     add(k * 100 + ori27Jour(k), T.orientation[0], T.orientation[1] + " de " + echMoisDe(k * 100 + 1), "ori27", { fin: echDernier(k), jour: true });   // 🧭 chaque mois (25/12/2026)
   }
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;
-  // 🏁 le dernier jour : la fin de la manche (la course se découvre le lendemain)
+  // 🏁 le dernier jour : la fin de la manche (relevés vers 19 h ; la course s'ouvre le soir même, dès qu'ils sont tous arrivés)
   // 📸 le concours photo du mois (Théo, 10/12/2026) : le 8, de janvier à novembre 2027 (pas en décembre : l'Avent des Failles) ; jamais le thème ici
   for (let k = 202701; k <= 202711; k++) add(k * 100 + 8, "📸", "Concours photo " + deMois(echMoisDe(k * 100 + 1)) + " (photos du 8 au 15, vote dès le 16)", "photo27", { fin: echDernier(k), jour: true });
   for (let k = 202612; k <= 202712; k = echSuivant(k)) {
     if (k <= 202711) add(k * 100 + 20, "📣", "Annonce de " + echMoisDe(echSuivant(k) * 100 + 1) + (k === 202612 ? " (case du 20 de l'Avent)" : ""), "annonce20", { jour: true });
-    add(echDernier(k), "🏁", k === 202712 ? "Finale de la saison 2027 : dernier jour de la dernière manche" : "Fin de la manche de " + echMoisDe(k * 100 + 1) + " (la course se découvre le lendemain)", "manche", { jour: true });
+    add(echDernier(k), "🏁", k === 202712 ? "Finale de la saison 2027 : dernier jour de la dernière manche" : "Fin de la manche de " + echMoisDe(k * 100 + 1) + " (la course s’ouvre dès que tous les relevés sont arrivés, vers 19 h-20 h)", "manche", { jour: true });
   }
   if (typeof SAISON !== "undefined") add(echNum(SAISON.depart.getTime()), "🎆", "Ouverture de la saison 2027", "saison27", { jour: true });
   if (typeof TICKET_MOIS !== "undefined") add(echNum(TICKET_MOIS.debut.getTime()), "🎫", "Le ticket d'or : une tablette par jour, tout le mois", "ticket", { fin: echNum(TICKET_MOIS.fin.getTime() - 864e5), jour: true });

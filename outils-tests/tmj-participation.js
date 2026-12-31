@@ -145,7 +145,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
     // le Baron, le 25 : 122 × 3 + 35 = 401 ≥ 392, mais Devlin (35 < 40) : « Il manque le coup de Devlin : encore 2 %. »
     { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-25T10:00:00", mois: 202701, etat: { fait: true, jour: 25, ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: false }, tableau: [], scene: {} }, sombre, coups: COUPS_A });
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
-      const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
+      const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
       ok(/\b0 \/ 392\b/.test(e) && /98 par pilote/.test(e) && /🔒 Il manque le coup de Devlin : encore 2 %\./.test(e) && /Ta part compte jusqu'à 122 : au-delà/.test(e) && /🎚️ Objectif compté sans Nicolas \(4 pilotes comptés\)\.\n⏳ Ta part[^\n]*\n👥 Chacun doit apporter au moins 10 %[^\n]*\n🔒 Il manque/.test(e) && !/vaincu/.test(e), "Baron (le 25) : 0 / 392 mais pas vaincu, « 🔒 Il manque le coup de Devlin : encore 2 %. », sous les points de vie : 🎚️ compté sans Nicolas, ⏳ la part, 👥 la règle, puis 🔒 il manque" + tag, e);
       const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-il-manque" + sfx + ".png" }); }
       await p.evaluate(() => window.ouvrirCoupsBaron && window.ouvrirCoupsBaron()); await p.waitForTimeout(400);
@@ -155,7 +155,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
     // Devlin à 90 s (50 ≥ 40) : le 5, la part de chacun ne compte que 61 → le Baron tient (233 / 392) ; le 25 il tombe
     for (const [quand, tombe] of [["2027-01-05T10:00:00", false], ["2027-01-25T10:00:00", true]]) { const { ctx, p, err } = await ouvrir(b, { quand, mois: 202701, etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: tombe }, tableau: [], scene: {} }, sombre, coups: Object.assign({}, COUPS_A, { "Devlin": 90 }) });
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
-      const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
+      const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
       if (tombe) ok(/vaincu/.test(e) && !/Il manque/.test(e), "Baron (le 25) : Devlin à 50 dégâts (≥ 10 %) : le Baron est vaincu" + tag, e);
       else { ok(!/vaincu/.test(e) && /\b159 \/ 392\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 \(le Baron ne peut pas tomber avant le 8\)\./.test(e), "Baron (le 5) : les mêmes coups ne comptent que 61 chacun : 159 / 392, « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (le Baron ne peut pas tomber avant le 8). »" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-le-5" + sfx + ".png" }); } }

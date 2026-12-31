@@ -990,11 +990,11 @@ function vsVerMoteur_() {
       "@keyframes vb-flotte{50%{transform:translateY(-3px)}}@media (prefers-reduced-motion:reduce){.vb-img{animation:none}}" +
       ".vb-c{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}.vb-c b{font:800 14px system-ui,sans-serif}.vb-c small{font:500 12px system-ui,sans-serif;opacity:.85}.vb-coup{font:700 13px system-ui,sans-serif;font-style:normal;color:#FFC67E}.vb-c .vb-manque b{font:700 12.5px system-ui,sans-serif;color:#FFC67E}" +
       ".vb-bar{display:block;height:9px;border-radius:9px;background:rgba(0,0,0,.35);overflow:hidden;border:1px solid rgba(255,255,255,.15)}.vb-bar i{display:block;height:100%;background:linear-gradient(90deg,#8B1A1A,#E0402F);border-radius:9px;transition:width .8s}" +
-      ".vb-entree{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#15131A,#3A1E24);color:#F4E6E0;box-shadow:0 2px 10px rgba(0,0,0,.18)}.vb-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}" +
+      ".vb-entree{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#15131A,#3A1E24);color:#F4E6E0;box-shadow:0 2px 10px rgba(0,0,0,.18)}.vb-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}" +
       ".vb-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,8,14,.72);padding:16px}.vb-fiche{width:min(100%,400px);background:#1E1820;color:#F4E6E0;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}" +
       ".vb-coups{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.vb-coups .vb-ess{display:block;font:500 11px system-ui,sans-serif;opacity:.7}.vb-coups li{display:grid;grid-template-columns:1fr auto 56px;gap:8px;font:600 14px system-ui,sans-serif;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.vb-coups li.moi{background:rgba(232,137,62,.22)}.vb-coups b{text-align:right;color:#FF8A70}" +
       ".vb-f{align-self:center;min-width:120px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 15px system-ui,sans-serif}" +
-      ".ver-bloc{margin:0 0 12px}.ver-entree{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#3A1F2E,#7A3F2E 60%,#C9733E);color:#FFF1DC;font:700 14px/1.25 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.18)}" +
+      ".ver-bloc{margin:0 0 12px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.vb-entree .vb-c{gap:3px}.vb-entree .vb-bar{height:6px}.vb-entree .vb-c small{white-space:nowrap}.vb-fl{font-style:normal;color:#FFC67E}.ver-entree{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#3A1F2E,#7A3F2E 60%,#C9733E);color:#FFF1DC;font:700 14px/1.25 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.18)}" +
       ".ver-entree small{display:block;font-weight:500;opacity:.85;font-size:12px}.ver-entree .ver-ico{font-size:24px}.ver-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}";
     document.head.appendChild(s);
   }
@@ -1034,14 +1034,18 @@ function vsVerMoteur_() {
     '<path d="M24 76 Q20 42 60 40 Q100 42 96 76 Q94 100 60 101 Q26 100 24 76Z" fill="url(#vb-g)" stroke="#8B1A1A" stroke-width="2.5"/><path d="M34 62 Q60 54 86 62" stroke="#8B1A1A" stroke-width="3" fill="none"/>' +
     '<circle cx="60" cy="27" r="17" fill="#D9C9BE"/><path d="M50 22 l7 3 M70 22 l-7 3" stroke="#3A2626" stroke-width="2.4" stroke-linecap="round"/><circle cx="54" cy="28" r="2" fill="#C0281C"/><circle cx="66" cy="28" r="2" fill="#C0281C"/>' +
     '<path d="M53 37 Q60 34 67 37" stroke="#5A3030" stroke-width="2" fill="none"/></svg>';
-  function htmlBaron(e, coupMoi, voir) {
+  function htmlBaron(e, coupMoi) {
     const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
       '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
       "<small>" + (e.battu ? trophee() + " pour ceux qui ont joué au moins une partie 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (" + BARON_PAR + " par pilote qui compte) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
-      (e.sans ? "<small>" + esc2(e.sans) + "</small>" : "") + (!e.battu && e.part ? "<small>⏳ " + esc2(e.part) + "</small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") + (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
-      '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Aperçu : coups des autres inventés") + (voir ? " · <b>› Voir les coups</b>" : "") + "</small>" + (coupMoi || "") + "</span></div>";
+      (e.sans && e.coups.some(c => c.d) ? "<small>" + esc2(e.sans) + "</small>" : "") + (!e.battu && e.part ? "<small>⏳ " + esc2(e.part) + "</small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") + (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
+      '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Aperçu : coups des autres inventés") + "</small>" + (coupMoi || "") + "</span></div>";
   }
+  /** v24.76 (Théo, 01/01/2027 : « que ça prenne moins de place ») : le Baron en petit sur le Podium (sa barre et ses points de vie) ; les règles et les coups dans sa fiche, au toucher */
+  function htmlBaronMini(e) { const max = e.pvMax || BARON_PV;
+    return '<span class="ver-ico" aria-hidden="true">👹</span><span class="vb-c"><b>' + (e.battu ? "Baron vaincu !" : "Le Baron") + ' <i class="vb-fl" aria-hidden="true">›</i></b><span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + e.pv + '"><i style="width:' + (clamp(e.pv / max, 0, 1) * 100).toFixed(1) + '%"></i></span><small>' +
+      (e.battu ? "🏆 trophée gagné" : e.manque ? "🔒 coup manquant" : "❤️ " + e.pv + " / " + max) + "</small></span>"; }
   /** ✋ « 23 essais » (texteEssais : js/9-minijeux.js) */
   const essais = n => typeof texteEssais === "function" ? texteEssais(n) : (n > 0 ? n + " essai" + (n > 1 ? "s" : "") : "");
   function htmlCoups(e) {
@@ -1064,8 +1068,8 @@ function vsVerMoteur_() {
       styleVer(); chargerBaron(); chargerFantomes();
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
         el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) { window.__VER_SANS_ENVOI = false; ouvrirVer(); } else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
-      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎮 Grand jeu du mois · rejoue autant que tu veux</small></span></button>' +
-        '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : voir les coups du groupe">' + htmlBaron(etatBaron(), "", true) + "</button>";
+      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎮 Grand jeu du mois</small></span></button>' +
+        '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : ses points de vie, les règles et les coups du groupe">' + htmlBaronMini(etatBaron()) + "</button>";
       if (el._h !== h) { el.innerHTML = h; el._h = h; }
       const av = v.querySelector(":scope > .av-bloc"); if (av) { if (av.nextSibling !== el) av.after(el); } else if (v.firstChild !== el) v.prepend(el);
     } catch (e) { /* jamais bloquant */ }

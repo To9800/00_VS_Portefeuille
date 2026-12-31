@@ -38,5 +38,17 @@ const data = o => ({ ok: true, version: 999, genere: "2026-12-31T19:40:00", majT
     await p.evaluate(() => { ETAT.podium = "gp"; allerA("trophees"); const l = etapesGP(yCourseGP(saisonCourante())); GP_ETAPE = l.findIndex(e => e.k === 202612); GP_REJOUER = true; rendreTrophees(); }); await p.waitForTimeout(2000); await p.net();
     await p.evaluate(() => document.querySelector('[data-gc-go="ici"]').click()); await p.waitForTimeout(14000);
     const e = await p.evaluate(() => [apercuSaison(), SIMULATION, GP_VU_APERCU[2026]]); ok(e[0] && !e[1] && e[2] === 202612, "admin, « Tout afficher » : la course inventée est allée au bout", e); ok(await p.vu() === null, "… mais la vraie course n'est PAS marquée vue"); ok(!p.err.length, "aucune erreur", p.err); };
-  await Promise.all([joueur(), admin()]); await b.close(); console.log(ko ? ko + " NON" : "Tout est OUI"); process.exit(ko ? 1 : 0);
+  /* 1er janvier 2027 (Théo, v24.76 : « enlève le haut, c'est en double ») : une seule rangée ; la chauffe et sa course jamais regardée restent accessibles */
+  const janvier = async () => { const p = await page({ date: "2027-01-01T00:30:00+01:00", st: { "versus.saison1": "1" } });
+    await p.evaluate(() => { ETAT.podium = "gp"; ETAT.saisonY = 2026; ETAT.saisonYAn = 2027; jxChoisir("bourse"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500); await p.net();
+    const L = () => p.evaluate(() => ({ haut: !!document.querySelector("#v-trophees .s-ys"), puces: [...document.querySelectorAll(".gp-mois button")].map(b => b.textContent.trim() + (b.getAttribute("aria-pressed") === "true" ? "*" : "")), y: saisonCourante(), c: document.getElementById("gp-piste").dataset.circuit }));
+    const j = await L(); ok(!j.haut && j.puces.length === 2 && /Chauffe$/.test(j.puces[0]) && /janv/.test(j.puces[1]) && j.y === 2027, "1/1/2027 : plus de rangée « Chauffe / Saison 1 » en haut, les puces du bas suffisent", j);
+    if (DOS) await p.screenshot({ path: path.join(DOS, "janvier.png") });
+    await p.evaluate(() => document.querySelector("[data-gpch]").click()); await p.waitForTimeout(1500); await p.net();
+    const c = await L(); ok(/\*$/.test(c.puces[0]) && c.c !== j.c, "la puce « 🔥 Chauffe » du bas ouvre décembre", c);
+    await p.evaluate(() => document.querySelector('.gp-mois [data-gpe]').click()); await p.waitForTimeout(1500); await p.net(); ok((await L()).c === j.c, "« janv. 27 » ramène à janvier");
+    await p.evaluate(() => { allerA("classement"); allerVoirCourse(2026); }); await p.waitForTimeout(1800); await p.net();
+    ok(await p.evaluate(() => !!document.querySelector(".gc-att") || GP_INST.api.enCours()) && (await L()).c === c.c, "« Regarder la course » de décembre marche encore après le 1er janvier", await L());
+    await p.evaluate(() => { const g = document.querySelector('[data-gc-go="ici"]'); if (g) g.click(); }); await p.waitForTimeout(12000); ok(await p.vu() === "202612", "… elle va au bout et devient « vue »", await p.vu()); ok(!p.err.length, "aucune erreur", p.err); };
+  await Promise.all([joueur(), admin(), janvier()]); await b.close(); console.log(ko ? ko + " NON" : "Tout est OUI"); process.exit(ko ? 1 : 0);
 })();

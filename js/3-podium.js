@@ -63,7 +63,7 @@ function standSeul(y) { return !saisonJouee() && y >= SAISON.premiere || saisonO
 function anneesPodium() {
   if (apercuSaison()) return anneesSaison();
   if (!chauffeOuverte()) return [];
-  const l = Date.now() < new Date(SAISON.premiere, 1, 1).getTime() ? [SAISON.premiere - 1] : [];   // la chauffe reste consultable jusqu'à fin janvier
+  const l = !saisonOuverte() ? [SAISON.premiere - 1] : [];   // v24.76 (Théo, 01/01/2027 : « c'est en double ») : dès le 1er janvier, la chauffe s'ouvre seulement par la puce « 🔥 Chauffe » de la rangée des mois (plus de rangée « Chauffe / Saison 1 » en haut)
   if (!saisonOuverte() && !janvierAnnonce()) return l;   // v17.5 : pas de Saison 1 avant le 20 décembre
   for (let y = SAISON.premiere; y <= Math.max(SAISON.premiere, anPodiumMax()); y++) l.push(y); return l;
 }

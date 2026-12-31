@@ -139,6 +139,12 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     await p.screenshot({ path: DOSSIER + "/5-ma-vitrine-piece" + suf + ".png" });
     // 🗄️ Collection : filtres, détail, Équiper
     await clic(p, "[data-vit-sous=collection]"); await p.waitForTimeout(600);
+    // v24.76 (Théo) : toucher un objet nouveau enlève son ✨ et baisse le compteur, sans changer l'ordre
+    { const N = () => p.evaluate(() => ({ l: [...document.querySelectorAll("[data-vit-q]")].map(x => x.dataset.vitQ), nv: [...document.querySelectorAll(".vit-it .vit-nv")].map(x => x.parentNode.dataset.vitQ), n: (document.querySelector(".vit-nb") || {}).textContent || "" }));
+      const k = await p.evaluate(() => { const c = [...document.querySelectorAll("[data-vit-q]")].map(x => x.dataset.vitQ).slice(-2); VIT.nouv = c.slice(); VIT.nouvOrdre = c.slice(); rendreTrophees(); return c; }); await p.waitForTimeout(400);
+      const a0 = await N(); await clic(p, "[data-vit-q='" + k[0] + "']"); await p.waitForTimeout(500); const a1 = await N();
+      await clic(p, "[data-vit-q='" + k[1] + "']"); await p.waitForTimeout(500); const a2 = await N();
+      ok(a0.nv.length === 2 && a0.n === "✨2" && a1.nv.length === 1 && a1.nv[0] === k[1] && a1.n === "✨1" && !a2.nv.length && a2.n === "" && a0.l.join() === a2.l.join(), "objet nouveau touché : son ✨ part, le compteur suit, l'ordre ne bouge pas" + tag, { a0, a1, a2 }); }
     await clic(p, "[data-vit-fam=bourse]"); await p.waitForTimeout(500);
     const f1 = await p.evaluate(() => [...document.querySelectorAll("[data-vit-q]")].map(x => x.dataset.vitQ));
     await clic(p, "[data-vit-fam=jeux]"); await p.waitForTimeout(500);

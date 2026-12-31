@@ -4523,11 +4523,6 @@ body:has(.gp-plein.ph-pp) > :is(.revel, .tuto, .ba, .ere-voile, .nvs, .mj-rev, .
 /* 🎮 Jeux › Jouer : la liste des annonces parues */
 .ann-l .jxf-b { flex: none; }
 /* 📣 v23.10 : les annonces en compact (Théo, 12/12) */
-.jxf.ann-compact { padding: 10px 12px; } .ann-compact .jxf-h { margin-bottom: 6px; } .ann-compact .jxf-h b { font-size: 15px; } .ann-compact .jxf-h small { font-size: 11.5px; }
-.ann-compact .ann-l li { padding: 5px 8px; gap: 8px; } .ann-compact .ann-l .jxf-i { font-size: 18px; } .ann-compact .jxf-t b { font-size: 13.5px; } .ann-compact .jxf-t small { font-size: 11px; }
-.ann-compact .ann-l .jxf-b { min-height: 36px; padding: 6px 10px; font-size: 13px; }
-.ann-plus { margin-top: 6px; } .ann-plus > summary { cursor: pointer; font: 600 12.5px/1.2 var(--f-text); color: var(--ink-2); padding: 6px 2px; list-style: none; } .ann-plus > summary::before { content: "▸ "; } .ann-plus[open] > summary::before { content: "▾ "; } .ann-plus > summary::-webkit-details-marker { display: none; }
-.ann-plus .ann-l { margin-top: 4px; } .ann-new { font-style: normal; font: 700 10.5px/1 var(--f-text); text-transform: uppercase; letter-spacing: .06em; padding: 3px 6px; border-radius: 999px; background: color-mix(in srgb, #E8791E 22%, transparent); color: var(--ink); vertical-align: 2px; }
 /* 👀 l'admin : vue par N/5 */
 .ann-adm { display: grid; gap: 6px; }
 .ann-m { border: 1px solid var(--rule-2); border-radius: 12px; background: var(--panel-2); }

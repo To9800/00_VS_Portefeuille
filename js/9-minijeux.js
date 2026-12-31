@@ -74,6 +74,7 @@ function majPastilleMJ() {
   const a = mjAFaire();
   document.querySelectorAll(".onglet[data-vue='trophees'], .pod-tabs [data-pod='gp']").forEach(b => {
     let p = b.querySelector(".mj-pas");
+    if (b.dataset.pod === "gp" && typeof jxActif === "function" && jxActif()) { if (p) p.remove(); return; }   // v24.77 (Théo, 01/01/2027) : le grand jeu est dans 🎮 Jeux (qui a son point) ; plus de point rouge sur « Course », où il n'y a rien à faire
     if (a && !p) { p = document.createElement("span"); p.className = b.classList.contains("onglet") ? "pastille-nav mj-pas" : "pastille mj-pas"; p.setAttribute("aria-label", "Grand jeu du jour à jouer"); b.style.position = b.style.position || "relative"; b.appendChild(p); }
     if (!a && p) p.remove();
   });

@@ -26,7 +26,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : lecture ? donnees(session, dec, jan) : { ok: true }) }); });
   await p.addInitScript(a => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
     ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.portraitOu", "versus.baVu.2026", "versus.baVu.2027", "versus.chauffeFete2026"].forEach(k => localStorage.setItem(k, "1"));
-    localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gp2d", "1"); if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); if (a.jan) localStorage.setItem("versus.gpVu.2026", "202612"); window.VER_SON_OFF = true; }, { admin: !!admin, jan: !!jan });
+    localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gp2d", "1"); if (a.admin) sessionStorage.setItem("versus.adminOn", "1"); if (a.jan) localStorage.setItem("versus.gpVu.2026", "202612"); window.VER_SON_OFF = true; }, { admin: !!admin, jan: !!jan });
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1500); await nettoyer(p);
   await p.evaluate(() => { ETAT.gp2d = "1"; garder(); });
   return { ctx, p, err, envois };
@@ -119,9 +119,9 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     ok(/🎯 .*(bat|battent) l'indice/.test(r.fin || ""), "à l'arrivée : qui a battu l'indice", r.fin);
     ok(![...r.L, r.fin].some(x => /€/.test(x)), "le vrai mois : jamais un montant");
     ok(!err.length, "admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
-  // C. un joueur (Kévin) : rien ne change pour lui
+  // C. un joueur (Kévin) : la grande course aussi (Théo, 31/12/2026)
   { const { ctx, p, err } = await ouvrir(b, "2027-01-10T10:00:00", { role: "perso", nom: "Kévin" }, true, false);
-    ok(await p.evaluate(() => !courseLongue()), "joueur : toujours la course d'avant (la grande course reste admin)");
+    ok(await p.evaluate(() => courseLongue()), "joueur : la grande course aussi, avec le choix 2D / 3D");
     ok(!err.length, "joueur : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n✗ " + ko.length + " NON" : "\n✓ Tout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

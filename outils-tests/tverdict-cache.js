@@ -14,7 +14,7 @@ const FUITE = /7,3|6,2 %|5,4 %|4,9 %|3,6 %|2,9 %/;   // les % de décembre, les 
   const page = async (o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: o.sombre ? "dark" : "light", timezoneId: "Europe/Paris", serviceWorkers: "block" }), p = await c.newPage(); p.err = []; p.on("pageerror", e => p.err.push(e.message));
     await p.clock.setFixedTime(new Date(o.date || "2026-12-31T19:45:00+01:00"));
     await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(data(o.sans, o.vide)) }));
-    await p.addInitScript(vu => { localStorage.setItem("versus.cle", "cle-de-test"); ["tuto1", "bullePortrait", "chauffe1", "q3dAffichette"].forEach(k => localStorage.setItem("versus." + k, "1")); if (vu) localStorage.setItem("versus.gpVu.2026", "202612"); }, !!o.vu);
+    await p.addInitScript(vu => { localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "cle-de-test"); ["tuto1", "bullePortrait", "chauffe1", "q3dAffichette"].forEach(k => localStorage.setItem("versus." + k, "1")); if (vu) localStorage.setItem("versus.gpVu.2026", "202612"); }, !!o.vu);
     await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
     p.net = () => p.evaluate(() => document.querySelectorAll(".revel,.tuto,.regles,.ba,.av-ov,.nvs,.ere-voile").forEach(x => x.remove())); await p.net(); return p; };
   const caché = async () => { const p = await page();

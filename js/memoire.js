@@ -19,6 +19,12 @@ const MEM_PREF = /^versus\.(?:theme|accent|aides|aidesJeu|moi\.pref|joyPortrait|
 const MEM_JAMAIS = /^versus\.(?:api|cle|cache|etat|vue|nom|memSync|mouchard|mesure|diag|adminOn|adm[A-Z]\w*|apercu\w*|\w*Apercu|dateSim|vueJoueur|vraiJoueur|verrous\w*|demNon|q3dAffichette|pleinSens|ordi\..*|moi\.(?!pref$|recapVu$).*)$/;   // 17/12/2026 (check-up) : .* et non [\w.]* : « versus.moi.paliers.Théo » (prénom accentué ou avec une espace) est bien reconnu
 /* les réglages de Moi qui voyagent (affichage seulement) : JAMAIS « proj » (objectif et versements en euros), ni les noms d'actifs épinglés */
 const MEM_MOI_CHAMPS = ["aides", "artDec", "mode", "moisMode", "patri", "patriDet", "per", "serie", "tri", "triInv", "triCache", "vueL", "heroFin", "pointLx", "pointPea", "rep", "idxCourbe", "ambOff", "millionReduit", "vest", "euroH"];
+/* 31/12/2026 · la course de décembre notée « regardée » à tort (essais de l'admin, course partie toute seule) : la marque est effacée UNE fois sur chaque appareil,
+   et celle du serveur d'avant 21 h ce soir-là est ignorée ; dès que la course est vraiment regardée, la nouvelle marque voyage normalement */
+const MEM_GPVU26 = "versus.gpVu.2026", MEM_GPVU26_DES = Date.UTC(2026, 11, 31, 20, 0);
+(function () { try { if (localStorage.getItem("versus.apercuVu26")) return; localStorage.setItem("versus.apercuVu26", "1");   // « apercu… » : ne voyage jamais
+  if (+(localStorage.getItem(MEM_GPVU26) || 0) < 202612) return;
+  localStorage.removeItem(MEM_GPVU26); const s = JSON.parse(localStorage.getItem("versus.memSync") || "null"); if (s && s.b) { delete s.b[MEM_GPVU26]; if (s.t) delete s.t[MEM_GPVU26]; localStorage.setItem("versus.memSync", JSON.stringify(s)); } } catch (e) { /* stockage bloqué */ } })();
 const MEM_MAX_VAL = 2000, MEM_MAX_CLES = 400;
 function memType(k) { return MEM_JAMAIS.test(k) ? "" : MEM_PREF.test(k) ? "p" : MEM_VU.test(k) && memDansFenetre(k) ? "v" : ""; }
 /** (relecture, horizon 2050) le mois écrit dans le nom d'une clé (aaaamm, ou une année seule) : [premier mois, dernier mois] ; null = clé sans date */
@@ -98,6 +104,7 @@ function memAppliquer(srv) {
   const s = memEtat(), loc = memLocal(), change = [];
   Object.keys(srv).forEach(k => {
     const e = srv[k]; if (!Array.isArray(e) || !memType(k)) return;
+    if (k === MEM_GPVU26 && +e[0] >= 202612 && (+e[1] || 0) < MEM_GPVU26_DES) return;
     const typ = memType(k), l = loc[k];
     if (l === undefined && k !== "versus.moi.pref") { let brut = null; try { brut = localStorage.getItem(k); } catch (er) { brut = null; } if (brut !== null) return; }   // (relecture) trop longue pour voyager : on garde celle de l'appareil, jamais écrasée
     // ce que l'appareil a de son côté : déjà au serveur (son heure), une modif pas encore envoyée (maintenant),

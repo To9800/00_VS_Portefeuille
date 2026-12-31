@@ -42,7 +42,7 @@ function serveurEcurie(c) {
       const rep = c.action === "ecurie" ? serveurEcurie(c) : c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : ["tickets", "avent", "aventCase"].includes(c.action) ? { ok: true } : donnees(o.session, mois);
       r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
     if (!o.ctx) await ctx.addInitScript(lutin => { ["tuto1", "bullePortrait", "chauffe1", "chauffeFete", "saison1", "q3dAffichette", "ecurieTeaser", "ecuBandeau", "lutinVu", "aventVies"].forEach(k => localStorage.setItem("versus." + k, "1"));
-      localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); localStorage.setItem("versus.gpVu.2027", "202701");
+      localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); localStorage.setItem("versus.gpVu.2027", "202701");
       if (lutin) localStorage.setItem("versus.lutin", "1796300000000"); else localStorage.removeItem("versus.lutin"); }, o.lutin !== false);
     await require("./avant-ouverture.js")(p); await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && document.querySelectorAll(".pos[data-nom]").length >= 5, null, { timeout: 20000 });
     await p.evaluate(() => document.querySelectorAll(".ecu-rev, .revel, .regles, .tuto, .bulle-portrait, .ba, .lutin-an").forEach(x => x.remove()));

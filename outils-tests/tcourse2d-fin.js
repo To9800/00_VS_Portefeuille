@@ -45,7 +45,7 @@ async function ouvrir(b, theme) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "tickets" ? { ok: true, ouvert: false } : ["mj", "ver", "avent", "aventCase", "ecurie"].includes(c.action) ? { ok: true } : donnees({ role: "perso", nom: "Théo" })) }); });
   await p.addInitScript(th => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette", "versus.ecurieTeaser", "versus.portraitOu", "versus.baVu.2026", "versus.chauffeFete2026", "versus.aventVies", "versus.aventRepart", "versus.ecuBandeau", "versus.lutinVu"].forEach(k => localStorage.setItem(k, "1"));
-    localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gp2d", "1"); localStorage.setItem("versus.theme", th === "dark" ? "dark" : "light"); window.VER_SON_OFF = true; }, theme);
+    localStorage.setItem("versus.cle", "x"); document.addEventListener("DOMContentLoaded", () => { window.courseLongue = () => false; }); /* la grande course (salle d'attente 2D / 3D) a ses tests : tgrande-course, tcourse-vue */ localStorage.setItem("versus.gp2d", "1"); localStorage.setItem("versus.theme", th === "dark" ? "dark" : "light"); window.VER_SON_OFF = true; }, theme);
   await p.goto("http://localhost:" + PORT + "/index.html"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(1200);
   const nettoyer = () => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
   await nettoyer();
@@ -60,7 +60,8 @@ async function ouvrir(b, theme) {
   for (const theme of (process.env.THEMES || "light,dark").split(",")) {
     const { ctx, p, err, nettoyer } = await ouvrir(b, theme);
     const T = theme === "dark" ? "sombre" : "clair";
-    // la course part toute seule (première visite du mois) : on l'attend
+    // 31/12/2026 : la course ne part plus toute seule, on la demande
+    await nettoyer(); await p.evaluate(() => { const b = document.querySelector("[data-rideau-go]"); if (b) b.click(); });
     await p.waitForFunction(() => GP_INST && GP_INST.api.type === "2d" && GP_INST.api.enCours(), null, { timeout: 25000 }).catch(() => { });
     await nettoyer();
     const partie = await p.evaluate(() => !!(GP_INST && GP_INST.api.enCours()));

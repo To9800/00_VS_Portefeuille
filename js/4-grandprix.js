@@ -517,8 +517,8 @@ function puceChauffeGP(y) { return saisonOuverte() && !apercuSaison() && (y === 
 function yCourseGP(y) { return GP_CHAUFFE && y === SAISON.premiere && saisonOuverte() && !apercuSaison() ? SAISON.premiere - 1 : y; }
 /** les puces de la rangée des mois (page et plein écran) */
 function brancherPucesGP(root) {
-  root.querySelectorAll("[data-gpe]").forEach(b => b.addEventListener("click", () => { GP_CHAUFFE = false; GP_ETAPE = +b.dataset.gpe; GP_REJOUER = true; rendreTrophees(); }));
-  root.querySelectorAll("[data-gpch]").forEach(b => b.addEventListener("click", () => { if (!GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; } GP_REJOUER = true; rendreTrophees(); }));
+  root.querySelectorAll("[data-gpe]").forEach(b => b.addEventListener("click", () => { GP_CHAUFFE = false; GP_ETAPE = +b.dataset.gpe; GP_REJOUER = "puce"; rendreTrophees(); }));
+  root.querySelectorAll("[data-gpch]").forEach(b => b.addEventListener("click", () => { if (!GP_CHAUFFE) { GP_CHAUFFE = true; GP_ETAPE = null; } GP_REJOUER = "puce"; rendreTrophees(); }));
 }
 /** v20.16 (Théo) : PLUS AFFICHÉ (doublon avec l'onglet Classement ; le Podium = les points). lot47 · tour de chauffe (jusqu'au 31/12/2026) : un classement d'EXEMPLE sous la grille = la performance 2026 (PEA + assurance-vie,
  *  depuis le 1er janvier 2026), comme l'onglet Classement. Il ne compte pas et ne dévoile rien de la saison 2027. */
@@ -528,7 +528,11 @@ function brancherPucesGP(root) {
    puis le rideau se lève et le classement arrive ligne par ligne. Aperçu admin (APERCU_RIDEAU) : même écran avec une course de démonstration
    et un résultat inventé, rien n'est lu ni écrit. */
 let APERCU_RIDEAU = null, RIDEAU_LEVE = 0;
-function vuGP(y) { return +(stock.get("versus.gpVu." + y) || 0); }
+/* 31/12/2026 (Théo : « pourquoi tout s'affiche alors que personne n'a vu la course ? ») : 1. en « Tout afficher » (résultats inventés), une course regardée ne compte
+   JAMAIS comme vue pour de vrai (gardé en mémoire de page) ; 2. sous le rideau, la course ne part que si on la demande (GP_VOULU), jamais en ouvrant simplement Podium. */
+let GP_VOULU = false; const GP_VU_APERCU = {};
+function vuGP(y) { const v = +(stock.get("versus.gpVu." + y) || 0); return apercuSaison() ? Math.max(v, GP_VU_APERCU[y] || 0) : v; }
+function marquerVuGP(y, k) { GP_VOULU = false; if (k <= vuGP(y)) return; if (apercuSaison()) GP_VU_APERCU[y] = k; else stock.set("versus.gpVu." + y, String(k)); }
 function rideauGP(y, et) { if (APERCU_RIDEAU) return !APERCU_RIDEAU.leve; return !!(et && et.m && !et.avenir && et.k && et.k > vuGP(y) && !apercuSaison()); }
 function htmlRideau(k) {
   const ap = !!APERCU_RIDEAU;
@@ -567,6 +571,7 @@ function apercuRideau() {
 function allerVoirCourse(y) {
   if (document.querySelector(".fiche-ov, .vt-ov")) document.querySelectorAll(".fiche-ov, .vt-ov").forEach(x => x.remove());
   if (!APERCU_RIDEAU && y) choisirSaison(y);
+  if (!APERCU_RIDEAU) GP_VOULU = true;   // bouton « Regarder la course » : elle part à l'arrivée sur la page
   try { if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); } catch (e) { /* sans l'interrupteur */ }
   ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; if (!(GP_INST && GP_INST.api.enCours())) ETAT.gp2d = "1"; garder();
   if (vueActive() !== "trophees") allerA("trophees"); if (vueActive() === "trophees") rendreTrophees();
@@ -2219,7 +2224,7 @@ function scenLongue(base, wT, noms) {
   return { scen, wTour2: 0, noms, uLigne: ub };
 }
 let GP_2D_FORCE = false;   // la 3D a ramé : jusqu'au rechargement de l'appli, la grande course se joue en 2D
-function courseLongue() { return adminActif() && !vueJoueur(); }
+function courseLongue() { return true; }   // 31/12/2026 (Théo : « Nico, ça a lancé la 2D uniquement, pas de choix ») : pour tout le monde (avant : admin seul)
 /** v22.18 · la grande course est arrivée : les bulles des pilotes apparaissent tout de suite (une à une, le vainqueur d'abord ; CSS .gc-arr) */
 function bullesArrivee() { if (GP_ETQ) GP_ETQ.sale = true; if (GP_INST) try { etiquettesGP(GP_INST.api); } catch (e) { } try { if (window.BATTERIE) BATTERIE.majPistes(); } catch (e) { } }   // + le décor repart (🔋)
 /** v22.18 (Théo, 05/12 : « la course est un peu saccadée ») · pendant la grande course en 2D, le décor animé de la carte (~110 petites animations :
@@ -2326,10 +2331,10 @@ function basculerPauseGP(forcer) {
  *  ensuite « ↻ Revoir » (la vraie course du mois choisi ; un seul mot partout, relecture du 25/11). ⏭ (aller à l'arrivée) ne se montre que pendant une course. */
 function majPlayPlein() {
   const b = document.querySelector(".gpp-play"); if (!b) return;
-  const demo = !!document.getElementById("gp-demo"), lib = demo ? "▶ Course de démo" : "↻ Revoir";
+  const demo = !!document.getElementById("gp-demo"), rj = document.getElementById("gp-rejouer"), neuve = !demo && !!rj && /Regarder/.test(rj.textContent), lib = demo ? "▶ Course de démo" : neuve ? "▶ Regarder" : "↻ Revoir";   // une course pas encore regardée : jamais « Revoir »
   if (b.dataset.lib === lib) return; b.dataset.lib = lib;
-  b.textContent = lib; b.title = demo ? "Course de démonstration (rien ne compte)" : "Revoir la course";
-  b.setAttribute("aria-label", demo ? "Lancer la course de démonstration (rien ne compte)" : "Revoir la course");
+  b.textContent = lib; b.title = demo ? "Course de démonstration (rien ne compte)" : neuve ? "Regarder la course" : "Revoir la course";
+  b.setAttribute("aria-label", demo ? "Lancer la course de démonstration (rien ne compte)" : b.title);
 }
 function majPauseGP(leger) {
   const api = GP_INST && GP_INST.api, en = !!(api && api.enCours && api.enCours()), p = en && enPauseGP(), v = en + "|" + p;
@@ -2517,17 +2522,18 @@ function brancherGP0(v, y) {
   if (DM && DM.enCours && !DM.lance && !demoVive) { DM.enCours = false; GP_HORLOGE = null; GP_COM.forEach(clearTimeout); GP_COM = []; }   // autre piste (vue changée) : la démo s'arrête, retour sur la grille
   if (!demoVive) { GP_SCEN = SC; GP_GRILLE = SC || DR ? null : mc.grille; if (api.regler) api.regler({ tour: SC || DR ? 1 : mc.tour, grille: SC || DR ? null : mc.grille }); }   // v17.8 : en course scénarisée, les écarts viennent tous du scénario   // v16.28 : en course scénarisée, les distances sont en tours
   const pDep = SC ? SC.scen(0) : DR ? DR.dep : mc.depart, pArr = SC ? SC.scen(1) : DR ? DR.pts : mc.arrivee;
-  const cleVu = "versus.gpVu." + y, vu = +(stock.get(cleVu) || 0);
+  const vu = vuGP(y), attend = () => rideauGP(y, et) && !APERCU_RIDEAU && !GP_VOULU;   // attend : le résultat est caché et personne n'a demandé la course
   // V16.16 : la manche n'est marquée « vue » qu'à l'arrivée (quitter pendant la bande-annonce ou la course ne la fait plus perdre)
   // V16.17 : un seul départ — après la bande-annonce (qui finit sur les 5 feux), la course part sans refaire les feux
   const finCourse = () => { setTimeout(majPauseGP, 0); const gc = GC_COURSE;
     if (gc) { gcMarquer(gc.cle); GC_COURSE = null; if (window.SONS && SONS.finMusique) SONS.finMusique(); bullesArrivee(); }   // v22.13 : la grande course finit sur la musique du circuit, sans foule ni klaxon
     else if (window.SONS && et.m) { const v1 = et.m.l.slice().sort((a, b) => a.rg - b.rg)[0]; if (v1) SONS.arrivee(saisonVisible() && !estChauffe(y) ? equipDe(v1.nom).klaxon : "fanfare", v1.nom === ETAT.moi, (Piste.TRACES[ci] || {}).peint); }   // V16.43 : la foule et le klaxon du vainqueur
     const sousRideau = !APERCU_RIDEAU && !!document.querySelector(".gp-rideau") && et.m && !et.avenir;   // v21.44 : la course était sous le rideau
-    if (et.k && !et.avenir && et.k > +(stock.get(cleVu) || 0)) stock.set(cleVu, String(et.k)); bullesGP(y, i); commenter(y, i, -1);
+    if (et.k && !et.avenir) marquerVuGP(y, et.k); bullesGP(y, i); commenter(y, i, -1);
     if (sousRideau) { const r1 = et.m.l.filter(z => z.rg === 1).map(z => z.nom); leverRideau(y, et.k, r1, et.k === CHAUFFE_K && estChauffe(y)); }
     };
-  const jouer = feux => { if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);   // v17.6 : la Visite n'a pas de voitures : la course se regarde en 🚁 Hélico
+  const jouer = feux => { if (et.k && !et.avenir && et.m) GP_VOULU = true;
+    if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);   // v17.6 : la Visite n'a pas de voitures : la course se regarde en 🚁 Hélico
     if (DR) { const d = api.type === "3d" ? 4200 : 3000; GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d, feux: 0, cle: null, son: false }; api.jouer(DR.dep, DR.pts, d, () => { majPauseGP(); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); }, false); majPauseGP(); return; }   // v20.47 : le mois jusqu'à aujourd'hui, en accéléré, sans feux ni moteurs
     const LG = !!SC && courseLongue(); if (!LG) GP_FIN_LONG = null;
     if (LG && !GC) { const cleGC = y + "-" + et.k; if (!api.enCours()) api.placer(pDep);   // v22.13 : la salle d'attente ; la course ne part jamais toute seule
@@ -2543,7 +2549,8 @@ function brancherGP0(v, y) {
     else commenter(y, i, d + (f ? 3200 : 0), f ? 3200 : 0); if (window.SONS) SONS.course(d, f ? 3200 : 0, cleS, LG ? { musique: true } : undefined);   // v22.13 : en grande course, la musique du circuit seule   // V16.43 : feux, moteurs ; v17.48 : + le thème du circuit (v20.53 : chaque circuit)
     if (SC) api.jouerScenario((SCL || SC).scen, d, finCourse, f); else api.jouer(mc.depart, mc.arrivee, d, finCourse, f); majPauseGP(); };
   const apresBA = () => { if (GP_INST && GP_INST.api === api && document.body.contains(GP_INST.boite) && !api.enCours()) jouer(false); };   // v22.18 : une course déjà partie (lancée pendant la bande-annonce) n'est jamais relancée   // v16.27 : piste reconstruite entre-temps : on ne lance rien
-  if (GP_REJOUER && i > 0 && !et.avenir) { GP_REJOUER = false; setTimeout(jouer, 150); }
+  if (GP_REJOUER && i > 0 && !et.avenir && !(GP_REJOUER === "puce" && attend())) { GP_REJOUER = false; setTimeout(jouer, 150); }
+  else if (i > 0 && attend()) { if (!api.enCours()) api.placer(pDep); }   // sur la grille : « ▶ Regarder la course »
   else if (!et.avenir && et.k && et.k > vu && i > 0) { api.placer(pDep); if (!BA_OUVERTE) setTimeout(() => ereApres(() => { if (BA_OUVERTE) return; if (BA_AUTO) bandeAnnonce(y, i, apresBA); else apresBA(); }, "ba"), 300); }   // v16.93 : ereApres = après la scène du premier million
   else { const kBA = et.k || 0, cleBA = "versus.baVu." + y, baDue = et.avenir && kBA && kBA > +(stock.get(cleBA) || 0), cleDir = DR ? kGP + "|" + DR.dv.j : "";
     if (DR && !APERCU_RIDEAU && GP_DIRECT_VU !== cleDir && !api.enCours() && !(vueGP(ci) === "visite" && api.type === "3d")) { GP_DIRECT_VU = cleDir; api.placer(DR.dep);   // v20.47 : en arrivant, le peloton refait le mois jusqu'à aujourd'hui (une fois par jour et par visite)
@@ -2588,7 +2595,7 @@ function brancherGP0(v, y) {
 function bandeauNouvelleManche() {
   if (typeof D === "undefined" || !D || !saisonVisible()) return "";
   const y = saisonCourante(); if (!y) return "";
-  const c = championnat(y), m = c.mois[c.mois.length - 1]; if (!m || +(stock.get("versus.gpVu." + y) || 0) >= m.k) return "";
+  const c = championnat(y), m = c.mois[c.mois.length - 1]; if (!m || vuGP(y) >= m.k) return "";
   const g = GPS[circuitDe(m.k)], x = m.l.slice().sort((a, b) => a.rg - b.rg)[0], moi = m.l.find(z => z.nom === moiPilote());
   return '<button class="nv-manche" type="button" data-nv-manche="' + y + '"><span class="nm-drap">' + g.drap + '</span><span class="nm-t"><b>Nouvelle manche : ' + esc(g.ville) + "</b><small>" + esc(moisLong(m.k)) + " · le résultat est dans la course" + '</small></span><span class="nm-go">🏁 Course</span></button>';
 }

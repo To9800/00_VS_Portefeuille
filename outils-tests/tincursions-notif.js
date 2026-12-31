@@ -80,7 +80,7 @@ async function ouvrir(b, o) {
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1",
       "podMode:bourse", "jxOnglet:jouer", "revele:1", "deJanvier:1", "accVu:1", "avent2027Vu:1"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     for (let m = 202612; m <= 202812; m = m % 100 === 12 ? m + 89 : m + 1) { for (const c of ["piegeMois", "mjRev", "mjFin", "annonce", "annonceVue", "nouveaute", "bilanJeux", "ouvreVu"]) localStorage.setItem("versus." + c + "." + m, c === "ouvreVu" ? "31" : "1"); }
-    for (const a of [2026, 2027, 2028]) { localStorage.setItem("versus.gpVu." + a, "999999"); localStorage.setItem("versus.baVu." + a, "999999"); localStorage.setItem("versus.tonAnneeVu." + a, "1"); }
+    for (const a of [2026, 2027, 2028]) { localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.gpVu." + a, "999999"); localStorage.setItem("versus.baVu." + a, "999999"); localStorage.setItem("versus.tonAnneeVu." + a, "1"); }
     localStorage.setItem("versus.titresVu", "2028-202812");
     ["VER", "MT", "CQ", "HIB", "AN", "CR", "CF", "FU", "TR", "CHO", "GRP"].forEach(k => { window[k + "_SON_OFF"] = true; });
     if (f.adminOn) sessionStorage.setItem("versus.adminOn", "1"); if (f.inc) sessionStorage.setItem("versus.incAp", "1");

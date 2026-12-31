@@ -45,7 +45,7 @@ const etat = p => p.evaluate(() => {
       r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : ["tickets", "mj", "avent", "ecurie"].includes(c.action) ? { ok: true } : donnees({ role: "perso", nom: "Kévin" })) }); });
     await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
       ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette", "versus.tresorAide", "versus.ecurieTeaser", "versus.aideVue.visite", "versus.aideVisite"].forEach(k => localStorage.setItem(k, "1"));
-      localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); });
+      localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); });
     await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await p.waitForTimeout(2000);
     await p.evaluate(async () => { document.querySelectorAll(".revel,.regles,.tuto,.ba,.ecu-rev,.av-ov").forEach(x => x.remove()); ETAT.podium = "gp"; GP_ETAPE = null; ETAT.gp2d = "0"; ETAT.gpVue3 = "visite"; garder(); allerA("trophees"); rendreTrophees();
       await new Promise(r => setTimeout(r, 1500)); if (GP_INST && GP_INST.api.enCours()) { const x = document.getElementById("gp-fin"); if (x) x.click(); } choisirVueGP("visite"); });

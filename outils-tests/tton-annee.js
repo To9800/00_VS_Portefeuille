@@ -56,7 +56,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { let c = {}; try { c = JSON.parse(r.request().postData() || "{}"); } catch (e) { } r.fulfill({ contentType: "application/json", body: JSON.stringify(repondre(c, o)) }); });
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "chauffeFete2026:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "tresorAide:1", "confettis:x"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
-    for (let y = 2026; y <= 2050; y++) { localStorage.setItem("versus.gpVu." + y, String(y * 100 + 12)); localStorage.setItem("versus.baVu." + y, "999999"); localStorage.setItem("versus.titresVu", "2050-205012"); }
+    for (let y = 2026; y <= 2050; y++) { localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.gpVu." + y, String(y * 100 + 12)); localStorage.setItem("versus.baVu." + y, "999999"); localStorage.setItem("versus.titresVu", "2050-205012"); }
     f.regles.forEach(id => localStorage.setItem("versus.nouveaute." + id, "1"));
     Object.keys(f.ls || {}).forEach(k => localStorage.setItem(k, f.ls[k])); if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { regles: o.regles || [], ls: o.ls || {}, admin: !!o.admin });
   await p.goto(URL + "#classement");

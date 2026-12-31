@@ -29,7 +29,7 @@ async function page(b, o) {
     if (c.action === "tresors") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, tresors: [], trouves: [], total: 0 }) });
     if (c.action === "tickets") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true, ouvert: false }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(donnees(o.session, o.pm)) }); });
-  await p.addInitScript(a => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1");
+  await p.addInitScript(a => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1");
     localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.exclVus", "[]"); localStorage.setItem("versus.bullePortrait", "1"); localStorage.setItem("versus.saison1", "1");
     localStorage.setItem("versus.ecurieTeaser", "1"); localStorage.setItem("versus.piegeMois.202703", "1");
     if (a.pm) localStorage.setItem("versus.ereVue", a.pm + "|2027-02-28");   /* le sacre déjà vu sur cet appareil : on ne le rejoue pas */

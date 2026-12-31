@@ -1,4 +1,4 @@
-/* Test v22.13 (Théo, 04/12/2026) · la grande course de fin de mois (admin) : salle d'attente, plein écran à l'horizontale, le dernier tour seul (25 s max), 3D la 1re fois puis 2D ou 3D, musique seule, commentateur du mois.
+/* Test v22.13 (Théo, 04/12/2026) · la grande course de fin de mois (admin) : salle d'attente, plein écran à l'horizontale, le dernier tour seul (12 s, v24.74), 3D la 1re fois puis 2D ou 3D, musique seule, commentateur du mois.
    node outils-tests/tgrande-course.js (serveur local sur 8771) */
 /* (repris de tcourse-rideau.js) Test v21.44 (Théo, 01/12/2026) · 🏁 la course AVANT le résultat :
    A. aperçu admin : le Classement montre le rideau au lieu du verdict → « Regarder la course » → page Course sous le rideau → course de démonstration →
@@ -33,7 +33,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
 }
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-  // A. l'aperçu admin de la grande course (Théo, 04/12) : jamais de départ tout seul → salle d'attente → plein écran + paysage → dernier tour 25 s, 3D, musique seule
+  // A. l'aperçu admin de la grande course (Théo, 04/12) : jamais de départ tout seul → salle d'attente → plein écran + paysage → dernier tour 12 s, 3D, musique seule
   { const { ctx, p, err } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
     await p.evaluate(() => { window.__sons = []; const c0 = SONS.course; SONS.course = function (...a) { window.__sons.push(a[3] || null); return c0.apply(this, a); }; });
     await p.evaluate(() => apercuRideau()); await p.waitForTimeout(900); await nettoyer(p);
@@ -64,9 +64,9 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     console.log(lignes.map(x => "   " + x[0] + " s · " + x[1]).join("\n"));
     ok(depart && depart - t0 < 3000, "à l'horizontale, la course part toute seule", depart - t0);
     ok(v3, "la course se regarde en 🚁 Hélico 3D");
-    ok(fin >= 22000 && fin <= 27500, "le dernier tour seul : 25 s au plus ("  + Math.round(fin / 1000) + " s)", fin);
-    ok(lignes.length >= 6, "au moins 6 phrases de commentaire (" + lignes.length + ")", lignes.length);
-    ok(lignes.filter(x => /double|tête|devant|Dépassement/.test(x[1])).length >= 2, "du suspense : au moins 2 dépassements commentés", lignes.map(x => x[1]));
+    ok(fin >= 10000 && fin <= 14500, "le dernier tour seul : 12 s au plus ("  + Math.round(fin / 1000) + " s)", fin);
+    ok(lignes.length >= 5, "au moins 5 phrases de commentaire (" + lignes.length + ")", lignes.length);
+    ok(lignes.filter(x => /double|déborde|tête|devant|Dépassement/.test(x[1])).length >= 1, "du suspense : au moins 1 dépassement commenté", lignes.map(x => x[1]));
     ok(lignes.some(x => /Dernier tour/.test(x[1]) && x[0] <= 4) && !lignes.some(x => /pole/.test(x[1])), "seulement le 2e tour : « Dernier tour » dès le début, pas de départ en pole", lignes.slice(0, 3));
     ok(lignes.some(x => /S&P 500/.test(x[1])), "le marché du mois est commenté");
     ok(!lignes.some(x => /€/.test(x[1])), "jamais un montant (que des %)");
@@ -96,7 +96,7 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     await p.click("[data-rideau-go]"); await p.waitForTimeout(1500);
     await p.click('[data-gc-mode="3d"]'); await p.click('[data-gc-go="ici"]'); await p.waitForTimeout(5000);
     const hi = await p.evaluate(() => ({ h: !!GP_HORLOGE, plein: !!GP_PLEIN, type: GP_INST && GP_INST.api.type, long: GP_HORLOGE && GP_HORLOGE.total }));
-    ok(hi.h && !hi.plein && hi.long >= 20000, "« Lancer ici, sans plein écran » : la grande course part sur la page", hi);
+    ok(hi.h && !hi.plein && hi.long >= 10000, "« Lancer ici, sans plein écran » : la grande course part sur la page", hi);
     ok(!err.length, "sans plein écran : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // A2. la 3D est annoncée possible mais ne démarre pas (le circuit retombe en 2D) : la course part quand même en 2D, sans redessiner la page sans fin
   { const { ctx, p, err } = await ouvrir(b, "2026-12-05T10:00:00", { role: "admin" }, false, true);
@@ -112,10 +112,10 @@ async function ouvrir(b, quand, session, dec, admin, jan) {
     ok(!err.length, "3D en échec : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   // B. la vraie manche (janvier 2027, décembre clos), en mode admin : le commentaire du vrai mois
   { const { ctx, p, err } = await ouvrir(b, "2027-01-10T10:00:00", { role: "admin", nom: "Théo" }, true, true);
-    const r = await p.evaluate(() => { const E = etapesGP(2026), i = E.findIndex(e => e.k === 202612), SC = scenarioCourse(mancheGP(E, i, 202612)); const L = phrasesLonguesManche(2026, i, SC); return { long: courseLongue(), L: L.map(x => x[1]), fin: GP_FIN_LONG }; });
+    const r = await p.evaluate(() => { const E = etapesGP(2026), i = E.findIndex(e => e.k === 202612), SC = scenarioCourse(mancheGP(E, i, 202612)); const L = phrasesLonguesManche(2026, i, Object.assign({}, SC, scenLongue(SC.scen, SC.wTour2, SC.noms))); return { long: courseLongue(), L: L.map(x => x[1]), fin: GP_FIN_LONG }; });
     console.log(r.L.map(x => "   · " + x).join("\n") + "\n   · " + r.fin);
     ok(r.long, "admin : la grande course est active");
-    ok(r.L.some(x => /S&P 500 a fini décembre 2026 à \+1,0/.test(x)) && r.L.some(x => /3 pilotes l'ont fait/.test(x)), "le vrai mois : S&P 500 de décembre et le nombre de pilotes au-dessus de l'indice", r.L);
+    ok(r.L.some(x => /S&P 500 : \+1,0/.test(x)) && r.L.some(x => /3 pilotes ont fait mieux/.test(x)), "le vrai mois : S&P 500 de décembre et le nombre de pilotes au-dessus de l'indice", r.L);
     ok(/🎯 .*(bat|battent) l'indice/.test(r.fin || ""), "à l'arrivée : qui a battu l'indice", r.fin);
     ok(![...r.L, r.fin].some(x => /€/.test(x)), "le vrai mois : jamais un montant");
     ok(!err.length, "admin : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

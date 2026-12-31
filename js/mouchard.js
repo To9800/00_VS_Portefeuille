@@ -191,20 +191,23 @@
       if (o.env !== j && Object.keys(o.d).some(z => z < j)) setTimeout(envoyerMesures, 5000);
     } catch (e) { /* la mesure ne gêne jamais */ }
   }
-  /** les jours terminés partent au serveur, une tentative par jour au plus (réussie : ils sont oubliés ; ratée : on réessaie demain) */
+  /** les jours terminés partent au serveur, un envoi réussi par jour au plus (ils sont alors oubliés).
+      31/12/2026 : raté (Google échoue parfois), on réessaie 10 min plus tard, 5 essais par jour au plus ; avant, un seul raté faisait perdre la journée. */
+  const ESSAIS_MES = 5, ATTENTE_MES = 600000;
   function envoyerMesures() {
     try {
       if (navigator.webdriver && !window.__MOUCHARD_TEST) return;
       if (typeof simulation === "function" && simulation()) return;
       if (navigator.onLine === false) return;
       const o = lireM(), j = jourPad(); if (o.env === j) return;
+      const ess = o.ess && o.ess.j === j ? o.ess : { j: j, n: 0, t: 0 }; if (ess.n >= ESSAIS_MES || Date.now() - ess.t < ATTENTE_MES) return;
       const jours = Object.keys(o.d).filter(z => z < j).sort().slice(-7); if (!jours.length) return;
       const cle = localStorage.getItem("versus.cle"), url = typeof apiUrl === "function" ? apiUrl() : ""; if (!cle || !url) return;
-      o.env = j; ecrireM(o);
+      o.ess = { j: j, n: ess.n + 1, t: Date.now() }; ecrireM(o);
       const corps = { cle: cle, action: "bug", auto: true, version: (window.VERSUS_VERSION || {}).app || "", appareil: appareil(), famille: famille(), items: [], mesures: jours.map(z => ({ jour: z, t: o.d[z] })) };
       fetch(url, { method: "POST", body: JSON.stringify(corps), keepalive: true }).then(x => x.json()).then(rep => {
         if (!rep || rep.ok !== true) return;
-        const m = lireM(); jours.forEach(z => delete m.d[z]); ecrireM(m);
+        const m = lireM(); m.env = j; delete m.ess; jours.forEach(z => delete m.d[z]); ecrireM(m);
       }).catch(() => null);
     } catch (e) { /* tant pis : demain */ }
   }

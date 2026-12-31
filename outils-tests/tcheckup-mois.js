@@ -25,7 +25,7 @@ async function page(b, o) {
   await p.addInitScript(a => { if (!a.joueur) sessionStorage.setItem("versus.adminOn", "1"); const OFF = Date.parse(a.quand) - Date.now(), _D = Date;
     class D2 extends _D { constructor(...x) { if (x.length) super(...x); else super(_D.now() + OFF); } static now() { return _D.now() + OFF; } } window.Date = D2; window.VERSUS_LEGER = true;
     ["VER", "MT", "CQ", "HIB", "AN", "CR", "CF"].forEach(k => { window[k + "_SON_OFF"] = true; });
-    ["cle", "q3dAffichette", "tuto1", "tresorAide", "saison1", "bullePortrait", "chauffe1", "ecurieTeaser", "portraitOu"].forEach(k => localStorage.setItem("versus." + k, "1"));
+    ["cle", "apercuVu26", "q3dAffichette", "tuto1", "tresorAide", "saison1", "bullePortrait", "chauffe1", "ecurieTeaser", "portraitOu"].forEach(k => localStorage.setItem("versus." + k, "1"));
     for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) localStorage.setItem("versus.piegeMois." + m, "1");
     window.__menage = () => document.querySelectorAll(".tuto, .nvs, .ba, .revel, .mj-rev" + (window.__AW ? "" : ", .aw-ov")).forEach(x => x.remove()); setInterval(window.__menage, 150); }, { quand: o.quand, joueur: !!o.joueur });
   const pret = async () => { await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes && typeof SOURCE !== "undefined" && SOURCE === "api", null, { timeout: 25000 }); await p.waitForTimeout(700); };

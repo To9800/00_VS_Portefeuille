@@ -33,7 +33,7 @@ async function page(b, o) {
     if (c.action === "million") { (o.millions || []).push(c.personne); return r.fulfill({ contentType: "application/json", body: JSON.stringify(o.repMillion ? o.repMillion(c.personne) : { ok: true, message: "" }) }); }   // réponse du faux serveur, comme le vrai : { message, premierMillion, millionnaires }   // 💰 l'annonce d'un millionnaire (comptée, jamais un montant)
     if (c.action === "tickets" || c.action === "avent" || c.action === "jeux") return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(donnees(o)) }); });
-  await p.addInitScript(a => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); localStorage.setItem("versus.cle", "x");
+  await p.addInitScript(a => { ["2026", "2027", "2028"].forEach(y => localStorage.setItem("versus.gpVu." + y, "209912")); localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x");
     ["versus.q3dAffichette", "versus.tuto1", "versus.bullePortrait", "versus.saison1", "versus.ecurieTeaser", "versus.piegeMois.202703", "versus.chauffe1", "versus.chauffeFete", "versus.portraitOu"].forEach(k => localStorage.setItem(k, "1"));
     localStorage.setItem("versus.exclVus", "[]");
     if (a.vu) localStorage.setItem("versus.ereVue", a.vu);   // le sacre déjà vu sur cet appareil

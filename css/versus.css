@@ -5110,7 +5110,7 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jxc-une { margin: 0; font: italic 800 23px/1.1 var(--f-display); }
 .jxc-une em { font-style: inherit; color: var(--accent-ink, var(--accent)); }
 .jxc-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.jxc-l li { position: relative; display: grid; grid-template-columns: 30px 30px minmax(0, 1fr) auto 34px; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 12px; background: var(--panel-2); overflow: hidden; isolation: isolate; }
+.jxc-l li { position: relative; display: grid; grid-template-columns: 30px 34px minmax(0, 1fr) auto 34px; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 12px; background: var(--panel-2); overflow: hidden; isolation: isolate; }
 .jxc-l li.moi { outline: 2px solid var(--accent); outline-offset: -2px; }
 .jxc-l li.zero { color: var(--ink-3); }
 .jxc-bar { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--c) 22%, transparent); transform-origin: left; transform: scaleX(var(--s, 0)); }
@@ -5125,7 +5125,7 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jxc-v small { font: 600 10.5px var(--f-text); color: var(--ink-3); margin-left: -1px; }
 .jxc-fl { font: 700 12px/1 var(--f-text); text-align: right; white-space: nowrap; }
 .jxc-fl.up { color: var(--up); } .jxc-fl.dn { color: var(--down); } .jxc-fl.eq { color: var(--ink-3); }
-.jxc-l:not(:has(.jxc-fl)) li { grid-template-columns: 30px 30px minmax(0, 1fr) auto; }
+.jxc-l:not(:has(.jxc-fl)) li { grid-template-columns: 30px 34px minmax(0, 1fr) auto; }
 .jxc-toi { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.35; } .jxc-toi b { color: var(--ink); }
 .jxc-plus { border: 0; background: none; padding: 6px 0 2px; font: 600 13px/1.2 var(--f-text); color: var(--accent-ink, var(--accent)); cursor: pointer; min-height: 34px; width: 100%; text-align: center; }
 .jxc-det { border-top: 1px dashed var(--rule); padding-top: 8px; font-size: 13.5px; color: var(--ink-2); display: grid; gap: 4px; }
@@ -5151,6 +5151,7 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jxc-face { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
 .jxc-j { display: grid; justify-items: center; gap: 4px; font: 700 16px/1 var(--f-display); color: var(--ink); min-width: 0; }
 .jxc-j .jxc-av { width: 38px; height: 38px; font-size: 18px; }
+.jxc-av.tt { background: none; width: 34px; height: 34px; } .jxc-h .jxc-av.tt { width: 28px; height: 28px; } .jxc-j .jxc-av.tt { width: 44px; height: 44px; } .jxc-av.tt .av { width: 100%; height: 100%; box-shadow: 0 0 0 2px var(--c); }
 .jxc-sc { font: 800 30px/1 var(--f-num); text-align: center; color: var(--ink); }
 .jxc-sc small { display: block; font: 500 11px var(--f-text); color: var(--ink-3); margin-top: 3px; }
 .jxc-lig { display: grid; gap: 6px; margin-top: 4px; }

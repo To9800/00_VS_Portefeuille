@@ -18,10 +18,11 @@ async function page(b, o) {
   const p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message)); p.on("console", m => { if (m.type() === "error") err.push(m.text()); });
   await p.clock.setFixedTime(new Date(o.quand));
-  await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
+  await p.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { window.courseLongue = () => false; }));   // la grande course (choix 2D / 3D) a ses tests : tgrande-course, tcourse-vue
+    await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "ecurie" ? { ok: true } : c.action === "tickets" ? { ok: true } : donnees(o.session)) }); });
   if (!o.ctx) await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
-    ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.gpVu.2026", "202612"); });
+    ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.gpVu.2026", "202612"); });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   return { ctx, p, err };
 }
@@ -42,7 +43,7 @@ async function page(b, o) {
     const l1 = await boutons(p);
     await p.screenshot({ path: (process.env.CAPTURES || "/tmp") + "/plein-" + q.slice(0, 10) + (sombre ? "-sombre" : "") + ".png" });
     if (q < "2026-12") ok(l1.includes("▶ Course de démo") && !l1.includes("⏭") && !av.deb, "avant le 1/12 : en plein écran, « ▶ Course de démo » (pas de ⏭ inutile), lisible à 390 px" + tag + " " + JSON.stringify(l1));
-    else ok(l1.includes("↻ Revoir") && !l1.includes("⏭") && !l1.some(x => /démo/.test(x)) && !av.deb, "après le 1/12 : « ↻ Revoir » (la vraie course), plus de démo" + tag + " " + JSON.stringify(l1));
+    else ok(l1.includes("▶ Regarder") && !l1.includes("⏭") && !l1.some(x => /démo/.test(x)) && !av.deb, "après le 1/12 : « ▶ Regarder » (la vraie course, pas encore vue), plus de démo" + tag + " " + JSON.stringify(l1));
     await p.evaluate(() => document.querySelector(".gpp-play").click());
     // on attend que la course roule vraiment (3D logicielle lente)
     await p.waitForFunction(() => GP_INST && GP_INST.api.enCours() && !document.querySelector(".gpp-pause").hidden, null, { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(300);

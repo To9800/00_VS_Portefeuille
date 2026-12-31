@@ -62,7 +62,7 @@ async function page(b, o) {
     r.fulfill({ contentType: "application/json", body: JSON.stringify(rep) }); });
   await p.addInitScript(a => { for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "revele:209912", "legVues:[\"ex.double\",\"ex.comeback\",\"ex.devin\"]"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     for (let m = 1; m <= 12; m++) localStorage.setItem("versus.piegeMois." + (202700 + m), "1"); localStorage.setItem("versus.piegeMois.202801", "1");
-    ["2026", "2027"].forEach(y => { localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); });
+    ["2026", "2027"].forEach(y => { localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.gpVu." + y, y + "12"); localStorage.setItem("versus.baVu." + y, y + "12"); });
     if (a.admin) { sessionStorage.setItem("versus.adminOn", "1"); localStorage.setItem("versus.apercuSaison", "1"); }
     if (a.pal !== undefined) localStorage.setItem("versus.succesPal", a.pal); }, { admin: !!o.admin, pal: o.pal });
   await require("./avant-ouverture.js")(p);

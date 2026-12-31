@@ -21,7 +21,7 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}");
     r.fulfill({ contentType: "application/json", body: JSON.stringify(c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0 } : c.action === "ecurie" ? { ok: true } : c.action === "tickets" ? { ok: true } : donnees(o.session)) }); });
   if (!o.ctx) await p.addInitScript(() => { if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
-    ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.gpVu.2026", "202612"); });
+    ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.gpVu.2026", "202612"); });
   await p.goto(URL); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 });
   return { ctx, p, err };
 }
@@ -29,11 +29,11 @@ async function page(b, o) {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d))); };
   for (const android of [true, false]) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
-    await ctx.addInitScript(a => { window.__locks = []; if (!sessionStorage.getItem("init")) { sessionStorage.setItem("init", "1"); ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); } try { Element.prototype.requestFullscreen = function () { return Promise.resolve(); }; } catch (e) { }
+    await ctx.addInitScript(a => { window.__locks = []; if (!sessionStorage.getItem("init")) { sessionStorage.setItem("init", "1"); ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.gpVu.2026", "202612"); } try { Element.prototype.requestFullscreen = function () { return Promise.resolve(); }; } catch (e) { }
       if (a) { try { Object.defineProperty(screen.orientation, "lock", { configurable: true, value: s => { window.__locks.push(s); return Promise.resolve(); } }); } catch (e) { } }
       else { try { Object.defineProperty(screen.orientation, "lock", { configurable: true, value: undefined }); } catch (e) { } } }, android);
     const { p, err } = await page(b, { ctx, quand: "2027-01-10T10:00:00", session: { role: "perso", nom: "Kévin" } });
-    await p.evaluate(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.cle", "x"); });
+    await p.evaluate(() => { ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1")); localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "x"); });
     await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.waitForTimeout(2000);
     const ouvrir = () => p.evaluate(async () => { document.querySelectorAll(".revel,.regles,.tuto,.ba,.ecu-rev").forEach(x => x.remove()); ETAT.podium = "gp"; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500));
       document.querySelectorAll(".revel,.regles,.tuto,.ba,.ecu-rev").forEach(x => x.remove()); ouvrirPleinGP(saisonCourante()); await new Promise(r => setTimeout(r, 1000)); document.querySelectorAll(".tuto").forEach(x => x.remove()); const s = document.querySelector(".gpp-sens"), t = document.querySelector(".gpp-tourne");

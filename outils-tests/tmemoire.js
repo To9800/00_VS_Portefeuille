@@ -21,7 +21,7 @@ const SESSION = { role: "perso", nom: "Kévin" }, SESSIONS = { "code-kevin": SES
 async function appareil(b, avant) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));
-  await p.clock.install({ time: new Date("2026-12-11T22:00:00") });
+  await p.clock.install({ time: new Date("2026-12-31T20:30:00Z") });
   await p.route("https://script.google.com/**", r => {
     const c = JSON.parse(r.request().postData() || "{}"), json = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "memoire") { ENVOIS.push(c); return json(Object.assign({ ok: true }, sb.vsMemoireAction_(c, SESSIONS[c.cle] || SESSION))); }
@@ -30,7 +30,7 @@ async function appareil(b, avant) {
     return json({ ok: true });
   });
   await p.addInitScript(o => { if (sessionStorage.getItem("dejaInit")) return; sessionStorage.setItem("dejaInit", "1");
-    localStorage.setItem("versus.cle", "code-kevin"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
+    localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.cle", "code-kevin"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1");
     Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); }, avant || {});
   await p.goto("http://localhost:" + PORT + "/index.html");
   await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }).catch(() => {});
@@ -55,7 +55,7 @@ const echanger = p => p.evaluate(async () => { for (let i = 0; i < 100 && MEM_EN
   ok(await B.p.evaluate(() => document.documentElement.getAttribute("data-theme")) === "dark", "appareil B : le thème sombre est appliqué tout de suite");
   ok(JSON.parse(await lire(B.p, "versus.moi.pref") || "{}").artDec === 2 && !JSON.parse(await lire(B.p, "versus.moi.pref") || "{}").proj, "appareil B : réglages d'affichage de Moi reçus (sans la projection)");
   // 3 · B change le thème et voit la course de décembre ; A les reçoit à sa prochaine ouverture
-  await B.p.evaluate(() => { stock.set(CLES.theme, "light"); stock.set("versus.gpVu.2026", "202612"); }); await echanger(B.p);
+  await B.p.evaluate(() => { stock.set(CLES.theme, "light"); stock.set("versus.gpVu.2026", "202612"); }); await echanger(B.p); await echanger(B.p);
   await A.p.reload(); await A.p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 20000 }).catch(() => {}); await A.p.waitForTimeout(1500);
   ok(await lire(A.p, "versus.theme") === "light" && await A.p.evaluate(() => document.documentElement.getAttribute("data-theme")) === "light", "le dernier réglage changé gagne : A passe en clair comme B");
   ok(await lire(A.p, "versus.gpVu.2026") === "202612", "A : la course de décembre vue sur B est vue ici aussi");

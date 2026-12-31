@@ -28,7 +28,8 @@ const JXC_MED = ["🥇", "🥈", "🥉"], JXC_PLACE = { 5: 0, 3: 1, 2: 2, 1: 3 }
 function jxcEn2027() { try { return typeof jx27On === "function" && jx27On(); } catch (e) { return false; } }
 function jxcNoms() { try { return D.personnes.map(p => p.nom); } catch (e) { return []; } }
 function jxcCoul(nom) { try { return couleur(nom); } catch (e) { return "var(--p0)"; } }
-function jxcAv(nom) { return '<span class="jxc-av" style="--c:' + jxcCoul(nom) + '" aria-hidden="true">' + esc((nom || "?").charAt(0).toUpperCase()) + "</span>"; }
+/* 31/12/2026 (Théo : « pourquoi on n'a pas notre tête ») : la tête de chacun, comme au Classement ; l'initiale seulement si le portrait ne se dessine pas */
+function jxcAv(nom) { let a = ""; try { a = avatar(nom); } catch (e) { a = ""; } return '<span class="jxc-av' + (a ? " tt" : "") + '" style="--c:' + jxcCoul(nom) + '" aria-hidden="true">' + (a || esc((nom || "?").charAt(0).toUpperCase())) + "</span>"; }
 function jxcPts(v) { return v + (Math.abs(v) > 1 ? " pts" : " pt"); }
 /** rangs « olympiques » d'un ordre { nom: valeur } (plus grand = mieux) : { nom: rang } */
 function jxcRangs(o, noms) { const L = noms.slice().sort((a, b) => (o[b] || 0) - (o[a] || 0)), r = {}; L.forEach((n, i) => { r[n] = i && (o[n] || 0) === (o[L[i - 1]] || 0) ? r[L[i - 1]] : i + 1; }); return r; }

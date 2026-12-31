@@ -58,7 +58,7 @@ async function page(b, o) {
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
     for (const k of ["cle:x", "q3dAffichette:1", "tuto1:1", "bullePortrait:1", "chauffe1:1", "chauffeFete:1", "chauffeFete2026:1", "saison1:1", "ecurieTeaser:1", "aventVies:1", "lutinVu:1", "exclVus:[]", "portraitOu:1", "tresorAide:1", "confettis:x", "nvBulle:{}"]) { const i = k.indexOf(":"); localStorage.setItem("versus." + k.slice(0, i), k.slice(i + 1)); }
     // un joueur qui a tout vu de 2026 et 2027 (rien de 2028 et après n'est marqué « vu », sauf les courses déjà regardées)
-    for (let y = 2026; y <= 2050; y++) { localStorage.setItem("versus.gpVu." + y, String(y * 100 + 12)); localStorage.setItem("versus.baVu." + y, "999999"); localStorage.setItem("versus.tonAnneeVu." + y, "1"); }
+    for (let y = 2026; y <= 2050; y++) { localStorage.setItem("versus.apercuVu26", "1"); localStorage.setItem("versus.gpVu." + y, String(y * 100 + 12)); localStorage.setItem("versus.baVu." + y, "999999"); localStorage.setItem("versus.tonAnneeVu." + y, "1"); }
     for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) { localStorage.setItem("versus.piegeMois." + m, "1"); localStorage.setItem("versus.mjRev." + m, "1"); localStorage.setItem("versus.mjFin." + m, "1"); }
     localStorage.setItem("versus.titresVu", f.titresVu);
     if (f.admin) sessionStorage.setItem("versus.adminOn", "1"); }, { admin: !!o.admin, titresVu: o.titresVu || "" });

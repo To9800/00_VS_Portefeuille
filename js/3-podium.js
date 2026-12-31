@@ -293,65 +293,6 @@ const SECRETS_ANCIENS = [
 ];
 const FAMILLES_DEFIS = ["Performance", "Compétition", "Régularité", "Maîtrise"];
 let MEMO_DEFIS = { d: null, cle: "", m: {} };
-function etatDefis(nom) {
-  const ys = anneesSaison(), cle = ys.join(",");
-  if (MEMO_DEFIS.d !== D || MEMO_DEFIS.cle !== cle) MEMO_DEFIS = { d: D, cle, m: {} };
-  if (MEMO_DEFIS.m[nom]) return MEMO_DEFIS.m[nom];
-  const r = {}; DEFIS.concat(SECRETS_ANCIENS).forEach(d => r[d.id] = { ok: false, prog: 0, cible: 1 });
-  const monte = (id, v, cible) => { const o = r[id]; o.cible = cible; o.prog = Math.max(o.prog, Math.min(v, cible)); if (v >= cible) o.ok = true; };
-  if (!ys.length) { MEMO_DEFIS.m[nom] = r; return r; }
-  // Régularité : mois d'affilée avec un versement (relevés publics du Versus), depuis le début de la première saison
-  const p = D.personnes.find(x => x.nom === nom), finPf = finGlobale(D, 0), debut = (ys[0] - 1) * 100 + 12;
-  const sp = p ? serie(p, 0).filter(z => z.k > debut && z.k <= finPf) : [];
-  let run = 0, prec = null;
-  sp.forEach(z => {
-    run = z.val && (z.verse || 0) > 0 && (prec === null || cleMoins(z.k, 1) === prec) ? run + 1 : z.val && (z.verse || 0) > 0 ? 1 : 0;
-    prec = z.k;
-    monte("reg1", run, 6); monte("reg2", run, 9); monte("reg4", run, 36);
-  });
-  let saisonsBat = 0, titres = 0, saisonsRoc = 0;
-  ys.forEach(y => {
-    const c = championnat(y);
-    const verses = sp.filter(z => z.k > c.deb && z.k <= c.f && z.val && (z.verse || 0) > 0).length;
-    monte("reg3", verses, 12);
-    let bat = 0, win = 0, winRun = 0, lant = 0, calme = 0, boucl = 0, vu = 0, prod = 1, prodI = 1, sansIdx = 0, sansChute = true, etaitDernier = false, avantDernier = false;
-    const fen = [];
-    c.mois.forEach(m => {
-      const x = m.l.find(z => z.nom === nom);
-      if (!x) { winRun = 0; calme = 0; fen.length = 0; avantDernier = false; return; }
-      vu++;
-      if (m.iR !== null && x.r > m.iR) bat++;
-      monte("perf1", bat, 3);
-      fen.push({ r: x.r, i: m.iR }); if (fen.length > 6) fen.shift();
-      if (fen.length === 6 && fen.every(z => z.i !== null) && fen.reduce((a, z) => a * (1 + z.r), 1) > fen.reduce((a, z) => a * (1 + z.i), 1)) monte("perf2", 1, 1);
-      prod *= 1 + x.r; if (m.iR !== null) prodI *= 1 + m.iR; else sansIdx++;
-      monte("perf3", Math.floor((prod - 1) * 100), 20);
-      if (x.rg === 1) { win++; winRun++; } else winRun = 0;
-      monte("comp1", win, 3); monte("comp2", winRun, 3);
-      if (x.dernier) lant++;
-      monte("tortue", lant, 3);
-      calme = x.r >= -0.03 ? calme + 1 : 0; monte("mai1", calme, 6);
-      if (x.r < -0.03) sansChute = false;
-      if (m.iR !== null && m.iR < 0 && x.r > m.iR) boucl++;
-      monte("mai2", boucl, 3);
-      if (x.rg === 1 && x.ecart !== null && x.ecart > 1e-9 && x.ecart < 0.001) monte("photo", 1, 1);
-      if (x.rg === 1 && avantDernier) monte("contre", 1, 1);
-      avantDernier = x.dernier;
-      if (x.r >= 0.10) monte("casse", 1, 1);
-      const nb = Object.keys(m.places).length, place = m.places[nom];
-      if (nb >= 3 && place === nb) etaitDernier = true;
-      if (etaitDernier && place === 1) monte("remontada", 1, 1);
-    });
-    if (c.complete && vu === 12) {
-      if (!sansIdx && prod > prodI) saisonsBat++;
-      if (sansChute) { saisonsRoc++; monte("mai3", 1, 1); }
-    }
-    if (c.complete && c.classement[0] === nom) titres++;
-  });
-  monte("perf4", saisonsBat, 3); monte("comp3", titres, 1); monte("comp4", titres, 2); monte("mai4", saisonsRoc, 3);
-  MEMO_DEFIS.m[nom] = r;
-  return r;
-}
 
 /* ---------- Écurie : ce qui se débloque, ce qui est équipé ---------- */
 const ITEMS = {
@@ -663,7 +604,6 @@ function univers(cle) { const g = typeof GPS !== "undefined" && GPS[cle]; return
 /** « de mars », « d'avril » */
 function deMois(m) { return (/^[aeiouéh]/i.test(m) ? "d'" : "de ") + m; }
 function universVisible() { return saisonJouee(); }
-function htmlUnivers(cle, court) { const u = univers(cle); if (!u) return ""; return universVisible() ? '<span class="univ">' + u.drap + (court ? "" : " " + esc(u.nom)) + "</span>" : '<span class="univ cache">🔒' + (court ? "" : " univers secret") + "</span>"; }
 /** D'où vient un objet (Trophées v2) : { monde (🗺️ trophée du mini-jeu), succes + exclusif (🏅 commun pour chacun / 🥇 exclusif du 1er), gant,
  *  million / champion / legendeBourse / legendeJeux / ticket / roi (💎 Légendes), reserve (2028) } */
 function origineItem(slot, id) {
@@ -3834,8 +3774,6 @@ function svgGant(n, allumees) {
     s = s.replace(`<ellipse cx="100" cy="262"`, `<g class="gC-orbite"><circle cx="${O[0]}" cy="${O[1]}" r="112" fill="none" stroke="#fff" stroke-width=".5" opacity=".3" stroke-dasharray="1 4"/>${o}</g><ellipse cx="100" cy="262"`); }
   return s + "</svg>";
 }
-/** Vignette d'un pilote : pastille de sa couleur + nom */
-function nomPilote(n) { return '<span class="nmp" style="--c:' + couleur(n) + '"><i></i>' + esc(n) + "</span>"; }
 const pastillesPilotes = noms => '<span class="cc-pts">' + noms.map(n => '<i style="--c:' + couleur(n) + '" title="' + esc(n) + '"></i>').join("") + "</span>";
 function anneauProg(p, c) { const r = 10, L = 2 * Math.PI * r; return '<svg class="cc-anneau" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="' + r + '" fill="none" stroke="var(--rule)" stroke-width="3.2"/><circle cx="13" cy="13" r="' + r + '" fill="none" stroke="' + c + '" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="' + (L * Math.max(0, Math.min(1, p))).toFixed(1) + " " + L.toFixed(1) + '" transform="rotate(-90 13 13)"/></svg>'; }
 /** Les lauriers d'or (meilleur du mois, premier à réussir) */
@@ -4071,7 +4009,6 @@ function lignePiloteSucces(x, r, de, moi) {
 }
 /** (ancien nom) */
 function ouvrirSecret(id) { return ouvrirSucces(id); }
-function ouvrirCarteColl(id) { ouvrirSucces(id); }
 function ouvrirCarteMillion() {
   const pm = premierMillionVrai(), cc = CARTES_COLL.million, mo = mondeDeNiv(4), o = pm ? [pm.nom] : [];
   const ov = document.createElement("div"); ov.className = "revel cc-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
@@ -4112,7 +4049,6 @@ function htmlGainsMonde(t, moi) {
   return '<div class="av-rf-l fa-ag mo-gains" role="group" aria-label="Objets du monde : image floue tant qu\'ils ne sont pas à toi">' + l.map(([s, id]) => { const pris = own.has(s + "." + id), nom = objetMystere(s, id) ? "secret" : ITEMS[s][id];
     return '<span class="av-rf-o' + (pris ? " net" : "") + '"><span class="av-rf-i" aria-hidden="true">' + vignetteObjet(s, id, moi || "", eq) + "</span><small>" + esc(nom) + (pris ? " ✓" : "") + "</small></span>"; }).join("") + "</div>";
 }
-function ouvrirBadge(id) { return ouvrirMonde(id); }
 function brancherVitrines(v) {
   v.querySelectorAll("[data-vit]").forEach(b => b.addEventListener("click", () => { VIT_ONGLET = b.dataset.vit; rendreTrophees(); const n = document.querySelector(".vit-tabs"); if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }));
   v.querySelectorAll("[data-vit-coupe]").forEach(b => b.addEventListener("click", () => {

@@ -88,7 +88,6 @@ function jxMajPastille() {
 }
 
 /* ---------- la page « 🎮 Jeux » ---------- */
-function jxTresorVisible() { try { return typeof TRESORS !== "undefined" && !!TRESORS && typeof tresorsOuverts === "function" && tresorsOuverts(); } catch (e) { return false; } }
 /** 🗂️ (03/12, Théo) 4 sous-onglets, sur le modèle des onglets de la Bourse (Course, Stand, Écurie) :
  *  🎮 Jouer (le calendrier, le mini-jeu du mois, le petit jeu de la semaine, la chasse au trésor) · 🏆 Classement (le roi aux points, qui mène chaque jeu)
  *  · 📊 Stats (les tuiles, les courbes, les records et paliers) · 📜 Archives (les mois figés). Le choix est gardé sur l'appareil (versus.jxOnglet). */
@@ -944,7 +943,7 @@ function jxChargerHisto(force, pre) {   // pre : ⚡ 15/12 préchargement silenc
     if (!jxActif() || (!pre && (jxMode() !== "jeux" || jxOnglet() !== "classement")) || JX_HISTO.en) return;
     if (!force && JX_HISTO.vieuxSrv) return;   // ancien serveur : on ne réinsiste pas (une nouvelle ouverture de l'appli redemande) ; hors ligne, on redemande dès que le serveur répond
     // (relecture jeu-code-donnees) en cas d'échec, l'attente double à chaque fois : 20 s, 40 s, 80 s… jusqu'à 10 min, pour ne pas marteler le serveur
-    const pause = JX_HISTO.etat === "ok" ? 120000 : Math.min(600000, 20000 * Math.pow(2, JX_HISTO.rate));
+    const pause = JX_HISTO.etat === "ok" ? 600000 : Math.min(600000, 20000 * Math.pow(2, JX_HISTO.rate));
     if (!force && Date.now() - JX_HISTO.t < pause) return;
     let enLigne = false; try { enLigne = SOURCE === "api" && !simulation(); } catch (e) { }
     if (!enLigne) { if (pre) return; if (!JX_HISTO.h && JX_HISTO.etat !== "vieux") { JX_HISTO.etat = "vieux"; jxMajStats(); } return; }   // hors ligne : simple affichage, sans bloquer la prochaine demande

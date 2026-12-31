@@ -28,10 +28,6 @@ function finLisible(id) { return jjmm(finApercu(APERCUS[id]) - 864e5); }
 function admTuile(attr, ico, titre, sous, fin, extra) {
   return '<button type="button" class="adm-tuile" ' + attr + (extra || "") + "><i aria-hidden=\"true\">" + ico + "</i><span>" + titre + (sous ? "<small>" + sous + "</small>" : "") + "</span>" + (fin || '<em class="fin">›</em>') + "</button>";
 }
-function admRub(id, ico, titre, sous, corps, badge) {
-  return '<details class="adm-rub" id="adm-' + id + '" data-rub="' + id + '"><summary><span class="ico" aria-hidden="true">' + ico + '</span><span class="t"><b>' + titre + "</b><small>" + sous + "</small></span>" +
-    (badge ? '<span class="adm-badge" id="adm-badge-' + id + '" hidden></span>' : "") + '</summary><div class="adm-corps" id="adm-corps-' + id + '">' + corps + "</div></details>";
-}
 /** le squelette du bloc (une seule fois) : les rubriques de gestion gardent leurs champs et leurs résultats d'un affichage à l'autre */
 function squeletteAdmin() {
   const sante = '<div id="regl-liaison" class="adm-pile">' +

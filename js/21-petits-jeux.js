@@ -585,5 +585,3 @@ PJ.forEach(([mois, s, id, mec, T]) => {
   SEM_DEFS[id] = B;
   SEM_AP_CLAS[id] = [["Pilote A", 0], ["Pilote B", 0], ["Pilote C", 0]].map(([n], i) => [n, Math.round((60 - i * 17) * (mec === "luge" ? 30 : 1))]);
 });
-/** les mois de l'aperçu admin de la réserve (SEM_PREVU) */
-function semJeuApercu(mois, s) { return (SEM_PREVU[mois] || {})[s] || null; }

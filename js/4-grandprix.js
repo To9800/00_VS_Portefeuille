@@ -2163,10 +2163,10 @@ function commenter(y, i, duree, delai) {
   GP_COM.push(iv);
 }
 /* ---------- v22.13 (Théo, 04/12) · LA GRANDE COURSE DE FIN DE MOIS (aperçu admin d'abord) ----------
-   La course qui dévoile le résultat du mois se regarde en 🚁 Hélico 3D (le décor du mois enfin vu), pendant 12 secondes (v24.74), avec un commentateur qui raconte le mois : le marché (S&P 500), la barre de l'indice 🎯, puis chaque dépassement AU MOMENT où il
+   La course qui dévoile le résultat du mois se regarde en 🚁 Hélico 3D (le décor du mois enfin vu), pendant 8 secondes (v24.75), avec un commentateur qui raconte le mois : le marché (S&P 500), la barre de l'indice 🎯, puis chaque dépassement AU MOMENT où il
    se voit à l'écran (calculé sur le scénario), les cartes, le dernier tour, l'arrivée. Jamais un montant : seulement des %.
    Téléphone qui peine (moins de ~14 images/s au départ) : la course repart d'elle-même en 2D (même durée, même commentaire). */
-const LONGUE_MS = 12000;   // v24.74 (Théo, 31/12/2026 : « elle se fait trop lentement ») : 12 s (avant : 25 s) ; le dernier tour seul, sans feux
+const LONGUE_MS = 8000;   // v24.75 (Théo, 31/12/2026 : « 8 sec ce serait mieux ») : 8 s (avant : 25 s, puis 12 s) ; le dernier tour seul, sans feux
 /* ---------- 🏁 v22.13 · la salle d'attente de la grande course (admin) : elle ne part JAMAIS toute seule ; elle se lance en plein écran, téléphone à
    l'horizontale, avec la musique du circuit seule. La 1re fois en 3D (pas de connexion → on attend) ; ensuite, la revoir en 2D ou en 3D. ---------- */
 let GC = null, GC_COURSE = null;   // GC : le choix fait dans la salle d'attente (consommé au départ) ; GC_COURSE : la grande course en train de se jouer
@@ -2175,18 +2175,18 @@ function gcMarquer(cle) { const l = gcVus(); if (!l.includes(cle)) { l.push(cle)
 function gcConnexionOk() { try { if (navigator.onLine === false) return false; const c = navigator.connection; if (c && /2g$/.test(c.effectiveType || "")) return false; } catch (e) { } return piste3D(); }
 function ouvrirAttenteGC(y, cle, mois, lancer, reprise) {
   const pi = document.getElementById("gp-piste"); if (!pi) return; pi.querySelectorAll(".gc-att").forEach(x => x.remove());
-  let mode = stock.get("versus.gcMode") === "2d" ? "2d" : "3d";   // v22.14 (Théo, 04/12) : 2D ou 3D au choix dès la 1re fois ; plein écran ou pas, au choix
+  let mode = reprise && GC_COURSE && GC_COURSE.mode === "3d" ? "3d" : "2d";   // v24.75 (Théo, 31/12/2026 : « par défaut 2D, sans plein écran ») : toujours 2D au départ ; la 3D et le plein écran restent au choix
   const el = document.createElement("div"); el.className = "gc-att"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "La course " + deMois(mois));
   const rendre = () => { if (!el.isConnected && el.dataset.on) { window.removeEventListener("online", rendre); return; } el.dataset.on = "1";
     const faible = GP_2D_FORCE && mode === "3d", bloque = mode === "3d" && !GP_2D_FORCE && !gcConnexionOk();
     if (faible) mode = "2d";
     el.innerHTML = '<div class="gc-c"><b class="gc-t">' + (reprise ? "⏸ Course en pause" : "🏁 La course " + esc(deMois(mois))) + "</b>" +
-      (reprise ? "<p>Reprends-la là où elle en était.</p>" : "<p>Le dernier tour, 12 secondes, avec la musique du circuit. En plein écran, téléphone à l'horizontale 📱↔️, c'est encore mieux.</p>" +
-      (faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<div class="gc-modes" role="group" aria-label="2D ou 3D"><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button></div>')) +
+      (reprise ? "<p>Reprends-la là où elle en était.</p>" : "<p>Le dernier tour, 8 secondes, avec la musique du circuit.</p>" +
+      (faible ? '<p class="gc-note">🗺️ Ton téléphone peine en 3D : elle se regarde en 2D.</p>' : '<div class="gc-modes" role="group" aria-label="2D ou 3D"><button type="button" data-gc-mode="2d" aria-pressed="' + (mode === "2d") + '">🗺️ En 2D</button><button type="button" data-gc-mode="3d" aria-pressed="' + (mode === "3d") + '">🚁 En 3D</button></div>')) +
       (bloque && !reprise ? '<p class="gc-attente">📶 Pas assez de connexion pour la 3D. Attends un peu, ou choisis la 2D.</p><button type="button" class="btn ghost" data-gc-re>🔄 Réessayer</button>'
-        : '<button type="button" class="btn acc gc-go" data-gc-go="plein">▶ ' + (reprise ? "Reprendre" : "Lancer") + ' en plein écran</button><button type="button" class="btn ghost gc-go" data-gc-go="ici">▶ ' + (reprise ? "Reprendre ici" : "Lancer ici, sans plein écran") + "</button>") + "</div>"; };
+        : '<button type="button" class="btn acc gc-go" data-gc-go="ici">▶ ' + (reprise ? "Reprendre" : "Lancer la course") + '</button><button type="button" class="btn ghost gc-go" data-gc-go="plein">⛶ ' + (reprise ? "Reprendre" : "Lancer") + " en plein écran</button>") + "</div>"; };
   el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
-    if (b.dataset.gcMode) { mode = b.dataset.gcMode; stock.set("versus.gcMode", mode); rendre(); }
+    if (b.dataset.gcMode) { mode = b.dataset.gcMode; rendre(); }
     else if (b.hasAttribute("data-gc-re")) rendre();
     else if (b.hasAttribute("data-gc-go")) { window.removeEventListener("online", rendre); el.remove(); lancer(mode, b.dataset.gcGo !== "ici"); } });
   window.addEventListener("online", rendre);
@@ -2202,7 +2202,7 @@ function gcAttendrePaysage(fn) {
   const f = () => { if (GP_PLEIN !== P) { mq.removeEventListener("change", f); return; } if (mq.matches) return; mq.removeEventListener("change", f); m.remove(); setTimeout(() => { if (GP_PLEIN === P) fn(); }, 450); };
   mq.addEventListener("change", f); return true;
 }
-/** la grande course : le DERNIER TOUR seul (25 s), avec le suspense des grands soirs : le peloton se resserre, les places s'échangent
+/** la grande course : le DERNIER TOUR seul (8 s), avec le suspense des grands soirs : le peloton se resserre, les places s'échangent
  *  (rebondissements), puis l'ordre d'arrivée — le vrai — se dessine dans les derniers mètres. Jamais de marche arrière.
  *  v22.19 (Théo, 05/12 : « des dépassements après la ligne d'arrivée, c'est bizarre ») : les rebondissements et le resserrement étaient réglés
  *  sur l'horloge (jusqu'à 88 % de la course) alors que le 1er passe la ligne vers 65-70 % : des places changeaient APRÈS la ligne. Désormais tout
@@ -2238,13 +2238,13 @@ function passerEnHelico(y, api) {
   if (ETAT.gp2d === "0" && ETAT.gpVue3 === "poursuite" && api.type !== "3d") { GP_2D_FORCE = true; return false; }   // la 3D a déjà été demandée mais n'a pas pu démarrer : on reste en 2D (sinon la page se redessinerait sans fin)
   ETAT.gp2d = "0"; ETAT.gpVue3 = "poursuite"; garder(); rendreTrophees(); return true;
 }
-/** surveille la fluidité au début (3,5 s) d'une grande course en 3D ; trop lent → relance en 2D */
+/** surveille la fluidité au début (3 s) d'une grande course en 3D ; trop lent → relance en 2D */
 function surveillerFluidite(api, relancer) {
   if (api.type !== "3d") return; const H = GP_HORLOGE; let n = 0, t0 = 0;
   const f = t => { if (GP_HORLOGE !== H || !H || H.pause) return; if (!t0) t0 = t; n++;
-    if (t - t0 < 3500) { requestAnimationFrame(f); return; }
+    if (t - t0 < 2400) { requestAnimationFrame(f); return; }
     if (n / ((t - t0) / 1000) < 14) { GP_2D_FORCE = true; toast("🗺️ Ton téléphone peine en 3D : la course repart en 2D."); try { api.suspendre(false); } catch (e) { } GP_HORLOGE = null; relancer(); } };
-  setTimeout(() => requestAnimationFrame(f), (H && H.feux || 0) + 1500);
+  setTimeout(() => requestAnimationFrame(f), (H && H.feux || 0) + 600);
 }
 const ALEA_COM = l => l[Math.floor(Math.random() * l.length)];
 /** les dépassements vus à l'écran : on suit l'ordre sur la piste (scénario) et on note chaque changement → [[w, phrase]] */
@@ -2262,33 +2262,32 @@ function depassementsScen(scen, noms) {
 }
 /** le déroulé complet du commentaire de la grande course : [[w (0 → 1 de la course, < 0 : pendant les feux), phrase]] */
 function phrasesLongues(o) {   // o = { mois (texte), grille, arr (ordre d'arrivée), iR (S&P du mois ou null), nbBat (pilotes au-dessus de l'indice, ou null), cartes ([phrases]), scen, wTour2, fin }
-  let l = []; const mois = o.mois, seul = o.wTour2 === 0, ESP = seul ? .2 : .075;   // seul : la course ne montre que le dernier tour (12 s) ; .2 ≈ 2,2 s pour lire chaque phrase
+  let l = []; const mois = o.mois, seul = o.wTour2 === 0, ESP = seul ? .28 : .075;   // seul : la course ne montre que le dernier tour (8 s) ; .28 ≈ 2 s pour lire chaque phrase
   if (seul) { const s0 = o.scen(0), t0 = o.grille.slice().sort((a, b) => s0[b] - s0[a]);
-    l.push([-1, "🔔 Dernier tour ! " + t0[0] + " mène" + (t0.length > 1 ? ", " + t0[1] + " dans ses roues…" : ".")]); }
+    l.push([-1, "🔔 " + t0[0] + " mène" + (t0.length > 1 ? ", " + t0[1] + " le suit !" : " !") + (o.iR !== null && o.iR !== undefined ? " 🎯 S&P 500 à battre : " + pct(o.iR) : " Dernier tour !")]); }   // v24.75 : course de 8 s, qui mène et la barre à battre en une phrase, puis place aux dépassements
   else l.push([-1, ALEA_COM(["🏁 C'est l'heure : " + mois + " se joue maintenant, sur la piste !", "🏁 Fin " + deMois(mois) + " : place à la course qui décide tout !"])]);
   if (!seul) l.push([0, "🚦 " + o.grille[0] + " s'élance en pole" + (o.grille.length > 1 ? ", " + o.grille[o.grille.length - 1] + " ferme la marche." : ".")]);
   if (o.iR !== null && o.iR !== undefined) {
     const r = o.iR, hum = r > .03 ? ALEA_COM(["un très beau mois pour les marchés", "les marchés ont flambé"]) : r > .005 ? ALEA_COM(["un mois plutôt souriant", "les marchés ont monté"]) : r > -.005 ? ALEA_COM(["un mois sans grand relief", "les marchés ont fait du surplace"]) : r > -.03 ? ALEA_COM(["un mois un peu grincheux", "les marchés ont reculé"]) : ALEA_COM(["un mois de tempête", "les marchés ont plongé"]);
-    if (seul) l.push([.12, "🎯 S&P 500 : " + pct(r) + ". " + (o.nbBat === null || o.nbBat === undefined ? "C'est la barre à battre !" : o.nbBat ? o.nbBat + " pilote" + (o.nbBat > 1 ? "s ont" : " a") + " fait mieux…" : "Personne n'a fait mieux !")]);   // v24.74 : une seule phrase (course de 12 s)
     if (!seul) l.push([.07, "📈 Le S&P 500 a fini " + mois + " à " + pct(r) + " : " + hum + "."]);
     if (!seul) l.push([.15, "🎯 La barre à battre : " + pct(r) + ". Au-dessus, c'est le point bonus" + (o.nbBat === null || o.nbBat === undefined ? "." : o.nbBat ? " : " + o.nbBat + " pilote" + (o.nbBat > 1 ? "s l'ont" : " l'a") + " fait ce mois-ci…" : " : personne n'y est arrivé ce mois-ci !")]);
   }
   if (o.wTour2 > .3) l.push([.24, ALEA_COM(["👀 Pour l'instant, chacun tient sa place : le premier tour est une mise en jambes.", "🛞 Premier tour prudent : tout se jouera au deuxième.", "🌄 Profitez du décor : le vrai combat commence au prochain tour."])]);
-  (o.cartes || []).slice(0, seul ? 1 : 2).forEach((t, k) => l.push([seul ? .36 : k ? .52 : .2, t]));
+  if (!seul) (o.cartes || []).slice(0, 2).forEach((t, k) => l.push([k ? .52 : .2, t]));   // v24.75 : en 8 s, la place va aux dépassements (les cartes se lisent dans le résultat)
   if (!seul) l.push([o.wTour2, "🔔 Dernier tour ! " + ALEA_COM(["Les positions vont bouger…", "C'est maintenant que tout se décide.", "Accrochez-vous !"])]);
-  const dep = depassementsScen(o.scen, o.grille).filter(x => x[0] > o.wTour2 + .02);
+  const dep = depassementsScen(o.scen, o.grille).filter(x => x[0] > o.wTour2 + (seul ? .15 : .02));   // seul : ~2 s pour lire la première phrase
   dep.forEach(x => { x.vu = x[0]; l.push(x); });   // vu : l'instant où il se voit à l'écran
   if (!dep.length) l.push([o.wTour2 + .12, ALEA_COM(["🧊 Personne ne lâche rien : les positions se figent.", "🤝 Ordre inchangé : la grille avait vu juste."])]);
   const wL = o.uLigne ? (o.uLigne - .1) / .9 : 0;   // v22.19 · la ligne sur l'échelle du commentaire (commenterLong, course sans feux, dit la phrase w à .1 + .9 w de la course)
   const phL = [wL ? wL - .08 : .95, ALEA_COM(["🏁 La ligne approche…", "🏁 Derniers mètres !"])]; l.push(phL);
   l.sort((a, b) => a[0] - b[0]);
   for (let k = 1; k < l.length; k++) if (l[k][0] >= 0 && l[k][0] - l[k - 1][0] < ESP) { const w = l[k - 1][0] + ESP;   // le temps de lire chaque phrase
-    if (seul && l[k].vu !== undefined && w - l[k].vu > .1) { l.splice(k, 1); k--; } else l[k][0] = w; }   // v24.74 : un dépassement qu'il faudrait dire plus d'une seconde trop tard ne se dit pas
+    if (seul && l[k].vu !== undefined && w - l[k].vu > .15) { l.splice(k, 1); k--; } else l[k][0] = w; }   // v24.74 : un dépassement qu'il faudrait dire plus d'une seconde trop tard ne se dit pas
   // v22.19 · uLigne = le 1er passe la ligne : « derniers mètres » juste avant, et aucune phrase de dépassement repoussée après la ligne (il n'y en a plus à l'écran)
-  if (wL) { phL[0] = Math.min(phL[0], wL - .035); l = l.filter(x => x === phL || x[0] < 0 || x[0] <= phL[0] - (seul ? .12 : .05)).sort((a, b) => a[0] - b[0]); }
+  if (wL) { phL[0] = Math.min(phL[0], wL - .035); l = l.filter(x => x === phL || x[0] < 0 || x[0] <= phL[0] - (seul ? .2 : .05)).sort((a, b) => a[0] - b[0]); }
   // les blancs du 2e tour : qui mène À CET INSTANT (lu sur la piste : jamais en avance sur l'image)
   const tete = w => { const s = o.scen(w), ord = o.grille.slice().sort((a, b) => s[b] - s[a]); return ord; };
-  for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if (a > o.wTour2 + (seul ? .3 : 0) && b - a > (seul ? .42 : .16) && o.grille.length > 1) { const w = a + (b - a) / 2, t = tete(w);
+  for (let k = 1; k < l.length; k++) { const a = l[k - 1][0], b = l[k][0]; if ((seul || a > o.wTour2) && b - Math.max(0, a) > (seul ? .5 : .16) && o.grille.length > 1) { const w = Math.max(0, a) + (b - Math.max(0, a)) / 2, t = tete(w);
     l.splice(k, 0, [w, ALEA_COM(["🥇 " + t[0] + " mène, " + t[1] + " en embuscade !", "👀 " + t[0] + " en tête, mais " + t[1] + " n'est pas loin…", "🎙️ Le point : " + t.slice(0, 3).join(", ") + "."])]); k++; } }
   return l.filter(x => x[0] < .99);
 }

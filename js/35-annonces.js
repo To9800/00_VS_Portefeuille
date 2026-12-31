@@ -7,8 +7,7 @@
    ▸ « Voir » (refait le 11/12/2026, Théo : « plus pour la Bourse que pour les jeux », plus court) : DEUX cartes (moteur ouvrirPaquetNv, js/5-plateau.js) :
      1. 🏁 la Bourse : ce qu'on peut faire dès le 20 pour le mois suivant (carte du mois, pronostic, pole, défi, circuit), bouton vers le Stand ;
      2. 🎮 les jeux : une ligne par jeu et sa date ; noms du grand et du petit jeu montrés dès le 20 (Théo), image FLOUTÉE en petit. Tout vient du code (PREPA).
-   ▸ 🎮 Jeux › 🏆 Classement › « 📣 Annonces » (au-dessus de 📜 Mois passés, v23.10) : les annonces DÉJÀ PARUES (rien de futur, ni affiché ni dans la page), pour les revoir ;
-     janvier (20/12/2026) y rouvre les nouvelles règles de la case 20 (11/12/2026).
+   ▸ v24.77 (Théo, 01/01/2027 : « dès que les gens l'ont vue, ça disparaît ») : plus de liste « 📣 Annonces » dans 🏆 Classement ; « Plus tard » la remet à la prochaine ouverture ;
    ▸ L'appli signale au serveur « annonce du mois K vue » (une fois par joueur et par annonce, action « annonces », serveur V184, Annonces.js) ;
      l'admin lit qui l'a vue et quand dans Réglages › 🛠️ Admin › 🗓️ Échéancier › 📣 Annonces (annAdminOuvrir). Jamais un montant.
    🔒 ANN_JOUEURS : false tant que Théo n'a pas validé les captures (l'admin seul la voit, comme les autres nouveautés).
@@ -16,7 +15,7 @@
    ========================================================================== */
 "use strict";
 let ANN_JOUEURS = true;    // ✅ ouvert aux joueurs : captures validées par Théo (11/12/2026)
-/** le calendrier des annonces : premier et dernier mois annoncés (janvier = l'annonce du 20/12/2026, case 20 de l'Avent : dans la liste seulement) ;
+/** le calendrier des annonces : premier et dernier mois annoncés (janvier = l'annonce du 20/12/2026, case 20 de l'Avent : rien à ouvrir ici) ;
     📸 concours photo le 8 (Théo, 10/12/2026 : chaque mois ; 11/12/2026 : pas en décembre 2027) ;
     🧭 orientation du 16 (février : 14) au dernier jour, chaque mois (Théo, 25/12/2026) */
 const ANN = { premier: 202701, dernier: 202712, photo: [202701, 202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711], ori: [202701, 202702, 202703, 202704, 202705, 202706, 202707, 202708, 202709, 202710, 202711, 202712] };
@@ -121,18 +120,17 @@ function annOuvrir(k, o) {
   o = o || {};
   // 15/12/2026 (Théo) : janvier (la case 20 de l'Avent) a maintenant les mêmes 2 cartes compactes que les autres mois (plus le diaporama des nouvelles règles)
   if (!o.apercu) { stock.set("versus.annonce." + k, "1"); annSignalerVue(k); }
-  return ouvrirPaquetNv(annCartes(k, o), { titre: "📣 Annonce " + annDu(k), classe: "ann-ov" + (o.apercu ? " ann-apercu" : ""), apres: o.apres || (() => { try { if (typeof jxRendreAnnonces === "function") jxRendreAnnonces(); } catch (e) { } }) });
+  return ouvrirPaquetNv(annCartes(k, o), { titre: "📣 Annonce " + annDu(k), classe: "ann-ov" + (o.apercu ? " ann-apercu" : ""), apres: o.apres || (() => { }) });
 }
-/** la petite fenêtre du 20 : « 📣 Février se prépare » + « 👀 Voir » (une seule fois) */
+/** la petite fenêtre du 20 : « 📣 Février se prépare » + « 👀 Voir » (jusqu'à ce qu'on la voie, puis plus jamais) */
 function annTeaser(k) {
-  if (!k || document.querySelector(".ann-tz")) return false;
-  stock.set("versus.annonce." + k, "1");
+  if (!k || document.querySelector(".ann-tz")) return false;   // v24.77 : notée « vue » seulement au toucher de « Voir » ; « Plus tard » la fait revenir à la prochaine ouverture (il n'y a plus de liste pour la retrouver)
   const g = GPS[circuitDe(k)] || { drap: "📣" }, m = annMois(k);
   const o = document.createElement("div"); o.className = "tuto ann-tzo"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "L'annonce du 20");
   o.innerHTML = '<div class="tuto-c ann-tz"><span class="tuto-k">📣 L\'annonce du 20</span><div class="tuto-i" aria-hidden="true">' + g.drap + "</div><h3>" + esc(annMaj(m)) + " se prépare</h3>" +
     '<p class="ann-tz-p">Le programme du mois prochain est arrivé : les jeux, les dates, ce qui t\'attend.</p>' +
     '<div class="btn-row"><button class="btn ghost" type="button" data-ann="tard">Plus tard</button><button class="btn acc" type="button" data-ann="voir">👀 Voir</button></div>' +
-    '<p class="ann-tz-n">Tu la retrouveras dans 🎮 Jeux › 🏆 Classement › 📣 Annonces.</p></div>';
+    '<p class="ann-tz-n">« Plus tard » : elle revient à ta prochaine visite. Une fois vue, elle disparaît.</p></div>';
   document.body.appendChild(o);
   const fermer = () => o.remove();
   o.addEventListener("click", ev => { if (ev.target === o) fermer(); });
@@ -149,27 +147,6 @@ async function annSignalerVue(k) {
     if (r && r.ok) stock.set("versus.annonceVue." + k, "1");   // sinon (réseau, serveur pas à jour) : on réessaiera à la prochaine ouverture
   } catch (e) { /* jamais bloquant */ }
 }
-/** 🎮 Jeux › Jouer : la liste « 📣 Annonces » (seulement celles déjà parues) */
-function annHtmlListe() {
-  try {
-    if (!annVisible() || (typeof apercuSaison === "function" && apercuSaison())) return "";
-    const L = annParues(); if (!L.length) return "";
-    const li = L.map((k, i) => { const g = GPS[circuitDe(k)] || { drap: "📣" }, vu = k === 202701 || !!stock.get("versus.annonceVue." + k) || !!stock.get("versus.annonce." + k), d = annDate(k), recent = Math.floor(aujNum() / 100) <= k;   // 🔗 2028 : une annonce de 2027 n'est plus « nouvelle » des années après   // janvier : vue dans la case 20 de l'Avent (11/12/2026)
-      return '<li><span class="jxf-i" aria-hidden="true">' + g.drap + '</span><span class="jxf-t"><b>' + esc(annMaj(annMois(k))) + " " + Math.floor(k / 100) + (i === 0 && recent ? ' <em class="ann-new">nouvelle</em>' : "") + "</b><small>parue le 20 " + esc(MOIS_L[Math.floor(d / 100) % 100 - 1]) + (vu || !recent ? "" : " · pas encore vue") + "</small></span>" +
-        '<button type="button" class="btn ' + (i === 0 ? "acc" : "ghost") + ' jxf-b" data-ann-voir="' + k + '" aria-label="Voir l\'annonce ' + esc(annDu(k)) + '">👀 Voir</button></li>'; }).join("");
-    // v23.10 (Théo, 12/12 : « plus compactes, pour éviter que ça prenne trop de place ») : la dernière parue, les autres repliées sous « Voir les N précédentes »
-    const lis = li.split("</li>").filter(Boolean).map(x => x + "</li>");
-    return '<section class="jxf ann-liste ann-compact" data-jxb="ann" aria-label="Les annonces du 20">' + '<div class="jxf-h"><b>📣 Annonces</b><small>le programme du mois, paru le 20</small></div><ul class="jxf-ul ann-l">' + lis[0] + "</ul>" +
-      (lis.length > 1 ? '<details class="ann-plus"><summary>Voir les ' + (lis.length - 1) + " précédente" + (lis.length > 2 ? "s" : "") + '</summary><ul class="jxf-ul ann-l">' + lis.slice(1).join("") + "</ul></details>" : "") + "</section>";
-  } catch (e) { return ""; }
-}
-/** redessine la liste (après une annonce vue) sans toucher au reste de la page */
-function jxRendreAnnonces() { try { const z = document.querySelector(".ann-liste"); if (z) z.outerHTML = annHtmlListe() || ""; } catch (e) { } }
-document.addEventListener("click", ev => {
-  const b = ev.target.closest && ev.target.closest("[data-ann-voir]"); if (!b) return;
-  const k = +b.dataset.annVoir; if (annParues().includes(k)) annOuvrir(k);   // jamais une annonce pas encore parue
-});
-
 /* ---------- 👀 l'admin : qui a vu chaque annonce (Réglages › 🛠️ Admin › 🗓️ Échéancier › 📣 Annonces) ---------- */
 const ANN_ADM = { r: null, t: 0 };
 const annHeure = s => { const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(String(s || "")); return m ? "le " + +m[3] + "/" + +m[2] + " à " + +m[4] + " h " + m[5] : esc(s); };

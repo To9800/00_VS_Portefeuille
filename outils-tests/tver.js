@@ -90,6 +90,8 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
     if (!sombre) {
       await p.screenshot({ path: FINAL + "/1-carte-du-mois-390.png" });
       ok(await p.evaluate(() => !!document.querySelector(".onglet[data-vue='trophees'] .mj-pas")), "pas encore couru : la pastille du mini-jeu est là");
+      { const pts = await p.evaluate(() => { const L = {}; for (const m of ["bourse", "jeux"]) { jxChoisir(m); ETAT.podium = "gp"; rendreTrophees(); majPastilleMJ(); const j = document.querySelector(".jx-switch .jx-pas"); L[m] = { course: !!document.querySelector(".pod-tabs [data-pod='gp'] .pastille"), jeux: !!j && !j.hidden, page: !!document.querySelector(m === "bourse" ? ".pod-tabs [data-pod='gp']" : ".jx-tabs") }; } return L; });
+        ok(pts.bourse.page && pts.jeux.page && !pts.bourse.course && pts.bourse.jeux && pts.jeux.jeux, "grand jeu pas encore joué : le point rouge est sur 🎮 Jeux, pas sur 🏁 Course", pts); }
       const rv = await p.evaluate(() => { revelationMJ(MJ.courant, true); const t = (document.querySelector(".mj-rev") || {}).textContent || ""; document.querySelectorAll(".mj-rev").forEach(x => x.remove()); return t; });
       ok(/Rejoue autant que tu veux/.test(rv) && !/Un geste par jour/.test(rv), "la révélation du mois : « Rejoue autant que tu veux » (pas « un geste par jour »)", rv.slice(-160));
       await p.evaluate(() => { ETAT.podium = "defis"; garder(); rendreTrophees(); }); await p.waitForTimeout(1200);

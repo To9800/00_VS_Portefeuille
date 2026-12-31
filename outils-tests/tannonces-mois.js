@@ -146,32 +146,11 @@ async function lirePaquet(p, tag, captures) {
         await aller(X, "2027-01-20T18:00:00+01:00"); ok(!(await teaser(p)), "[" + th + "] 20/1 au soir (réouverture) : l'annonce ne revient pas");
         await aller(X, "2027-01-21T09:00:00+01:00"); ok(!(await teaser(p)), "[" + th + "] 21/1 : l'annonce ne revient pas");
       }
-      // 🎮 Jeux › 🏆 Classement › 📣 Annonces (v23.10 : au-dessus de 📜 Mois passés)
-      await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("classement"); } allerA("trophees"); rendreTrophees(); });
-      await p.waitForTimeout(700);
-      const L = await p.evaluate(() => ({ ks: [...document.querySelectorAll("[data-ann-voir]")].map(x => +x.dataset.annVoir), html: document.documentElement.innerHTML,
-        deb: [...document.querySelectorAll(".ann-liste *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map(e => e.className || e.tagName) }));
-      const parues = []; for (let x = 202701; x <= k; x = suiv(x)) parues.push(x);
-      ok(L.ks.join() === parues.reverse().join(), "[" + th + "] 20/" + (prec % 100) + " : 📣 Annonces = " + L.ks.join(" "), parues);
-      const fut = []; for (let x = suiv(k); x <= 202712; x = suiv(x)) fut.push(x);
-      ok(fut.every(x => !L.html.includes('data-ann-voir="' + x + '"')), "[" + th + "] aucune annonce future dans la page");
-      ok(!L.deb.length, "[" + th + "] la liste ne déborde pas", L.deb);
-      if (CAP && (k === 202703 || k === 202707)) { await p.evaluate(() => { const z = document.querySelector(".ann-liste"); if (z) z.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(200); await capt(p, th + "-liste-" + k); }
-      if (k === 202703) {
-        await p.evaluate(() => { const d = document.querySelector(".ann-plus"); if (d) d.open = true; }); await p.click('[data-ann-voir="202702"]'); await p.waitForTimeout(400);
-        const r = await p.evaluate(() => { const o = document.querySelector(".ann-ov"); return o ? o.getAttribute("aria-label") + " | " + o.querySelector(".nvs-carte:not([hidden])").textContent.replace(/\s+/g, " ") : ""; });
-        ok(/La Bourse de février/.test(r), "[" + th + "] « Voir » dans la liste rouvre l'annonce de février", r);
-        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-        ok(X.posts.filter(c => c.action === "annonces" && c.op === "vue" && c.k === 202702).length === 1, "[" + th + "] la revoir n'envoie rien de plus");
-        // janvier (20/12/2026) : la liste rouvre les nouvelles règles de la case 20 de l'Avent
-        await p.evaluate(() => { const b = document.querySelector('[data-ann-voir="202701"]'); if (b) b.scrollIntoView({ block: "center" }); });
-        await p.click('[data-ann-voir="202701"]'); await p.waitForTimeout(500);
-        const rj = await p.evaluate(() => { const o = document.querySelector(".nvs-c"); return o ? o.textContent.replace(/\s+/g, " ").slice(0, 200) : ""; });
-        ok(/La Bourse de janvier/.test(rj), "[" + th + "] « Voir » janvier rouvre l'annonce compacte de janvier (comme les autres mois, Théo 15/12/2026)", rj);
-        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-        // une annonce future forcée à la main : refusée
-        await p.evaluate(() => { const b = document.createElement("button"); b.dataset.annVoir = "202712"; document.body.appendChild(b); b.click(); b.remove(); }); await p.waitForTimeout(300);
-        ok(!(await p.$(".ann-ov")), "[" + th + "] un bouton forcé vers une annonce future n'ouvre rien");
+      // v24.77 (Théo, 01/01/2027) : plus aucune liste d'annonces dans 🏆 Classement
+      if (k === 202702 || k === 202707) {
+        await p.evaluate(() => { document.querySelectorAll(".tuto").forEach(x => x.remove()); jxChoisir("jeux"); jxChoisirOnglet("classement"); allerA("trophees"); rendreTrophees(); }); await p.waitForTimeout(700);
+        const cl = await p.evaluate(() => { const v = document.querySelector("#v-trophees"); return { onglet: jxOnglet(), mode: jxMode(), actif: jxActif(), l: !!v.querySelector(".ann-liste, [data-ann-voir]"), t: v.innerText.replace(/\s+/g, " ").slice(0, 400), a: (/.{0,30}annonces.{0,30}/i.exec(v.innerText) || [""])[0] }; });
+        ok(cl.onglet === "classement" && cl.mode === "jeux" && cl.actif && !cl.l && !cl.a, "[" + th + "] 🏆 Classement : plus de bloc 📣 Annonces", cl);
       }
     }
     await aller(X, "2027-12-20T08:30:00+01:00");
@@ -189,8 +168,10 @@ async function lirePaquet(p, tag, captures) {
     ok(/Février se prépare/.test(await teaser(X.p)), "27/1, première ouverture depuis le 20 : l'annonce l'attend");
     const Y = await ouvrir(b, { quand: "2027-02-01T10:00:00+01:00" }); tous.push(Y);
     ok(!(await teaser(Y.p)), "1/2 sans l'avoir vue : plus de fenêtre (c'est le mois lui-même)");
-    await Y.p.evaluate(() => { if (typeof jxActif === "function" && jxActif()) { jxChoisir("jeux"); jxChoisirOnglet("classement"); } allerA("trophees"); rendreTrophees(); }); await Y.p.waitForTimeout(500);
-    ok(await Y.p.evaluate(() => /pas encore vue/.test((document.querySelector(".ann-liste") || {}).innerText || "")), "1/2 : la liste la garde, « pas encore vue »");
+    // « Plus tard » : elle revient à la prochaine ouverture ; « Voir » : plus jamais
+    await X.p.click('.ann-tzo [data-ann="tard"]'); await X.p.waitForTimeout(1500); ok(!(await teaser(X.p)), "« Plus tard » : elle ne revient pas tout de suite");
+    await aller(X, "2027-01-28T09:00:00+01:00"); await X.p.waitForSelector(".ann-tzo", { timeout: 8000 }).catch(() => null); ok(/Février se prépare/.test(await teaser(X.p)), "« Plus tard » : elle revient à l'ouverture suivante");
+    await X.p.click('.ann-tzo [data-ann="voir"]'); await X.p.waitForTimeout(400); await X.p.keyboard.press("Escape"); await aller(X, "2027-01-29T09:00:00+01:00"); await X.p.waitForTimeout(1500); ok(!(await teaser(X.p)), "une fois vue, elle disparaît pour de bon");
     ok(X.err.length + Y.err.length === 0, "B : 0 erreur JS", X.err.concat(Y.err));
     await X.ctx.close(); await Y.ctx.close();
   }

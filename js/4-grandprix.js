@@ -571,9 +571,10 @@ function apercuRideau() {
 function allerVoirCourse(y) {
   if (document.querySelector(".fiche-ov, .vt-ov")) document.querySelectorAll(".fiche-ov, .vt-ov").forEach(x => x.remove());
   if (!APERCU_RIDEAU && y) choisirSaison(y);
+  const chauffePuce = !APERCU_RIDEAU && y === SAISON.premiere - 1 && !anneesPodium().includes(y); if (chauffePuce) choisirSaison(SAISON.premiere);   // v24.76 : dès le 1/1/2027, la course de décembre s'ouvre par la puce « 🔥 Chauffe »
   if (!APERCU_RIDEAU) GP_VOULU = true;   // bouton « Regarder la course » : elle part à l'arrivée sur la page
   try { if (typeof jxActif === "function" && jxActif()) jxChoisir("bourse"); } catch (e) { /* sans l'interrupteur */ }
-  ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; if (!(GP_INST && GP_INST.api.enCours())) ETAT.gp2d = "1"; garder();
+  ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = chauffePuce; if (!(GP_INST && GP_INST.api.enCours())) ETAT.gp2d = "1"; garder();
   if (vueActive() !== "trophees") allerA("trophees"); if (vueActive() === "trophees") rendreTrophees();
   const viser = () => { const pi = document.getElementById("gp-piste"); if (!pi) return;
     const h = document.querySelector("header.top"), haut = h ? Math.max(0, h.getBoundingClientRect().bottom) : 0;   // l'en-tête, seulement s'il reste à l'écran

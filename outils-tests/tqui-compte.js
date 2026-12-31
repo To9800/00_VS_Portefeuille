@@ -185,7 +185,7 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
         etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: tombe }, tableau: [], scene: {} } });
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1000);
-      const e = await p.evaluate(() => (document.querySelector(".vb-entree") || {}).innerText || "");
+      const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
       if (tombe) ok(/vaincu/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e), "Baron le 25 : compté sans Kévin (4 pilotes, 392), vaincu" + tag, e);
       else { ok(!/vaincu/.test(e) && /\b52 \/ 392\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /le Baron ne peut pas tomber avant le 8/.test(e), "Baron le 7 : 4 × 85 = 340 comptés, il reste 52 / 392 : il ne peut pas tomber avant le 8" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-compte-sans-le-7" + sfx + ".png" }); } }
@@ -198,7 +198,7 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-07T10:00:00", mois: 202701, qc: { "Kévin": 20270103 }, mjDelai: 30000, memoire, qcVu: vu ? { E: { "Kévin": 20270103 }, H: [] } : null, session: { role: "perso", nom: "Théo" },
       coups: { "Théo": 70, "Kévin": 70, "Clément": 70, "Devlin": 70, "Nicolas": 70 }, etat });
     await p.evaluate(async () => { allerA("trophees"); ETAT.podium = "defis"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
-    const e = await p.evaluate(() => { const v = document.querySelector("#v-trophees .ver-bloc .vb-bar"); return { max: v ? v.getAttribute("aria-valuemax") : null, mj: typeof MJ !== "undefined" && !!MJ && !!MJ.quiCompte, t: ((document.querySelector("#v-trophees .ver-bloc") || {}).innerText || "").replace(/\s+/g, " ").slice(0, 500) }; });
+    const e = await p.evaluate(() => { const v = document.querySelector("#v-trophees .ver-bloc .vb-bar"); return { max: v ? v.getAttribute("aria-valuemax") : null, mj: typeof MJ !== "undefined" && !!MJ && !!MJ.quiCompte, t: (() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.innerText; o.remove(); return t; })().replace(/\s+/g, " ").slice(0, 500) }; });
     if (vu) ok(!e.mj && e.max === "392" && /compté sans Kévin/.test(e.t), "réponse « mj » pas encore arrivée : le Baron est déjà compté sans Kévin (392) grâce au dernier « qui compte » gardé", e);
     else ok(!e.mj && e.max === "490", "(témoin) sans rien de gardé, en attendant la réponse : 490", e);
     ok(!err.length, "0 erreur JS (réponse en retard)", err); await ctx.close();

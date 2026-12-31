@@ -53,7 +53,7 @@ function htmlVitrinePerso() {
   const qui = quiEcurie();
   if (!qui || !D.personnes.some(p => p.nom === qui)) return '<div class="vide">Choisis ton nom dans les réglages pour monter ta vitrine.</div>';
   const e = equipDe(qui), col = vitCollection(qui);
-  if (!VIT.nouv) { VIT.nouv = nouveauxEcurie(qui); }
+  if (!VIT.nouv) { VIT.nouv = nouveauxEcurie(qui); VIT.nouvOrdre = VIT.nouv.slice(); }
   const sous = '<div class="ecu-fil vit-sous" role="group" aria-label="Ma vitrine">' + [["montrer", "👀 Ma vitrine"], ["collection", "🗄️ Collection"]].map(([k, l]) =>
     '<button type="button" data-vit-sous="' + k + '" aria-pressed="' + (VIT.sous === k) + '">' + l + (k === "collection" && VIT.nouv.length ? ' <i class="vit-nb">✨' + VIT.nouv.length + "</i>" : "") + "</button>").join("") + "</div>";
   return '<div class="mvit">' + sous + (VIT.sous === "collection" ? htmlVitCollection(qui, e, col) : htmlVitMontrer(qui, e, col)) + "</div>";
@@ -126,7 +126,7 @@ function htmlVitMontrer(qui, e, col) {
 function htmlVitCollection(qui, e, col) {
   const f = VIT.fam, l = col.filter(k => { const [s, id] = k.split("."); return f === "tout" || familleItem(s, id) === f; });
   const nv = new Set(VIT.nouv || []);
-  l.sort((a, b) => (nv.has(b) ? 1 : 0) - (nv.has(a) ? 1 : 0));   // ✨ les nouveaux d'abord
+  const ord = new Set(VIT.nouvOrdre || []); l.sort((a, b) => (ord.has(b) ? 1 : 0) - (ord.has(a) ? 1 : 0));   // ✨ les nouveaux d'abord (l'ordre ne bouge pas quand on en touche un)
   const fil = '<div class="ecu-fil" role="group" aria-label="Montrer les objets gagnés">' + ECU_FAMILLES.map(([k, lb]) => '<button type="button" data-vit-fam="' + k + '" aria-pressed="' + (f === k) + '">' + lb + "</button>").join("") + "</div>";
   const choix = VIT.choix ? '<div class="vit-choix" role="status">⭐ Touche l\'objet à mettre en pièce maîtresse <button class="btn ghost" type="button" data-vit-choix-non>Annuler</button></div>' : "";
   const grille = l.length ? '<div class="vit-grille">' + l.map(k => { const [s, id] = k.split("."), on = VIT.q === k;
@@ -159,6 +159,7 @@ function brancherVitrinePerso(v) {
     if (d.vitMaitreRetirer !== undefined) { garderVitrine({ maitre: "" }, "⭐ Pièce maîtresse retirée"); return; }
     if (d.vitChoixNon !== undefined) { VIT.choix = false; VIT.sous = "montrer"; rendreTrophees(); return; }
     if (d.vitQ) {
+      if (VIT.nouv) VIT.nouv = VIT.nouv.filter(k => k !== d.vitQ);   // v24.76 (Théo, 01/01/2027) : objet touché = plus de ✨, ni sur lui ni dans le compteur de « Collection »
       if (VIT.choix) { VIT.choix = false; VIT.sous = "montrer"; VIT.q = ""; garderVitrine({ maitre: d.vitQ }, "⭐ Pièce maîtresse enregistrée"); return; }
       VIT.q = VIT.q === d.vitQ ? "" : d.vitQ; rendreTrophees();
       if (VIT.q) setTimeout(() => { const x = document.querySelector("#vit-det"); if (x) x.scrollIntoView({ block: "nearest", behavior: reduit ? "auto" : "smooth" }); }, 30);

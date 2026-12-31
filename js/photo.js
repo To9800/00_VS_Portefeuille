@@ -149,7 +149,6 @@ function phManque(l, quoi) { return Array.isArray(l) && l.length ? '<p class="ph
 function phHors(P, c) { if (!P.avent || !Array.isArray(c.horsJeu) || !c.horsJeu.length) return "";
   const jour = typeof aventJour === "function" && aventJour() === P.avent;
   return '<p class="ph-manque">' + (jour ? "🎄 Pas encore ouvert la case : <b>" : "🚪 Case pas ouverte le jour même, hors concours : <b>") + c.horsJeu.map(esc).join(", ") + "</b></p>"; }
-function phNbJoueurs() { try { return typeof D !== "undefined" && D && Array.isArray(D.personnes) ? D.personnes.length : 0; } catch (e) { return 0; } }
 /* 🗳️ 14/12/2026 (Théo : « voir où les gens ont voté… il faut que l'interface soit bien faite ») : APRÈS le résultat seulement (le serveur n'envoie
    P.qui = { votant: [auteur de sa 1re, 2e…] } et P.finaleQui = { votant: auteur choisi } qu'en phase résultat).
    1. sous chaque photo : d'où viennent ses points (« Kévin 5 · Clément 3… ») ; 2. « Le vote de chacun » : toucher un nom → son top 4 en vignettes. */
@@ -353,7 +352,7 @@ async function photoVersVitrine(tok, nom) {
   if (!PHOTO || PHOTO.mois || typeof ouvrirVitrine !== "function") return voirGrand();
   document.querySelectorAll(".av-case").forEach(x => { try { if (x.jeu && x.jeu.stop) x.jeu.stop(); } catch (er) { } x.remove(); });
   document.querySelectorAll(".av-ov").forEach(x => { try { x.fermer ? x.fermer() : x.remove(); } catch (er) { x.remove(); } });
-  if (!(PHOTO_CP || []).some(c => c.id === PHOTO.id)) { PHOTO_CP = null; PHOTO_CP_T = 0; }   // la carte vient de tomber : on recharge la liste
+  if (!(PHOTO_CP || []).some(c => c.id === PHOTO.id)) { PHOTO_CP = null; PHOTO_CP_T = 0; stock.del("versus.photoCartes"); }   // la carte vient de tomber : on recharge la liste
   ouvrirVitrine("montrer");
   const t0 = Date.now(), cherche = () => { const sec = document.getElementById("ph-cp");
     if (sec) { const it = [...sec.querySelectorAll(".ph-cp-it")].find(f => (f.querySelector("img") || {}).dataset && f.querySelector("img").dataset.phCp === PHOTO.id) || sec;
@@ -634,8 +633,11 @@ let PHOTO_CP_EN = null;   // ⚡ 15/12/2026 : la demande en route (la vitrine, l
 async function photoChargerCartes() {
   if (PHOTO_CP && Date.now() - PHOTO_CP_T < 600000) return PHOTO_CP;
   if (PHOTO_CP_EN) return PHOTO_CP_EN;
+  // ⏱️ v24.69 : des concours finis ne changent plus → la liste gardée sur l'appareil sert 3 h (même clé, même version, même jour) avant de redemander
+  if (PHOTO_CP === null) try { const o = phPermis() && JSON.parse(stock.get("versus.photoCartes") || "null");
+    if (o && Array.isArray(o.l) && o.c === phEmpreinte() && o.v === phVersion() && new Date(o.t).toDateString() === new Date().toDateString() && Date.now() >= o.t && Date.now() - o.t < 3 * 3600e3) { PHOTO_CP = o.l; PHOTO_CP_T = Date.now(); return PHOTO_CP; } } catch (e) { /* on redemande */ }
   const en = PHOTO_CP_EN = (async () => { const r = await posterAdmin({ action: "photo", op: "cartes" }).catch(() => null);
-    if (r && r.ok) { PHOTO_CP = Array.isArray(r.cartes) ? r.cartes : []; PHOTO_CP_T = Date.now(); }
+    if (r && r.ok) { PHOTO_CP = Array.isArray(r.cartes) ? r.cartes : []; PHOTO_CP_T = Date.now(); try { if (phPermis()) stock.set("versus.photoCartes", JSON.stringify({ t: PHOTO_CP_T, c: phEmpreinte(), v: phVersion(), l: PHOTO_CP })); } catch (e) { /* tant pis */ } }
     return PHOTO_CP; })();
   try { return await en; } finally { if (PHOTO_CP_EN === en) PHOTO_CP_EN = null; }
 }

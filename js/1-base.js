@@ -128,7 +128,6 @@ function finMois(k) {
   const r = D && D.personnes && D.personnes[0] && D.personnes[0].rows.find(x => x[0] === k);
   const d = r && r[1] ? new Date(r[1] + "T12:00:00") : jourReleve(Math.floor(k / 100), k % 100); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); }
 function isoFr(iso) { return iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "—"; }
-function isoMois(iso) { return iso ? MOIS[+iso.slice(5, 7) - 1] + " " + iso.slice(0, 4) : "—"; }
 
 /* ---------- Couleurs des personnes ---------- */
 function couleur(nom) { const i = D.personnes.findIndex(p => p.nom === nom); return "var(--p" + (i < 0 ? 0 : i % 5) + ")"; }   // V16.20 : 5 couleurs (5e pilote)
@@ -236,6 +235,7 @@ async function chargerVraiment(frais) {
     if (controlerApercu(json)) return;   // 🔒 audit 15/12 : date simulée posée par un non-admin → clés effacées, on recharge (une fois)
     ERREUR_SERVEUR = ""; DEMARRAGE = false; D = json; voilerMoisIncomplet(); SOURCE = "api"; EN_CHARGEMENT = false; garderCopieDonnees(json); REESSAI.n = 0; afficherTout();
     try { if (typeof chargerJxs === "function" && jxsVisible() && jxsSaison()) chargerJxs(); } catch (e) { /* plus tard */ }   // ⚡ v22.14 : le classement des jeux, gardé sur le téléphone pour la prochaine ouverture
+    if (json.marchesVieux) setTimeout(() => { if (!document.hidden && !simulation()) charger(false); }, 1500);   // ⏱️ v24.69 (serveur V213) : l'ouverture n'attend plus la bourse ; les cours à jour arrivent juste derrière (le classement, lui, est déjà à jour)
     distribuerDemarrage();   // v21.70 : trésor, Avent, mini-jeu du mois, tickets : affichés tout de suite avec la réponse unique (plus d'attente de 2,5 à 3,2 s)
     setTimeout(() => { try { annoncerExclusifs(); } catch (e) { /* rien */ } }, 1200);
     setTimeout(() => { try { if (typeof annoncerLegendes === "function") annoncerLegendes(); } catch (e) { /* rien */ } }, 2600);   // ✨ 08/12 : une Légende décrochée (js/3-podium.js)
@@ -305,7 +305,7 @@ const DEM_PRIS = {};
 async function questionDemarrage(url, cle, frais, signal) {
   let fin = () => {}; DEM_ATTENTE = new Promise(r => { fin = r; });
   try {
-    const j = await lireApi(url, cle, "demarrage", { frais: !!frais, moi: moiVrai() || undefined, parts: DEM_NOMS }, signal);
+    const j = await lireApi(url, cle, "demarrage", { frais: !!frais, souple: 1, moi: moiVrai() || undefined, parts: DEM_NOMS }, signal);
     if (j && j.ok === true && j.demarrage === true && j.parts && typeof j.parts === "object") {
       DEM_PARTS = j.parts; DEM_T = Date.now();
       try { if (typeof memDepuisDemarrage === "function") memDepuisDemarrage(j.parts.memoire); } catch (e) { /* 🧠 v23.8 : mémoire partagée (js/memoire.js), jamais bloquante */ }
@@ -328,7 +328,8 @@ async function depuisDemarrage(nom, envoi) {
 }
 /** un envoi qui change l'une de ces parties (départ de trésor, case, record, geste, course, tablette) : celles pas encore prises ne sont plus à jour (on relira) */
 const DEM_ECRIT = /^(tresor(Depart|Arret|Aide|Trouve)|avent|aventCase|mj|ver|deballer)$/;
-function oublierDemarrage(corps) { if (DEM_PARTS && corps && DEM_ECRIT.test(String(corps.action)) && !["etat", "fantome", "apercu"].includes(corps.op)) DEM_PARTS = null; }
+function oublierDemarrage(corps) { try { if (corps && /^(score|partie|coup|geste|repondre|arrivee)$/.test(String(corps.op)) && typeof JX_HISTO !== "undefined") JX_HISTO.t = 0; } catch (e) { /* 📜 v24.69 : j'ai joué → les courbes des Stats se relisent dès la prochaine visite (sinon au plus toutes les 10 min) */ }
+  if (DEM_PARTS && corps && DEM_ECRIT.test(String(corps.action)) && !["etat", "fantome", "apercu"].includes(corps.op)) DEM_PARTS = null; }
 /** dès que le classement est là : chaque morceau visible prend sa partie tout de suite (avant : minuteries de 2,5 s et 3,2 s, puis une question chacun) */
 function distribuerDemarrage() {
   if (!DEM_PARTS) return;

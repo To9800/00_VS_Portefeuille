@@ -1728,7 +1728,6 @@ function pauseAvent() {
 function avJetonPossible() { try { return !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
 function aventEnLigne() { try { return SOURCE === "api" && !simulation() && !aventApercu() && aventPeriode(); } catch (e) { return false; } }
 function fileAvent() { try { const o = JSON.parse(stock.get("versus.aventFile") || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
-function jourAvNum() { return aventNum(); }
 /** les cases ouvertes pas encore confirmées par le serveur (en file sur l'appareil si le réseau manque) */
 function fileCases() { try { const l = JSON.parse(stock.get("versus.aventCases") || "[]"); return Array.isArray(l) ? l.filter(n => Number.isInteger(n) && n >= 1 && n <= 24) : []; } catch (e) { return []; } }
 function mettreEnFileCase(n) { const l = fileCases(); if (!l.includes(n)) { l.push(n); stock.set("versus.aventCases", JSON.stringify(l)); } envoyerFileAvent(); }

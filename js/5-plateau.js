@@ -486,13 +486,6 @@ async function choisirRival(y, r) {
 let PRONO_V = null, PRONO_I = null, PRONO_P = null, RIVAL_CHOIX = null, ENVOI_PRONO = false, ENVOI_RIVAL = false;
 /* 🗳️ Le vote de fin de saison (« le coup de la saison », V13.9) est SUPPRIMÉ (Théo, 08/12/2026 : « ça alourdit l'appli pour pas grand-chose ») ;
    personne ne l'avait gagné. Côté serveur, l'action « vote » reste en place, inutilisée. */
-/** 🏁 Défi du mois (V15) : affiché dès l'ouverture de la fenêtre (le 20 du mois d'avant) */
-function htmlDefi(y, kOuvert) {
-  if (!kOuvert || estChauffe(y) || !regleVisible("defi") || !regleActive("defi", kOuvert)) return "";
-  const d = defiDuMois(kOuvert); if (!d) return "";
-  return '<div><h3 class="s-h3">🏁 Défi du mois <small>' + esc(moisLong(kOuvert)) + "</small></h3></div>" +
-    '<div class="c-action duel"><p style="font-size:1.05em">' + d.ico + " <b>" + esc(d.txt) + "</b></p><p class=\"info\">Rien à faire : à la fin du mois, chaque pilote qui l'a réussi marque <b>+1</b>.</p></div>";
-}
 /* ---------- 🔮 Pronostic « la carte à retourner » et 😈 rival « l'avis de recherche » (maquettes A et R2 validées par Théo, 17/12/2026) ----------
    Seulement le dessin : mêmes données, mêmes envois (envoyerProno, choisirRival), mêmes règles. Le verdict relit les points déjà calculés (championnat). */
 let PRONO_FACE = false, PRONO_ANIM = false, RIVAL_EDIT = false;

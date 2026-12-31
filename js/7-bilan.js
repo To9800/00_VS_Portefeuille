@@ -1338,7 +1338,7 @@ function vitVerdict(t) { const i = Math.max(...vitJuge(t).slice(0, 3));
 function vitLegende() {
   const l = (nom, dit, a, b) => "<tr><th scope=\"row\">" + nom + "<small>" + dit + "</small></th>" + (a ? "<td>≤ " + a + "</td><td>≤ " + b + "</td><td>&gt; " + b + "</td>" : '<td colspan="3">rien à juger</td>') + "</tr>";
   return '<table class="vit-leg"><thead><tr><th>Comment lire</th><th>' + vitPoint(0) + "bon</th><th>" + vitPoint(1) + "moyen</th><th>" + vitPoint(2) + "mauvais</th></tr></thead><tbody>" +
-    l("Appels", "nombre de fois où l'appli a parlé au serveur") + l("Typique", "l'attente la plus courante", "3 s", "5 s") + l("Lent 90&nbsp;%", "9 appels sur 10 vont plus vite que ça", "6 s", "12 s") +
+    l("Appels", "nombre de fois où l'appli a parlé au serveur, tous joueurs ensemble") + l("Typique", "l'attente la plus courante", "3 s", "5 s") + l("Mauvais cas", "sur 10 appels, 9 répondent plus vite que ça, 1 est plus lent", "6 s", "12 s") +
     l("Échecs Google", "Google n'a pas bien répondu", "1 %", "5 %") + l("Réseau", "coupure du téléphone, pas la faute du serveur", "5 %", "10 %") + "</tbody></table>" +
     '<p class="info">' + vitPoint(3) + "moins de " + VIT_MIN + " appels dans la journée : trop peu pour juger.</p>"; }
 function blocVitesse(v) {
@@ -1360,7 +1360,7 @@ function blocVitesse(v) {
       '<p class="info">Dans le script Google : ' + vitS(vitQuantile(s7.s, .5)) + " typique, " + vitS(vitQuantile(s7.s, .9)) + " lent (le reste : réseau et réveil de Google). Coupures réseau chez les joueurs : " + vitP(r7, s7.n) + " des " + s7.n + " appels.</p>" +
       (parFam.length ? '<p class="info">Par appareil (typique / lent) : ' + parFam.map(x => esc(x.f) + " " + vitS(vitQuantile(x.t.b, .5)) + " / " + vitS(vitQuantile(x.t.b, .9))).join(" · ") + "</p>" : "") +
       (types ? '<p class="info">Appels les plus fréquents : ' + types + "</p>" : "") +
-      '<table class="vit-table"><thead><tr><th>Jour</th><th>Appels</th><th>Typique</th><th title="9 appels sur 10 plus rapides">Lent 90&nbsp;%</th><th title="délai dépassé, réponse illisible, erreur ou fichier occupé">Échecs Google</th><th title="pas de réseau chez le joueur">Réseau</th></tr></thead><tbody>' + lignes + "</tbody></table>" + retard + vitLegende() + "</div>";
+      '<table class="vit-table"><thead><tr><th>Jour</th><th>Appels</th><th>Typique</th><th title="sur 10 appels, 9 répondent plus vite que ça">Mauvais cas</th><th title="délai dépassé, réponse illisible, erreur ou fichier occupé">Échecs Google</th><th title="pas de réseau chez le joueur">Réseau</th></tr></thead><tbody>' + lignes + "</tbody></table>" + retard + vitLegende() + "</div>";
   } catch (e) { return ""; }
 }
 /* 🐞 10/12/2026 (Théo) · les signalements « Un souci pendant la partie ? » des joueurs (onglet Bugs, serveur V178), les plus récents d'abord */

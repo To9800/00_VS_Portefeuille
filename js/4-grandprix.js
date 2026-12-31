@@ -522,16 +522,6 @@ function brancherPucesGP(root) {
 }
 /** v20.16 (Théo) : PLUS AFFICHÉ (doublon avec l'onglet Classement ; le Podium = les points). lot47 · tour de chauffe (jusqu'au 31/12/2026) : un classement d'EXEMPLE sous la grille = la performance 2026 (PEA + assurance-vie,
  *  depuis le 1er janvier 2026), comme l'onglet Classement. Il ne compte pas et ne dévoile rien de la saison 2027. */
-function classementExemple() {
-  try {
-    const fin = Math.min(finGlobale(D, 0), 202612), deb = 202512, qui = quiEcurie();
-    const l = D.personnes.map(p => stats(D, p, 0, deb, fin, null, null)).filter(s => s.n > 0 && ok(s.twr)).sort((a, b) => b.twr - a.twr);
-    if (!l.length) return "";
-    return '<div class="ex26"><div class="ex26-h"><b>Classement 2026</b><small>pour l\'exemple · ne compte pas</small></div>' +
-      l.map((s, i) => '<div class="ex26-l' + (s.nom === qui ? " ici" : "") + '"><span class="rk">' + (i + 1) + "</span>" + avatar(s.nom) + '<span class="nm">' + esc(s.nom) + '</span><span class="t ' + sens(s.twr) + '">' + pct(s.twr) + "</span></div>").join("") +
-      '<p class="ex26-p">Performance depuis le 1<sup>er</sup> janvier 2026 (PEA + assurance-vie), jusqu\'à fin ' + esc(MOIS_L[fin % 100 - 1]) + ". Le championnat, lui, démarre de zéro le 1<sup>er</sup> janvier.</p></div>";
-  } catch (e) { return ""; }
-}
 /* ---------- v21.44 (Théo) · LA COURSE AVANT LE RÉSULTAT ----------
    Une manche close mais pas encore regardée sur cet appareil (« versus.gpVu.<saison> ») : le classement et les points de la page Course
    (et le verdict du Classement, js/1-base.js) restent sous un rideau « 🏁 se dévoile à l'arrivée ». À l'arrivée : le vainqueur est annoncé,
@@ -1199,17 +1189,6 @@ function brancherStand(v, y) {
 }
 /* ---------- Duel du mois ---------- */
 let DUEL_RIVAL = null;
-function htmlDuel(y, kOuvert) {
-  const qui = moiPilote(); if (!qui || !kOuvert || !regleVisible("duels") || !regleActive("duels", kOuvert)) return "";
-  const d = duelDe(y, qui, kOuvert), rivaux = D.personnes.map(p => p.nom).filter(n => n !== qui);
-
-  return '<div><h3 class="s-h3">Duel du mois <small>' + esc(moisLong(kOuvert)) + "</small></h3></div>" +
-    '<div class="c-action duel"><p>⚔️ Défie un rival : le meilleur du mois lui prend <b>1 point</b>. Même fenêtre que les cartes, face cachée, gratuit, un défi par mois.</p>' +
-    (d && d.cible ? '<p><b>⚔️ Duel lancé contre ' + esc(d.cible) + "</b>" + (d.cache ? " · révélé le 1<sup>er</sup>" : "") + '.</p><button class="lien" type="button" id="duel-retirer">Retirer mon duel</button>'
-      : '<div class="chips" role="group" aria-label="Rival à défier">' + rivaux.map(n => '<button class="chip" type="button" data-duel="' + esc(n) + '" aria-pressed="' + (DUEL_RIVAL === n) + '">' + esc(n) + "</button>").join("") + "</div>" +
-        '<button class="btn acc" type="button" id="duel-lancer"' + (DUEL_RIVAL ? "" : " disabled") + ">Lancer le duel" + (DUEL_RIVAL ? " contre " + esc(DUEL_RIVAL) : "") + "</button>") +
-"</div>";
-}
 let GP_RIVAL = null, GP_CIBLE = null;
 /* ---------- Le circuit du mois : instance 3D (ou 2D) de piste.js, gardée d'un rendu à l'autre ---------- */
 let GP_INST = null, GP_PLEIN = null, GP_REJOUER = false;
@@ -1459,8 +1438,6 @@ function directTresor() {
 }
 /** l'objet existe-t-il ? (pendant une période active ; toujours avec un serveur d'avant le chrono) */
 function rechercheActive(t) { return !!t && (!t.chrono || !!t.actif); }
-/** l'or (éclat doré, plaque dorée) est-il attribué pour ce trésor ? (chrono : une fois le mois fini ; v20.84 : ou dès que tous ont trouvé) */
-function tresorFinal(t) { return !!t && (!t.chrono || !!t.final); }
 /** secondes de recherche comptées (périodes closes + période en cours), à l'heure du serveur */
 function chronoDe(t) { return !t ? 0 : (+t.cumul || 0) + (t.actif && t.depuis ? Math.max(0, (Date.now() + ((TRESORS && TRESORS.decal) || 0) - t.depuis) / 1000) : 0); }
 let TRESOR_TIC = 0, SANS_AIDE_VUE = false;

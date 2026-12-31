@@ -18,7 +18,7 @@ const PORT = process.env.PORT || 8771, DELAI = 1500, OUT = process.env.CAPTURES 
 const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " : "NON ") + t + (c || d === undefined ? "" : "  →  " + JSON.stringify(d).slice(0, 400))); };
 /** lectures sans verrou au serveur (en parallèle) ; tout le reste (écritures, et une action inconnue d'un ancien serveur) passe sous le verrou, en série */
 // 05/12 : « jeux » (classement 🎮 de la saison, js/20-saison-jeux.js) et « awards » (Versus Awards) sont des lectures à part, demandées après l'ouverture
-const SANS_JEUX = l => l.filter(a => a !== "jeux" && a !== "awards" && a !== "photo:cartes");   // 📸 11/12/2026 : les cartes postales du concours photo se lisent à part, après l'affichage (petite lecture)
+const SANS_JEUX = l => l.filter(a => a !== "jeux" && a !== "awards" && a !== "photo:cartes" && a !== "memoire" && a !== "avent:historique");   // 📸 11/12/2026 : les cartes postales du concours photo se lisent à part, après l'affichage (petite lecture)
 const LECTURE = (c, ancien) => (["data", "ping", "tresors", "tickets", "jeux", "awards"].includes(c.action) || (c.action === "demarrage" && !ancien)) || (c.action === "mj" && c.op !== "geste") || (c.action === "avent" && c.op !== "score") || (c.action === "semaine" && c.op === "etat")
   || (["ver", "hibou", "croquet", "anneau", "montagnes", "croiseur", "coupdefeu", "fuite", "traversee", "chocolaterie", "grappin"].includes(c.action) && !["coup", "debut", "partie"].includes(c.op));
 const TRES = (circuit, saison, mois) => ({ ok: true, trouves: [], total: 2, tresors: [{ circuit, saison, mois, type: "trefle", enigme: "", enigmeCachee: true, chrono: true, final: false, lance: false, actif: false, cumul: 0, pilotes: 5, chercheurs: [{ nom: "Clément", j: 20261202, s: 900 }] }] });
@@ -102,7 +102,7 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
       const T = await P.p.evaluate(() => window.__T), lect = P.req.filter(x => !x.verrou || x.a === "demarrage");
       if (mode === "nouveau") {
         ok(SANS_JEUX(P.req.map(x => x.a)).join() === "demarrage" && P.req[0].a === "demarrage", tag + " : UNE seule requête au démarrage (la grande question ; « jeux », le classement 🎮, vient à part)", P.req.map(x => x.a));
-        ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver", "semaine", "voteNoel"]) && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 7 morceaux du démarrage (dont le petit jeu de la semaine et le vote de Noël)");
+        ok(JSON.stringify(P.req[0].c.parts) === JSON.stringify(["data", "tresors", "tickets", "avent", "mj", "ver", "semaine", "voteNoel", "memoire"]) && P.req[0].c.souple === 1 && !P.req[0].c.frais, tag + " : elle demande le classement (sans forcer le cache du serveur) et les 7 morceaux du démarrage (dont le petit jeu de la semaine et le vote de Noël)");
         if (nom === "decembre") ok(!(await P.p.evaluate(() => !!document.querySelector(".sem-bloc"))), tag + " : décembre : aucune carte du petit jeu de la semaine (le serveur dit « pas ouvert »)");
       } else if (mode === "avant") ok(!P.req.some(x => x.a === "demarrage") && lect.length >= 3, tag + " : l'appli d'avant pose " + lect.length + " questions séparées", P.req.map(x => x.a));
       else { ok(P.req[0].a === "demarrage" && P.req.some(x => x.a === "data") && P.req.some(x => x.a === "tresors"), tag + " : repli sur les appels séparés (" + P.req.slice(1).map(x => x.a).join(", ") + ")", P.req.map(x => x.a));
@@ -147,6 +147,11 @@ const sec = ms => ms === undefined ? "jamais" : (ms / 1000).toFixed(1).replace("
     const r = await P.p.evaluate(async () => { let envoi = 0; const f = () => { envoi++; return posterAdmin({ action: "mj", op: "etat" }); }; const r1 = await depuisDemarrage("mj", f), e1 = envoi; await depuisDemarrage("mj", f); return { r1: !!(r1 && r1.ok), e1, e2: envoi }; });
     ok(r.r1 && r.e1 === 0 && r.e2 === 1 && P.req.map(x => x.a).join() === "demarrage,mj:etat", "témoin sans écriture : la partie sert une fois sans requête, la 2e lecture repart au serveur", { r, a: P.req.map(x => x.a) });
     await P.ctx.close(); }
+  /* ---- v24.69 : le serveur répond avec les derniers cours connus (marchesVieux) → affiché tout de suite, puis UNE relecture derrière ---- */
+  { const sc = Object.assign({}, SC.decembre, { rep: c => { const r = SC.decembre.rep(c); return r && c.action === "data" && !sc.vus++ ? Object.assign({ marchesVieux: 1 }, r) : r; }, vus: 0 });
+    const P = await ouvrir(b, sc, { mode: "nouveau", cache: false }); await P.p.waitForTimeout(9000); const T = await P.p.evaluate(() => window.__T), a = SANS_JEUX(P.req.map(x => x.a));
+    ok(a.join() === "demarrage,data" && T.classement <= 3000 && !P.req[1].c.souple && !P.req[1].c.frais, "derniers cours connus : affichés tout de suite, puis une seule relecture derrière (pas de boucle)", { a, T });
+    ok(!P.err.length, "derniers cours connus : 0 erreur JS", P.err.slice(0, 3)); await P.ctx.close(); }
   /* ---- clé refusée : l'écran de la clé, comme avant ---- */
   { const P = await ouvrir(b, SC.decembre, { mode: "nouveau", cache: false, cle: true }); await P.p.waitForTimeout(3500);
     const e = await P.p.evaluate(() => ({ ecran: !document.getElementById("ecran-cle").hidden, cle: localStorage.getItem("versus.cle") }));

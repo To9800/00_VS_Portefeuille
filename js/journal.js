@@ -12,9 +12,7 @@ const JN = { srv: null, etat: "", t: 0 };
 const JN_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 function jnNum(t) { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 function jnDate(n) { return new Date(Math.floor(n / 10000), Math.floor(n / 100) % 100 - 1, n % 100, 12); }
-function jnIso(n) { return Math.floor(n / 10000) + "-" + String(Math.floor(n / 100) % 100).padStart(2, "0") + "-" + String(n % 100).padStart(2, "0"); }
 function jnCourt(n) { return (n % 100) + " " + ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][Math.floor(n / 100) % 100 - 1] + (Math.floor(n / 10000) !== new Date().getFullYear() ? " " + Math.floor(n / 10000) : ""); }
-function jnPlus(n, j) { return jnNum(jnDate(n).getTime() + j * 864e5); }
 function jnMoisDe(k) { return JN_MOIS[k % 100 - 1] + " " + Math.floor(k / 100); }
 function jnDernier(k) { return k * 100 + new Date(Math.floor(k / 100), k % 100, 0).getDate(); }
 /** 🎮 la vie du jeu, déjà passée : les courses gagnées (jamais sous le rideau), les mois de jeux figés (roi, records) */

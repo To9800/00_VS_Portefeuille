@@ -598,8 +598,6 @@ document.addEventListener("click", e => {
   if (t.hasAttribute("data-ere-revoir")) { ereStyle(); ereRevoir(); }
   else { const sc = document.querySelector(".ere-voile"), pm = sc && ERE.pmScene ? ERE.pmScene : premierMillionVrai(); ereDiplome(pm); }
 });
-/** compatibilité : l'ancien nom */
-function ereRevelation(pm) { ereCeremonie(pm); }
 /** Applique (ou retire) l'ère d'or sur toute l'appli, et lance la cérémonie si elle n'a pas été vue ici */
 function ereDor() {
   if (ERE.enCours) { majReglageOr(); return; }

@@ -90,6 +90,12 @@ const somme = a => (a || []).reduce((x, y) => x + y, 0);
     // le lendemain
     SB.H.ms = Date.parse("2026-12-02T08:00:00Z");
     await p.clock.setSystemTime(new Date("2026-12-02T09:00:00"));
+    // 31/12/2026 : le 1er envoi est raté par Google → rien n'est perdu, pas de rafale, il repart 10 min plus tard
+    await p.evaluate(() => { const f0 = window.fetch; window.__rates = 0; window.fetch = (u, o) => { if (o && /"mesures"/.test(o.body || "") && !window.__rates) { window.__rates++; return Promise.resolve(new Response("<html>panne</html>")); } return f0(u, o); }; });
+    await p.evaluate(() => posterAdmin({ action: "essaiOk" })); await p.waitForTimeout(6500);
+    await p.evaluate(() => Mouchard.envoyerMesures()); await p.waitForTimeout(300);
+    const mr = await mesures(p); ok(await p.evaluate(() => window.__rates === 1) && !BUGS.some(c => c.mesures) && !!mr.d["2026-12-01"] && mr.env !== "2026-12-02", "B. envoi raté par Google : la journée d'hier est gardée, pas de rafale", { env: mr.env, ess: mr.ess });
+    await p.clock.setSystemTime(new Date("2026-12-02T09:11:00"));
     await p.evaluate(() => posterAdmin({ action: "essaiOk" })); await p.waitForTimeout(6500);
     const env = BUGS.filter(c => c.mesures);
     ok(env.length === 1 && env[0].mesures.length === 1 && env[0].mesures[0].jour === "2026-12-01" && env[0].famille && Array.isArray(env[0].items) && !env[0].items.length, "B. le lendemain, la journée d'hier part une fois (jour, famille d'appareil, compteurs)", env.map(c => ({ m: c.mesures.map(x => x.jour), f: c.famille })));
@@ -126,7 +132,12 @@ const somme = a => (a || []).reduce((x, y) => x + y, 0);
       ok(/Coupures réseau chez les joueurs : \d+,\d %/.test(t) && /Dans le script Google/.test(t) && /Android/.test(t) && /iPhone/.test(t), "C. coupures réseau à part, temps dans le script, détail par appareil", t);
       const d1 = lignes.find(l => l[0] === "01/12");
       ok(lignes.length === 9 && lignes[0][0] === "01/12" && d1 && Number(d1[1]) >= 7 && /%/.test(d1[4]) && d1[4] !== "0 %" && d1[5] !== "0 %", "C. tableau par jour (le plus récent d'abord) : appels, typique, lent 90 %, échecs Google, réseau ; le 01/12 de Kévin y est avec son échec Google et sa coupure", lignes.slice(0, 3));
-      ok(/Rien à signaler|souci/.test(await p.evaluate(() => document.querySelector("#liaison-res").innerText)), "C. la liste du mouchard reste dessous");
+      const R = await p.evaluate(() => { const T = (n, b, e) => ({ n, b: Array.from({ length: 14 }, (_, i) => b[i] || 0), e: e || {} }), J = x => vitJuge(x).join("");
+        return { bon: J(T(100, { 4: 100 })), moyen: J(T(100, { 7: 80, 9: 20 }, { delai: 3, reseau: 7 })), rouge: J(T(100, { 8: 50, 12: 50 }, { serveur: 6, reseau: 12 })), peu: J(T(13, { 12: 13 })), rien: J(T(0, {})),
+          verdict: document.querySelectorAll(".vitesse .vit-verdict .vit-pt").length, pts: [...document.querySelectorAll(".vit-table tbody tr")].every(r => r.querySelectorAll(".vit-pt[aria-label]").length === 4), leg: document.querySelectorAll(".vit-leg tbody tr").length }; });
+      ok(R.bon === "0000" && R.moyen === "1111" && R.rouge === "2222" && R.peu === "3333" && R.rien === "3333", "C. 🚦 pastilles : vert, orange, rouge selon les seuils ; gris sous 30 appels", R);
+      ok(R.verdict === 1 && R.pts && R.leg === 5, "C. 🚦 un verdict en haut, 4 pastilles par jour, la légende des 5 colonnes", R);
+      ok(/Rien à signaler|souci|signalement|mouchard/i.test(await p.evaluate(() => document.querySelector("#liaison-res").innerText)), "C. la liste du mouchard reste dessous");
     }
     const deborde = await p.evaluate(() => { const r = document.querySelector("#liaison-res"), v = document.querySelector(".vitesse"); return !v || v.scrollWidth > v.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1 || [...document.querySelectorAll(".vit-table th, .vit-table td")].some(c => c.getBoundingClientRect().right > r.getBoundingClientRect().right + 1); });
     ok(!deborde, "C. " + nom + " : rien ne déborde");

@@ -1325,6 +1325,22 @@ function vitSomme(liste) {
   liste.forEach(x => { t.n += x.n || 0; for (let i = 0; i < 14; i++) { t.b[i] += (x.b || [])[i] || 0; t.s[i] += (x.s || [])[i] || 0; } Object.keys(x.e || {}).forEach(c => { t.e[c] = (t.e[c] || 0) + x.e[c]; }); });
   return t;
 }
+/* 🚦 31/12/2026 (Théo : « une légende… avec des pastilles vertes, rouges ou oranges ») : [vert jusqu'à, orange jusqu'à], au-delà rouge ; sous VIT_MIN appels, on ne juge pas (gris) */
+const VIT_SEUILS = { typ: [3000, 5000], lent: [6000, 12000], google: [1, 5], reseau: [5, 10] }, VIT_MIN = 30, VIT_NIV = ["bon", "moyen", "mauvais", "trop peu d'appels pour juger"];
+function vitNiveau(quoi, x, n) { if (x === null || !(n >= VIT_MIN)) return 3; const s = VIT_SEUILS[quoi]; return x <= s[0] ? 0 : x <= s[1] ? 1 : 2; }
+const vitPoint = i => '<i class="vit-pt vit-n' + i + '" role="img" aria-label="' + VIT_NIV[i] + '"></i>';
+/** les 4 niveaux d'une journée (ou de 7 jours) : typique, lent, échecs Google, réseau */
+function vitJuge(t) { const n = t.n || 0, pc = l => n ? vitCompte(t.e, l) / n * 100 : null;
+  return [vitNiveau("typ", vitQuantile(t.b, .5), n), vitNiveau("lent", vitQuantile(t.b, .9), n), vitNiveau("google", pc(VIT_GOOGLE), n), vitNiveau("reseau", pc(VIT_RESEAU), n)]; }
+/** le verdict du serveur Google (le réseau des joueurs n'y compte pas) : le plus mauvais des trois niveaux */
+function vitVerdict(t) { const i = Math.max(...vitJuge(t).slice(0, 3));
+  return '<p class="vit-verdict vit-v' + i + '">' + vitPoint(i) + "<b>" + ["Bon", "Moyen", "Mauvais", "Pas assez d'appels pour juger"][i] + "</b>" + ["le serveur Google va vite et répond bien", "ça marche, mais Google est un peu lent ou rate parfois", "Google est trop lent ou rate trop souvent", ""][i].replace(/^(?=.)/, " : ") + "</p>"; }
+function vitLegende() {
+  const l = (nom, dit, a, b) => "<tr><th scope=\"row\">" + nom + "<small>" + dit + "</small></th>" + (a ? "<td>≤ " + a + "</td><td>≤ " + b + "</td><td>&gt; " + b + "</td>" : '<td colspan="3">rien à juger</td>') + "</tr>";
+  return '<table class="vit-leg"><thead><tr><th>Comment lire</th><th>' + vitPoint(0) + "bon</th><th>" + vitPoint(1) + "moyen</th><th>" + vitPoint(2) + "mauvais</th></tr></thead><tbody>" +
+    l("Appels", "nombre de fois où l'appli a parlé au serveur") + l("Typique", "l'attente la plus courante", "3 s", "5 s") + l("Lent 90&nbsp;%", "9 appels sur 10 vont plus vite que ça", "6 s", "12 s") +
+    l("Échecs Google", "Google n'a pas bien répondu", "1 %", "5 %") + l("Réseau", "coupure du téléphone, pas la faute du serveur", "5 %", "10 %") + "</tbody></table>" +
+    '<p class="info">' + vitPoint(3) + "moins de " + VIT_MIN + " appels dans la journée : trop peu pour juger.</p>"; }
 function blocVitesse(v) {
   try {
     const jours = (v && v.jours) || [];
@@ -1333,14 +1349,18 @@ function blocVitesse(v) {
     const fam = {}; jours.slice(0, 7).forEach(d => Object.keys(d.familles || {}).forEach(f => { (fam[f] = fam[f] || []).push(d.familles[f]); }));
     const parFam = Object.keys(fam).map(f => ({ f: f, t: vitSomme(fam[f]) })).sort((a, b) => b.t.n - a.t.n);
     const jj = s => { const m = String(s).match(/^\d{4}-(\d{2})-(\d{2})$/); return m ? m[2] + "/" + m[1] : s; };
-    const lignes = jours.slice(0, 14).map(d => "<tr><td>" + esc(jj(d.jour)) + "</td><td>" + (d.n || 0) + "</td><td>" + vitS(vitQuantile(d.b, .5)) + "</td><td>" + vitS(vitQuantile(d.b, .9)) + "</td><td" + (vitCompte(d.e, VIT_GOOGLE) ? ' class="vit-ko"' : "") + ">" + vitP(vitCompte(d.e, VIT_GOOGLE), d.n) + "</td><td>" + vitP(vitCompte(d.e, VIT_RESEAU), d.n) + "</td></tr>").join("");
+    const lignes = jours.slice(0, 14).map(d => { const N = vitJuge(d), c = (i, x) => "<td>" + vitPoint(N[i]) + x + "</td>";
+      return "<tr><td>" + esc(jj(d.jour)) + "</td><td>" + (d.n || 0) + "</td>" + c(0, vitS(vitQuantile(d.b, .5))) + c(1, vitS(vitQuantile(d.b, .9))) + c(2, vitP(vitCompte(d.e, VIT_GOOGLE), d.n)) + c(3, vitP(vitCompte(d.e, VIT_RESEAU), d.n)) + "</tr>"; }).join("");
+    // chaque téléphone envoie la veille : plus de 2 jours sans rien = on le dit (31/12/2026)
+    const der = new Date(jours[0].jour + "T12:00:00"), age = Math.round((new Date().setHours(12, 0, 0, 0) - der) / 864e5);
+    const retard = age > 2 ? '<p class="info">⏳ Dernière journée reçue : ' + esc(jj(jours[0].jour)) + ". Chaque téléphone envoie ses chiffres le lendemain, quand l'appli est ouverte.</p>" : "";
     const types = ((v && v.types7) || []).slice(0, 5).map(t => esc(t.type) + " " + vitS(vitQuantile(t.b, .5)) + " (" + (t.n || 0) + ")").join(" · ");
-    return '<div class="vitesse"><p class="info sante-titre">⏱️ Vitesse du serveur</p>' +
+    return '<div class="vitesse"><p class="info sante-titre">⏱️ Vitesse du serveur</p>' + vitVerdict(s7) +
       '<p class="vit-synthese">Sur ' + nj + " jour" + (nj > 1 ? "s" : "") + " : temps typique " + vitS(vitQuantile(s7.b, .5)) + " · 1 appel sur 10 au-dessus de " + vitS(vitQuantile(s7.b, .9)) + " · " + vitP(g7, s7.n) + " d'échecs Google</p>" +
       '<p class="info">Dans le script Google : ' + vitS(vitQuantile(s7.s, .5)) + " typique, " + vitS(vitQuantile(s7.s, .9)) + " lent (le reste : réseau et réveil de Google). Coupures réseau chez les joueurs : " + vitP(r7, s7.n) + " des " + s7.n + " appels.</p>" +
       (parFam.length ? '<p class="info">Par appareil (typique / lent) : ' + parFam.map(x => esc(x.f) + " " + vitS(vitQuantile(x.t.b, .5)) + " / " + vitS(vitQuantile(x.t.b, .9))).join(" · ") + "</p>" : "") +
       (types ? '<p class="info">Appels les plus fréquents : ' + types + "</p>" : "") +
-      '<table class="vit-table"><thead><tr><th>Jour</th><th>Appels</th><th>Typique</th><th title="9 appels sur 10 plus rapides">Lent 90&nbsp;%</th><th title="délai dépassé, réponse illisible, erreur ou fichier occupé">Échecs Google</th><th title="pas de réseau chez le joueur">Réseau</th></tr></thead><tbody>' + lignes + "</tbody></table></div>";
+      '<table class="vit-table"><thead><tr><th>Jour</th><th>Appels</th><th>Typique</th><th title="9 appels sur 10 plus rapides">Lent 90&nbsp;%</th><th title="délai dépassé, réponse illisible, erreur ou fichier occupé">Échecs Google</th><th title="pas de réseau chez le joueur">Réseau</th></tr></thead><tbody>' + lignes + "</tbody></table>" + retard + vitLegende() + "</div>";
   } catch (e) { return ""; }
 }
 /* 🐞 10/12/2026 (Théo) · les signalements « Un souci pendant la partie ? » des joueurs (onglet Bugs, serveur V178), les plus récents d'abord */

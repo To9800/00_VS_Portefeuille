@@ -518,6 +518,7 @@ function injecterStyle() {
 .moi .m-b-t::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--ink-3); opacity: .55; }
 .moi .m-b-f { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--ink-3); } .moi .m-b-f.up { background: var(--up); } .moi .m-b-f.down { background: var(--down); }
 .moi .m-b-p { font: 600 12px/1 var(--f-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; white-space: nowrap; color: var(--ink-2); }
+.moi .m-b-p.att { font: 500 12px/1 var(--f-display); letter-spacing: 0; color: var(--ink-2); } .moi .nv-c b.att { font-size: 11.5px; font-weight: 500; }   /* v24.71 : cours du jour pas encore reçu */
 .moi .m-b-p.up { color: var(--up); } .moi .m-b-p.down { color: var(--down); }
 .moi .m-barre small { font: 500 11px/1 var(--f-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; white-space: nowrap; overflow: hidden; color: var(--ink-3); }
 .moi .m-per-bas { margin: 0 0 6px; }
@@ -2537,6 +2538,8 @@ function htmlJour() {
   const m0 = M; M = mSeance(m0, cinq);
   try { return htmlJourBase(); } finally { M = m0; }
 }
+/** v24.71 (31/12/2026) : ligne dont le cours du jour n'est pas encore arrivé (ni Google, ni Boursorama ; l.attente = sa dernière séance, SecoursCours.js) : jamais un faux 0,00 % */
+function enAttenteL(l) { return !!l.attente && !ok(l.pct); }
 function htmlJourBase() {
   const s = M.synthese || {};
   /* v22.87 (idée de Kévin) : 🏦 à côté de 📈 : le grand chiffre peut montrer le patrimoine financier (bourse + livrets + assurance-vie, sans l'immobilier) ;
@@ -2547,7 +2550,7 @@ function htmlJourBase() {
   const suffixe = (s.jourLibelle || "").replace(/^Variation du jour\s*·?\s*/, "");
   const toutes = lignesTenues();
   const detail = PREF.vueL === "lignes";   // lot 65 (Conseil) : deux vues du même tableau, « Enveloppes » (par défaut) ou « Lignes » à plat ; plus de case ni de puces de tri
-  const hausse = toutes.filter(l => l.pct > 1e-9).length, baisse = toutes.filter(l => l.pct < -1e-9).length;
+  const hausse = toutes.filter(l => l.pct > 1e-9).length, baisse = toutes.filter(l => l.pct < -1e-9).length, attend = toutes.filter(enAttenteL).length;
   /* lot 52 (Théo : « ce n'est pas du tout en fonction de la perte de perf en % » ; mini-Conseil data-viz + investisseur + joueur pressé, unanime) :
      la carte en tuiles (taille = gain en €, v17.62) laisse place à des barres classées du meilleur au pire % de la période. Une ligne par ticker,
      barre centrée sur 0 (à droite = hausse, à gauche = baisse), longueur ∝ |%| : la plus forte variation a toujours la plus longue barre.
@@ -2557,9 +2560,9 @@ function htmlJourBase() {
   const bouge = toutes.some(l => Math.abs(l.pct || 0) > 1e-9), deuxC = toutes.length > 7, sansEur = deuxC || ETAT.discret === "oui";
   const triees = toutes.slice().sort((a, b) => (b.pct || 0) - (a.pct || 0) || (b.valeur || 0) - (a.valeur || 0));
   const barreL = l => { const p = l.pct || 0, w = Math.abs(p) > 1e-9 ? Math.max(2, Math.abs(p) / maxP * 50) : 0, g = gainL(l);
-    return '<button type="button" class="m-barre" data-aller-ligne="' + esc(l.env + "|" + l.code) + '" title="' + esc((l.nom || l.code) + " · " + pct(l.pct, 2)) + '">' +
+    return '<button type="button" class="m-barre" data-aller-ligne="' + esc(l.env + "|" + l.code) + '" title="' + esc((l.nom || l.code) + " · " + (enAttenteL(l) ? "cours du jour pas encore reçu, dernier cours du " + frDate(l.attente).slice(0, 5) : pct(l.pct, 2))) + '">' +
       "<b>" + esc(l.code) + '</b><span class="m-b-t">' + (w ? '<i class="m-b-f ' + sens(p) + '" style="width:' + w.toFixed(1) + "%;" + (p > 0 ? "left" : "right") + ':50%"></i>' : "") + "</span>" +
-      '<span class="m-b-p ' + sens(p) + '">' + pct(l.pct, 2) + "</span>" + (sansEur ? "" : "<small>" + (ok(g) && Math.abs(g) >= .5 ? eur(g, 0, true) : "") + "</small>") + "</button>"; };
+      '<span class="m-b-p ' + (enAttenteL(l) ? "att" : sens(p)) + '">' + (enAttenteL(l) ? "en attente" : pct(l.pct, 2)) + "</span>" + (sansEur ? "" : "<small>" + (ok(g) && Math.abs(g) >= .5 ? eur(g, 0, true) : "") + "</small>") + "</button>"; };
   const barres = '<div class="m-barres' + (deuxC ? " deux" : "") + (sansEur ? " sans-eur" : "") + '" style="--nr:' + (deuxC ? Math.ceil(triees.length / 2) : triees.length) + '" role="group" aria-label="Une barre par ligne, de la meilleure à la pire variation en %">' + triees.map(barreL).join("") + "</div>";
   const liste = htmlEnveloppes(s, detail);   // lot 64-65 : le tableau, par enveloppe ou toutes les lignes à plat (tri en touchant l'en-tête)
   const indices = (M.indices || []).filter(i => i.nom !== "1 USD en EUR");
@@ -2580,7 +2583,7 @@ function htmlJourBase() {
       '<button type="button" class="m-vsmk" id="m-vsmk" aria-label="Face aux marchés : comparer les courbes" title="Face aux marchés : comparer les courbes"><span aria-hidden="true">📈 ›</span></button></div>' +   // lot 58 : l'ancien bouton large devient une icône (même effet : défiler jusqu'aux Marchés)
       '<div class="m-flaps" role="img" aria-label="' + esc((fin ? "Patrimoine financier " : "") + texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
       '<div class="m-jour"' + (det5 ? ' role="button" tabindex="0" aria-expanded="' + cinqOuvert + '" title="Jour par jour"' : "") + '><span class="badge big-b ' + sens(s.jour) + '">' + fleche(s.jour) + " " + eur(s.jour, 0, true) + " · " + pct(s.jourPct, 2) + "</span>" +
-        "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse") + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
+        "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse" + (attend ? " · " + attend + " en attente" : "")) + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
       (det5 ? htmlCinq() : "") +
     "</div>") +
     (attente ? "" : bandeDebut(s)) +
@@ -2614,7 +2617,7 @@ function htmlEnveloppes(s, plat) {
     : '<div class="m-l nv-li" role="button" tabindex="0" aria-expanded="false" data-code="' + esc(l.code) + '" data-env="' + esc(g.env) + '" title="' + esc(l.nom || l.code) + '"' + (plat ? ' style="' + ce(gi) + '"' : "") + ">" +
       '<span class="nv-ln"><b>' + esc(l.code) + tag(g, gi) + (l.nom ? "<small>" + esc(l.nom) + "</small>" : "") + '</b><span class="nv-vl"><span class="nv-v">' + eur(l.valeur) + "</span>" +
       pastilleVol(volLigne(g.env, l.code), true) + "</span></span>" +   // ✂️ 15/12/2026 (Théo : 2 lignes par carte) : le cours et le PRU sont dans le détail de la ligne (Cours, Quantité × PRU)
-      col(l.jour, l.pct, 2) + col(l.pv, l.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
+      (enAttenteL(l) ? '<span class="nv-c"><b class="att">en attente</b><small>cours du ' + frDate(l.attente).slice(0, 5) + "</small></span>" : col(l.jour, l.pct, 2)) + col(l.pv, l.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
   let corps, tete;
   if (plat) {
     const tri = ["poids", "jour", "pv"].includes(PREF.tri) ? PREF.tri : "poids", inv = PREF.triInv === true;

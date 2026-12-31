@@ -518,7 +518,8 @@ function injecterStyle() {
 .moi .m-b-t::before { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--ink-3); opacity: .55; }
 .moi .m-b-f { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--ink-3); } .moi .m-b-f.up { background: var(--up); } .moi .m-b-f.down { background: var(--down); }
 .moi .m-b-p { font: 600 12px/1 var(--f-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; white-space: nowrap; color: var(--ink-2); }
-.moi .m-b-p.att { font: 500 12px/1 var(--f-display); letter-spacing: 0; color: var(--ink-2); } .moi .nv-c b.att { font-size: 11.5px; font-weight: 500; }   /* v24.71 : cours du jour pas encore reçu */
+.moi .m-b-p.att { color: var(--ink-2); opacity: .8; } .moi .nv-c b.att { color: var(--ink-2); font-weight: 500; }
+.moi .m-b-a { position: absolute; inset: -5px 0; z-index: 1; background: var(--panel); display: grid; place-items: center; font: 500 11px/1 var(--f-display); color: var(--ink-2); }   /* v24.72 : cours du jour pas encore reçu */
 .moi .m-b-p.up { color: var(--up); } .moi .m-b-p.down { color: var(--down); }
 .moi .m-barre small { font: 500 11px/1 var(--f-num); font-variant-numeric: tabular-nums; letter-spacing: -.02em; text-align: right; white-space: nowrap; overflow: hidden; color: var(--ink-3); }
 .moi .m-per-bas { margin: 0 0 6px; }
@@ -2540,6 +2541,8 @@ function htmlJour() {
 }
 /** v24.71 (31/12/2026) : ligne dont le cours du jour n'est pas encore arrivé (ni Google, ni Boursorama ; l.attente = sa dernière séance, SecoursCours.js) : jamais un faux 0,00 % */
 function enAttenteL(l) { return !!l.attente && !ok(l.pct); }
+/** v24.72 (Théo) : en attendant, sa variation de la séance d'avant (Perf lignes), en gris et datée ; jamais comptée dans le jour. Inconnue : « — » */
+function pctAttente(env, l) { const p = ((M && M.perfLignes) || {})[env + "|" + l.code]; return p && ok(p.seance) && p.seanceDu === l.attente ? pct(p.seance, 2) : "—"; }
 function htmlJourBase() {
   const s = M.synthese || {};
   /* v22.87 (idée de Kévin) : 🏦 à côté de 📈 : le grand chiffre peut montrer le patrimoine financier (bourse + livrets + assurance-vie, sans l'immobilier) ;
@@ -2561,8 +2564,8 @@ function htmlJourBase() {
   const triees = toutes.slice().sort((a, b) => (b.pct || 0) - (a.pct || 0) || (b.valeur || 0) - (a.valeur || 0));
   const barreL = l => { const p = l.pct || 0, w = Math.abs(p) > 1e-9 ? Math.max(2, Math.abs(p) / maxP * 50) : 0, g = gainL(l);
     return '<button type="button" class="m-barre" data-aller-ligne="' + esc(l.env + "|" + l.code) + '" title="' + esc((l.nom || l.code) + " · " + (enAttenteL(l) ? "cours du jour pas encore reçu, dernier cours du " + frDate(l.attente).slice(0, 5) : pct(l.pct, 2))) + '">' +
-      "<b>" + esc(l.code) + '</b><span class="m-b-t">' + (w ? '<i class="m-b-f ' + sens(p) + '" style="width:' + w.toFixed(1) + "%;" + (p > 0 ? "left" : "right") + ':50%"></i>' : "") + "</span>" +
-      '<span class="m-b-p ' + (enAttenteL(l) ? "att" : sens(p)) + '">' + (enAttenteL(l) ? "en attente" : pct(l.pct, 2)) + "</span>" + (sansEur ? "" : "<small>" + (ok(g) && Math.abs(g) >= .5 ? eur(g, 0, true) : "") + "</small>") + "</button>"; };
+      "<b>" + esc(l.code) + '</b><span class="m-b-t">' + (w ? '<i class="m-b-f ' + sens(p) + '" style="width:' + w.toFixed(1) + "%;" + (p > 0 ? "left" : "right") + ':50%"></i>' : enAttenteL(l) ? '<em class="m-b-a">' + (deuxC ? "" : "séance du ") + frDate(l.attente).slice(0, 5) + "</em>" : "") + "</span>" +
+      '<span class="m-b-p ' + (enAttenteL(l) ? "att" : sens(p)) + '">' + (enAttenteL(l) ? pctAttente(l.env, l) : pct(l.pct, 2)) + "</span>" + (sansEur ? "" : "<small>" + (ok(g) && Math.abs(g) >= .5 ? eur(g, 0, true) : "") + "</small>") + "</button>"; };
   const barres = '<div class="m-barres' + (deuxC ? " deux" : "") + (sansEur ? " sans-eur" : "") + '" style="--nr:' + (deuxC ? Math.ceil(triees.length / 2) : triees.length) + '" role="group" aria-label="Une barre par ligne, de la meilleure à la pire variation en %">' + triees.map(barreL).join("") + "</div>";
   const liste = htmlEnveloppes(s, detail);   // lot 64-65 : le tableau, par enveloppe ou toutes les lignes à plat (tri en touchant l'en-tête)
   const indices = (M.indices || []).filter(i => i.nom !== "1 USD en EUR");
@@ -2617,7 +2620,7 @@ function htmlEnveloppes(s, plat) {
     : '<div class="m-l nv-li" role="button" tabindex="0" aria-expanded="false" data-code="' + esc(l.code) + '" data-env="' + esc(g.env) + '" title="' + esc(l.nom || l.code) + '"' + (plat ? ' style="' + ce(gi) + '"' : "") + ">" +
       '<span class="nv-ln"><b>' + esc(l.code) + tag(g, gi) + (l.nom ? "<small>" + esc(l.nom) + "</small>" : "") + '</b><span class="nv-vl"><span class="nv-v">' + eur(l.valeur) + "</span>" +
       pastilleVol(volLigne(g.env, l.code), true) + "</span></span>" +   // ✂️ 15/12/2026 (Théo : 2 lignes par carte) : le cours et le PRU sont dans le détail de la ligne (Cours, Quantité × PRU)
-      (enAttenteL(l) ? '<span class="nv-c"><b class="att">en attente</b><small>cours du ' + frDate(l.attente).slice(0, 5) + "</small></span>" : col(l.jour, l.pct, 2)) + col(l.pv, l.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
+      (enAttenteL(l) ? '<span class="nv-c"><b class="att">' + pctAttente(g.env, l) + '</b><small>séance du ' + frDate(l.attente).slice(0, 5) + "</small></span>" : col(l.jour, l.pct, 2)) + col(l.pv, l.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
   let corps, tete;
   if (plat) {
     const tri = ["poids", "jour", "pv"].includes(PREF.tri) ? PREF.tri : "poids", inv = PREF.triInv === true;

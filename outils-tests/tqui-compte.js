@@ -1,13 +1,13 @@
 /* Test (15/12/2026, décisions de Théo du 15/12, 8 h) · 🎚️ Qui compte dans les objectifs communs des grands jeux 2027 (js/admin.js, js/9-minijeux.js, js/12-ver.js ;
    serveur : versus/QuiCompte.js + vsMjParticipation_ de versus/MiniJeux.js). Vérifie (oui/non) :
    1. le calcul : un pilote éteint → objectif à 4 ; un seul pilote sous 10 % retiré tout seul ; jamais moins de 3 qui comptent ; trophée commun gardé
-      seulement par ceux qui ont joué au moins une partie ; rien ne tombe avant le 8 (plafond en 8 jours, Théo 15/12, 8 h 30) ;
+      seulement par ceux qui ont leurs 10 % ; rien ne tombe avant le 8 (plafond en 8 jours, Théo 15/12, 8 h 30) ;
       avec APP_SCRIPTS=…/app_scripts : l'appli (MJ.quiCompte reçu du serveur) calcule EXACTEMENT comme le serveur (propriété VS_QUI_COMPTE) ;
       garde-fou : seuls js/9-minijeux.js et js/admin.js parlent de « qui compte » (ni la Bourse, ni le classement des jeux, ni les votes…) ;
    2. Réglages › 🛠️ Admin › 🎚️ Qui compte (Théo, « Le réel ») : une ligne par pilote, un interrupteur 🎮, « ⏸️ éteint depuis le … », jamais moins de 3,
       le serveur a le dernier mot (vrai QuiCompte.js en mémoire si APP_SCRIPTS est donné) ; 390 px clair et sombre, captures ;
    3. un joueur (Kévin) : pas d'écran Qui compte, aucune demande « quiCompte » envoyée ;
-   4. la carte d'un grand jeu « 🎚️ Objectif compté sans Kévin (4 pilotes comptés) » (en cours et réussi : « 🏆 Trophée pour ceux qui ont joué au moins une partie. »),
+   4. la carte d'un grand jeu « 🎚️ Objectif compté sans Kévin (4 pilotes comptés) » (en cours et réussi : « 🏆 Trophée pour ceux qui ont leurs 10 %. »),
       le trophée du monde pour Kévin (éteint mais a joué) et pas pour Nicolas (pas joué) ; le Baron compté sans Kévin, pas avant le 8 ; captures.
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer : python3 -m http.server 8898 &  puis
    PORT=8898 APP_SCRIPTS=/home/user/app_scripts CAPTURES=… node outils-tests/tqui-compte.js */
@@ -35,9 +35,9 @@ const bons = { "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98, "Nicolas
     "jamais moins de 3 : 2 éteints → plus de retrait automatique (Nicolas sous 10 % reste compté) ; un 3e éteint est ignoré", [p.qui, q.qui]); }
 { const p = P({ "Théo": 120, "Kévin": 60, "Clément": 120, "Devlin": 120 }, NOMS, 98, 202702, 31, ["Kévin"]), s = P({ "Théo": 120, "Clément": 120, "Devlin": 120 }, NOMS, 98, 202702, 31, ["Kévin"]);
   ok(p.reussi && p.sans.join() === "Kévin,Nicolas" && p.sansTrophee.join() === "Nicolas" && s.sansTrophee.join() === "Kévin,Nicolas",
-    "trophée commun : Kévin éteint mais qui a joué le garde ; Nicolas (pas joué) non ; Kévin éteint sans avoir joué non plus", [p.sansTrophee, s.sansTrophee]); }
+    "trophée commun : Kévin éteint mais avec ses 10 % le garde ; Nicolas (pas joué) non ; Kévin éteint sans avoir joué non plus", [p.sansTrophee, s.sansTrophee]); }
 { const g = P({ "Théo": 120, "Kévin": 120, "Clément": 120, "Devlin": 120, "Nicolas": 0 }, NOMS, 98, 202702, 31, []), b = P({ "Théo": 120, "Kévin": 120, "Clément": 120, "Devlin": 120, "Nicolas": 0 }, NOMS, 98, 202701, 31, [], { zeroPasJoue: true });
-  ok(!g.sansTrophee.length && b.sansTrophee.join() === "Nicolas", "arbitre : les 5 ont joué, Nicolas a fait 0 → il a joué, il garde le trophée ; seul le Baron (tous listés, 0 = pas couru) dit « pas couru »", [g.sansTrophee, b.sansTrophee]); }
+  ok(!g.absents.length && g.sansTrophee.join() === "Nicolas" && b.absents.join() === "Nicolas", "arbitre : les 5 ont joué, Nicolas a fait 0 → il a joué, mais sans ses 10 % pas de trophée (v24.80) ; seul le Baron (tous listés, 0 = pas couru) dit « pas couru »", [g.sansTrophee, b.sansTrophee]); }
 { let tot = 0, avant = 0; for (let j = 0; j <= 7; j++) for (const et of [[], ["Kévin"], ["Kévin", "Devlin"]]) for (const v of [98, 150, 500, 99999]) { const o = {}; NOMS.forEach(n => { o[n] = v; }); tot++; if (P(o, NOMS, 98, 202702, j, et).reussi) avant++; }
   ok(!avant && P({ "Théo": 999, "Kévin": 999, "Clément": 999, "Devlin": 999, "Nicolas": 999 }, NOMS, 98, 202702, 8, ["Kévin", "Devlin"]).reussi, "rien avant le 8 : même avec des éteints et des scores énormes, jamais réussi du 1er au 7 (" + tot + " cas) ; le 8, oui", avant); }
 { A.poser({ "Kévin": 20270203, "Devlin": 20270115, "Inconnu": "x" }); const e1 = A.E(202701), e2 = A.E(202702), e0 = A.E(202612); A.poser(null);
@@ -176,8 +176,8 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       const t = await p.evaluate(() => (document.querySelector(".mj-carte .mj-commun") || {}).innerText || "");
       const tr = await p.evaluate(() => ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].map(n => { const e = etatMiniJeu("djeddah", n); return e ? n + ":" + e.gagne : n + ":?"; }).join() + " | " + (etatMiniJeu("djeddah", "Théo") || {}).pourTous);
-      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui ont joué au moins une partie\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
-        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui ont joué au moins une partie. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
+      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui ont leurs 10 %\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
+        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui ont leurs 10 %. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
       const c = await p.$(".mj-carte .mj-commun"); if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-reussie-compte-sans" + sfx + ".png" }); }
       ok(!err.length, "carte réussie : 0 erreur JS" + tag, err); await ctx.close(); }
     /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; tous à 70 s (150 dégâts) : le 7 il tient, le 25 il tombe (392, pas 490) */

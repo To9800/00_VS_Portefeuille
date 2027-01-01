@@ -1010,7 +1010,7 @@ function vsVerMoteur_() {
    *  (le Baron ne peut pas tomber avant le 8) ; 🎚️ Qui compte (15/12/2026) : éteints de l'admin et, à partir du 11, un seul pilote sous 10 % retirés, jamais moins de 3 ; il tombe quand les coups comptés font sa vie ET que chacun a enlevé au moins 10 % */
   const BARON_PAR = 98;
   const partB = (coups, mois, jour, acquis) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "", part: "", sans: "" }; }
-    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour, undefined, { zeroPasJoue: true, acquis }), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: typeof sansAbsentMJ === "function" ? sansAbsentMJ(T.sans, P.sans || [], P.sansTrophee || [], P.qui.length, mois).texte : T.sans || "" }; };
+    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour, undefined, { zeroPasJoue: true, acquis }), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: typeof sansAbsentMJ === "function" ? sansAbsentMJ(T.sans, P.sans || [], P.absents || [], P.qui.length, mois).texte : T.sans || "" }; };
   function etatBaron() {
     const moi = meilleurConnu();
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu
@@ -1037,7 +1037,7 @@ function vsVerMoteur_() {
     const part = clamp(e.pv / (e.pvMax || BARON_PV), 0, 1);
     return '<div class="vb">' + '<span class="vb-img">' + SVG_BARON + "</span><span class=\"vb-c\"><b>" + (e.battu ? "👹 Le Baron est vaincu !" : "👹 Le Baron Harkonnen") + "</b>" +
       '<span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + (e.pvMax || BARON_PV) + '" aria-valuenow="' + e.pv + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></span>' +
-      "<small>" + (e.battu ? trophee() + " pour ceux qui ont joué au moins une partie 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (" + BARON_PAR + " par pilote qui compte) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
+      "<small>" + (e.battu ? trophee() + " pour ceux qui ont leurs 10 % 🏆" : e.pv + " / " + (e.pvMax || BARON_PV) + " points de vie (" + BARON_PAR + " par pilote qui compte) · ensemble, faites-le tomber d'ici le " + (e.mois ? finMois(e.mois) : "31 janvier")) + "</small>" +
       (e.sans && e.coups.some(c => c.d) ? "<small>" + esc2(e.sans) + "</small>" : "") + (!e.battu && e.part ? "<small>⏳ " + esc2(e.part) + "</small>" : "") + (!e.battu && e.regle ? "<small>👥 " + esc2(e.regle) + "</small>" : "") + (!e.battu && e.manque ? '<small class="vb-manque"><b>' + esc2(e.manque) + "</b></small>" : "") +   // 08/12/2026 : participation minimum (textes = serveur)
       '<small class="vb-proto">' + (e.direct ? "En direct · le meilleur chrono du mois de chacun" : e.charge ? "Chargement des coups du groupe…" : "Aperçu : coups des autres inventés") + "</small>" + (coupMoi || "") + "</span></div>";
   }

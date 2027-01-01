@@ -82,8 +82,8 @@ if (SRV) {
   vm.runInContext("VS_MJ_AUJ_J = 20261231;", S); const s0 = S.f(fort, NOMS, 98, 202701);
   ok(s10.plafond === 61 && s10.jour === 5 && s99.plafond === undefined && s0.plafond === 0 && S.f(fort, NOMS, 98, 202611).total === 1000, "serveur : sans jour donné, le jour d'aujourd'hui (le 5 → 61 ; avant le mois → 0)", [s10.plafond, s0.plafond]);
   const C = S.h({ val: 0, objectif: 490 }, S.f({ "Théo": 200, "Kévin": 30 }, NOMS, 98, 202701, 5), 202701);
-  ok(Array.isArray(C.parts) && C.parts.length === 5 && C.parts[0].v === 122 && C.parts[0].c === 61 && C.parts[0].ok && !C.parts[1].ok && !C.parts.some(x => x.hors) && C.mini === 49 && C.plafond === 61 && C.plafondMax === 122 && /61 aujourd'hui/.test(C.part) && !C.sans && C.sansTrophee.join() === "Clément,Devlin,Nicolas",
-    "serveur : la carte reçoit la part de chacun (score coupé à 122, part comptée 61), le repère des 10 % (49), le plafond du jour, le texte, personne retiré avant le 11 et ceux qui n'ont pas joué (pas de trophée commun)", C);
+  ok(Array.isArray(C.parts) && C.parts.length === 5 && C.parts[0].v === 122 && C.parts[0].c === 61 && C.parts[0].ok && !C.parts[1].ok && !C.parts.some(x => x.hors) && C.mini === 49 && C.plafond === 61 && C.plafondMax === 122 && /61 aujourd'hui/.test(C.part) && !C.sans && C.sansTrophee.join() === "Kévin,Clément,Devlin,Nicolas" && C.absents.join() === "Clément,Devlin,Nicolas",
+    "serveur : la carte reçoit la part de chacun (score coupé à 122, part comptée 61), le repère des 10 % (49), le plafond du jour, le texte, personne retiré avant le 11 ceux qui n'ont pas joué, et ceux sans leurs 10 % (pas de trophée commun)", C);
 } else console.log("   (APP_SCRIPTS non fourni : comparaison avec le serveur sautée)");
 
 /* ---------- 2 et 3. à l'écran ---------- */

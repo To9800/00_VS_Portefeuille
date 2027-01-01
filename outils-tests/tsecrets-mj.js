@@ -18,8 +18,8 @@ const PERMIS = new Set(["ver", "coup", "Toi (aperçu)", "silverstone", "djeddah"
   // piège du Grand Prix (sirenes), réglage d'affichage (large), murs du décor 3D du circuit (maria, rose, sina : piste.js)
   "rouge", "rose", "feu", "parade", "chat", "sirenes", "large", "maria", "sina",
   "envoi"]);                                                                               // mot technique (« envoi » d'un formulaire), sans rapport avec un jeu
-/* phrases communes à TOUS les grands jeux, publiques depuis la v23.64 (« trophée pour ceux qui ont joué », règle affichée dans l'appli) : pas un secret */
-const TEXTES_PUBLICS = new Set(["» pour ceux qui ont joué !", "trophée pour ceux qui ont joué"]);
+/* phrases communes à TOUS les grands jeux, publiques depuis la v23.64 (« trophée pour ceux qui ont leurs 10 % », règle affichée dans l'appli) : pas un secret */
+const TEXTES_PUBLICS = new Set(["» pour ceux qui ont leurs 10 % !", "trophée pour ceux qui ont leurs 10 %"]);
 const textes = new Set(), ids = new Set();
 const sansEchap = s => s.replace(/\\(['"`\\])/g, "$1").replace(/\\n/g, " ");
 MJ.forEach(f => {

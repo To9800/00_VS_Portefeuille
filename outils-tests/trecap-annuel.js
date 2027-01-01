@@ -195,6 +195,9 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
         ok(i2.rembourse === 9000 && i2.depuis === "2026-03-05" && i3.rembourse === 10000 && !i3.depuis, q + " · prêt commencé en mars : 10 000 € avec le capital envoyé ; sinon 9 000 € « depuis la 1re échéance du 05/03 »", { i2, i3 }); }
       { // intérêts du 31/12 pas encore saisis : on le dit, et le bandeau attend le 15 janvier
         const M4 = JSON.parse(JSON.stringify(ALEX)); M4.epargneMois.rows = M4.epargneMois.rows.map(r => r[0] >= "2026-12-31" ? [r[0], r[1] - 200] : r); M4.moisParMois = M4.moisParMois.map(r => r.mois >= "2026-12-31" ? Object.assign({}, r, { epargne: r.epargne - 200 }) : r);
+        { const oR = optBea(); oR.mvts = oR.mvts.flatMap(m => m[3] === "int" ? [m, [m[0], m[1], -m[2]]] : [m]);   // v24.81 : intérêts utilisés ailleurs (retirés le même jour)
+          const r = await p.evaluate(M => { const R = MoiRecap.calculer(M, 2026), e = R.envs.filter(x => x.livret); return { g: e.map(x => Math.round(x.gain * 100) / 100), v: e.map(x => x.v1), av: R.interetsAVenir, b: MoiRecap.bandeau(M) }; }, profil(oR));
+          ok(r.g.join() === "374,204,236.34" && r.v.join() === "22000,12000,10000" && !r.av.length && /Ton récap 2026 est prêt/.test(r.b), "intérêts retirés le même jour : solde inchangé, gain compté, récap proposé dès le 2 janvier", r); }
         const x = await p.evaluate(M => { const R = MoiRecap.calculer(M, 2026); return { av: R.interetsAVenir, b: MoiRecap.bandeau(M) }; }, M4);
         ok(x.av.join() === "Livret A" && x.b === "", q + " · intérêts du Livret A pas encore saisis : pas de bandeau avant le 15 janvier", x); }
       ok(JSON.stringify(await p.evaluate(M => MoiRecap.annees(M, new Date("2026-12-10T10:00:00")), ALEX)) === "[2025]", q + " · le 10/12/2026 : pas de récap 2026 (année pas finie)");

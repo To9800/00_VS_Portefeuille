@@ -441,7 +441,7 @@ function qcHtml(q) {
       return '<li class="qc-l' + (x.compte ? "" : " off") + '"><span class="qc-qui"><span class="nmp" style="--c:' + couleur(x.nom) + '"><i></i>' + esc(x.nom) + "</span>" +
         '<small class="qc-etat">' + (x.compte ? "🎮 compte" + (bloque ? " · 🔒 minimum atteint" : "") : '<b class="qc-pas">⏸️ éteint depuis le ' + esc(qcDate(x.depuis)) + "</b>") + "</small></span>" +
         '<button type="button" class="qc-sw" role="switch" aria-checked="' + x.compte + '" aria-label="' + esc(x.nom) + ' compte dans les objectifs communs" data-qc-nom="' + esc(x.nom) + '" data-qc-compte="' + (x.compte ? "0" : "1") + '"' + (bloque ? " disabled" : "") + '><i aria-hidden="true">🎮</i></button></li>'; }).join("") + "</ul>" +
-    '<p class="info qc-note">👥 Toujours au moins ' + min + " pilotes qui comptent" + (comptent <= min ? " : pour en éteindre un autre, rallumes-en un d'abord." : ".") + "<br>🤖 En plus, chaque mois, <b>un seul</b> pilote sous " + (+q.seuil || 10) + " % est retiré tout seul du calcul. Sur la carte du grand jeu : « 🎚️ Objectif compté sans … ».<br>📧 Tant que quelqu'un reste éteint, le mail du lundi te le rappelle.</p>";
+    '<p class="info qc-note">👥 Toujours au moins ' + min + " pilotes qui comptent" + (comptent <= min ? " : pour en éteindre un autre, rallumes-en un d'abord." : ".") + "<br>🤖 En plus, à partir du 11 du mois, <b>un seul</b> pilote sous " + (+q.seuil || 10) + " % est retiré tout seul du calcul. Sur la carte du grand jeu : « 🎚️ Objectif compté sans … ».<br>📧 Tant que quelqu'un reste éteint, le mail du lundi te le rappelle.</p>";
 }
 async function qcOuvrir() {
   const z = document.getElementById("qc-zone"); if (!z || !roleAdminServeur()) return;

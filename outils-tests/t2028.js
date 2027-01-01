@@ -178,6 +178,9 @@ const VOULU = process.env.JOURS ? process.env.JOURS.split(",") : null;
       const carte = o.envois.find(e => e.action === "carte"), rival = o.envois.find(e => e.action === "rival");
       ok(carte && carte.mois === yN * 100 + 1 && carte.carte === cId, "carte de janvier " + yN + " posée (envoyée au serveur pour le mois " + (yN * 100 + 1) + ")" + tag, o.envois);
       ok(rival && rival.saison === yN && rival.rival, "rival " + yN + " choisi (envoyé au serveur pour la saison " + yN + ")" + tag, o.envois);
+      await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 25000 }); await p.waitForTimeout(1500);
+      const V = await p.evaluate(() => { jxChoisir("bourse"); allerA("trophees"); rendreTrophees(); return { cour: saisonCourante(), course: !!document.querySelector('#v-trophees [data-pod="gp"]') }; });
+      ok(V.cour === y && V.course, "nouvelle visite : la saison " + y + " est de nouveau affichée d'abord, avec sa Course" + tag, V);
     }
     ok(!err.length, "0 erreur JS" + tag, err.slice(0, 3));
     await ctx.close();

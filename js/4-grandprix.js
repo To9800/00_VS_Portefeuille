@@ -156,6 +156,8 @@ function spAuJour(k, d, L) {
   if (L) { const d0 = k * 100, ref = L.filter(x => x[0] <= d0).pop(), cur = L.filter(x => x[0] <= d0 + d).pop(); if (ref) return cur && cur[0] > d0 ? cur[1] / ref[1] - 1 : 0; }
   const a = new Date(), kAuj = a.getFullYear() * 100 + a.getMonth() + 1, r = k === kAuj ? indiceMois(k) : null; return ok(r) ? r : null;   // repli : D.marche (mois en cours)
 }
+/** v24.88 · le S&P du mois en cours depuis le 1er, comme la course en direct ; null tant qu'aucune séance du mois n'est connue (ex. le 1er janvier) */
+function spMoisEnCours(k) { const L = closSP(), v = directGP(k); return !v || v.fini || v.r === null || (L ? !L.some(x => x[0] > k * 100) : v.r === 0) ? null : v.r; }
 let MEMO_DIRECT = { d: null, cle: "", v: null };
 /** { j (jour, 0 = mois pas commencé, N+1 = mois fini), N, f (avance du peloton en tours), r (S&P depuis le 1er), fini } */
 function directGP(k) {
@@ -1027,17 +1029,33 @@ function htmlCartesDuMois(y) {
 /** v24.85 (Théo, 01/01/2027 : maquette B « par question », « en plus compact ») · cartes ET pronostics du mois kc : pour chaque question, les réponses et les têtes de ceux qui la
  *  donnent, juste à côté ; gagnant et S&P sur la même ligne, puis les chiffres (avec les prénoms : la légende des têtes), puis les cartes. Avant : une ligne par pilote (v22.38) */
 function htmlCartesProno(y, kc, l, noms, ini) {
-  const tetes = ns => '<span class="cq-ts" role="img" aria-label="' + esc(ns.join(", ")) + '">' + ns.map(n => avatar(n)).join("") + "</span>";
+  // v24.88 (Théo, 01/01/2027, « Oui vas y ») : contour vert = bon pour l'instant. Seulement ce qui dépend du S&P (public) ; jamais « Qui gagne le mois ? » : les résultats de chacun restent cachés jusqu'à la course
+  const sp = spMoisEnCours(kc), dP = sp === null ? null : Math.min(...l.filter(x => x.pr && typeof x.pr.p === "number").map(x => Math.abs(x.pr.p / 100 - sp)));
+  // v24.88 (Théo, 01/01/2027 : « ça évite de zoomer ») : toucher une tête dit qui c'est (brancherTetes)
+  const tetes = (ns, bon) => '<span class="cq-ts" role="group" aria-label="' + esc(ns.join(", ")) + '">' + ns.map(n => '<button type="button" class="cq-te' + (bon ? " cq-bon" : "") + '" data-tete="' + esc(n) + '" aria-label="' + esc(n) + (bon ? ", bon pour l'instant" : "") + '">' + avatar(n) + "</button>").join("") + "</span>";
   const groupes = (L, cle) => { const m = new Map(); L.forEach(x => { const c = cle(x); if (!m.has(c)) m.set(c, []); m.get(c).push(x.nom); }); return [...m].sort((a, b) => b[1].length - a[1].length); };
-  const lignes = g => '<ul class="cq-r">' + g.map(([c, ns]) => "<li><span>" + c + "</span>" + tetes(ns) + "</li>").join("") + "</ul>", bloc = (cls, titre, h) => '<div class="cq-q ' + cls + '"><b class="cq-t">' + titre + "</b>" + h + "</div>";
+  const lignes = (g, bon) => '<ul class="cq-r">' + g.map(([c, ns]) => "<li><span>" + c + "</span>" + tetes(ns, !!bon && bon(c)) + "</li>").join("") + "</ul>", bloc = (cls, titre, h) => '<div class="cq-q ' + cls + '"><b class="cq-t">' + titre + "</b>" + h + "</div>";
   const P = l.filter(x => x.pr), V = P.filter(x => x.pr.v), I = P.filter(x => x.pr.i), N = P.filter(x => typeof x.pr.p === "number").sort((a, b) => b.pr.p - a.pr.p), sans = l.filter(x => !x.pr).map(x => x.nom);
   const nb = v => (v > 0 ? "+" : v < 0 ? "−" : "") + String(Math.abs(v)).replace(".", ",") + " %", vide = '<p class="cq-vide">personne</p>';
   const cartes = groupes(l, x => (x.cd ? x.cd.ico + " " + esc(x.cd.nom) + (x.cible ? " <small>→ " + esc(x.cible) + "</small>" : "") : '<i class="cq-vide">Pas de carte</i>') + (x.cb ? " <small>+ " + x.cb.ico + " " + esc(x.cb.nom) + "</small>" : "") + (x.duel ? " <small>⚔️ " + esc(x.duel) + "</small>" : ""));
   const h = '<div class="cq">' + bloc("", "🔮 Qui gagne le mois ?", V.length ? lignes(groupes(V, x => esc(x.pr.v))) : vide) +
-    bloc("", "📈 S&amp;P à plus de +1 % ?", I.length ? lignes(groupes(I, x => x.pr.i === "h" ? '<b class="cq-oui">Oui</b>' : '<b class="cq-non">Non</b>')) : vide) +
-    (N.length ? bloc("large", "🅿️ Son chiffre du mois", '<ul class="cq-p" style="--n:' + Math.max(N.length, 3) + '">' + N.map(x => "<li>" + avatar(x.nom) + "<small>" + esc(x.nom) + "</small><b>" + nb(x.pr.p) + "</b></li>").join("") + "</ul>") : "") +
+    bloc("", "📈 S&amp;P à plus de +1 % ?", I.length ? lignes(groupes(I, x => x.pr.i === "h" ? '<b class="cq-oui">Oui</b>' : '<b class="cq-non">Non</b>'), c => sp !== null && /cq-oui/.test(c) === sp > 0.01) + (sp === null ? "" : '<p class="cq-now">Pour l\'instant : <b>' + esc(pct(sp)) + "</b></p>") : vide) +
+    (N.length ? bloc("large", "🅿️ Son chiffre du mois", '<ul class="cq-p" style="--n:' + Math.max(N.length, 3) + '">' + N.map(x => { const bon = dP !== null && Math.abs(Math.abs(x.pr.p / 100 - sp) - dP) < 1e-9; return '<li><span class="cq-tp' + (bon ? " cq-bon" : "") + '"' + (bon ? ' role="img" aria-label="Le plus proche pour l\'instant"' : "") + ">" + avatar(x.nom) + "</span><small>" + esc(x.nom) + "</small><b>" + nb(x.pr.p) + "</b></li>"; }).join("") + "</ul>") : "") +
     bloc("large cq-c", "🃏 Les cartes posées", lignes(cartes)) + (sans.length ? '<p class="cq-vide large">Pas de pronostic : ' + esc(sans.join(", ")) + "</p>" : "") + "</div>";
   return '<div class="cm-bloc"><h3 class="s-h3">' + esc(moisLong(kc)) + " <small>cartes et pronostics de chacun</small></h3>" + h + htmlHistCartes(y, kc, noms, ini) + "</div>";
+}
+/** v24.88 · une petite bulle avec le prénom au-dessus de la tête touchée (les têtes se chevauchent : la plus proche du doigt) ; part seule, ou au toucher suivant */
+function brancherTetes(v) {
+  v.querySelectorAll(".cq").forEach(cq => { let fin = 0; const fermer = () => { clearTimeout(fin); const b = cq.querySelector(".cq-bulle"); if (b) b.remove(); };
+    cq.addEventListener("click", e => {
+      const ts = e.target.closest(".cq-ts"), avant = (cq.querySelector(".cq-bulle") || {}).cle; fermer(); if (!ts) return;
+      const L = [...ts.querySelectorAll(".cq-te")], loin = b => { const r = b.getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); };
+      const te = e.detail ? L.sort((a, b) => loin(a) - loin(b))[0] : e.target.closest(".cq-te"); if (!te || te === avant) return;   // au clavier : pas de position du doigt
+      const R = cq.getBoundingClientRect(), r = te.getBoundingClientRect(), b = document.createElement("span");
+      b.className = "cq-bulle"; b.cle = te; b.setAttribute("role", "status"); b.textContent = te.dataset.tete + (te.classList.contains("cq-bon") ? " · ✓ pour l'instant" : ""); cq.appendChild(b);
+      const w = b.offsetWidth / 2; b.style.left = Math.max(w, Math.min(R.width - w, r.left + r.width / 2 - R.left)) + "px"; b.style.top = r.top - R.top - 4 + "px";
+      fin = setTimeout(fermer, 2500);
+    }); });
 }
 /* ---------- 🔓 « Tout le monde a joué » (Théo, 17/12/2026) : cartes et pronostics dévoilés avant le 1er, puis les pronostics avec ✓ / ✗ une fois le mois compté ---------- */
 /** le détail d'un pronostic compté : relu dans le calcul du championnat (m = le mois calculé), rien n'est recalculé : { v, i, p } = points de chaque question */
@@ -1136,24 +1154,29 @@ function htmlStand(y) {
     const autre = moisCarteOuvert();
     const d = new Date(), kc = d.getFullYear() * 100 + d.getMonth() + 1, revele = d.getDate() >= jourLimite(kc) && Math.floor(kc / 100) === y && regleActive("duels", kc);
     const recus = revele ? D.personnes.map(p => p.nom).filter(n => n !== qui && ((duelDe(y, n, kc) || {}).cible === qui)) : [];
-    const paris = d.getDate() >= jourLimite(kc) && Math.floor(kc / 100) === y ? D.personnes.map(p => p.nom).filter(n => { const c = n !== qui && carteDe(y, n, kc); return c && c.c === "pari" && c.cible === qui && !c.cache; }) : [];
+    const duMois = htmlCartesDuMois(y);   // v24.88 (Théo, 01/01/2027, « redondant ») : les Paris se lisent déjà dans « cartes et pronostics de chacun », juste en dessous
+    const paris = !duMois && d.getDate() >= jourLimite(kc) && Math.floor(kc / 100) === y ? D.personnes.map(p => p.nom).filter(n => { const c = n !== qui && carteDe(y, n, kc); return c && c.c === "pari" && c.cible === qui && !c.cache; }) : [];
     const ySaison = autre ? (autre === CHAUFFE_K ? SAISON.premiere - 1 : Math.floor(autre / 100)) : 0;
     // 08/12 (Théo) : le 20/12, la fenêtre de janvier (autre saison) est ouverte : pas « Fenêtre fermée »
     const ligne = estChauffe(y) && Date.now() < CHAUFFE_OUVRE ? "🔒 Cartes du tour de chauffe : samedi 21 novembre, 9 h"
       : autre ? "🃏 Cartes " + esc(deMois(moisLong(autre)).replace(/ \d{4}$/, "")) + " à poser jusqu'au " + finFenetreCourt(autre) + ' <button class="lien" type="button" data-saison="' + ySaison + '">' + (estChauffe(y) ? "Y aller" : "Saison " + numeroSaison(ySaison)) + " ›</button>"
       : estChauffe(y) ? "🔒 Cartes fermées · celles de janvier : du 20 au 31/12"
       : "🔒 Prochaines cartes le <b>" + esc(pf.du) + "</b>, pour " + esc(moisLong(pf.k).replace(/ \d{4}$/, ""));
-    etat = '<div class="st-etat st-ligne' + (autre ? " ouvert" : "") + '"><div class="st-lh"><span class="st-feu' + (autre ? "" : " ferme") + '"></span><span class="st-lt">' + ligne + "</span></div>" +
+    // v24.88 (Théo, 01/01/2027 : « ça sert à rien, on le sait ») : rien à poser et personne ne te défie → pas de ligne « 🔒 Prochaines cartes le… »
+    etat = !autre && !recus.length && !paris.length ? "" : '<div class="st-etat st-ligne' + (autre ? " ouvert" : "") + '"><div class="st-lh"><span class="st-feu' + (autre ? "" : " ferme") + '"></span><span class="st-lt">' + ligne + "</span></div>" +
       (recus.length ? '<p class="duel-recu">⚔️ ' + recus.map(esc).join(" et ") + " t'" + (recus.length > 1 ? "ont" : "a") + " défié pour " + esc(moisLong(kc)) + " : le meilleur du mois prend 1 point à l'autre.</p>" : "") +
       (paris.length ? '<p class="duel-recu">🎲 ' + paris.map(esc).join(" et ") + " te défi" + (paris.length > 1 ? "ent" : "e") + " en " + esc(moisLong(kc)) + " : " + (paris.length > 1 ? "devant l'un d'eux → il perd 1 pt ; derrière → il gagne 2 pts" : "tu finis devant lui → il perd 1 pt ; derrière → il gagne 2 pts") + ".</p>" : "") + "</div>";
   }
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
   // J8 : du 20 au 31/12, le Stand de la saison suivante s'ouvre sur ses cartes (le vote des Awards reste dans la saison qui finit)
-  return (typeof htmlAwards === "function" && (typeof AW === "undefined" || y <= AW.annee || aujNum() >= AW.resultats) ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + (k && !ap ? htmlDevoile5(y, k) : "") + htmlPronosFinis(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+  return (typeof htmlAwards === "function" && (typeof AW === "undefined" || y <= AW.annee || aujNum() >= AW.resultats) ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) +
+    (k ? "" : htmlCartesDuMois(y)) +   // v24.88 (Théo, 01/01/2027) : rien à poser → le mois en cours passe au-dessus de « Mes cartes » ; fenêtre ouverte → mes cartes d'abord
+    htmlCartes(y) + (k && !ap ? htmlDevoile5(y, k) : "") + htmlPronosFinis(y) + (k ? htmlCartesDuMois(y) : "") + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
     (kCartes(y) === y * 100 + 1 ? "" : htmlRival(y, kCartes(y))) +   // 😈 v24.85 (Théo, 01/01/2027) : l'avis de recherche juste avant la dernière ligne
     '<p class="info">Le Stand : tout ce qui se joue · <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {
+  brancherTetes(v);
   const fen = v.querySelector("#st-fenetre"); if (fen) fen.addEventListener("toggle", () => { ST_FEN_OUVERT = fen.open; });   // 🧹 12/12 : la ligne de la fenêtre reste dépliée le temps de la visite
   const kOuvert = () => kCartes(y);
   v.querySelectorAll("[data-carte]").forEach(b => b.addEventListener("click", () => { CARTE_CHOIX = CARTE_CHOIX === b.dataset.carte ? null : b.dataset.carte; GP_RIVAL = null; rendreTrophees(); }));

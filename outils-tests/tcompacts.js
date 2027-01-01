@@ -94,7 +94,6 @@ const UNE = [
   ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner .pr-bar", /^\+1 par bonne réponse$/, "Stand : carte du pronostic « +1 par bonne réponse »"],
   ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner small:not(.pr-ou)", /^3 questions · révélée le 1er janvier$/, "Stand : carte du pronostic « 3 questions · révélée le 1er janvier »"],
   ["2026-12-22T10:00:00", STAND, "#v-trophees #prono-retourner small.pr-ou", /^ou dès que les 5 ont joué$/, "Stand : carte du pronostic « ou dès que les 5 ont joué »"],
-  ["2027-03-10T10:00:00", STAND, "#v-trophees .st-lt", /^🔒 Prochaines cartes le 20 mars, pour avril$/, "Stand fenêtre fermée : « 🔒 Prochaines cartes le 20 mars, pour avril »"],
   ["2027-03-10T10:00:00", STAND, "#v-trophees .s-corps > p.info:last-child", /^Le Stand : tout ce qui se joue · Règles des cartes$/, "Stand : « Le Stand : tout ce qui se joue · Règles des cartes »"],
   ["2027-03-10T10:00:00", "allerA('mois')", "#v-mois h2.sec small", /^(★ meilleur · récent à gauche|% et places seulement)$/, "Mois : sous-titres « ★ meilleur · récent à gauche » et « % et places seulement »", true],
   ["2026-12-15T10:00:00", "jxChoisir('bourse'); ETAT.podium = 'ecurie'; garder(); allerA('trophees'); rendreTrophees()", "#v-trophees .eta-aide:not(.ecu-vu)", /^Touche un objet pour l'essayer, « \? » pour son origine\.$/, "Écurie : « Touche un objet pour l'essayer, « ? » pour son origine. »"],
@@ -130,10 +129,11 @@ const UNE = [
       ok(!(await deborde(p)).length, d + " · Stand : rien ne déborde à 390 px" + tag);
       errs.push(...err); await ctx.close(); }
     // fenêtre fermée (mars 2027) et onglet de la chauffe le 22/12 : une ligne aussi
-    for (const [quand, js, quoi, re] of [["2027-03-10T10:00:00", STAND, "fenêtre fermée", /Prochaines cartes le 20 mars, pour avril/], ["2026-12-22T10:00:00", "jxChoisir('bourse'); ETAT.podium = 'stand'; garder(); GP_CHAUFFE = true; choisirSaison(2026); allerA('trophees'); rendreTrophees()", "onglet 🔥 Chauffe, le 22/12", /Cartes de janvier à poser jusqu'au 31\/12 Y aller ›/]]) {
+    for (const [quand, js, quoi, re] of [["2027-03-10T10:00:00", STAND, "fenêtre fermée", null], ["2026-12-22T10:00:00", "jxChoisir('bourse'); ETAT.podium = 'stand'; garder(); GP_CHAUFFE = true; choisirSaison(2026); allerA('trophees'); rendreTrophees()", "onglet 🔥 Chauffe, le 22/12", /Cartes de janvier à poser jusqu'au 31\/12 Y aller ›/]]) {
       const { ctx, p, err } = await page(b, { quand, session: KEVIN, sombre, route: ROUTE }); await aller(p, js);
       const L = await lignes(p, "#v-trophees .st-lt");
-      ok(L.length === 1 && L[0].n === 1 && re.test(L[0].t), quand.slice(0, 10) + " · Stand, " + quoi + " : une ligne « " + (L[0] || {}).t + " »" + tag, L);
+      if (!re) ok(!L.length, quand.slice(0, 10) + " · Stand, " + quoi + " : aucune ligne en haut (v24.88, Théo : « on le sait »)" + tag, L);
+      else ok(L.length === 1 && L[0].n === 1 && re.test(L[0].t), quand.slice(0, 10) + " · Stand, " + quoi + " : une ligne « " + (L[0] || {}).t + " »" + tag, L);
       if (!sombre) await capt(p, "stand-" + quand.slice(0, 10) + "-" + (/chauffe/i.test(quoi) ? "chauffe" : "ferme") + "-" + sfx);
       errs.push(...err); await ctx.close(); }
   }

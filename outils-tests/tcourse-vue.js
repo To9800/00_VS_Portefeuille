@@ -26,8 +26,7 @@ const data = o => ({ ok: true, version: 999, genere: "2026-12-31T19:40:00", majT
     const e = await p.evaluate(() => ({ court: GP_INST.api.enCours(), rideau: !!document.querySelector(".gp-rideau"), att: !!document.querySelector(".gc-att"), txt: document.querySelector(".gp-st-info").innerText }));
     ok(!e.court && e.rideau && !e.att, "ouvrir Podium ne lance pas la course", e); if (DOS) await p.screenshot({ path: path.join(DOS, "podium.png") });
     await p.evaluate(() => { allerA("classement"); allerVoirCourse(2026); }); await p.waitForTimeout(1800); await p.net();
-    ok(await p.evaluate(() => document.querySelectorAll(".gc-att [data-gc-mode]").length === 2), "« Regarder la course » : un joueur a le choix 2D / 3D"); if (DOS) await p.screenshot({ path: path.join(DOS, "choix.png") });
-    await p.evaluate(() => { document.querySelector('[data-gc-mode="2d"]').click(); document.querySelector('[data-gc-go="ici"]').click(); }); await p.waitForTimeout(4000);
+    await p.waitForTimeout(1200); ok(await p.evaluate(() => !document.querySelector(".gc-att") && GP_INST.api.enCours() && GP_INST.api.type === "2d" && !GP_PLEIN), "« Regarder la course », la 1re fois : elle part seule, en 2D, sur la page (v24.90)"); if (DOS) await p.screenshot({ path: path.join(DOS, "choix.png") }); await p.waitForTimeout(2000);
     ok(await p.evaluate(() => GP_INST.api.enCours()) && await p.vu() === null, "la course roule, pas encore « vue »"); await p.waitForTimeout(9000);
     ok(await p.vu() === "202612" && await p.evaluate(() => !document.querySelector(".gp-rideau") && !GP_INST.api.enCours()), "à l'arrivée : vue, rideau levé", await p.vu());
     await p.waitForTimeout(4500); await p.net(); await p.evaluate(() => document.getElementById("gp-rejouer").click()); await p.waitForTimeout(1500); await p.net();
@@ -36,7 +35,7 @@ const data = o => ({ ok: true, version: 999, genere: "2026-12-31T19:40:00", majT
     await p.reload(); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes); await p.waitForTimeout(800); ok(await p.vu() === "202612", "… elle reste après avoir rouvert l'appli"); ok(!p.err.length, "aucune erreur", p.err); };
   const admin = async () => { const p = await page({ admin: 1, date: "2026-12-31T15:00:00+01:00", sans: 1, st: { "versus.apercuSaison": "1", "versus.gcMode": "2d" } });
     await p.evaluate(() => { ETAT.podium = "gp"; allerA("trophees"); const l = etapesGP(yCourseGP(saisonCourante())); GP_ETAPE = l.findIndex(e => e.k === 202612); GP_REJOUER = true; rendreTrophees(); }); await p.waitForTimeout(2000); await p.net();
-    await p.evaluate(() => document.querySelector('[data-gc-go="ici"]').click()); await p.waitForTimeout(14000);
+    await p.evaluate(() => { const g = document.querySelector('[data-gc-go="ici"]'); if (g) g.click(); }); await p.waitForTimeout(14000);
     const e = await p.evaluate(() => [apercuSaison(), SIMULATION, GP_VU_APERCU[2026]]); ok(e[0] && !e[1] && e[2] === 202612, "admin, « Tout afficher » : la course inventée est allée au bout", e); ok(await p.vu() === null, "… mais la vraie course n'est PAS marquée vue"); ok(!p.err.length, "aucune erreur", p.err); };
   /* 1er janvier 2027 (Théo, v24.76 : « enlève le haut, c'est en double ») : une seule rangée ; la chauffe et sa course jamais regardée restent accessibles */
   const janvier = async () => { const p = await page({ date: "2027-01-01T00:30:00+01:00", st: { "versus.saison1": "1" } });

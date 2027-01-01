@@ -186,8 +186,18 @@ function enveloppesEpargne(M, Y) {
   // l'assurance-vie côté épargne (fonds euros, UC Quintessa…) : total épargne du mois moins les livrets
   const parMoisEM = {}; rowsEM.forEach(r => { parMoisEM[r.d.slice(0, 7)] = r.s.reduce((a, b) => a + (+b || 0), 0); });
   const nomsAV = ((M.ref || {}).enveloppes || []).filter(x => x.perimetre && x.perimetre !== "Portefeuille" && x.regime === "AV").map(x => nomCourt(x.nom));
+  // v24.90 (Théo, 01/01/2027) : les comptes d'épargne fermés (onglet Archives) à part : leur argent retiré est un retrait, jamais une perte
+  const F = em && em.fermes && Array.isArray(em.fermes.rows) && Array.isArray(em.fermes.flux) ? em.fermes : null, soldeF = {};
+  if (F) {
+    F.rows.forEach(r => { soldeF[String(r[0]).slice(0, 7)] = Math.max(0, +r[1] || 0); });
+    const gf = garder(F.rows.map(r => ({ d: String(r[0]).slice(0, 10), v: +r[1] || 0 }))), un = (F.noms || []).length === 1;
+    const sauve = fx ? fx.liste : null; if (fx) fx.liste = F.flux.map(f => [f[0], -2, f[1]]);
+    const e = fabrique("ferme", un ? nomCourt(F.noms[0]) + " (fermé)" : "Comptes fermés", -2, gf.l, gf.complet, r => r.v); if (fx) fx.liste = sauve;
+    if (e) { e.ferme = true; e.modele = "taux"; const t = tauxReel(e); e.taux = t; e.pct = t ? e.gain / t.moyen : null; e.baisse = { pct: 0 }; out.push(e); }
+  }
   const gm = garder(mpm.filter(r => !comptes.length || parMoisEM[r.d.slice(0, 7)] !== undefined));
-  const av = fabrique("avep", nomsAV.length === 1 ? nomsAV[0] : "assurance-vie (épargne)", -1, gm.l, gm.complet, r => r.ep + r.uc - (parMoisEM[r.d.slice(0, 7)] || 0));
+  const av = fabrique("avep", nomsAV.length === 1 ? nomsAV[0] : "assurance-vie (épargne)", -1, gm.l, gm.complet, r => r.ep + r.uc - (parMoisEM[r.d.slice(0, 7)] || 0) - (soldeF[r.d.slice(0, 7)] || 0));
+  if (av && av.fluxConnus && av.gain < -.1 * Math.max(...av.pts.map(x => x.v))) { av.fluxConnus = false; av.verse = null; av.gain = null; }   // v24.90 : une épargne ne perd pas 10 % : de l'argent est sorti sans être noté → pas de partage inventé
   if (av && av.pts.some(x => x.v > 0.5)) {
     const sansUC = gm.l.every(r => !(r.uc > 0.5));
     av.modele = sansUC ? "taux" : "indice";   // fonds euros seul : intérêts au prorata ; avec des UC, l'indice du mois
@@ -285,7 +295,7 @@ function calculer0(M, Y) {
 
   /* volet 3 : et si ? */
   const dates = calendrier(envs.concat(bo.total ? [bo.total] : []));
-  const utilisable = e => e.fluxConnus && (e.v0 > 50 || e.flux.some(f => f.m > 0));
+  const utilisable = e => !e.ferme && e.fluxConnus && (e.v0 > 50 || e.flux.some(f => f.m > 0));
   const sources = envs.filter(utilisable).slice();
   if (bo.total && bo.envs.length > 1 && utilisable(bo.total)) sources.push(bo.total);
   const livrets = ep.envs.filter(e => e.livret && e.fluxConnus);
@@ -372,9 +382,9 @@ function htmlVolet1(R) {
     '<p class="rcp-k">Ton patrimoine financier <small>(bourse et épargne, sans l\'immobilier)</small></p>' +
     '<div class="rcp-big ' + cls(P.variation) + '">' + eur(P.variation, 0, true) + "</div>" +
     '<p class="rcp-p">De <b>' + eur(P.debut) + "</b>" + (P.dateDebut ? " le " + esc(jjmm(P.dateDebut)) : "") + " à <b>" + eur(P.fin) + "</b>" + (P.dateFin ? " le " + esc(jjmm(P.dateFin)) : "") + ".</p>" +
-    (verseOk ? barre + '<div class="rcp-g"><div class="rcp-c"><span>Tu as versé</span><b>' + eur(P.verse, 0, true) + '</b><em>ton propre argent, mis de côté</em></div>' +
+    (verseOk ? barre + '<div class="rcp-g"><div class="rcp-c"><span>' + (P.verse < -0.5 ? "Tu as retiré" : "Tu as versé") + "</span><b>" + (P.verse < -0.5 ? eur(-P.verse) : eur(P.verse, 0, true)) + "</b><em>" + (P.verse < -0.5 ? "retraits moins versements" : "ton propre argent, mis de côté") + '</em></div>' +
       '<div class="rcp-c"><span>Gagné tout seul</span><b class="' + cls(P.gain) + '">' + eur(P.gain, 0, true) + "</b><em>marchés et intérêts</em></div></div>" +
-      (R.bourse && R.envs.some(e => e.famille === "epargne") ? '<p class="rcp-n">Bourse : ' + eur(P.bourse.verse, 0, true) + " versés, " + eur(P.bourse.gain, 0, true) + " gagnés · Épargne : " + eur(P.epargne.verse, 0, true) + " versés, " + eur(P.epargne.gain, 0, true) + " gagnés (intérêts).</p>" : "")
+      (R.bourse && R.envs.some(e => e.famille === "epargne") ? '<p class="rcp-n">Bourse : ' + eur(P.bourse.verse, 0, true) + " versés, " + eur(P.bourse.gain, 0, true) + " gagnés · Épargne : " + (P.epargne.verse < -0.5 ? eur(-P.epargne.verse) + " retirés, " : eur(P.epargne.verse, 0, true) + " versés, ") + eur(P.epargne.gain, 0, true) + " gagnés (intérêts).</p>" : "")
       : '<div class="rcp-g"><div class="rcp-c"><span>Bourse : versé</span><b>' + eur(P.bourse.verse, 0, true) + '</b></div><div class="rcp-c"><span>Bourse : gagné tout seul</span><b class="' + cls(P.bourse.gain) + '">' + eur(P.bourse.gain, 0, true) + "</b></div></div>" +
         '<p class="rcp-n">Épargne : ' + eur(P.epargne.fin - P.epargne.debut, 0, true) + " sur l'année. Ton fichier ne sépare pas encore tes versements de tes intérêts sur l'épargne : ce partage n'est pas affiché.</p>") +
     "</section>";
@@ -467,7 +477,7 @@ function ouvrir(M, Y) {
   ouvert = { o, clavier, avant: document.activeElement };
   document.body.appendChild(o); document.documentElement.classList.add("rcp-ouvert");
   o.focus();
-  vu(Y);
+  if (Y < new Date().getFullYear()) vu(Y);   // v24.90 : l'aperçu de décembre ne compte pas (il cachait le bandeau du 1er janvier)
 }
 function fermer() {
   if (!ouvert) return;
@@ -480,14 +490,15 @@ function fermer() {
 const CLE_VU = "versus.moi.recapVu";
 function cleFichier() { try { return String(stock.get("versus.moi.api") || "").slice(-24); } catch (e) { return ""; } }
 function lusVus() { try { return JSON.parse(stock.get(CLE_VU) || "{}") || {}; } catch (e) { return {}; } }
-function vu(Y) { try { const v = lusVus(), k = cleFichier(); v[k] = Array.from(new Set((v[k] || []).concat([Y]))).slice(-5); stock.set(CLE_VU, JSON.stringify(v)); } catch (e) { /* rien */ } }
-function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y); }
+/* v24.90 : « 2026b » : ceux qui avaient ouvert l'aperçu de décembre (ou le récap faux du 1er janvier) revoient le bandeau */
+function vu(Y) { try { const v = lusVus(), k = cleFichier(); v[k] = Array.from(new Set((v[k] || []).concat([Y + "b"]))).slice(-5); stock.set(CLE_VU, JSON.stringify(v)); } catch (e) { /* rien */ } }
+function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y + "b"); }
 function bandeau(M) {
   try {
     if (!M) return "";
     const auj = new Date(), Y = auj.getFullYear() - 1;
     if (auj.getMonth() > 2 || dejaVu(Y) || !annees(M, auj).includes(Y)) return "";
-    const R = calculer(M, Y); if (!R || (R.interetsAVenir.length && auj.getMonth() === 0 && auj.getDate() < 15)) return "";   // intérêts du 31/12 pas encore saisis : on attend le 15 janvier
+    if (!calculer(M, Y)) return "";   // v24.90 (Théo, 01/01/2027 : « normalement il doit s'afficher, pour tout le monde ») : dès le 1er janvier, sans attendre les intérêts du 31/12 (le récap dit lesquels manquent)
     return '<section class="m-rappel rcp-band" aria-label="Récap annuel"><button class="rcp-bo" type="button" data-rcp-ouvrir="' + Y + '"><span class="rcp-bi" aria-hidden="true">📒</span><b>Ton récap ' + Y + ' est prêt</b><span class="rcp-bf" aria-hidden="true">›</span></button>' +
       '<button class="rcp-bx" type="button" data-rcp-masquer="' + Y + '" aria-label="Masquer (il reste dans Missions › Mes bilans)">✕</button></section>';
   } catch (e) { return ""; }

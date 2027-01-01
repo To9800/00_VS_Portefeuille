@@ -2567,7 +2567,12 @@ function brancherGP0(v, y) {
     if (vueGP(ci) === "visite" && api.type === "3d") choisirVueGP("poursuite", y);   // v17.6 : la Visite n'a pas de voitures : la course se regarde en 🚁 Hélico
     if (DR) { const d = api.type === "3d" ? 4200 : 3000; GP_HORLOGE = { t0: performance.now(), pauses: 0, pause: 0, total: d, feux: 0, cle: null, son: false }; api.jouer(DR.dep, DR.pts, d, () => { majPauseGP(); if (window.SONS && SONS.repriseCourse) SONS.repriseCourse(); }, false); majPauseGP(); return; }   // v20.47 : le mois jusqu'à aujourd'hui, en accéléré, sans feux ni moteurs
     const LG = !!SC && courseLongue(); if (!LG) GP_FIN_LONG = null;
-    if (LG && !GC) { const cleGC = y + "-" + et.k; if (!api.enCours()) api.placer(pDep);   // v22.13 : la salle d'attente ; la course ne part jamais toute seule
+    if (LG && !GC) { const cleGC = y + "-" + et.k; if (!api.enCours()) api.placer(pDep);
+      // v24.90 (Théo, 01/01/2027 : « par défaut en 2D, ça lance la course sans appuyer sur un bouton ; c'est uniquement pour revoir qu'on choisit ») : la 1re fois, elle part seule en 2D
+      if (et.k > vuGP(y) && !gcVus().includes(cleGC)) { GC = { mode: "2d", cle: cleGC, plein: false }; ETAT.gp2d = "1"; garder();
+        if (api.type !== "2d") { GP_REJOUER = true; rendreTrophees(); return; }
+        const pi1 = document.getElementById("gp-piste"); if (pi1 && !GP_PLEIN) pi1.scrollIntoView({ block: "center", behavior: ANIM ? "smooth" : "auto" });
+        setTimeout(() => { if (GP_INST && GP_INST.api === api && document.body.contains(GP_INST.boite)) { if (!api.enCours()) jouer(feux); } else if (GC && GC.cle === cleGC) GC = null; }, 700); return; }
       ouvrirAttenteGC(y, cleGC, moisLong(et.k), (mode, plein) => { GC = { mode, cle: cleGC, plein }; ETAT.gp2d = mode === "2d" ? "1" : "0"; if (mode === "3d") ETAT.gpVue3 = "poursuite"; garder(); if (plein) ouvrirPleinGP(y); GP_REJOUER = true; rendreTrophees(); }); return; }
     if (LG) { GP_REJOUER = true; if (passerEnHelico(y, api)) return; GP_REJOUER = false;   // la grande course de fin de mois, en 🚁 Hélico 3D (ou en 2D choisie)
       if (!GP_PLEIN && GC.plein) { GC = null; jouer(feux); return; }   // plein écran refusé ou fermé : retour à la salle d'attente

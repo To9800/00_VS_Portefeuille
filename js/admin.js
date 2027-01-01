@@ -427,7 +427,7 @@ if (typeof D !== "undefined" && D) majBlocAdmin();   // la copie locale s'est af
 /* ---------- 🎚️ QUI COMPTE (Théo, 12/12/2026 puis décisions du 15/12/2026, 8 h) ----------
    Une ligne par pilote, un interrupteur 🎮 : éteint = il ne compte plus dans les objectifs communs des grands jeux 2027 (boss, paliers, combat du Fléau),
    à partir du mois où on l'éteint et jusqu'à ce qu'on le rallume ici. Jamais touché : la Bourse, son classement des jeux, les votes, la photo, la fouille,
-   le coffre, la Coupe. Il garde le trophée commun s'il a joué au moins une partie. Jamais moins de 3 pilotes qui comptent.
+   le coffre, la Coupe. Il garde le trophée commun s'il a ses 10 %. Jamais moins de 3 pilotes qui comptent.
    Le serveur décide (action « quiCompte », admin seulement : QuiCompte.js) ; rien n'est gardé dans l'appli, sauf la liste reçue pour refaire le même calcul. */
 let QC_REP = null;
 /** « 3/01/2027 » */
@@ -436,7 +436,7 @@ function qcHtml(q) {
   if (!q || !Array.isArray(q.joueurs)) return '<p class="info">Le serveur ne répond pas : réessaie dans un instant.</p>';
   const comptent = q.joueurs.filter(x => x.compte).length, min = +q.min || 3;
   return '<p class="info qc-intro">Éteint = il ne compte plus dans les <b>objectifs communs des grands jeux</b> (boss, paliers, combat du Fléau) : l\'objectif se recalcule au nombre de pilotes qui comptent. ' +
-    "Son classement des jeux, la Bourse, les votes, la photo, la fouille, le coffre et la Coupe ne changent pas. S'il a joué au moins une partie, il garde le trophée commun.</p>" +
+    "Son classement des jeux, la Bourse, les votes, la photo, la fouille, le coffre et la Coupe ne changent pas. Il garde le trophée commun s'il atteint ses 10 % (combat du Fléau : s'il a joué).</p>" +
     '<ul class="qc-liste" aria-label="Qui compte dans les objectifs communs">' + q.joueurs.map(x => { const bloque = x.compte && comptent <= min;
       return '<li class="qc-l' + (x.compte ? "" : " off") + '"><span class="qc-qui"><span class="nmp" style="--c:' + couleur(x.nom) + '"><i></i>' + esc(x.nom) + "</span>" +
         '<small class="qc-etat">' + (x.compte ? "🎮 compte" + (bloque ? " · 🔒 minimum atteint" : "") : '<b class="qc-pas">⏸️ éteint depuis le ' + esc(qcDate(x.depuis)) + "</b>") + "</small></span>" +

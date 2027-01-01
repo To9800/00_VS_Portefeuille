@@ -136,15 +136,33 @@ window.fermerCaseJeu = () => cjFermer();
 /** depuis ailleurs (« C'est parti ! », « Ça s'ouvre aujourd'hui », le 22) : la page est affichée, on ouvre la case ; false = pas de cases (hors 2027) */
 function cjAller(k) { cjMaj(); if (!cjActif()) return false; if (k) return cjOuvrir(k); const z = document.querySelector("#v-trophees .cj-zone"); if (z) z.scrollIntoView({ block: "center", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); return !!z; }
 
+/** v24.91 (Théo, 01/01/2027 : « comme le calendrier de l'Avent, une petite bande en haut du Classement ») : un raccourci d'une ligne vers 🎮 Jeux › Jouer.
+ *  À gauche ce qui attend (ou « Les jeux de janvier »), à droite la prochaine ouverture ; point rouge = la même règle que celui de 🎮 Jeux (jxAFaire). */
+function cjBande() {
+  try {
+    const v = document.querySelector("#v-classement"); if (!v) return; let r = v.querySelector(":scope > .cj-bande"); const j = jxJour(), mois = Math.floor(j / 100);
+    if (typeof D === "undefined" || !D || !jxActif() || j < 20270101 || j > 20271231 || v.querySelector(".av-rappel") || !v.querySelector(":scope > *:not(.cj-bande):not(.vide)")) { if (r) r.remove(); return; }
+    const L = cjJeux(mois), F = jxFouilleDe(mois); if (F && !L.some(g => g.k === "fouille")) L.push({ k: "fouille", ico: "🗝️", nom: "La fouille", ouvre: mois * 100 + F.debut % 100 });
+    const A = L.filter(g => j >= g.ouvre && cjEtat(g, j, mois).point), S = L.filter(g => g.ouvre > j).sort((a, b) => a.ouvre - b.ouvre)[0], point = jxAFaire();
+    const t = A.length === 1 ? "À jouer : " + A[0].nom : A.length ? A.length + " jeux t'attendent" : "Les jeux " + jxDuMois(mois), s = !A.length && S ? S.ico + " " + cjOuvreTxt(S.ouvre, j) : "";
+    const h = '<span class="cjb-i" aria-hidden="true">🎮' + (point ? '<i class="cj-pt"></i>' : "") + "</span><b>" + esc(t) + "</b>" + (s ? "<small>" + esc(s) + "</small>" : "") + '<span class="cjb-f" aria-hidden="true">›</span>';
+    if (!r) { const z = v.querySelector(":scope > .afaire"), b = '<button type="button" class="cj-bande"></button>'; if (z) z.insertAdjacentHTML("afterend", b); else v.insertAdjacentHTML("afterbegin", b); r = v.querySelector(":scope > .cj-bande");
+      r.addEventListener("click", () => { jxChoisir("jeux"); jxChoisirOnglet("jouer"); allerA("trophees"); try { scrollTo(0, 0); } catch (e) { } }); }
+    if (r._h !== h) { r.innerHTML = h; r._h = h; r.setAttribute("aria-label", t + (s ? ", " + s.replace(/^\S+ /, "") : "") + " : aller aux jeux"); }
+  } catch (e) { /* jamais bloquant */ }
+}
+if (typeof window.rendreClassement === "function") { const f0 = window.rendreClassement; window.rendreClassement = function () { const r = f0.apply(this, arguments); cjBande(); return r; }; }
+
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#v-trophees .cj-zone [data-cj]"); if (b) { cjOuvrir(b.dataset.cj); return; }
   if (CJ.ouvert && e.target.closest && e.target.closest("[data-jxf-piste], [data-jx-incap]")) cjFermer(true); }, true);   // on part sur la carte 3D : la fenêtre se ferme d'abord
 document.addEventListener("keydown", e => { if (e.key !== "Escape" || !CJ.ouvert) return;
   if (document.querySelector("[role=dialog]:not([data-cj-boite]), .regles, .av-case, .revel, .vb-ov") && [...document.querySelectorAll("[role=dialog]:not([data-cj-boite]), .regles, .av-case, .revel, .vb-ov")].some(x => x.offsetWidth)) return;   // une fenêtre au-dessus : elle d'abord
   e.stopPropagation(); cjFermer(); }, true);
 if (typeof window.jxRanger === "function") { const f0 = window.jxRanger; window.jxRanger = function () { const r = f0.apply(this, arguments); cjMaj(); return r; }; }
-if (typeof window.jxMajPastille === "function") { const f0 = window.jxMajPastille; window.jxMajPastille = function () { const r = f0.apply(this, arguments); cjMaj(); return r; }; }
-if (typeof window.montrerVue === "function") { const f0 = window.montrerVue; window.montrerVue = function () { const r = f0.apply(this, arguments); if (CJ.ouvert) cjMaj(); return r; }; }
+if (typeof window.jxMajPastille === "function") { const f0 = window.jxMajPastille; window.jxMajPastille = function () { const r = f0.apply(this, arguments); cjMaj(); cjBande(); return r; }; }
+if (typeof window.montrerVue === "function") { const f0 = window.montrerVue; window.montrerVue = function () { const r = f0.apply(this, arguments); if (CJ.ouvert) cjMaj(); cjBande(); return r; }; }
 /* les cartes se redessinent seules (réponses du serveur) : les cases suivent, avant l'affichage */
 (function () { const v = cjVue(); if (!v || typeof MutationObserver === "undefined") return;
   new MutationObserver(l => { if (!v.querySelector(".cj-zone") && !CJ.ouvert) return; if (l.every(m => m.target.closest && m.target.closest(".cj-zone, .jx-stats"))) return; cjMaj(); }).observe(v, { childList: true, subtree: true }); })();
 cjMaj();
+cjBande();

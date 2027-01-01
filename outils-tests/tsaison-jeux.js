@@ -4,6 +4,7 @@
    ⚠️ 15/12/2026 : onglet 🏆 Classement fusionné (js/37-classement-jeux.js) : en décembre l'admin voit Noël 2026 d'abord, la puce « 🎮 2027 · aperçu » ouvre l'exemple ;
       le détail par pilote devient « Jeu par jeu » (mois par mois, dans 🔁⏱️ L'acharnement) et le barème est la ligne de règle sous les médailles.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tsaison-jeux.js  (PORT=…, CAPTURES=…) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "saison-jeux");

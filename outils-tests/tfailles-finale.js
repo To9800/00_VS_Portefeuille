@@ -10,6 +10,7 @@
       les 3 objets du monde de décembre à soi si réussi ; rien si raté.
    CAPTURES=dossier : 390 px clair et sombre (calendrier, début, en plein jeu, fin, dénouement tombé / debout) + ordinateur.
    Lancer depuis la racine : python3 -m http.server 9041 &  PORT=9041 node outils-tests/tfailles-finale.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.env.PORT || 9041, CAP = process.env.CAPTURES || "";
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];

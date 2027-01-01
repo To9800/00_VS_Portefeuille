@@ -8,6 +8,7 @@
    + fenêtre de décembre : du 20 au 31/12 (2027 et 2049), la saison suivante s'ouvre (carte de janvier, rival) ; le 19/12, rien.
    FAUSSES données uniquement (https://script.google.com/** intercepté).
    Lancer : python3 -m http.server 18890 &  puis  PORT=18890 CAPTURES=dossier node outils-tests/t2028.js   (JOURS=2028-01-01,2031 pour une partie) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "2028"); fs.mkdirSync(DOSSIER, { recursive: true });

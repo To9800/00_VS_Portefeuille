@@ -10,6 +10,7 @@
    rien ne déborde à 390 px ; rien avant le 1/1/2027 ; un téléphone à la date avancée ne montre rien sans l'heure du serveur ; « Jouer » sans
    réseau = entraînement qui le dit ; départ refusé = pas de partie ; serveur occupé à l'envoi = la partie attend et repart seule ; l'Avent
    n'est pas touché ; 0 erreur JS. */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || path.join(__dirname, "..", "..", "app_scripts");

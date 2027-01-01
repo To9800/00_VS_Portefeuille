@@ -8,6 +8,7 @@
    6. admin : vue joueur à une date (rien n'est noté pour de vrai) ; « Tout afficher » : 🆕 « ▶ Voir » (exemple, rien n'est noté) ; un joueur qui force ces réglages ne voit rien d'avance ;
    7. 390 px, clair et sombre : rien ne déborde, captures ; 0 erreur JS.
    Fausses données uniquement (serveurs Google interceptés). Lancer depuis la racine : python3 -m http.server 8953 &  puis  PORT=8953 node outils-tests/touvre-auj.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";

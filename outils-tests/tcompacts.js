@@ -7,6 +7,7 @@
    0 erreur JS, rien ne déborde. Captures (CAPTURES=dossier).
    Lancer depuis la racine du dépôt, serveur local ouvert : python3 -m http.server 8771 &  puis  PORT=8771 node outils-tests/tcompacts.js
    (FAUTE=fenetre|succes : essai avec une erreur cachée, le test doit dire NON) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const CAPT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "compacts"); fs.mkdirSync(CAPT, { recursive: true });

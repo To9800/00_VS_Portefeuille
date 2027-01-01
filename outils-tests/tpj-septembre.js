@@ -6,6 +6,7 @@
    accepté ; triches refusées ; le doigt = la tuile dessinée ; animations réduites ; Firefox ; fluidité (processeur ×4) ; aperçu admin ; durées
    des robots (ceux de outils/tester-pj-septembre.js, repris tels quels) ; 0 erreur JS.
    Captures (début, en plein jeu, fin ; clair + sombre) : /tmp/versus-captures/courants/ */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts");

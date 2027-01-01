@@ -16,6 +16,7 @@
    Sortie : captures PNG + resultats.json dans CAPTURES (la page : scratchpad/repetition/fabriquer-page.py).
    Lancer depuis la racine : python3 -m http.server 8891 &  puis  PORT=8891 CAPTURES=… APP_SCRIPTS=… node outils-tests/trepetition-noel.js
    (DATES=2026-12-20T10:00,2027-01-01T10:00 pour quelques dates ; SANS_SOMBRE=1 pour aller plus vite) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8891, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "repetition-noel");

@@ -11,6 +11,7 @@
       fluidité 30 s (normal puis processeur ×4) ; une longue partie (2 min) sans fuite de mémoire ;
    7. si le dépôt privé est à côté (APP_SCRIPTS) : le moteur du serveur est la copie EXACTE de celui de l'appli.
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tmontagnes.js  (PORT=…, CAPTURES=…, FINAL=dossier des 3 captures, RAPIDE=1 : fluidité et mémoire plus courtes) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "montagnes"); fs.mkdirSync(OUT, { recursive: true });

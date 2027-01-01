@@ -11,6 +11,7 @@
       puis la 8e nuit en temps réel) : images/s stables, mémoire stable ; 0 erreur JS partout ;
    7. chez un joueur (navigateur normal) : aucun accès de test (pas de pilote automatique depuis la console : la tournée n'a plus de fin).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/thibou.js  (PORT=…, CAPTURES=…, RAPIDE=1 pour sauter la tournée entière) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees, NOMS } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "hibou"); fs.mkdirSync(OUT, { recursive: true });

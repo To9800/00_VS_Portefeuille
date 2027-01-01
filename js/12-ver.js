@@ -994,8 +994,7 @@ function vsVerMoteur_() {
       ".vb-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,8,14,.72);padding:16px}.vb-fiche{width:min(100%,400px);background:#1E1820;color:#F4E6E0;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px}" +
       ".vb-coups{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}.vb-coups .vb-ess{display:block;font:500 11px system-ui,sans-serif;opacity:.7}.vb-coups li{display:grid;grid-template-columns:1fr auto 56px;gap:8px;font:600 14px system-ui,sans-serif;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.05)}.vb-coups li.moi{background:rgba(232,137,62,.22)}.vb-coups b{text-align:right;color:#FF8A70}" +
       ".vb-f{align-self:center;min-width:120px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 15px system-ui,sans-serif}" +
-      ".ver-bloc{margin:0 0 12px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}.vb-entree .vb-c{gap:3px}.vb-entree .vb-bar{height:6px}.vb-entree .vb-c small{white-space:nowrap}.vb-fl{font-style:normal;color:#FFC67E}.ver-entree{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border-radius:14px;cursor:pointer;background:linear-gradient(100deg,#3A1F2E,#7A3F2E 60%,#C9733E);color:#FFF1DC;font:700 14px/1.25 system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.18)}" +
-      ".ver-entree small{display:block;font-weight:500;opacity:.85;font-size:12px}.ver-entree .ver-ico{font-size:24px}.ver-entree:focus-visible{outline:2px solid var(--accent,#4C9AFF);outline-offset:2px}";
+      ".ver-bloc{margin:0 0 10px;display:grid}.vb-entree .vb-c{gap:3px}.vb-entree .vb-bar{height:6px}.vb-entree .vb-c small{white-space:nowrap}.vb-fl{font-style:normal;color:#FFC67E}";
     document.head.appendChild(s);
   }
 
@@ -1063,19 +1062,20 @@ function vsVerMoteur_() {
   /* ---------- l'entrée du Podium (le mois du ver, pour tous) : « Chevaucher le ver » et la vie du Baron ---------- */
   function poserEntreeVer() {
     try {
-      const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(":scope > .ver-bloc");
+      const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(".ver-bloc");
       if (!verTous()) { if (el) el.remove(); return; }   // jamais avant le 1/1/2027 (l'admin voit l'aperçu dans les mini-jeux)
       styleVer(); chargerBaron(); chargerFantomes();
+      // v24.78 (Théo, 01/01/2027) : plus de ligne en haut du Podium ; la vie du Baron est sur la case du 1er (js/47-cases-jeux.js), sa fiche s'ouvre en haut de la fenêtre du jeu
+      const z = v.querySelector(".jx-mj"); if (!z || !z.querySelector(".mj-carte")) { if (el) el.remove(); return; }
       if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
-        el.addEventListener("click", ev => { if (ev.target.closest(".ver-entree")) { window.__VER_SANS_ENVOI = false; ouvrirVer(); } else if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
-      const h = '<button type="button" class="ver-entree"><span class="ver-ico" aria-hidden="true">🪱</span><span>Chevaucher le ver<small>🎮 Grand jeu du mois</small></span></button>' +
-        '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : ses points de vie, les règles et les coups du groupe">' + htmlBaronMini(etatBaron()) + "</button>";
+        el.addEventListener("click", ev => { if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
+      const h = '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : ses points de vie, les règles et les coups du groupe">' + htmlBaronMini(etatBaron()) + "</button>";
       if (el._h !== h) { el.innerHTML = h; el._h = h; }
-      const av = v.querySelector(":scope > .av-bloc"); if (av) { if (av.nextSibling !== el) av.after(el); } else if (v.firstChild !== el) v.prepend(el);
+      if (z.firstChild !== el) z.prepend(el);
     } catch (e) { /* jamais bloquant */ }
   }
   if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserEntreeVer(); return r; }; }
-  window.ouvrirVer = ouvrirVer; window.fermerVer = fermerVer; window.ouvrirCoupsBaron = ouvrirCoups; window.poserEntreeVer = poserEntreeVer;
+  window.ouvrirVer = ouvrirVer; window.fermerVer = fermerVer; window.ouvrirCoupsBaron = ouvrirCoups; window.poserEntreeVer = poserEntreeVer; window.etatBaronVer = etatBaron;
   poserEntreeVer();
   // accès de test : seulement sous un navigateur de test (navigator.webdriver) ; jamais chez un joueur (pas de pilote automatique depuis la console)
   if (!(typeof navigator !== "undefined" && navigator.webdriver)) return;

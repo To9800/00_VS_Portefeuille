@@ -7,6 +7,7 @@
    cérémonie et fin de l'histoire ; la Légende 🏆 La Coupe reforgée (floue tant que personne ne l'a) ; fouille de décembre « du 5 » ; aucun texte
    secret dans le dépôt ; 0 erreur JS ; captures 390 px clair et sombre (CAPTURES=dossier).
    Lancer depuis la racine : python3 -m http.server 8961 & PORT=8961 node outils-tests/tcoffre.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.env.PORT || 8961, CAP = process.env.CAPTURES || "";
 const ENIGME = "ÉNIGME-INVENTÉE du test : aucun rapport avec le vrai coffre.", REV = "FIN-INVENTÉE du test : la vraie fin reste sur le serveur.", FAUX_CI = "silverstone";

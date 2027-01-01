@@ -11,6 +11,7 @@
       · rien ne déborde ; 0 erreur JS.
    CAPTURES=dossier : la carte à 390 px en clair et en sombre (1/12 et 21/12), l'affichette, et l'ordinateur.
    Lancer depuis la racine : python3 -m http.server 8899 &  PORT=8899 node outils-tests/tfailles-entree.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.env.PORT || 8899, CAP = process.env.CAPTURES || "";
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];

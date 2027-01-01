@@ -7,6 +7,7 @@
    le faux vote (4 photos d'exemple tirées de la carte 3D, différentes) ; le résultat d'exemple ; le bandeau « 🧪 Essai » tout du long ;
    AUCUN appel serveur « envoyer » ni « voter » ; la vraie photo intacte ; rien ne déborde à 390 px, clair et sombre ; 0 erreur JS.
    Lancer depuis la racine : python3 -m http.server 8894 &  puis  PORT=8894 node outils-tests/tphoto-essai.js   (CAPTURES=dossier ; NAV=firefox) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const pw = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8894, URL = "http://localhost:" + PORT + "/index.html", NAV = process.env.NAV || "chromium";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures");

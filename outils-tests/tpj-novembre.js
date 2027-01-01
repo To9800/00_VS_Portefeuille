@@ -8,6 +8,7 @@
    sort du cadre, deux doigts, glissé commencé hors de la toile, page qui ne bouge pas, glissé très rapide, limite du trop lent, 360 / 390 / 412 px,
    onglet changé, processeur ×4, souris) ; robots (durées, humain parfait : outils/tester-pj-novembre.js) ; 0 erreur JS.
    Captures (clair + sombre) : /tmp/versus-captures/nuque/ */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts");

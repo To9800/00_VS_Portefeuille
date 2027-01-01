@@ -6,6 +6,7 @@
    vote tout de suite quand les 5 photos sont là ; résultat quand tous ont voté ; 🥇 +3 · 🥈 +1 au bon endroit (14/12/2026) (classement 🎮 des jeux du mois : appli = serveur) ;
    carte postale tout en bas de 🏁 Bourse › Course, petite, et qui s'ouvre en grand ; décembre 2027 sans concours ; 0 erreur JS ; 390 px clair et sombre, rien ne déborde.
    Lancer depuis la racine : python3 -m http.server 8902 &  puis  PORT=8902 SRV=<dossier versus du serveur> node outils-tests/tphoto-mois.js  (CAPTURES=dossier) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const pw = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8902, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SRV || "/home/user/app_scripts/versus";

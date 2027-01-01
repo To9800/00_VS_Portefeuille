@@ -969,6 +969,7 @@ function fermerFenetreOuverte() {
   { const rv = [...document.querySelectorAll(".revel")], d = rv[rv.length - 1];   // v20.44 : cérémonies et fiches de badges (relecture joueur : le retour les ferme)
     if (d) { const x = d.querySelector('[data-cb-ok], [data-tk-ok], [data-mj-ok], [data-cc="ok"], [data-rn="ok"], .rg-x, [aria-label="Fermer"]'); if (x) x.click(); else d.remove(); return true; } }   // [data-mj-ok] : 🎲 cérémonie notée vue, puis la révélation du nouveau mois suit
   if (typeof GP_PLEIN !== "undefined" && GP_PLEIN) { fermerPleinGP(); return true; }
+  if (document.querySelector(".cj-fond") && typeof window.fermerCaseJeu === "function") { window.fermerCaseJeu(); return true; }   // v24.78 : la fenêtre d'une case de 🎮 Jouer → retour aux cases
   const ouverts = [...document.querySelectorAll(".voile")].filter(x => !x.hidden && getComputedStyle(x).display !== "none");
   if (!ouverts.length) return false;
   const v = ouverts[ouverts.length - 1], b = v.querySelector('[aria-label="Fermer"]');

@@ -4,6 +4,7 @@
    Serveur local : python3 -m http.server 8771 &  puis node outils-tests/tmj-vitesse.js (PORT=…, DELAI=…).
    Contrôles oui/non : la carte du jour s'affiche sans attendre le serveur quand l'appli a déjà vu l'état du jour (avant la réponse du classement),
    la page Course ouverte après le démarrage montre la carte tout de suite, l'aperçu admin réutilise ce qu'il a déjà chargé. */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright");
 const { ETAT, MJ_ETAT, compteur, fin, donnees: donneesJ } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, DELAI = +(process.env.DELAI || 2000), CPU = +(process.env.CPU || 4);

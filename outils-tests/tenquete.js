@@ -10,6 +10,7 @@
    08/12 · le panneau de la carte : couché (844×390) sur le côté droit sans cacher le centre de la carte ; debout (390×844) bandeau en bas ;
    replié = barre fine (🔎 Q2/5, chrono, A B C D E, ✓ Valider, « Revoir la question »), répondre depuis la barre, l'état gardé d'une question
    à l'autre ; nombre de questions lu de v.n (essai à 3). Captures du panneau : CAPTURES_PANNEAU=… (sinon dans le dossier des captures). */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8884, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "enquete"), DOSSIER_P = process.env.CAPTURES_PANNEAU || DOSSIER, DOSSIER_N = process.env.CAPTURES_NET || DOSSIER;

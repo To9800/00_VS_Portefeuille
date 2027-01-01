@@ -7,6 +7,7 @@
    Vérifie (oui/non) : copie exacte au serveur, entiers seulement, calendrier ; rien avant le 8/10 ; joué en entier par un pilote, rejoué et
    accepté ; triches refusées ; animations réduites ; fluidité (processeur ×4) ; aperçu admin ; robots (débutant, moyen, bon, humain parfait) ;
    rien ne se recouvre ; 0 erreur JS. Captures : /tmp/versus-captures/bulle/ */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const SEUL = process.env.SEUL || "", PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts");

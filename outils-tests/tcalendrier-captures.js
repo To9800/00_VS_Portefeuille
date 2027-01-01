@@ -10,6 +10,7 @@
    Fausses données uniquement (https://script.google.com/** intercepté, textes « EXEMPLE », jamais un montant).
    Sortie : captures PNG + resultats.json dans CAPTURES (puis la page : scratchpad/calendrier/fabriquer-page.py).
    Lancer depuis la racine : python3 -m http.server 8890 &  puis  PORT=8890 CAPTURES=… node outils-tests/tcalendrier-captures.js  (APP_SCRIPTS=…, DATES=2027-01-01,2027-01-08 pour quelques dates) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";

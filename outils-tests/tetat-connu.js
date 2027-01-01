@@ -12,6 +12,7 @@
    0 erreur JS. Tableau AVANT/APRÈS si AVANT=port (origin/main servi à part).
    Lancer depuis la racine : python3 -m http.server 8941 &  puis  PORT=8941 SRV=<app_scripts>/versus node outils-tests/tetat-connu.js
    (AVANT=8942 pour comparer ; SEUL=motif pour ne mesurer que certains écrans ; CAPTURES=dossier) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8941, AVANT = process.env.AVANT, DELAI = +(process.env.DELAI || 3000), CPU = +(process.env.CPU || 4), SEUL = process.env.SEUL ? new RegExp(process.env.SEUL, "i") : null;
 const SRV = process.env.SRV || "/home/user/app_scripts/versus";

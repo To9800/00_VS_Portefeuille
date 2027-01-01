@@ -1,3 +1,4 @@
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, RAPIDE = !!process.env.RAPIDE, CAPT = process.env.CAPTURES || "";

@@ -10,6 +10,7 @@
    4. décembre 2026 (joueur) : rien de tout ça ; 1366 px (ordinateur) : la fenêtre s'ouvre et se lit ;
    0 erreur JS, rien ne déborde à 390 px ; captures 390 px clair et sombre (deviceScaleFactor 2) et 1366 px.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 CAPTURES=… node outils-tests/tparjeu-2027.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";

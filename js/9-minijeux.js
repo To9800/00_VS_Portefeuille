@@ -93,7 +93,7 @@ function majPastilleMJ() {
 function allerCarteMJ() {
   try { if (typeof jxActif === "function" && jxActif() && MJ && MJ.courant && mjMoisNum() === MJ.courant.mois) {   // v22.09 : avec 🎮 Jeux ouvert, la carte du mini-jeu est dans 🎮 Jeux › Jouer
     jxChoisir("jeux"); jxChoisirOnglet("jouer"); garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees");
-    setTimeout(() => { const c = document.querySelector("#v-trophees .jx-mj .mj-carte"); if (c) c.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 500); return; } } catch (e) { /* comme avant */ }
+    setTimeout(() => { if (typeof cjAller === "function" && cjAller("grand")) return; const c = document.querySelector("#v-trophees .jx-mj .mj-carte"); if (c) c.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); }, 500); return; } } catch (e) { /* comme avant */ }
   const vise = () => { const c = document.querySelector(".mj-carte:not(.mj-ap), .gp-tablette:not(.tk-ap)"); if (c) c.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); };
   if (document.querySelector(".mj-carte:not(.mj-ap)") && vueActive() === "trophees" && ongletPodium() === "gp" && GP_ETAPE === null) return vise();
   ETAT.podium = "gp"; GP_ETAPE = null; GP_CHAUFFE = false; garder(); if (vueActive() === "trophees") rendreTrophees(); else allerA("trophees");

@@ -12,6 +12,7 @@
    4. le classement des jeux du mois (🎮 Classement) a la ligne 🧭 en février ;
    5. l'aperçu admin (vue joueur au 22/02) : balises d'exemple, RIEN n'est envoyé ;
    6. clair et sombre, 0 erreur JS, rien ne déborde. */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8903, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "orientation-2027");

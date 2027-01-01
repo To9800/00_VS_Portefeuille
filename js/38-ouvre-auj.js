@@ -94,6 +94,11 @@ function oaPhrase(items, m) {
   const l = items.map(x => x.ico + " " + x.lib), t = l.length < 2 ? l[0] : l.slice(0, -1).join(", ") + " et " + l[l.length - 1];
   return t + " " + jxDuMois(m);
 }
+/** un jeu du mois (photo, fouille, enquete, ori) attend-il le joueur ? (ouvert, jamais touché, pas déjà fait) : aussi le point rouge de sa case (js/47-cases-jeux.js) */
+function oaItemAFaire(m, id) {
+  try { if (!oaActif() || oaOuverts(m).includes(id)) return false; const j = jxJour(), o = oaOuvertures(m).find(x => x.jour <= j % 100 && x.items.some(y => y.id === id)); if (!o || j > o.items[0].fin) return false;
+    return !(id === "fouille" && oaFouilleServeur(m) !== true) && !oaDejaFait(m, id); } catch (e) { return false; }
+}
 /** pastille rouge : un jeu ouvert ce mois-ci, jamais ouvert (et pas déjà fait) */
 function oaAFaire() {
   try {
@@ -127,7 +132,8 @@ function oaAllerJouer(c) {
   try { if (typeof jxChoisir === "function") jxChoisir("jeux"); if (typeof jxChoisirOnglet === "function") jxChoisirOnglet("jouer");
     if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else rendreTrophees(); } catch (e) { }
   const sel = { photo: ".ph-jxf", fouille: ".jxf-zone .jxf:not(.ph-jxf):not(.ori27-c):not(.jxf-grand)", enquete: ".jxf-zone .jxf", ori: ".ori27-c" };
-  setTimeout(() => { try { const it = c && c.items.find(x => sel[x.id]); let e = null;
+  setTimeout(() => { try { if (typeof cjAller === "function") { const n = c ? c.items.filter(x => x.id !== "petit") : []; if (cjAller(c && c.items.length === 1 && n.length ? n[0].id : "")) return; }   // v24.78 : un seul jeu annoncé → sa case s'ouvre ; plusieurs → les cases
+    const it = c && c.items.find(x => sel[x.id]); let e = null;
     if (it && it.id === "enquete") e = [...document.querySelectorAll("#v-trophees .jxf-zone .jxf")].find(x => /L'enquête/.test(x.getAttribute("aria-label") || ""));
     else if (it) e = document.querySelector("#v-trophees " + sel[it.id]);
     if (!e) e = document.querySelector("#v-trophees .jx-tabs");

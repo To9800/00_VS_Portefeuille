@@ -8,6 +8,7 @@
    acceptée par le serveur ; triches refusées ; cibles aussi lisibles que dans le jeu d'origine ; animations réduites ; Firefox ; fluidité
    (processeur ×4) ; aperçu admin ; rythme des robots et robot « humain parfait » ; 0 erreur JS.
    Captures (début, milieu, fin, en clair et en sombre) : /tmp/versus-captures/skins/ (CAPTURES=…) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || process.env.APP_SCRIPTS || path.join(__dirname, "..", "..", "app_scripts");

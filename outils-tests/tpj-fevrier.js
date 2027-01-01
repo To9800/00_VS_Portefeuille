@@ -17,6 +17,7 @@
    5. l'aperçu admin : onglet février, jouable (et ✨ le vif d'or de la réserve), rien n'est envoyé.
    6. la difficulté : durées de robots débutant / moyen / bon (les mêmes robots que outils/tester-semaine.js).
    0 erreur JS partout. Captures (×2) : /tmp/versus-captures/pj-fevrier/ */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || path.join(__dirname, "..", "..", "app_scripts");

@@ -6,6 +6,7 @@
    Vérifie (oui/non) : copies exactes au serveur, entiers seulement ; rien avant le 8/4 ; chaque jeu joué en entier par un pilote, rejoué et
    accepté ; triches refusées ; animations réduites ; fluidité (processeur ×4) ; aperçu admin ; durées des robots ; 0 erreur JS.
    Captures (×2) : /tmp/versus-captures/pj-avril/ */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || path.join(__dirname, "..", "..", "app_scripts");

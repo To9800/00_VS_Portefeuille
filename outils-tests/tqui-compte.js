@@ -11,6 +11,7 @@
       le trophée du monde pour Kévin (éteint mais a joué) et pas pour Nicolas (pas joué) ; le Baron compté sans Kévin, pas avant le 8 ; captures.
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer : python3 -m http.server 8898 &  puis
    PORT=8898 APP_SCRIPTS=/home/user/app_scripts CAPTURES=… node outils-tests/tqui-compte.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), vm = require("vm");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || "/tmp/versus-captures/qui-compte", SRV = process.env.APP_SCRIPTS; fs.mkdirSync(OUT, { recursive: true });
@@ -198,7 +199,7 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-07T10:00:00", mois: 202701, qc: { "Kévin": 20270103 }, mjDelai: 30000, memoire, qcVu: vu ? { E: { "Kévin": 20270103 }, H: [] } : null, session: { role: "perso", nom: "Théo" },
       coups: { "Théo": 70, "Kévin": 70, "Clément": 70, "Devlin": 70, "Nicolas": 70 }, etat });
     await p.evaluate(async () => { allerA("trophees"); ETAT.podium = "defis"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
-    const e = await p.evaluate(() => { const v = document.querySelector("#v-trophees .ver-bloc .vb-bar"); return { max: v ? v.getAttribute("aria-valuemax") : null, mj: typeof MJ !== "undefined" && !!MJ && !!MJ.quiCompte, t: (() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.innerText; o.remove(); return t; })().replace(/\s+/g, " ").slice(0, 500) }; });
+    const e = await p.evaluate(() => { return { max: String(etatBaronVer().pvMax), mj: typeof MJ !== "undefined" && !!MJ && !!MJ.quiCompte, t: (() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.innerText; o.remove(); return t; })().replace(/\s+/g, " ").slice(0, 500) }; });
     if (vu) ok(!e.mj && e.max === "392" && /compté sans Kévin/.test(e.t), "réponse « mj » pas encore arrivée : le Baron est déjà compté sans Kévin (392) grâce au dernier « qui compte » gardé", e);
     else ok(!e.mj && e.max === "490", "(témoin) sans rien de gardé, en attendant la réponse : 490", e);
     ok(!err.length, "0 erreur JS (réponse en retard)", err); await ctx.close();

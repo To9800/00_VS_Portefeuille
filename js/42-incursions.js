@@ -194,7 +194,7 @@ function incMessage(m, phrase, o) {
 function incAllerJouer(m) {
   try { if (typeof jxChoisir === "function") jxChoisir("jeux"); if (typeof jxChoisirOnglet === "function") jxChoisirOnglet("jouer");
     if (typeof vueActive === "function" && vueActive() !== "trophees") allerA("trophees"); else if (typeof rendreTrophees === "function") rendreTrophees(); } catch (e) { /* jamais bloquant */ }
-  setTimeout(() => { try { const e = document.querySelector('#v-trophees .jx-mj .mj-carte, #v-trophees .jxf-grand') || document.querySelector("#v-trophees .jx-tabs");
+  setTimeout(() => { try { if (typeof cjAller === "function" && cjAller("grand")) return; const e = document.querySelector('#v-trophees .jx-mj .mj-carte, #v-trophees .jxf-grand') || document.querySelector("#v-trophees .jx-tabs");
     if (e) e.scrollIntoView({ block: "start", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); } catch (e) { /* rien */ } }, 300);
 }
 /** 🛠️ l'aperçu des grands jeux : « 🌀 Le message du 22 » (le mois ouvert, sinon les 11 à la suite ; rien n'est noté) */

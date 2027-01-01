@@ -11,6 +11,7 @@
    6. aperçu admin (décembre 2026) : fantômes inventés, RIEN n'est envoyé ; paysage : « Tourne ton téléphone » ; fluidité 30 s (normal puis processeur ×4) ;
    7. si le dépôt privé est à côté (APP_SCRIPTS) : les règles du serveur (arceaux par trou, trous du Chat) sont celles de l'appli.
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tcroquet.js  (PORT=…, CAPTURES=…, FINAL=dossier des 3 captures) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js"), verifierChoixFantomes = require("./fantomes-choix.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "croquet"); fs.mkdirSync(OUT, { recursive: true });

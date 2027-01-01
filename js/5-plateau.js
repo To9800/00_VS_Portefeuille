@@ -1064,9 +1064,10 @@ function svgTete(nom, eq, statique) {
 }
 
 /* ---------- Atelier : niveau d'écurie et améliorations ---------- */
-function choisirSaison(y) { ETAT.saisonY = y; ETAT.saisonYAn = new Date().getFullYear(); garder(); }
+let SAISON_VISITE = false;   // la saison suivante (du 20 au 31 décembre) ne reste choisie que pendant la visite
+function choisirSaison(y) { SAISON_VISITE = true; ETAT.saisonY = y; ETAT.saisonYAn = new Date().getFullYear(); garder(); }
 function saisonCourante() {
-  const ys = anneesPodium(); if (ys.includes(ETAT.saisonY) && ETAT.saisonYAn === new Date().getFullYear()) return ETAT.saisonY;
+  const ys = anneesPodium(); if (ys.includes(ETAT.saisonY) && ETAT.saisonYAn === new Date().getFullYear() && (SAISON_VISITE || !standSeul(ETAT.saisonY))) return ETAT.saisonY;
   const an = new Date().getFullYear();   // 🔗 2028 : du 20 au 31 décembre, la saison qui se termine reste affichée d'abord (la suivante : « Saison N › »)
   return !saisonOuverte() && !apercuSaison() && ys.length ? ys[0] : ys.includes(an) ? an : ys[ys.length - 1];   // en décembre 2026 : la chauffe
 }

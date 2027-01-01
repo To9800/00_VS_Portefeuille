@@ -43,7 +43,9 @@ ok(!ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 49, "Nicolas": 
   "3 très bons au plafond + 2 au minimum : jamais (3 × 122 + 2 × 49 = 464 / 490)");
 ok(!ap({ "Théo": 400, "Kévin": 400 }).reussi && ap({ "Théo": 400, "Kévin": 400 }).manque.map(x => x.nom).join() === "Clément,Devlin", "2 pilotes très forts seuls : jamais (un seul absent retiré, les 2 autres restent comptés)");
 ok(!ap({ "Théo": 400, "Kévin": 400, "Clément": 400 }).reussi && ap({ "Théo": 400, "Kévin": 400, "Clément": 400 }).manque.map(x => x.nom).join() === "Devlin", "3 pilotes très forts sur 5 : jamais seuls (Nicolas retiré, Devlin reste compté)");
-ok(ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 8).reussi && !ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 7).reussi, "4 pilotes à 98, le 5e absent : le Baron tombe (392) dès le 8, pas le 7");
+ok(ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 11).reussi && !ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 10).reussi && ap({}, 10).objectif === 490 && !ap({}, 10).sans.length && ap({}, 11).objectif === 392, "4 pilotes à 98, le 5e absent : tous comptent jusqu'au 10 (490, personne retiré), le Baron tombe (392) dès le 11");
+{ const c5 = { "Théo": 100, "Kévin": 100, "Clément": 100, "Devlin": 100, "Nicolas": 50 }, g = P(c5, NOMS, 98, 202701, 20, [], { acquis: "Nicolas" });
+  ok(!P(c5, NOMS, 98, 202701, 20, []).reussi && g.reussi && g.objectif === 392 && T(g, 202701).sans === "🏆 Objectif atteint à 4 pilotes : il reste gagné.", "victoire acquise à 4 (notée par le serveur) : elle reste quand le 5e joue ; sans elle, 450 / 490", g); }
 { const n48 = ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 48 }), d20 = ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 90 }), deux = ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 30 });
   ok(n48.reussi && n48.dispense === "Nicolas" && n48.objectif === 392 && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 49 }).reussi && ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 75, "Nicolas": 49 }).objectif === 490 && d20.reussi && d20.dispense === "Devlin" &&
      !deux.reussi && deux.dispense === "Devlin" && deux.manque.map(x => x.nom).join() === "Nicolas",
@@ -54,7 +56,7 @@ ok(ap({ "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98 }, 8).reussi && 
      e3.qui.length === 3 && e3.eteints.join() === "Kévin,Devlin" && e3.qui.indexOf("Théo") >= 0,
     "🎚️ Kévin éteint → objectif à 4 (392) ; 2 éteints → 3 comptent, plus personne retiré sous 10 % (jamais moins de 3) ; un 3e éteint est ignoré", [e1.qui, e2.qui, e3.qui]); }
 const t1 = T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 40, "Nicolas": 30 }), 202701);
-ok(t1.manque === "" && T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 30 }), 202701).manque === "🔒 Il manque le coup de Nicolas : encore 3 %." && t1.regle === "Chacun doit apporter au moins 10 % (un seul pilote sous 10 % peut être retiré du calcul)." && t1.sans === "🎚️ Objectif compté sans Nicolas (4 pilotes comptés).",
+ok(t1.manque === "" && T(ap({ "Théo": 200, "Kévin": 200, "Clément": 200, "Devlin": 20, "Nicolas": 30 }), 202701).manque === "🔒 Il manque le coup de Nicolas : encore 3 %." && t1.regle === "Chacun doit apporter au moins 10 % (à partir du 11, un seul pilote sous 10 % peut être retiré du calcul)." && t1.sans === "🎚️ Objectif compté sans Nicolas (4 pilotes comptés).",
   "texte : « 🔒 Il manque le coup de Nicolas : encore 3 %. » seulement quand le total compté est atteint ; « 🎚️ Objectif compté sans Nicolas (4 pilotes comptés). »", t1);
 ok(T(ap({}, 5), 202701).part === "Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (l'objectif ne peut pas être atteint avant le 8)." && T(ap({}, 7), 202701, "le Baron ne peut pas tomber").part === "Ta part compte jusqu'à 85 aujourd'hui, 122 dès le 10 (le Baron ne peut pas tomber avant le 8)." &&
   T(ap({}, 10), 202701).part === "Ta part compte jusqu'à 122 : au-delà, ton score compte encore pour ton classement." && T(P({}, NOMS, 970, 202704, 10), 202704).part === "Ta part compte jusqu'à 1 212 : au-delà, ton score compte encore pour ton classement.",
@@ -67,10 +69,11 @@ if (SRV) {
   vm.runInContext(fs.readFileSync(path.join(SRV, "versus", "MiniJeux.js"), "utf8") + "\n;this.f = vsMjParticipation_; this.g = vsMjParticipationTextes_; this.h = vsMjParticipationCommun_;", S);
   let diff = [], n = 0, r = 7;
   const alea = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (const par of [6, 17, 45, 62, 98, 120, 510, 970, 1000]) for (const mois of [202612, 202701, 202705]) for (const jour of [0, 1, 7, 8, 9, 10, 16, 31, 99]) for (let k = 0; k <= 5; k++) for (let e = 0; e < 12; e++) {
+  const ACQ = [undefined, "Nicolas", "Théo"];
+  for (const par of [6, 17, 45, 62, 98, 120, 510, 970, 1000]) for (const mois of [202612, 202701, 202705]) for (const jour of [0, 1, 7, 8, 9, 10, 11, 16, 31, 99]) for (let k = 0; k <= 5; k++) for (let e = 0; e < 12; e++) {
     const noms = NOMS.slice(0, k), o = {}; noms.forEach(x => { const u = alea(); o[x] = u < 0.3 ? 0 : Math.floor(alea() * par * (u < 0.6 ? 0.3 : 2)); });
     const fin = e % 2 ? "le Baron ne peut pas tomber" : undefined, et = [undefined, [], ["Kévin"], ["Nicolas", "Théo"], ["Théo", "Kévin", "Clément"], ["Inconnu", "Kévin", "Kévin"]][e % 6];
-    const a = JSON.stringify([P(o, noms, par, mois, jour, et), T(P(o, noms, par, mois, jour, et), mois, fin)]), b = JSON.stringify([S.f(o, noms, par, mois, jour, et), S.g(S.f(o, noms, par, mois, jour, et), mois, fin)]); n++;
+    const a = JSON.stringify([P(o, noms, par, mois, jour, et, { acquis: ACQ[n % 3] || "" }), T(P(o, noms, par, mois, jour, et, { acquis: ACQ[n % 3] || "" }), mois, fin)]), b = JSON.stringify([S.f(o, noms, par, mois, jour, et, { acquis: ACQ[n % 3] || "" }), S.g(S.f(o, noms, par, mois, jour, et, { acquis: ACQ[n % 3] || "" }), mois, fin)]); n++;
     if (a !== b) diff.push([o, par, mois, jour, a, b]);
   }
   ok(!diff.length, "appli = serveur : participationMJ / participationTextesMJ donnent exactement vsMjParticipation_ / vsMjParticipationTextes_ (" + n + " cas, jours 0 à 31, avec et sans pilotes éteints)", diff.slice(0, 2));
@@ -79,8 +82,8 @@ if (SRV) {
   vm.runInContext("VS_MJ_AUJ_J = 20261231;", S); const s0 = S.f(fort, NOMS, 98, 202701);
   ok(s10.plafond === 61 && s10.jour === 5 && s99.plafond === undefined && s0.plafond === 0 && S.f(fort, NOMS, 98, 202611).total === 1000, "serveur : sans jour donné, le jour d'aujourd'hui (le 5 → 61 ; avant le mois → 0)", [s10.plafond, s0.plafond]);
   const C = S.h({ val: 0, objectif: 490 }, S.f({ "Théo": 200, "Kévin": 30 }, NOMS, 98, 202701, 5), 202701);
-  ok(Array.isArray(C.parts) && C.parts.length === 5 && C.parts[0].v === 122 && C.parts[0].c === 61 && C.parts[0].ok && !C.parts[1].ok && C.parts[4].hors === true && !C.parts[2].hors && C.mini === 40 && C.plafond === 61 && C.plafondMax === 122 && /61 aujourd'hui/.test(C.part) && C.sans === "🎚️ Objectif compté sans Nicolas (4 pilotes comptés)." && C.sansTrophee.join() === "Clément,Devlin,Nicolas",
-    "serveur : la carte reçoit la part de chacun (score coupé à 122, part comptée 61), le repère des 10 % (40), le plafond du jour, le texte, « compté sans » et ceux qui n'ont pas joué (pas de trophée commun)", C);
+  ok(Array.isArray(C.parts) && C.parts.length === 5 && C.parts[0].v === 122 && C.parts[0].c === 61 && C.parts[0].ok && !C.parts[1].ok && !C.parts.some(x => x.hors) && C.mini === 49 && C.plafond === 61 && C.plafondMax === 122 && /61 aujourd'hui/.test(C.part) && !C.sans && C.sansTrophee.join() === "Clément,Devlin,Nicolas",
+    "serveur : la carte reçoit la part de chacun (score coupé à 122, part comptée 61), le repère des 10 % (49), le plafond du jour, le texte, personne retiré avant le 11 et ceux qui n'ont pas joué (pas de trophée commun)", C);
 } else console.log("   (APP_SCRIPTS non fourni : comparaison avec le serveur sautée)");
 
 /* ---------- 2 et 3. à l'écran ---------- */
@@ -158,7 +161,7 @@ const deborde = sel => `[...document.querySelectorAll(${JSON.stringify(sel)})].f
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1200);
       const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
       if (tombe) ok(/vaincu/.test(e) && !/Il manque/.test(e), "Baron (le 25) : Devlin à 50 dégâts (≥ 10 %) : le Baron est vaincu" + tag, e);
-      else { ok(!/vaincu/.test(e) && /\b159 \/ 392\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 \(le Baron ne peut pas tomber avant le 8\)\./.test(e), "Baron (le 5) : les mêmes coups ne comptent que 61 chacun : 159 / 392, « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (le Baron ne peut pas tomber avant le 8). »" + tag, e);
+      else { ok(!/vaincu/.test(e) && /\b257 \/ 490\b/.test(e) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 \(le Baron ne peut pas tomber avant le 8\)\./.test(e), "Baron (le 5) : les mêmes coups ne comptent que 61 chacun : 257 / 490, « Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 (le Baron ne peut pas tomber avant le 8). »" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-le-5" + sfx + ".png" }); } }
       ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   }

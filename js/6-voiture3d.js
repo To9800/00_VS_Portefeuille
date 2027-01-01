@@ -59,8 +59,9 @@ function rendreTrophees() {
   // admin : la première fois, le Podium s'ouvre sur « tout afficher »
   // (l'ancienne ouverture automatique sur « tout afficher » est supprimée : l'admin choisit dans Réglages › Mode admin)
   const vis = saisonVisible();
-  // v24.03 (check-up 17/12/2026) : du 20 au 31/12, le Stand s'ouvre directement sur la saison dont les cartes sont ouvertes (une fois par visite ; ensuite le choix du joueur reste)
-  try { if (!window.__standAuto && vis && ongletPodium() === "stand") { window.__standAuto = 1; const r = rappelCartes(); if (r && !kOuvertPour(saisonCourante())) choisirSaison(r.y); } } catch (e) { }
+  // v24.03 (check-up 17/12/2026) : du 20 au 31/12, le Stand s'ouvre directement sur la saison dont les cartes sont ouvertes (une fois par visite ; ensuite le choix du joueur reste) ;
+  // v24.79 (Théo, 01/01/2027) : seulement en décembre 2026 (pas de saison jouée) ; ensuite, la saison qui se termine reste affichée d'abord, l'onglet Stand touché mène à la suivante
+  try { if (!window.__standAuto && !saisonOuverte() && vis && ongletPodium() === "stand") { window.__standAuto = 1; const r = rappelCartes(); if (r && !kOuvertPour(saisonCourante())) choisirSaison(r.y); } } catch (e) { }
   if (typeof TRESOR_APERCU !== "undefined" && TRESOR_APERCU && (!vis || ongletPodium() !== "gp")) quitterApercuTresor(false);   // v17.35 : on quitte la page Course → fin de l'aperçu du trésor
   v.innerHTML = (D && apercuAutorise() ? barreAdmin() : "") + (vis ? blocSaison() : teaser());   // v17.5 : plus de bandeau « Premier millionnaire » dans le teaser (les badges attendent janvier)
   brancherBarreAdmin(v);

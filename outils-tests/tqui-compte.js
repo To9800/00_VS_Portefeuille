@@ -176,7 +176,7 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       const t = await p.evaluate(() => (document.querySelector(".mj-carte .mj-commun") || {}).innerText || "");
       const tr = await p.evaluate(() => ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].map(n => { const e = etatMiniJeu("djeddah", n); return e ? n + ":" + e.gagne : n + ":?"; }).join() + " | " + (etatMiniJeu("djeddah", "Théo") || {}).pourTous);
-      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui ont leurs 10 %\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
+      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui ont leurs 10\s%\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
         "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui ont leurs 10 %. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
       const c = await p.$(".mj-carte .mj-commun"); if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-reussie-compte-sans" + sfx + ".png" }); }
       ok(!err.length, "carte réussie : 0 erreur JS" + tag, err); await ctx.close(); }

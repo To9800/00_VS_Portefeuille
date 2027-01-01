@@ -21,7 +21,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /* ---------- 1. le calcul ---------- */
 const src = fs.readFileSync(path.join(RACINE, "js", "9-minijeux.js"), "utf8");
 const bout = nom => { const m = src.match(new RegExp("^(function " + nom + "\\(|const " + nom + " =).*$", "m")); if (!m) throw new Error(nom + " introuvable"); return m[0]; };
-const A = vm.createContext({ MJ: null }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") +
+const A = vm.createContext({ MJ: null }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "MJ_VRAI_MOIS", "vraiParMJ", "vraiMoyMJ", "vraiTexteMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") +
   "\n;this.P = participationMJ; this.T = participationTextesMJ; this.E = eteintsMoisMJ; this.poser = (q, h) => { MJ = q ? { quiCompte: q, quiCompteHist: h || [] } : null; };", A);
 const { P, T } = A;
 const bons = { "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98, "Nicolas": 98 };
@@ -90,7 +90,7 @@ function commun(apports, carte, jour) {
 }
 const mjEtat = (mois, etat, qc) => ({ ok: true, ouvert: true, aujourdhui: mois * 100 + 20, quiCompte: qc || {}, calendrier: [{ mois, ouvert: true, id: "essai", univers: mois === 202701 ? "silverstone" : "djeddah", ico: "🦉", titre: "EXEMPLE" }],
   courant: etat ? { mois, id: "essai", univers: mois === 202701 ? "silverstone" : "djeddah", type: mois === 202701 ? "ver" : "formulaire", contenu: CONTENU, recompense: REC, etat } : null, finis: [] });
-const deg = t => t > 0 ? Math.max(20, Math.min(200, Math.round((100 - t) * 5))) : 0;
+const deg = t => t > 0 ? Math.max(20, Math.round((100 - t) * 5)) : 0;
 const nettoyer = p => p.evaluate(() => document.querySelectorAll(".revel, .tuto, .regles, .ba, .mj-rev, .nvs, .ere-voile, .fc-voile, .bulle-portrait, .av-ov").forEach(x => x.remove()));
 async function ouvrir(b, o) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, colorScheme: o.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
@@ -180,28 +180,28 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
         "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui ont leurs 10 %. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
       const c = await p.$(".mj-carte .mj-commun"); if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-reussie-compte-sans" + sfx + ".png" }); }
       ok(!err.length, "carte réussie : 0 erreur JS" + tag, err); await ctx.close(); }
-    /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; tous à 70 s (150 dégâts) : le 7 il tient, le 25 il tombe (392, pas 490) */
+    /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; tous à 70 s (150 dégâts) : le 7 il tient, le 25 il tombe (560, pas 700) */
     for (const [quand, tombe] of [["2027-01-07T10:00:00", false], ["2027-01-25T10:00:00", true]]) {
       const { ctx, p, err } = await ouvrir(b, { quand, mois: 202701, qc: { "Kévin": 20270103 }, session: { role: "perso", nom: "Théo" }, sombre, coups: { "Théo": 70, "Kévin": 70, "Clément": 70, "Devlin": 70, "Nicolas": 70 },
-        etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 392, objectif: 392, reussi: tombe }, tableau: [], scene: {} } });
+        etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 560, objectif: 560, reussi: tombe }, tableau: [], scene: {} } });
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1000);
       const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
-      if (tombe) ok(/vaincu/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e), "Baron le 25 : compté sans Kévin (4 pilotes, 392), vaincu" + tag, e);
-      else { ok(!/vaincu/.test(e) && /\b52 \/ 392\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /le Baron ne peut pas tomber avant le 8/.test(e), "Baron le 7 : 4 × 85 = 340 comptés, il reste 52 / 392 : il ne peut pas tomber avant le 8" + tag, e);
+      if (tombe) ok(/vaincu/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e), "Baron le 25 : compté sans Kévin (4 pilotes, 560), vaincu" + tag, e);
+      else { ok(!/vaincu/.test(e) && /\b200 \/ 800\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /Jusqu'au 10, il faut 1:00/.test(e), "Baron le 7 : 4 × 150 = 600 dégâts, il reste 200 / 800" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-compte-sans-le-7" + sfx + ".png" }); } }
       ok(!err.length, "Baron : 0 erreur JS" + tag, err); await ctx.close(); }
   }
   /* bonus (arbitre, 15/12) : avant la réponse « mj » (l'état du jour gardé sur le téléphone, d'avant « qui compte »), le Baron prend le dernier « qui compte »
-     gardé sur le téléphone (versus.qcVu) : 392, pas 490 un instant */
+     gardé sur le téléphone (versus.qcVu) : 560, pas 700 un instant */
   for (const vu of [true, false]) {
-    const etat = { fait: true, jour: 7, ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 0, objectif: 392, reussi: false }, tableau: [], scene: {} }, memoire = Object.assign(mjEtat(202701, etat), { aujourdhui: 20270107 }); delete memoire.quiCompte;
+    const etat = { fait: true, jour: 7, ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 0, objectif: 560, reussi: false }, tableau: [], scene: {} }, memoire = Object.assign(mjEtat(202701, etat), { aujourdhui: 20270107 }); delete memoire.quiCompte;
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-07T10:00:00", mois: 202701, qc: { "Kévin": 20270103 }, mjDelai: 30000, memoire, qcVu: vu ? { E: { "Kévin": 20270103 }, H: [] } : null, session: { role: "perso", nom: "Théo" },
       coups: { "Théo": 70, "Kévin": 70, "Clément": 70, "Devlin": 70, "Nicolas": 70 }, etat });
     await p.evaluate(async () => { allerA("trophees"); ETAT.podium = "defis"; garder(); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
     const e = await p.evaluate(() => { return { max: String(etatBaronVer().pvMax), mj: typeof MJ !== "undefined" && !!MJ && !!MJ.quiCompte, t: (() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.innerText; o.remove(); return t; })().replace(/\s+/g, " ").slice(0, 500) }; });
-    if (vu) ok(!e.mj && e.max === "392" && /compté sans Kévin/.test(e.t), "réponse « mj » pas encore arrivée : le Baron est déjà compté sans Kévin (392) grâce au dernier « qui compte » gardé", e);
-    else ok(!e.mj && e.max === "490", "(témoin) sans rien de gardé, en attendant la réponse : 490", e);
+    if (vu) ok(!e.mj && e.max === "800" && /compté sans Kévin/.test(e.t), "réponse « mj » pas encore arrivée : le Baron est déjà compté sans Kévin (560) grâce au dernier « qui compte » gardé", e);
+    else ok(!e.mj && e.max === "1000", "(témoin) sans rien de gardé, en attendant la réponse : 700", e);
     ok(!err.length, "0 erreur JS (réponse en retard)", err); await ctx.close();
   }
   await b.close();

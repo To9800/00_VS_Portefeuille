@@ -45,7 +45,7 @@ const cap = (p, n) => p.screenshot({ path: path.join(OUT, n + ".png") });
     ok(e.on && e.cases.map(x => x.n + x.k).join() === "1grand,8petit,8photo,12enquete,16fouille,16ori", "le 9 janvier (" + tag + ") : le grand jeu, le petit jeu, puis les 4 autres dans l'ordre d'ouverture", e.cases);
     ok(!e.cartes.length && !e.fen, "les anciennes cartes et la ligne « ver · Baron » ne sont plus sur la page (" + tag + ")", e.cartes);
     const [g, pj, ph, en, fo, or] = e.cases;
-    ok(g.t === "✅ Joué · 2e" && /Baron : \d+ \/ 490/.test(g.l) && parseFloat(g.bar) > 0 && !g.point, "le 1er : « ✅ Joué · 2e », la vie du Baron, pas de point (" + tag + ")", g);
+    ok(g.t === "✅ Joué · 2e" && /Baron : \d+ \/ 1000/.test(g.l) && parseFloat(g.bar) > 0 && !g.point, "le 1er : « ✅ Joué · 2e », la vie du Baron, pas de point (" + tag + ")", g);
     ok(pj.t === "▶ À jouer" && pj.point && ph.t === "▶ À jouer" && ph.point && /jusqu'au 15/.test(ph.l), "petit jeu et photo : à jouer, point rouge sur leur case (" + tag + ")", [pj, ph]);
     ok(en.ferme && en.t === "🔒 3 j" && en.l === "ouvre mardi" && fo.ferme && fo.l === "ouvre samedi 16" && or.ferme && ![en, fo, or].some(x => x.point), "enquête, fouille, orientation : fermées avec leur jour, sans point (" + tag + ")", [en, fo, or]);
     ok(!e.deb && !e.coupe, "rien ne déborde, rien ne se recouvre (" + tag + ")", e);

@@ -939,7 +939,7 @@ function rendreClassement() {
   const maxPv = Math.max(...pv.map(s => Math.abs(s.pvLatentePct || 0)), .01);
 
  const bnm = punchy && typeof bandeauNouvelleManche === "function" ? bandeauNouvelleManche() : "";   // v24.03 (check-up) : avec « Nouvelle manche », pas de 2e bloc « le résultat se découvre en course »
-  v.innerHTML = bnm + (punchy && typeof htmlReglesMois === "function" && moisAMettreEnAvant() ? htmlReglesMois(Math.floor(moisAMettreEnAvant() / 100), moisAMettreEnAvant(), true) : "") + banniereBilan() +
+  v.innerHTML = bnm + banniereBilan() +
     '<div id="boite-verdict"' + (animer ? "" : ' class="calme"') + ">" + (rideauV ? (bnm ? "" : htmlRideauVerdict(rideauV)) : carteVerdict(verdict)) + "</div>" +
     (bref && !rideauV ? '<div class="bref">' + bref + "</div>" : "") +   // v21.44 : le résumé du mois attend aussi la course
     (anomalies.length ? '<div style="display:grid;gap:6px">' + anomalies.map(t => '<div class="alerte warn">' + t + "</div>").join("") + "</div>" : "") +
@@ -966,13 +966,12 @@ function rendreClassement() {
       finEtiq: true, h: 170, fmt: x => rangTxt(-x), fmtAxe: t => Number.isInteger(t) && t < 0 ? rangTxt(-t) : "", titreX: k => "Fin " + moisCourt(k) });
   }
   brancherVerdict(verdict);
-  if (!animer) v.querySelectorAll(".regles-mois, .nv-manche").forEach(e => e.classList.add("calme"));
+  if (!animer) v.querySelectorAll(".nv-manche").forEach(e => e.classList.add("calme"));
   { const bv = $("#boite-verdict"); if (bv) { if (animer) compterChiffres(bv);
       // la première fois qu'on voit le verdict d'un nouveau mois : une petite fête
       if (verdict && verdict.complet && !rideauV && !VK && +(stock.get("versus.verdictVu") || 0) < verdict.k) { const premier = !stock.get("versus.verdictVu"); stock.set("versus.verdictVu", String(verdict.k)); if (!premier && typeof confettis === "function" && !(verdict.champion && verdict.champion.seul && verdict.champion.nom === ETAT.moi)) setTimeout(() => ereApres(() => { if (vueActive() === "classement") confettis(); }, "verdict"), 1100); } } }
   v.querySelectorAll("[data-rideau-quitter]").forEach(b => b.addEventListener("click", () => { if (typeof quitterApercuRideau === "function") quitterApercuRideau(); }));
   // « Nouvelle manche » (data-nv-manche) : même chemin que « ▶ Regarder la course », allerVoirCourse (js/4-grandprix.js) : 🏁 Bourse › Course, la piste à l'écran
-  v.querySelectorAll(".regles-mois[data-aller-stand]").forEach(b => { const go = () => { ETAT.podium = "stand"; garder(); allerA("trophees"); }; b.addEventListener("click", go); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); });
   { const ib = $("#info-million"); if (ib) { if (!premierMillionVrai()) ib.hidden = true;   /* v17.30 (Théo) : le 👑 n'apparaît qu'une fois le badge gagné (le rappel est dans Moi) */ ib.addEventListener("click", () => toast(texteMillion())); } }   // v17.5 : pas de 👑 pendant la chauffe
   $("#vers-fiches").addEventListener("click", () => { const moi = typeof moiPilote === "function" && moiPilote() || ETAT.moi; ouvrirFicheDe((lignes.find(s => !s.fantome && s.nom !== moi) || {}).nom || (typeof vitrineNoel === "function" && vitrineNoel(moi)) || moi); });   // Théo, 16/12/2026 : 🏆 Vitrines = la vitrine du 1er du classement (le 2e si c'est moi), puis on glisse vers les autres
   v.querySelectorAll("[data-bilan]").forEach(b => b.addEventListener("click", () => ouvrirBilan(+b.dataset.bilan)));

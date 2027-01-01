@@ -254,8 +254,9 @@ const imgsOk = p => p.evaluate(() => Promise.all([...document.querySelectorAll("
     const band = await p.evaluate(() => (document.querySelector("#v-trophees .vn-band") || {}).innerText || "");
     ok(!band, "1/1 : plus de bandeau des résultats dans 🎮 Jouer (rangé le 28/12/2026)" + tag, band);
     await p.evaluate(() => { jxChoisirOnglet("stats"); rendreTrophees(); }); await p.waitForTimeout(800); ok(await p.evaluate(() => !document.querySelector("#vn-stats") && !!document.querySelector('[data-jx27-n26="1"]')), "1/1 : « 🎮 Saison 2027 » : plus rien de Noël, il est rangé dans « 🎄 Noël 2026 »" + tag); await p.click('[data-jx27-n26="1"]'); await p.waitForTimeout(800); await p.evaluate(() => scrollTo(0, 0));
-    const st = await p.evaluate(() => { const s = document.querySelector("#vn-stats"); return s ? { t: s.innerText, pod: s.querySelectorAll(".vn-pod figure").length, haut: s.getBoundingClientRect().top < innerHeight } : null; });
-    ok(!!st && st.pod === 3 && /jeu de Noël préféré/.test(st.t) && st.haut, "1/1 : 🎮 Jeux › 📊 🏆 Classement › 🎄 Noël 2026 : le podium du vote et le classement en %, en haut" + tag, st);
+    const st = await p.evaluate(() => { const s = document.querySelector("#vn-stats"); return s ? { t: s.innerText, pod: s.querySelectorAll(".vn-pod figure").length, apres: !!(document.querySelector("#v-trophees .jxc").compareDocumentPosition(s) & 4), haut: s.getBoundingClientRect().top < innerHeight } : null; });
+    ok(st && st.apres, "🎄 Noël 2026 : le classement d'abord, le vote du jeu préféré après (v24.84)", st);
+    ok(!!st && st.pod === 3 && /jeu de Noël préféré/.test(st.t), "1/1 : 🎮 Jeux › 📊 🏆 Classement › 🎄 Noël 2026 : le podium du vote et le classement en %" + tag, st);
     ok(!(await deborde("#v-trophees")(p)).length, "1/1 : Stats, rien ne déborde" + tag, await deborde("#v-trophees")(p));
     await p.evaluate(() => { const s = document.querySelector("#vn-stats"); if (s) s.scrollIntoView({ block: "start" }); }); await p.waitForTimeout(200);
     await p.screenshot({ path: OUT + "/8-stats" + suf + ".png" });

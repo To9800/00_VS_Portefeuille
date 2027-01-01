@@ -144,7 +144,7 @@ const deborde = p => p.evaluate(() => document.documentElement.scrollWidth > inn
         poleBas: pole ? Math.round(pole.getBoundingClientRect().bottom + scrollY) : null, bientot: bt ? { ouvert: bt.open } : null, vieuxBientot: !!v.querySelector(":scope .s-corps > .bientot") }; });
     if (tag === "20/1/2027") {
       ok(/Cartes à poser (jusqu'au 31\/01|· dernier jour) · révélation le 1er/.test(s.fen) && s.pel, tag + " : en haut, une ligne « 🃏 Cartes à poser jusqu'au 31/01 · révélation le 1er » (qui a posé : en la touchant) « " + s.fen.trim() + " »");   // 🧹 12/12/2026 (Théo) : la fenêtre tient sur une ligne
-      ok(s.pg && s.df && /Février 2027|février 2027/i.test(s.rm), tag + " : la carte du mois de février : piège et défi");
+      ok(s.pg && s.df && /février · le mois prochain/i.test(s.rm), tag + " : la carte du mois de février : piège et défi");
       ok(!s.stgp && !/escaliers|couloirs se referment/.test(s.stgp), tag + " : plus de bloc du circuit dans la fenêtre (il est dans « Le mois prochain »), ni de phrase d'ambiance");
       ok(s.apresH === "main-cartes" && s.qr && s.cartes >= 4, tag + " : « Mes cartes » sans paragraphe d'explication, le « ? » est là (" + s.apresH + ")");
       ok(s.prono && s.poleBas !== null, tag + " : la carte du pronostic (et sa pole) gardée (bas de la carte à " + s.poleBas + " px)");

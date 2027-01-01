@@ -806,7 +806,7 @@ function htmlCartes(y) {
     // Théo, 26/11 : plus de paragraphe d'explication sous « Mes cartes » : le petit « ? » du titre ouvre la fiche « Les cartes » (reste seulement la note de l'aperçu admin)
     (ap ? '<p class="info">Aperçu : choisis le mois avec les puces ci-dessous ; rien n\'est envoyé.</p>' : "") +
     (ap ? '<div class="gp-mois">' + etapesGP(y).slice(1).map(x => '<button type="button" data-gpcible="' + x.k + '" aria-pressed="' + (x.k === kOuvert) + '">' + esc(moisCourt(x.k)) + "</button>").join("") + "</div>" : "") +
-    '<div class="main-cartes">' + main.map(tuile).join("") + "</div>" + action + htmlProno(y, kOuvert) + htmlRival(y, kOuvert);
+    '<div class="main-cartes">' + main.map(tuile).join("") + "</div>" + action + htmlProno(y, kOuvert) + (kOuvert === y * 100 + 1 ? htmlRival(y, kOuvert) : "");   // v24.85 (Théo, 01/01/2027) : ici seulement pour CHOISIR son rival ; ensuite l'affiche est tout en bas du Stand
 }
 /* ---------- Rappels : tant que ta carte du mois n'est pas posée, on te le dit partout ---------- */
 function aujNum() { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
@@ -1024,14 +1024,20 @@ function htmlCartesDuMois(y) {
     return '<div class="cm-bloc"><h3 class="s-h3">Cartes ' + esc(deMois(moisLong(kc))) + " <small>posées par chacun</small></h3>" + tuiles + htmlHistCartes(y, kc, noms, ini) + "</div>";
   } catch (e) { return ""; }
 }
-/** v22.38 · cartes ET pronostics du mois kc : une ligne par pilote */
+/** v24.85 (Théo, 01/01/2027 : maquette B « par question », « en plus compact ») · cartes ET pronostics du mois kc : pour chaque question, les réponses et les têtes de ceux qui la
+ *  donnent, juste à côté ; gagnant et S&P sur la même ligne, puis les chiffres (avec les prénoms : la légende des têtes), puis les cartes. Avant : une ligne par pilote (v22.38) */
 function htmlCartesProno(y, kc, l, noms, ini) {
-  const lignes = '<ul class="cm-l">' + l.map(x => '<li><span class="cm-l-av">' + avatar(x.nom) + '</span><div class="cm-l-d"><div class="cm-l-h"><b class="cm-n">' + esc(x.nom) + "</b>" +
-      (x.cd ? '<span class="cm-l-c">' + x.cd.ico + " " + esc(x.cd.nom) + (x.cible ? " <small>→ " + esc(x.cible) + "</small>" : "") + "</span>" : '<span class="cm-l-c vide">pas de carte</span>') +
-      (x.cb ? '<span class="cm-plus">+ ' + x.cb.ico + " " + esc(x.cb.nom) + "</span>" : "") + (x.duel ? '<span class="cm-plus">⚔️ ' + esc(x.duel) + "</span>" : "") + "</div>" +
-      (x.pr ? '<span class="cm-pr" aria-label="' + esc(textePronoLong("Pronostic de " + x.nom, x.pr, null)) + '">' + textePronoCourt(x.pr).map(t => "<i>" + esc(t) + "</i>").join("") + "</span>" : '<span class="cm-pr vide">🔮 pas de pronostic</span>') + "</div></li>").join("") + "</ul>" +
-    '<p class="cm-pr-leg">🔮 qui gagne le mois · 📈 / 📉 le S&P passe-t-il +1 % ? · 🅿️ son chiffre (pole)</p>';
-  return '<div class="cm-bloc"><h3 class="s-h3">' + esc(moisLong(kc)) + " <small>cartes et pronostics de chacun</small></h3>" + lignes + htmlHistCartes(y, kc, noms, ini) + "</div>";
+  const tetes = ns => '<span class="cq-ts" role="img" aria-label="' + esc(ns.join(", ")) + '">' + ns.map(n => avatar(n)).join("") + "</span>";
+  const groupes = (L, cle) => { const m = new Map(); L.forEach(x => { const c = cle(x); if (!m.has(c)) m.set(c, []); m.get(c).push(x.nom); }); return [...m].sort((a, b) => b[1].length - a[1].length); };
+  const lignes = g => '<ul class="cq-r">' + g.map(([c, ns]) => "<li><span>" + c + "</span>" + tetes(ns) + "</li>").join("") + "</ul>", bloc = (cls, titre, h) => '<div class="cq-q ' + cls + '"><b class="cq-t">' + titre + "</b>" + h + "</div>";
+  const P = l.filter(x => x.pr), V = P.filter(x => x.pr.v), I = P.filter(x => x.pr.i), N = P.filter(x => typeof x.pr.p === "number").sort((a, b) => b.pr.p - a.pr.p), sans = l.filter(x => !x.pr).map(x => x.nom);
+  const nb = v => (v > 0 ? "+" : v < 0 ? "−" : "") + String(Math.abs(v)).replace(".", ",") + " %", vide = '<p class="cq-vide">personne</p>';
+  const cartes = groupes(l, x => (x.cd ? x.cd.ico + " " + esc(x.cd.nom) + (x.cible ? " <small>→ " + esc(x.cible) + "</small>" : "") : '<i class="cq-vide">Pas de carte</i>') + (x.cb ? " <small>+ " + x.cb.ico + " " + esc(x.cb.nom) + "</small>" : "") + (x.duel ? " <small>⚔️ " + esc(x.duel) + "</small>" : ""));
+  const h = '<div class="cq">' + bloc("", "🔮 Qui gagne le mois ?", V.length ? lignes(groupes(V, x => esc(x.pr.v))) : vide) +
+    bloc("", "📈 S&amp;P à plus de +1 % ?", I.length ? lignes(groupes(I, x => x.pr.i === "h" ? '<b class="cq-oui">Oui</b>' : '<b class="cq-non">Non</b>')) : vide) +
+    (N.length ? bloc("large", "🅿️ Son chiffre du mois", '<ul class="cq-p" style="--n:' + Math.max(N.length, 3) + '">' + N.map(x => "<li>" + avatar(x.nom) + "<small>" + esc(x.nom) + "</small><b>" + nb(x.pr.p) + "</b></li>").join("") + "</ul>") : "") +
+    bloc("large cq-c", "🃏 Les cartes posées", lignes(cartes)) + (sans.length ? '<p class="cq-vide large">Pas de pronostic : ' + esc(sans.join(", ")) + "</p>" : "") + "</div>";
+  return '<div class="cm-bloc"><h3 class="s-h3">' + esc(moisLong(kc)) + " <small>cartes et pronostics de chacun</small></h3>" + h + htmlHistCartes(y, kc, noms, ini) + "</div>";
 }
 /* ---------- 🔓 « Tout le monde a joué » (Théo, 17/12/2026) : cartes et pronostics dévoilés avant le 1er, puis les pronostics avec ✓ / ✗ une fois le mois compté ---------- */
 /** le détail d'un pronostic compté : relu dans le calcul du championnat (m = le mois calculé), rien n'est recalculé : { v, i, p } = points de chaque question */
@@ -1144,6 +1150,7 @@ function htmlStand(y) {
   const kRm = k || (m => m && Math.floor(m / 100) === y ? m : null)(moisAMettreEnAvant());
   // J8 : du 20 au 31/12, le Stand de la saison suivante s'ouvre sur ses cartes (le vote des Awards reste dans la saison qui finit)
   return (typeof htmlAwards === "function" && (typeof AW === "undefined" || y <= AW.annee || aujNum() >= AW.resultats) ? htmlAwards() : "") + etat + htmlReglesMois(y, kRm) + htmlCartes(y) + (k && !ap ? htmlDevoile5(y, k) : "") + htmlPronosFinis(y) + htmlCartesDuMois(y) + (regleVisible("niveaux") ? '<div><h3 class="s-h3">' + (regleVisible("atelier") ? "Atelier <small>niveau d\'écurie et améliorations</small>" : "Niveau d\'écurie") + "</h3></div>" + htmlAtelier(qui) : "") + htmlProchainement(false, true) +
+    (kCartes(y) === y * 100 + 1 ? "" : htmlRival(y, kCartes(y))) +   // 😈 v24.85 (Théo, 01/01/2027) : l'avis de recherche juste avant la dernière ligne
     '<p class="info">Le Stand : tout ce qui se joue · <a href="#" class="lien-regles" data-regles="cartes">Règles des cartes</a></p>';
 }
 function brancherStand(v, y) {

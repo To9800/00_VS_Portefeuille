@@ -308,7 +308,7 @@ function htmlClassementOnglet() {
   if (range && !jxcEn2027()) return haut + ap + '<p class="jx-vide" data-jxb="noel-range">🎮 Le classement des jeux de 2027 commence le 1<sup>er</sup> janvier.</p>' + htmlNoelRange() + bas;
   let M; try { M = jxcEn2027() ? jxcModele27() : jxcModeleNoel(); } catch (e) { return haut + ap + n26 + '<p class="jx-vide" data-jxb="err">Le classement n\'a pas pu s\'afficher.</p>' + bas; }
   setTimeout(jxcCadrer, 0);
-  return haut + ap + n26 + (s27 && JX27.n26 ? voteN() + voteN(true) : "") + htmlJxcEcran(M) + bas;
+  return haut + ap + n26 + htmlJxcEcran(M) + (s27 && JX27.n26 ? voteN() + voteN(true) : "") + bas;   // v24.84 (Théo, 01/01/2027) : 🎄 Noël 2026 : le classement d'abord, le vote du jeu préféré à la fin
 }
 /** le sélecteur défile de côté : la période choisie toujours visible (« 🗓️ Saison », au bout de la ligne, par défaut) */
 function jxcCadrer() {

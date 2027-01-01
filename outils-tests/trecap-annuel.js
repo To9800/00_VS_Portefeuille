@@ -199,7 +199,14 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
           const r = await p.evaluate(M => { const R = MoiRecap.calculer(M, 2026), e = R.envs.filter(x => x.livret); return { g: e.map(x => Math.round(x.gain * 100) / 100), v: e.map(x => x.v1), av: R.interetsAVenir, b: MoiRecap.bandeau(M) }; }, profil(oR));
           ok(r.g.join() === "374,204,236.34" && r.v.join() === "22000,12000,10000" && !r.av.length && /Ton récap 2026 est prêt/.test(r.b), "intérêts retirés le même jour : solde inchangé, gain compté, récap proposé dès le 2 janvier", r); }
         const x = await p.evaluate(M => { const R = MoiRecap.calculer(M, 2026); return { av: R.interetsAVenir, b: MoiRecap.bandeau(M) }; }, M4);
-        ok(x.av.join() === "Livret A" && x.b === "", q + " · intérêts du Livret A pas encore saisis : pas de bandeau avant le 15 janvier", x); }
+        ok(x.av.join() === "Livret A" && /Ton récap 2026 est prêt/.test(x.b), q + " · intérêts du Livret A pas encore saisis : bandeau dès janvier quand même, le récap le dit (v24.90)", x); }
+      { // v24.90 : un compte d'épargne fermé dans l'année (onglet Archives) : 50 000 € retirés + 300 € d'intérêts, jamais « −50 000 € gagnés »
+        const fer = (M, avec) => { const X = JSON.parse(JSON.stringify(M)), s = d => d < "2026-05-11" ? 50000 : 0; X.moisParMois.forEach(r => { if (typeof r.epargne === "number") r.epargne += s(String(r.mois).slice(0, 10)); });
+          if (avec) X.epargneMois.fermes = { noms: ["Vieux compte"], flux: [["2025-12-31", 50000], ["2026-05-11", -50300]], rows: X.epargneMois.rows.map(r => [r[0], s(r[0])]) }; return X; };
+        const z = await p.evaluate(([a, b, c]) => { const f = M => { const R = MoiRecap.calculer(M, 2026); return { v: R.patrimoine.verse, g: R.patrimoine.gain, f: R.envs.filter(e => e.ferme).map(e => [e.nom, e.gain, e.verse]), et: R.etsi.some(x => x.src.ferme || x.lignes.some(l => (l.t || l.tgt || l.env || {}).ferme)) }; }; return [f(a), f(b), f(c)]; }, [ALEX, fer(ALEX, true), fer(ALEX, false)]);
+        ok(Math.abs(z[1].v - (z[0].v - 50300)) < .01 && Math.abs(z[1].g - (z[0].g + 300)) < .01 && JSON.stringify(z[1].f) === '[["Vieux compte (fermé)",300,-50300]]' && !z[1].et, q + " · compte fermé : l'argent sorti est un retrait, ses 300 € d'intérêts comptent", z);
+        ok(z[2].v === null && z[2].g === null, q + " · sans le détail du compte fermé (ancien fichier) : pas de partage inventé", z[2]); }
+      { const v = await p.evaluate(M => { localStorage.setItem("versus.moi.recapVu", JSON.stringify({ [String(localStorage.getItem("versus.moi.api") || "").slice(-24)]: [2026] })); const b = MoiRecap.bandeau(M); localStorage.removeItem("versus.moi.recapVu"); return b; }, ALEX); ok(/Ton récap 2026/.test(v), q + " · l'aperçu de décembre déjà ouvert ne cache plus le bandeau"); }
       ok(JSON.stringify(await p.evaluate(M => MoiRecap.annees(M, new Date("2026-12-10T10:00:00")), ALEX)) === "[2025]", q + " · le 10/12/2026 : pas de récap 2026 (année pas finie)");
     }
     // bandeau sur Aujourd'hui

@@ -1875,22 +1875,11 @@ function seanceProposee() {
 /* Théo, 19/11 : plus de bandeau « Voir la semaine ». « Jour » montre tout seul la dernière séance quand la bourse n'a pas encore bougé
    aujourd'hui (nuit, week-end : fini le « ■ 0 € · 0,00 % »), et la pastille « Jour | 5 j » de la carte passe aux 5 dernières séances
    (semaine glissante : « 1 semaine » de Perf lignes). Le choix est gardé sur l'appareil (PREF.var5). Rien n'est écrit : c'est une vue. */
-/* v24.89 (Théo, 01/01/2027 : « le jour affiche le jour en cours, pas un jour précédent, que tout soit cohérent ») : la vue « dernière séance » ne remplace plus « Jour ».
-   Pas encore de séance aujourd'hui → la carte le dit (« Bourse fermée aujourd'hui »), sans chiffre de la veille ni « 0 € · 0,00 % » ; les jours d'avant : « 5 j ». */
-function mVide(m) {
-  const c = JSON.parse(JSON.stringify(Object.assign({}, m, { historique: null }))); c.historique = m.historique; c.__vide = true;
-  (c.groupes || []).forEach(g => { g.lignes.forEach(l => { if (!l.especes) { l.pct = null; l.jour = null; delete l.attente; } }); if (g.total) { g.total.jour = null; g.total.pct = null; } });
-  c.synthese = Object.assign({}, c.synthese, { jour: null, jourPct: null, jourLibelle: "" }); return c;
-}
+/* v24.90 (Théo, 01/01/2027 : « normalement il y a au moins ce qui est écrit sur la dernière clôture, et le Bitcoin fonctionne tout le temps ») : bourse fermée → « Jour »
+   montre la dernière clôture, datée dans le titre, et la crypto en direct ; dès qu'une ligne bouge aujourd'hui, tout passe au jour en cours. (v24.89, quelques heures : rien du tout, trop vide.) */
+function modeSeance() { return seanceProposee(); }
 /** la bourse de Paris est-elle dans ses heures d'ouverture, un jour de séance ? */
 function parisOuvert() { const n = new Date(), mn = n.getHours() * 60 + n.getMinutes(); return !!(n.getDay() % 6) && !ferie(isoJour(n), "paris") && mn >= 540 && mn < 1050; }
-/** la prochaine ouverture de Paris : « à 9 h » (aujourd'hui) ou « lun. 04/01 à 9 h » */
-function prochaineOuverture() {
-  const n = new Date(), d = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 12), ouvre = x => x.getDay() % 6 && !ferie(isoJour(x), "paris");
-  if (ouvre(d) && n.getHours() < 9) return "à 9 h";
-  do d.setDate(d.getDate() + 1); while (!ouvre(d));
-  return JOURS_C[d.getDay()] + " " + frDate(isoJour(d)).slice(0, 5) + " à 9 h";
-}
 const PERIODES_J = { "5j": ["s1", "5 j", "5 séances"], "1m": ["m1", "1 M", "1 mois"], "6m": ["m6", "6 M", "6 mois"], "ytd": ["ytd", "YTD", "depuis janvier"], "1a": ["a1", "1 an", "1 an"], "tout": ["tout", "Tout", "depuis le début"] };   // lot 63 (Théo) : + « Tout » = depuis la 1re ligne de l'historique   // v17.23 (Conseil) : Jour | 5 j | 1 M | 6 M | Janv. | 1 an
 function periodeJ() { const p = PREF.varP || (PREF.var5 === true ? "5j" : null); return p && PERIODES_J[p] && seanceDu() ? p : null; }
 const JOURS_C = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
@@ -1961,7 +1950,7 @@ function mSeance(m, cinq) {
       const v = p ? (cinq ? p[PERIODES_J[cinq][0]] : (p.seanceDu && dSeance && p.seanceDu < dSeance ? null : p.seance)) : null;   // 5 j : « 1 semaine » de Perf lignes ; v18.4 : jamais la variation d'une séance plus ancienne présentée comme la dernière
       let w = cinq === "tout" ? (ok(l.pvPct) ? l.pvPct : null) : v;   // lot 63 : « Tout » = chaque ligne depuis son achat (sa plus-value en %)
       if (typeof w !== "number" && cinq) w = proxyPer(l.code, cinq);   // v17.85 (Théo) : GOLD sans historique Google → l'historique de la case « Or non couvert »
-      if (typeof w === "number") { l.pct = w; l.jour = (l.valeur || 0) * w / (1 + w); } else if (cinq || (p && p.seanceDu && dSeance && p.seanceDu < dSeance)) { l.pct = null; l.jour = 0; }
+      if (typeof w === "number") { l.pct = w; l.jour = (l.valeur || 0) * w / (1 + w); } else if (cinq || (p && p.seanceDu && dSeance && p.seanceDu < dSeance)) { l.pct = null; l.jour = 0; if (!cinq && typeof p.seance === "number") l.attente = p.seanceDu; }   // v24.90 : sa propre dernière séance, en gris et datée (pas comptée)
       j += l.jour || 0; });
     if (g.total) { g.total.jour = j; const base = (g.total.valeur || 0) - j; g.total.pct = base ? j / base : 0; }
     tot += j;
@@ -2553,8 +2542,8 @@ function htmlJour() {
   const cinq = periodeJ();
   { const s = M.synthese || {}; LIVEJ = !seanceProposee() && ok(s.jourPct) && Math.abs(s.jourPct) > 1e-9 ? s.jourPct : null; }
   CINQ = cinq === "5j" ? joursCinq() : null; VUEJ = cinq || "jour";
-  const vide = !cinq && seanceProposee(); if (!cinq && !vide) return htmlJourBase();
-  const m0 = M; M = vide ? mVide(m0) : mSeance(m0, cinq);
+  if (!cinq && !modeSeance()) return htmlJourBase();
+  const m0 = M; M = mSeance(m0, cinq);
   try { return htmlJourBase(); } finally { M = m0; }
 }
 /** v24.71 (31/12/2026) : ligne dont le cours du jour n'est pas encore arrivé (ni Google, ni Boursorama ; l.attente = sa dernière séance, SecoursCours.js) : jamais un faux 0,00 % */
@@ -2595,7 +2584,7 @@ function htmlJourBase() {
   const ATT = '<div class="m-hero"><div class="m-hero-t"><span class="eyebrow">' + embHero("Bourse") + "</span></div>" +
     '<div class="m-attente" role="status"><b>⏳ Tes lignes arrivent bientôt.</b><span>Ta bourse s\'affichera ici, au cours du jour, dès que tes lignes (PEA, assurance-vie…) seront saisies dans ton fichier. En attendant, tes statistiques et ton « Mois par mois » viennent de tes relevés du Versus.</span></div></div>';
   return (attente ? ATT : '<div class="m-hero">' +
-      '<div class="m-hero-t"><span class="eyebrow">' + embHero(fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : M.__vide ? "Bourse · aujourd'hui" : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance">Fermée' + (bf.lib ? " · " + esc(bf.lib.slice(-5)) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
+      '<div class="m-hero-t"><span class="eyebrow">' + embHero(fin ? "Patrimoine financier" : v5 ? "Bourse · " + PERIODES_J[VUEJ][2] : bf.ferme ? '<span title="Bourse fermée : les chiffres sont ceux de la dernière séance, la crypto est en direct">' + (parisOuvert() ? "Dernière séance" : "Fermée") + (bf.lib ? " · " + esc(bf.lib.slice(-5)) : "") + "</span>" : 'Bourse aujourd\'hui' + (!majCourte() && heureCours() ? " · " + esc(heureCours()) : "")) + "</span>" +
       /* v17.75 (Théo) : « Bourse fermée » passe dans la ligne du titre (plus de badge à part, −30 px) */
       /* Théo, 19/11 : pastille Jour | 5 j ; v17.23 : rangée de 6 périodes sous le titre (un toucher bascule, le choix reste sur l'appareil) */
       /* lot 62 (Théo, Conseil) : la rangée des périodes descend au pouce (barre flottante, comme Classement et Mois) ; la carte garde le rappel
@@ -2603,13 +2592,12 @@ function htmlJourBase() {
       (finOk ? '<button type="button" class="m-vsmk m-finb" id="m-finb" aria-pressed="' + fin + '" aria-label="' + (fin ? "Montrer la bourse seule" : "Montrer le patrimoine financier (bourse + épargne)") + '" title="Patrimoine financier : bourse + livrets + assurance-vie, sans l\'immobilier. La variation en dessous reste celle de la bourse seule."><span aria-hidden="true">🏦' + (fin ? " ✓" : "") + "</span></button>" : "") +
       '<button type="button" class="m-vsmk" id="m-vsmk" aria-label="Face aux marchés : comparer les courbes" title="Face aux marchés : comparer les courbes"><span aria-hidden="true">📈 ›</span></button></div>' +   // lot 58 : l'ancien bouton large devient une icône (même effet : défiler jusqu'aux Marchés)
       '<div class="m-flaps" role="img" aria-label="' + esc((fin ? "Patrimoine financier " : "") + texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
-      (M.__vide ? '<div class="m-jour m-ferme"><span class="badge big-b flat">' + (parisOuvert() ? "Premiers cours en attente" : "Bourse fermée") + "</span><span>" + (parisOuvert() ? "ils arrivent vers 9 h 20" : "reprise " + prochaineOuverture()) + "</span></div>" :
       '<div class="m-jour"' + (det5 ? ' role="button" tabindex="0" aria-expanded="' + cinqOuvert + '" title="Jour par jour"' : "") + '><span class="badge big-b ' + sens(s.jour) + '">' + fleche(s.jour) + " " + eur(s.jour, 0, true) + " · " + pct(s.jourPct, 2) + "</span>" +
-        "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse" + (attend ? " · " + attend + " en attente" : "")) + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>") +
+        "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse" + (attend && !M.__seance ? " · " + attend + " en attente" : "")) + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
       (det5 ? htmlCinq() : "") +
     "</div>") +
     (attente ? "" : bandeDebut(s)) +
-    (toutes.length >= 3 && !M.__vide ? barres + (!bouge ? '<p class="m-carte-l">' + "Rien n'a encore bougé." + (!v5 && bf.ferme ? " Bourse fermée" + (bf.lib ? " (séance du " + esc(bf.lib) + ")" : "") + "." : "") + "</p>" : "") : "") +   // ✂️ 15/12/2026 : « Du meilleur au pire, en % … » retiré (le titre de la carte dit la période ; la description reste pour le lecteur d'écran)   // lot 27 : sous 3 lignes, la carte n'apprend rien
+    (toutes.length >= 3 ? barres + (!bouge ? '<p class="m-carte-l">' + "Rien n'a encore bougé." + (!v5 && bf.ferme ? " Bourse fermée" + (bf.lib ? " (séance du " + esc(bf.lib) + ")" : "") + "." : "") + "</p>" : "") : "") +   // ✂️ 15/12/2026 : « Du meilleur au pire, en % … » retiré (le titre de la carte dit la période ; la description reste pour le lecteur d'écran)   // lot 27 : sous 3 lignes, la carte n'apprend rien
     blocSignal() +
     "<div>" +
       '<div class="m-tri"><h2 class="sec">' + (detail ? "Mes lignes" : "Mes enveloppes") + "</h2>" +
@@ -3982,11 +3970,15 @@ function bornesMk(x, per) {
 function varMk(x, per) {   // → { v, du (aaaa-mm-jj de la séance montrée, null = en direct), hebdo }
   const iso = k => String(k).replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3");
   if (!per) {
-    /* v24.89 (Théo, 01/01/2027 : « le jour affiche le jour en cours, pas un jour précédent ») : « Jour » = la séance d'AUJOURD'HUI, sinon « fermé »
-       (bourse fermée, pas encore ouverte, ou cours pas encore reçu). Avant : la dernière séance, avec sa date. Les jours d'avant se lisent dans « 5 j ». */
-    const auj = isoJour(new Date()), c = closMk(x.nom), n = c.v.length;
-    if (typeof x.pct === "number") { const m = /^(\d{2})\/(\d{2})/.exec(x.heure || ""); return !m || auj.slice(5) === m[2] + "-" + m[1] ? { v: x.pct } : { v: null, ferme: true }; }
-    return n > 1 && !c.hebdo && iso(c.d[n - 1]) === auj ? { v: c.v[n - 1] / c.v[n - 2] - 1 } : { v: null, ferme: true };
+    /* v24.90 : « Jour » = la séance en cours ; pas encore de séance aujourd'hui → la dernière clôture, datée (crypto : en direct, 24 h sur 24).
+       Clôture plus récente que la variation reçue (« Or » : Google resté au 30/12, courbe au 31/12), ou variation figée à 0 : la tuile prend le bout de sa courbe. */
+    const c = closMk(x.nom), n = c.v.length, auj = isoJour(new Date()), dC = n > 1 && !c.hebdo ? iso(c.d[n - 1]) : "", clot = () => ({ v: c.v[n - 1] / c.v[n - 2] - 1, du: dC === auj ? null : dC });
+    if (typeof x.pct === "number") {
+      const m = /^(\d{2})\/(\d{2})/.exec(x.heure || ""), a = new Date(), y = m && +m[2] > a.getMonth() + 1 ? a.getFullYear() - 1 : a.getFullYear(), d = m ? y + "-" + m[2] + "-" + m[1] : null;
+      if (d && d !== auj && dC && !CRYPTO_MK.includes(x.nom) && (dC > d || (dC === d && x.pct === 0))) return clot();
+      return { v: x.pct, du: d && d !== auj ? d : null };
+    }
+    return dC ? clot() : { v: null };
   }
   const B = bornesMk(x, per), c = B.c, n = B.n; if (B.vide) return { v: null };
   let v = c.v[n - 1] / c.v[B.i0] - 1; if (B.enDirect) v = (1 + v) * (1 + x.pct) - 1;
@@ -4016,19 +4008,19 @@ function txtBase(d0, per, hebdo) {
 function htmlMarches() {
   const m = marchesMoi(), per = PERIODES_J[VUEJ] ? VUEJ : null;
   const vs = m.jour.map(x => varMk(x, per)), bourse = i => !CRYPTO_MK.includes(m.jour[i].nom), dus = vs.filter((r, i) => bourse(i) && r.du).map(r => r.du).sort(), duMax = dus[dus.length - 1], tous = vs.every((r, i) => r.du || r.v === null || !bourse(i));
-  const ouvertes = per ? [] : m.jour.filter((x, i) => bourse(i) && vs[i].v !== null && x.heure).map(x => x.heure).sort(), hv = ouvertes[ouvertes.length - 1];
-  const sous = per ? PERIODES_J[per][2] + (vs.some(r => r.hebdo) ? " (≈ d'après les cours de la semaine)" : "") : hv ? "cours du " + esc(hv.replace(" ", " à ").replace(":", " h ")) : vs.some((r, i) => bourse(i) && r.ferme) ? "bourses fermées" : "";
-  // v24.89 : sur une période, la date (« au 30/12 ») seulement sur un marché en retard sur les autres bourses (la crypto cote tous les jours, elle ne compte pas)
+  const ouvertes = per ? [] : m.jour.filter((x, i) => bourse(i) && vs[i].v !== null && !vs[i].du && x.heure).map(x => x.heure).sort(), hv = ouvertes[ouvertes.length - 1];
+  const sous = per ? PERIODES_J[per][2] + (vs.some(r => r.hebdo) ? " (≈ d'après les cours de la semaine)" : "") : hv ? "cours du " + esc(hv.replace(" ", " à ").replace(":", " h ")) : duMax ? (bourseFermee().ferme && !parisOuvert() ? "Fermée · séance du " : "dernière séance · ") + frDate(duMax).slice(0, 5) : "";
+  // v24.89 : la date (« au 30/12 ») seulement sur un marché en retard sur les autres bourses (la crypto cote tous les jours, elle ne compte pas)
   const marque = (r, i) => r.du && bourse(i) && (!tous || r.du !== duMax) ? "<small>au " + frDate(r.du).slice(0, 5) + "</small>" : "";
   /* lot 62 c (Théo) : plus de grille de 12 cases (doublon) : une pastille par marché = son % sur la période de la barre du bas ET l'interrupteur de sa courbe
      (pleine = affichée, pointillée = masquée) ; un toucher long = la courbe de ce marché seul */
   const noms = m.series.map(x => x.nom), S = mkVisibles(noms), fm = fenMoi(perCourbe()), pm = (M.synthese || {}).jourPct;   // lot 63 : le % de la carte du haut, pour la même période
-  const moi = fm ? '<button type="button" class="chip m-mk-moi' + (moiVisible() ? " on" : "") + '" data-mk-moi="1" aria-pressed="' + moiVisible() + '" style="--mkc:var(--ink)"><i></i><span>' + NOM_MOI + '</span><b class="' + sens(pm) + '">' + (ok(pm) ? pct(pm, per && per !== "5j" ? 1 : 2) : !per && M.__vide ? '<small class="m-mk-f">fermé</small>' : "—") + "</b></button>" : "";
+  const moi = fm ? '<button type="button" class="chip m-mk-moi' + (moiVisible() ? " on" : "") + '" data-mk-moi="1" aria-pressed="' + moiVisible() + '" style="--mkc:var(--ink)"><i></i><span>' + NOM_MOI + '</span><b class="' + sens(pm) + '">' + (ok(pm) ? pct(pm, per && per !== "5j" ? 1 : 2) : "—") + "</b></button>" : "";
   return '<div class="m-mk"><div class="m-mk-t"><h2 class="sec">Marchés <small>' + sous + "</small></h2></div>" +
     '<div class="m-mk-chips" role="group" aria-label="Marchés : touche pour afficher ou masquer la courbe, toucher long pour la courbe seule">' + moi + m.jour.map((x, i) => { const r = vs[i], k = noms.indexOf(x.nom), on = S.has(x.nom);
       if (PREF.mkTout !== true && !PRIO_MK.includes(x.nom) && !on) return "";   // v20.35 : rangé derrière « + N autres »
       const vk = volMk(x.nom);
-      return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : r.ferme ? '<small class="m-mk-f">' + (parisOuvert() && !/^(Nasdaq ×3|Semis ×3|Or couvert €)$/.test(x.nom) ? "en attente" : "fermé") + "</small>" : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
+      return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
     '<div class="m-mk-panneau" id="m-mk-panneau">' + panneauMarche() + "</div></div>";
 }
 /** lot 63 (Théo) : « Mon portefeuille » dans les courbes : l'indice de l'historique (versements neutralisés), mêmes bornes que les marchés ;

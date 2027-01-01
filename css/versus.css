@@ -6520,7 +6520,7 @@ html.calme .vote-plein .aw-pied .btn.acc:not([disabled]) { animation: none; }
 .cj-h b { font: italic 800 18px/1.15 var(--f-display); letter-spacing: .02em; text-transform: uppercase; } .cj-h small { color: var(--ink-2); font-size: 12.5px; white-space: nowrap; }
 .cj-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .cj-c { all: unset; box-sizing: border-box; position: relative; isolation: isolate; height: 128px; min-width: 0; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, #2A3342, #161C26); color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 2px 8px rgba(0,0,0,.16); -webkit-tap-highlight-color: transparent; }
-.cj-c.cj-1, .cj-c.cj-s { grid-column: 1 / -1; } .cj-c.cj-1 { height: 158px; } .cj-c.cj-s { height: 112px; }
+.cj-c.cj-1, .cj-c.cj-2, .cj-c.cj-s { grid-column: 1 / -1; } .cj-c.cj-1 { height: 158px; } .cj-c.cj-2 { height: 140px; } .cj-c.cj-s { height: 112px; }
 .cj-c:active { transform: scale(.985); } .cj-c:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .cj-im { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
 .cj-f .cj-im { filter: blur(9px) brightness(.6); inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px); }

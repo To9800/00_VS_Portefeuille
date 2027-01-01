@@ -14,7 +14,8 @@ function banniereBilan() {
   const fin = finGlobale(D, 0); if (!fin || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : bilan et récap attendent la course
   const now = new Date(), y = now.getFullYear() - 1;
   if (now.getMonth() !== 0 || now.getDate() > 15 || !anneesBilan().includes(y)) return banniereRecap();
-  return '<div class="bilan-pret"><div><b>🎁 Le bilan ' + y + " est prêt</b><small>Podium, champions, records, duels : l'année en " + "quelques écrans.</small></div>" +
+  if (Number(stock.get("versus.bilanVu") || 0) >= y) return banniereRecap();   // v24.83 (Théo) : une fois ouvert, il rejoint les bilans (Mois › Bilans › Annuel), sur tous les appareils (js/memoire.js)
+  return '<div class="bilan-pret"><div><b>🎁 Le bilan ' + y + " est prêt</b><small>Podium, champions, records, duels. Ensuite, il sera rangé dans Mois › Bilans.</small></div>" +
     '<button class="wr-btn" type="button" data-bilan="' + y + '" style="background:var(--accent);color:#fff">Ouvrir</button></div>';
 }
 /* ---------- Premier millionnaire : badge unique, le goal ultime du groupe ---------- */
@@ -204,6 +205,8 @@ function diapos(b) {
 function ouvrirBilan(y) {
   const b = bilanAnnee(y);
   if (!b.st.length) { toast("Pas assez de relevés pour le bilan " + y + "."); return; }
+  if (Number(stock.get("versus.bilanVu") || 0) < y) stock.set("versus.bilanVu", String(y));
+  { const c = document.querySelector("#v-classement .bilan-pret"); if (c && c.querySelector('[data-bilan="' + y + '"]')) { c.remove(); ETAT.bilans = "annuel"; garder(); } }
   ouvrirDiapos("Versus · " + y, diapos(b));
 }
 /* Diaporama plein écran (bilans annuels, récaps du mois, bilan privé) : toucher à droite = suivant, à gauche = précédent */

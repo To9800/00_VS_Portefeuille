@@ -87,7 +87,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
   ok(Object.values(S).every(s => s.fin) && S.epice.chrono < S.gourmand.chrono && S.gourmand.chrono < S.parfait.chrono && S.parfait.chrono < S.moyen.chrono && S.bon.chrono < S.moyen.chrono && S.moyen.chrono < S.debutant.chrono,
     "tous les pilotes arrivent ; les chronos s'étagent (chemin d'Épice < gourmand < parfait < moyen < débutant)");
   ok(S.parfait.chrono >= 60 && S.parfait.chrono <= 90 && S.bon.chrono >= 60 && S.bon.chrono <= 90 && S.epice.chrono >= 55, "une bonne course dure entre 60 et 90 s (parfait " + S.parfait.chrono + " s, bon " + S.bon.chrono + " s ; le meilleur possible ≈ " + S.epice.chrono + " s)");
-  const deg = t => Math.round(Math.min(200, Math.max(20, (100 - t) * 5))), cinq = n => 5 * deg(S[n].chrono);
+  const deg = t => Math.round(Math.max(20, (100 - t) * 5)), cinq = n => 5 * deg(S[n].chrono);
   ok(cinq("debutant") < 600 && cinq("parfait") >= 600, "le Baron (600 points de vie) : 5 débutants ne le font pas tomber (" + cinq("debutant") + "), 5 bonnes courses oui (" + cinq("parfait") + ")");
   ok(R.pen[0] === 10 && R.pen[1] === 25 && R.pen[2] > 20, "un choc coûte +1 s au début, +2,5 s à la fin, et le ver géant +1 s de plus", R.pen);
   console.log("   valeurs : Épice " + f1(R.vEpice) + " s, proie " + f1(R.vProie) + " s, frénésie " + f1(R.vFren) + " s, chemin d'Épice " + f1(R.vRacc) + " s  (courses " + R.ref.join(" / ") + ")");

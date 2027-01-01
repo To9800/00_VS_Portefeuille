@@ -111,12 +111,12 @@ async function capture(p, sel, nom) {
     const { ctx, p, err } = await page(b, "2027-01-02T10:00:00", () => donnees("Kévin", pubJan, ksDec), sombre);
     await auStand(p);
     const r = await p.evaluate(() => { const bl = document.querySelector(".cm-bloc"); if (!bl) return null;
-      return { h: bl.querySelector(".s-h3").textContent, t: [...bl.querySelectorAll(".cm-l li")].map(li => li.querySelector(".cm-n").textContent + "=" + [...li.querySelectorAll(".cm-pr i")].map(i => i.textContent).join("/")), leg: !!bl.querySelector(".cm-pr-leg"), pts: bl.querySelectorAll(".cm-l .cm-pr-pts").length,
-        largeur: [...bl.querySelectorAll(".cm-pr i")].some(i => i.scrollWidth > i.clientWidth + 1 && !/…/.test(i.textContent)), deb: document.documentElement.scrollWidth > 390 }; });
+      return { h: bl.querySelector(".s-h3").textContent, t: [...bl.querySelectorAll(".cq-q")].map(q => q.querySelector(".cq-t").textContent + " " + [...q.querySelectorAll(".cq-r li")].map(l => l.firstElementChild.textContent.trim() + "=" + l.querySelector(".cq-ts").getAttribute("aria-label")).concat([...q.querySelectorAll(".cq-p li")].map(l => l.querySelector("small").textContent + "=" + l.querySelector("b").textContent)).join("/")), leg: (bl.querySelector("p.cq-vide") || {}).textContent, pts: bl.querySelectorAll(".cq .cm-pr-pts").length,
+        largeur: [...bl.querySelectorAll(".cq-q, .cq li")].some(i => i.scrollWidth > i.clientWidth + 1 && !/…/.test(i.textContent)), deb: document.documentElement.scrollWidth > 390 }; });
     if (!sombre) {
-      ok(r && JSON.stringify(r.t) === JSON.stringify(["Théo=🔮 Kévin/📈 +1 % oui/🅿️ +1,5 %", "Kévin=🔮 Théo/📉 +1 % non", "Clément=", "Devlin=🔮 Devlin/📈 +1 % oui/🅿️ −0,5 %", "Nicolas="]),
+      ok(r && JSON.stringify(r.t.slice(0, 3)) === JSON.stringify(["🔮 Qui gagne le mois ? Kévin=Théo/Théo=Kévin/Devlin=Devlin", "📈 S&P à plus de +1 % ? Oui=Théo, Devlin/Non=Kévin", "🅿️ Son chiffre du mois Théo=+1,5 %/Devlin=−0,5 %"]) && !r.largeur,
         "02/01 : le pronostic de chacun dans « Cartes de janvier » " + JSON.stringify(r && r.t));
-      ok(r && r.leg && r.pts === 0, "02/01 : légende présente, pas de points (mois pas fini)");
+      ok(r && /Pas de pronostic : Clément, Nicolas/.test(r.leg) && r.pts === 0, "02/01 : ceux sans pronostic nommés, pas de points (mois pas fini)");
       ok(r && !r.deb, "02/01 : rien ne déborde à 390 px");
     }
     await capture(p, ".cm-bloc", "revele-02-01-" + (sombre ? "sombre" : "clair"));
@@ -129,11 +129,11 @@ async function capture(p, sel, nom) {
     await p.evaluate(() => { const d = document.querySelector(".cm-hist"); if (d) d.open = true; });
     const r = await p.evaluate(() => { const bl = document.querySelector(".cm-bloc"); if (!bl) return null; const tr = [...bl.querySelectorAll(".cm-hist tbody tr")].find(z => /janv/i.test(z.querySelector("th").textContent));
       const calc = championnat(2027).mois.find(m => m.k === 202701), pc = calc ? Object.fromEntries(calc.l.filter(x => x.prono).map(x => [x.nom, x.prono.pts])) : null;
-      return { pts: tr ? [...tr.querySelectorAll("td")].map(td => (td.querySelector(".cm-pr-pts") || {}).textContent || "") : null, calc: pc, fev: [...bl.querySelectorAll(".cm-l li")].map(li => [...li.querySelectorAll(".cm-pr i")].map(i => i.textContent).join("/")) }; });
+      return { pts: tr ? [...tr.querySelectorAll("td")].map(td => (td.querySelector(".cm-pr-pts") || {}).textContent || "") : null, calc: pc, fev: [...bl.querySelectorAll(".cq-q")].map(q => q.querySelector(".cq-t").textContent + " " + [...q.querySelectorAll(".cq-r li")].map(l => l.firstElementChild.textContent.trim() + "=" + l.querySelector(".cq-ts").getAttribute("aria-label")).concat([...q.querySelectorAll(".cq-p li")].map(l => l.querySelector("small").textContent + "=" + l.querySelector("b").textContent)).join("/")) }; });
     if (!sombre) {
       ok(r && JSON.stringify(r.pts) === JSON.stringify(["🔮+3", "🔮0", "", "🔮+1", ""]), "02/02 : historique de janvier, 🔮+3 (Théo), 🔮0 (Kévin), 🔮+1 (Devlin) " + JSON.stringify(r && r.pts));
       ok(r && r.calc && r.calc.Théo === 3 && r.calc.Kévin === 0 && r.calc.Devlin === 1, "02/02 : mêmes points que le calcul du championnat " + JSON.stringify(r && r.calc));
-      ok(r && r.fev[0] === "🔮 Devlin/📉 +1 % non/🅿️ −0,4 %", "02/02 : le pronostic de février de Théo (révélé le 1er) dans sa tuile " + JSON.stringify(r && r.fev));
+      ok(r && /Devlin=[^\/]*Théo/.test(r.fev[0]) && /Non=[^\/]*Théo/.test(r.fev[1]) && /Théo=−0,4 %/.test(r.fev[2]), "02/02 : le pronostic de février de Théo (révélé le 1er) dans sa tuile " + JSON.stringify(r && r.fev));
     }
     await capture(p, ".cm-bloc", "historique-02-02-" + (sombre ? "sombre" : "clair"));
     errs.push(...err); await ctx.close();

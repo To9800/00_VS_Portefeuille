@@ -1010,7 +1010,7 @@ function vsVerMoteur_() {
    *  (le Baron ne peut pas tomber avant le 8) ; 🎚️ Qui compte (15/12/2026) : éteints de l'admin et un seul pilote sous 10 % retirés, jamais moins de 3 ; il tombe quand les coups comptés font sa vie ET que chacun a enlevé au moins 10 % */
   const BARON_PAR = 98;
   const partB = (coups, mois, jour) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "", part: "", sans: "" }; }
-    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour, undefined, { zeroPasJoue: true }), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: T.sans || "" }; };
+    const P = participationMJ(a, coups.map(c => c.n), BARON_PAR, mois, jour, undefined, { zeroPasJoue: true }), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: typeof sansAbsentMJ === "function" ? sansAbsentMJ(T.sans, P.sans || [], P.sansTrophee || [], P.qui.length, mois).texte : T.sans || "" }; };
   function etatBaron() {
     const moi = meilleurConnu();
     if (apercu()) {   // aperçu admin : les coups des autres sont inventés (c'est écrit), le mien est celui de l'aperçu

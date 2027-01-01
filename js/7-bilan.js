@@ -9,7 +9,7 @@ function anneesBilan() {
   const ks = moisVerdict(0);
   return [...new Set(ks.map(k => Math.floor(k / 100)))].filter(y => ks.includes(y * 100 + 12) && verdictMois(0, y * 100 + 12).complet);
 }
-/** rien = la bannière du Classement (bilan, sinon le récap du mois) ; seul = le bilan de l'année uniquement (📅 Mois, v24.78, Théo 01/01/2027 : « les gens ne regardent pas forcément l'onglet classement ») */
+/** rien = la bannière du Classement (bilan, sinon le récap du mois) ; seul = le bilan de l'année uniquement (👤 Moi, moi.js, v24.78, Théo 01/01/2027 : « les gens ne regardent pas forcément l'onglet classement ») */
 function banniereBilan(seul) {
   const fin = finGlobale(D, 0); if (!fin || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : bilan et récap attendent la course
   const now = new Date(), y = now.getFullYear() - 1;
@@ -275,7 +275,7 @@ function rendreMois() {
   const pal = palmares(D, env, i1, i2, fin);   // v21.44 : s'arrête au même mois que le reste (course pas encore vue)
   const gagnees = {}; D.personnes.forEach(p => gagnees[p.nom] = 0); pal.forEach(l => { if (l.vainqueur) gagnees[l.vainqueur]++; });
 
-  v.innerHTML = filtres(true) + banniereBilan(true) +   // v18.5 (Théo) : bilans et récaps tout en bas (on les revoit quand on veut)
+  v.innerHTML = filtres(true) +   // v18.5 (Théo) : bilans et récaps tout en bas (on les revoit quand on veut)
     (typeof noteRideau === "function" ? noteRideau() : "") + (typeof noteD27 === "function" ? noteD27(fin) : "") + '<div class="periode">' + esc(textePeriode(deb || null, fin, ks.length)) + "</div>" +
     palmaresMois(env, deb, fin, ks) +
     htmlHistoires(env, deb, fin, ks) +   // v21.47 (Théo) : les histoires de la saison (records, duels)

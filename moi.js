@@ -1603,13 +1603,16 @@ function suivrePt(f, k, env, codes) {   // codes : les fonds dans l'ordre des ca
   if (b && b.k === k && b.env === env && b.codes === codes) Object.keys(b.v).forEach(id => { const i = f.querySelector("#" + id); if (i && i.value !== b.v[id]) { i.value = b.v[id]; i.dispatchEvent(new Event(i.type === "date" ? "change" : "input")); } });
   f.addEventListener("input", noter); f.addEventListener("change", noter);
 }
+/** 🎁 « Le bilan 2026 est prêt » (js/7-bilan.js), aussi en haut de Moi, fichier relié ou pas (v24.78, Théo, 01/01/2027) */
+function bilanGroupe() { try { return typeof banniereBilan === "function" && typeof D !== "undefined" && D && D.personnes ? banniereBilan(true) : ""; } catch (e) { return ""; } }
+function brancherBilanGroupe(v) { v.querySelectorAll(".bilan-pret [data-bilan]").forEach(b => b.addEventListener("click", () => ouvrirBilan(+b.dataset.bilan))); }
 function rendre() {
   reprendrePt();
   injecterStyle(); try { ixCacher(); } catch (e) { /* v21.43 : la bulle d'un graphique ne survit pas à un redessin */ }
   const v = document.getElementById("v-moi"); if (!v) return;
   v.style.setProperty("--mc", couleurMoi()); v.classList.remove("m-flot");
   { const th = M ? themeActif() : null; v.classList.toggle("th", !!(th && th[3])); v.classList.toggle("th-vivant", !!(th && th[4] === "vivant")); if (th && th[3]) v.style.setProperty("--th-fond", th[3]); else v.style.removeProperty("--th-fond"); }
-  if (!configure()) { v.innerHTML = ecranConnexion(); brancherConnexion(v); return; }
+  if (!configure()) { v.innerHTML = bilanGroupe() + ecranConnexion(); brancherConnexion(v); brancherBilanGroupe(v); return; }
   if (stock.get(K.refus)) {
     v.innerHTML = '<div class="m-vide"><div class="m-flaps" aria-hidden="true">' + flaps("MOI", false) + '</div><p>🔑 Ton fichier a refusé la clé de ce téléphone.</p><p class="info">' + "La clé enregistrée ici ne correspond plus à celle de ton fichier." + ' Elle est gardée : si c\'était un raté passager, « Réessayer » suffit ; sinon, remets ta clé dans Réglages › Mon fichier.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" type="button" id="m-reessayer">Réessayer</button><button class="btn" type="button" id="m-connecter">Changer la clé</button></div></div>';
@@ -1633,10 +1636,11 @@ function rendre() {
   const bandeauAncien = SRC === "cache" ? '<div class="demo-band">' + (enCours ? "Mise à jour de ton fichier…" : erreur ? "Ton fichier n'a pas répondu (" + esc(String(erreur).replace(/\.$/, "")) + ") · chiffres de la dernière ouverture" + (ageCopie() ? " (" + ageCopie() + ")" : "") + "." : "Chiffres de la dernière ouverture · mise à jour…") + " <small>" + esc(M.majTexte || "") + "</small></div>" : "";
   v.innerHTML =
     '<div class="seg m-onglets" role="tablist" aria-label="Moi">' + ONGLETS.map(([k, l]) => '<button type="button" role="tab" data-m-ong="' + k + '" aria-pressed="' + (o === k) + '" aria-selected="' + (o === k) + '">' + l + "</button>").join("") + "</div>" +
-    bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
+    (o === "jour" ? bilanGroupe() : "") + bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
     ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: M.simple ? () => sansSigles(htmlStats()) : htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
   installerGlisse();
+  brancherBilanGroupe(v);
   brancherAFaire(v);
   brancherPunaises(v);
   if (window.MoiRecap) MoiRecap.brancher(v, M);   // 📒 récap annuel : bandeau et bouton des bilans

@@ -1007,7 +1007,7 @@ function vsVerMoteur_() {
   }
   /** 08/12/2026 (Théo) puis règle B (15/12/2026) · participation minimum et part plafonnée (= vsMjParticipation_ du serveur, participationMJ de js/9-minijeux.js) :
    *  la vie du Baron vaut 200 par pilote qui compte jusqu'au 10 (1000 à 5), puis 5 de moins chaque jour (475 à 5 le 31) ; jamais moins de 3 qui comptent ; chaque dégât compte en entier (v24.84)
-   *  (le Baron ne peut pas tomber avant le 10) ; v24.84 : la difficulté se règle au serveur seulement (reglage), les nombres de js/9-minijeux.js servent en attendant sa réponse ; 🎚️ Qui compte (15/12/2026) : éteints de l'admin et, à partir du 11, un seul pilote sous 10 % retirés, jamais moins de 3 ; il tombe quand les coups comptés font sa vie ET que chacun a enlevé au moins 10 % */
+   *  (aucune date minimum depuis le 01/01/2027) ; v24.84 : la difficulté se règle au serveur seulement (reglage), les nombres de js/9-minijeux.js servent en attendant sa réponse ; 🎚️ Qui compte (15/12/2026) : éteints de l'admin et, à partir du 11, un seul pilote sous 10 % retirés, jamais moins de 3 ; il tombe quand les coups comptés font sa vie ET que chacun a enlevé au moins 10 % */
   const baronPar = (mois, jour) => { try { const g = !apercu() && SRV && SRV.reglage; if (g && g.pv > 0 && g.mini > 0 && MJ_VRAI_MOIS[SRV.mois]) Object.assign(MJ_VRAI_MOIS[SRV.mois], g); return vraiParMJ(mois, jour === undefined ? jourPlafondMJ(mois) : jour) || 200; } catch (e) { return 200; } };
   const partB = (coups, mois, jour, acquis) => { const a = {}; coups.forEach(c => { a[c.n] = c.d; }); if (typeof participationMJ !== "function") { const t = coups.reduce((x, c) => x + c.d, 0); return { P: { total: t, objectif: BARON_PV, reussi: t >= BARON_PV }, regle: "", manque: "", part: "", sans: "" }; }
     const P = participationMJ(a, coups.map(c => c.n), baronPar(mois, jour), mois, jour, undefined, { zeroPasJoue: true, acquis }), T = participationTextesMJ(P, mois, "le Baron ne peut pas tomber"); return { P, regle: T.regle, manque: T.manque, part: T.part, sans: typeof sansAbsentMJ === "function" ? sansAbsentMJ(T.sans, P.sans || [], P.absents || [], P.qui.length, mois).texte : T.sans || "" }; };
@@ -1044,7 +1044,7 @@ function vsVerMoteur_() {
   /** v24.76 (Théo, 01/01/2027 : « que ça prenne moins de place ») : le Baron en petit sur le Podium (sa barre et ses points de vie) ; les règles et les coups dans sa fiche, au toucher */
   function htmlBaronMini(e) { const max = e.pvMax || BARON_PV;
     return '<span class="ver-ico" aria-hidden="true">👹</span><span class="vb-c"><b>' + (e.battu ? "Baron vaincu !" : "Le Baron") + ' <i class="vb-fl" aria-hidden="true">›</i></b><span class="vb-bar" role="progressbar" aria-label="Vie du Baron" aria-valuemin="0" aria-valuemax="' + max + '" aria-valuenow="' + e.pv + '"><i style="width:' + (clamp(e.pv / max, 0, 1) * 100).toFixed(1) + '%"></i></span><small>' +
-      (e.battu ? "🏆 trophée gagné" : !e.manque && !e.pv ? "🗓️ il tombe le 10" : e.manque ? "🔒 coup manquant" : "❤️ " + e.pv + " / " + max + " · 🎯 " + vraiMoyMJ(max / (e.qui || 5)) + " chacun") + "</small></span>"; }
+      (e.battu ? "🏆 trophée gagné" : e.manque ? "🔒 coup manquant" : "❤️ " + e.pv + " / " + max + " · 🎯 " + vraiMoyMJ(max / (e.qui || 5)) + " chacun") + "</small></span>"; }
   /** ✋ « 23 essais » (texteEssais : js/9-minijeux.js) */
   const essais = n => typeof texteEssais === "function" ? texteEssais(n) : (n > 0 ? n + " essai" + (n > 1 ? "s" : "") : "");
   function htmlCoups(e) {

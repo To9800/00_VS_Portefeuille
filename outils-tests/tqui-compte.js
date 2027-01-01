@@ -188,7 +188,7 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1000);
       const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
       if (tombe) ok(/vaincu/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e), "Baron le 25 : compté sans Kévin (4 pilotes, 560), vaincu" + tag, e);
-      else { ok(!/vaincu/.test(e) && /\b200 \/ 800\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /Il ne peut pas tomber avant le 10/.test(e), "Baron le 7 : 4 × 150 = 600 dégâts, il reste 200 / 800 : il ne peut pas tomber avant le 10" + tag, e);
+      else { ok(!/vaincu/.test(e) && /\b200 \/ 800\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /Jusqu'au 10, il faut 1:00/.test(e), "Baron le 7 : 4 × 150 = 600 dégâts, il reste 200 / 800" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-compte-sans-le-7" + sfx + ".png" }); } }
       ok(!err.length, "Baron : 0 erreur JS" + tag, err); await ctx.close(); }
   }

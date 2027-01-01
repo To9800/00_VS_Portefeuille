@@ -885,10 +885,10 @@ html.anim-aucune .pr-anim { animation: none; }   /* réglage de l'appli « Anima
 .rv2-btn:disabled { opacity: .45; }
 .rv2-etat { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 12px; background: color-mix(in srgb, #2FB57C 14%, var(--panel)); border: 1px solid color-mix(in srgb, #2FB57C 45%, var(--rule)); font: 600 13px/1.35 var(--f-text); color: var(--ink); }
 .rv2-etat > span:nth-child(2) { flex: 1; }
-.rv2-mini { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; color: #3A2410;
-  background: radial-gradient(120% 120% at 50% 0%, #FBEFCF, #EBD3A0 75%); border: 1px solid #C9A46A; }
-.rv2-mini .av { width: 40px; height: 40px; }
-.rv2-mini b { display: block; font: italic 800 14px/1.1 var(--f-display); letter-spacing: .05em; text-transform: uppercase; } .rv2-mini small { font: 600 12px/1.3 var(--f-text); color: #5A3C16; }
+/* v24.86 (Théo, 01/01/2027) : plus de parchemin doré, même thème que les autres tuiles, sur deux petites lignes */
+.rv2-mini { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); }
+.rv2-mini .av { width: 28px; height: 28px; }
+.rv2-mini b { display: block; font: 700 13px/1.25 var(--f-text); } .rv2-mini small { display: block; font: 500 12px/1.25 var(--f-text); color: var(--ink-2); }
 .rv2-mini em { font-style: normal; padding: 5px 8px; border-radius: 999px; background: #15803D; color: #fff; font: 800 12px/1 var(--f-text); white-space: nowrap; } .rv2-mini em.der { background: #6B4516; }
 /* 🔓 « Tout le monde a joué » (Théo, 17/12/2026) : cartes et pronostics dévoilés avant le 1er, verrouillés ; pronostics de chacun, puis ✓ / ✗ */
 .pdv { margin: 16px 0 4px; }
@@ -1575,20 +1575,16 @@ details.ex-bloc > summary .ex-niv small::after { content: " ▾"; } details.ex-b
 .brand small.pastille-releve { flex: none; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 999px; font: 600 11px/1.2 var(--f-text); letter-spacing: .02em; color: var(--ink-2); background: var(--panel); }
 
 /* V15.5 · Règles du mois (circuit, piège, défi) */
-.regles-mois { border-radius: 16px; padding: 12px 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--panel)), var(--panel) 70%); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule)); display: grid; gap: 8px; }
-.regles-mois.compact { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.regles-mois .rm-h { display: flex; align-items: center; gap: 10px; }
-.regles-mois .rm-drap { font-size: 26px; line-height: 1; }
-.regles-mois .rm-h div { flex: 1; min-width: 0; display: grid; }
-.regles-mois .rm-h small { font-size: 11.5px; color: var(--ink-2); letter-spacing: .04em; text-transform: uppercase; }
-.regles-mois .rm-h b { font: italic 800 18px/1.15 var(--f-display); text-transform: uppercase; letter-spacing: .04em; }
-.regles-mois .rm-go { font-size: 22px; color: var(--ink-2); }
-.regles-mois ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.regles-mois li { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.35; }
-.regles-mois li i { font-style: normal; font-size: 17px; line-height: 1.1; flex: none; }
-.regles-mois li b { margin-right: 4px; }
-.regles-mois li.rm-pg { padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--down) 12%, transparent); }
-.regles-mois li.rm-spe { padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 16%, transparent); }
+.regles-mois { border-radius: 14px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--rule); display: grid; gap: 4px; }   /* v24.86 : compacte */
+.regles-mois .rm-h { display: flex; align-items: center; gap: 8px; }
+.regles-mois .rm-drap { font-size: 17px; line-height: 1; width: 20px; text-align: center; flex: none; }
+.regles-mois .rm-h div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.regles-mois .rm-h small { font-size: 12px; color: var(--ink-2); }
+.regles-mois .rm-h b { font: italic 800 15px/1.2 var(--f-display); text-transform: uppercase; letter-spacing: .04em; }
+.regles-mois ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.regles-mois li { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.regles-mois li i { font-style: normal; font-size: 15px; line-height: 1.1; flex: none; width: 20px; text-align: center; }
+.regles-mois li b { margin-right: 4px; color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) { .regles-mois { animation: rm-entre .45s cubic-bezier(.2,.9,.3,1.2) both; } }
 @keyframes rm-entre { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
 .gp-spe.piege { background: color-mix(in srgb, var(--down) 70%, #000); }

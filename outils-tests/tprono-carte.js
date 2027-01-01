@@ -229,9 +229,11 @@ async function capture(p, re, nom) {
   }
   { const o = { quand: "2027-05-05T10:00:00", monRival: { 2027: { r: "Kévin" } } }, { ctx, p, err } = await page(b, o); await auStand(p, 2027);
     const m = await p.evaluate(() => { const x = document.querySelector(".rv2-mini"); return x ? x.innerText.replace(/\s+/g, " ") : null; });
-    ok(m && /Recherché : Kévin/i.test(m) && /Toi 1er · lui 2e au championnat/.test(m) && /devant ✓/.test(m), "en saison : petite bande « Recherché : Kévin · Toi 1er · lui 2e · devant ✓ » — " + m);
+    ok(m && /Recherché : Kévin/i.test(m) && /Toi 1er · lui 2e · \+3 en décembre/.test(m) && /devant ✓/.test(m), "en saison : petite bande « Recherché : Kévin · Toi 1er · lui 2e · devant ✓ » — " + m);
     ok(await p.evaluate(() => { const x = document.querySelector(".rv2-mini"), i = [...document.querySelectorAll("#v-trophees p.info")].find(e => /tout ce qui se joue/.test(e.textContent)); return !!x && !!i && x.nextElementSibling === i && document.querySelectorAll(".rv2-mini").length === 1; }), "v24.85 : l'avis de recherche est tout en bas, juste avant « tout ce qui se joue » (une seule fois)");
     await capture(p, ".rv2-mini", "8-rival-en-saison-clair");
+    const cp = await p.evaluate(() => { const r = document.querySelector("#v-trophees .regles-mois"); return [Math.round(document.querySelector(".rv2-mini").getBoundingClientRect().height), r ? Math.round(r.getBoundingClientRect().height) : 0, !!document.querySelector("#v-classement .regles-mois")]; });
+    ok(cp[0] <= 60 && cp[1] <= 125 && !cp[2], "v24.86 : avis de recherche et « ce mois-ci » compacts, et plus de « ce mois-ci » dans Classement (" + cp.join(", ") + ")");
     errs.push(...err); await ctx.close(); }
   for (const [sombre, inverse] of [[false, false], [true, false], [false, true]]) {
     const o = { quand: "2028-01-05T10:00:00", sombre, inverse, monRival: { 2027: { r: "Kévin" } } }, { ctx, p, err } = await page(b, o); await auStand(p, 2027);

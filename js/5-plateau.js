@@ -403,14 +403,15 @@ function reglesDuMois(y, k) {
 }
 /** le nom du Grand Prix avec son article (« la Mer de dunes », « le Petit Chef », « l'Anneau ») ; sinon la ville */
 function gpAvecArticle(g) { const m = /^Grand Prix (de la |de l'|du |des |de )(.+)$/.exec(g.gp || ""); return m ? { "de la ": "la ", "de l'": "l'", "du ": "le ", "des ": "les ", "de ": "" }[m[1]] + m[2] : g.ville; }
-function htmlReglesMois(y, k, compact) {
+function htmlReglesMois(y, k) {
   const r = reglesDuMois(y, k); if (!r) return "";
   const d = new Date(), prochain = k > d.getFullYear() * 100 + d.getMonth() + 1;   // 08/12 (Théo) : du 20 au dernier jour, la carte montre le mois SUIVANT
   const l = [];
   if (r.spe) l.push('<li class="rm-spe"><i>' + r.spe.ico + "</i><span><b>" + esc(r.spe.nom) + "</b> " + esc(r.spe.txt) + "</span></li>");
   if (r.pg) l.push('<li class="rm-pg"><i>' + r.pg.ico + "</i><span><b>Piège · " + esc(r.pg.nom) + "</b> " + esc(r.pg.txt) + "</span></li>");
   if (r.df) l.push('<li><i>' + r.df.ico + "</i><span><b>Défi du mois</b> " + esc(r.df.txt) + " : +1.</span></li>");
-  return '<div class="regles-mois' + (compact ? " compact" : "") + '"' + (compact ? ' role="button" tabindex="0" data-aller-stand' : "") + '><div class="rm-h"><span class="rm-drap">' + r.g.drap + '</span><div><small>' + (prochain ? "Le mois prochain" : "Ce mois-ci") + " · " + esc(moisLong(k)) + "</small><b>" + esc(gpAvecArticle(r.g).replace(/^./, c => c.toUpperCase())) + "</b></div>" + (compact ? '<span class="rm-go">›</span>' : "") + "</div><ul>" + l.join("") + "</ul></div>";
+  // v24.86 (Théo, 01/01/2027 : « ça prend trop de place ») : compacte, et seulement au Stand (plus dans Classement)
+  return '<div class="regles-mois"><div class="rm-h"><span class="rm-drap">' + r.g.drap + "</span><div><b>" + esc(gpAvecArticle(r.g).replace(/^./, c => c.toUpperCase())) + "</b><small>" + esc(moisLong(k).replace(/ \d{4}$/, "")) + (prochain ? " · le mois prochain" : "") + "</small></div></div><ul>" + l.join("") + "</ul></div>";
 }
 /** Mois à mettre en avant : la fenêtre des cartes (du 20 au dernier jour du mois), sinon le mois en cours jusqu'au 7 */
 function moisAMettreEnAvant() { const k = moisCarteOuvert(); if (k) return k; const d = new Date(); return d.getDate() <= 7 ? d.getFullYear() * 100 + d.getMonth() + 1 : null; }
@@ -573,7 +574,7 @@ function htmlRival(y, kOuvert) {
       riv.gagne ? "Tu as fini devant lui : <b>+3</b> au championnat." : "Tu as fini derrière lui : pas de prime cette saison.") + "</div>";
     const vus = c ? c.mois.filter(m => !kMax || m.k <= kMax) : [], pl = vus.length ? vus[vus.length - 1].places || {} : {}, ord = n => n === 1 ? "1<sup>er</sup>" : n + "<sup>e</sup>";
     const rang = riv && riv.classe && pl[qui] && pl[rr];
-    return '<div class="rv2-mini">' + avatar(rr) + "<span><b>Recherché : " + esc(rr) + "</b><small>" + (rang ? "Toi " + ord(pl[qui]) + " · lui " + ord(pl[rr]) + " au championnat · prime +3 en décembre" : "Ton rival secret · prime +3 si tu finis devant lui en décembre") + "</small></span>" +
+    return '<div class="rv2-mini">' + avatar(rr) + "<span><b>Recherché : " + esc(rr) + "</b><small>" + (rang ? "Toi " + ord(pl[qui]) + " · lui " + ord(pl[rr]) + " · +3 en décembre" : "Prime +3 si tu finis devant lui en décembre") + "</small></span>" +
       (rang ? "<em" + (riv.devant ? "" : ' class="der"') + ">" + (riv.devant ? "devant ✓" : "derrière") + "</em>" : "") + "</div>";
   }
   const lim = "modifiable jusqu'au " + finFenetre(kOuvert);

@@ -1055,7 +1055,7 @@ function htmlPronosChacun(y, k, m) {
       (avecPole ? pas("🅿️ " + (typeof x.pr.p === "number" ? txtPole(x.pr.p) : "—"), x.d ? x.d.p : undefined) : "") + "</span>" : '<span class="pdv-c pdv-sans">pas de pronostic</span>') + "</div>" +
     (x.d ? '<b class="pdv-pts' + (x.pr.pts > 0 ? " gagne" : "") + '">' + sgnPts(x.pr.pts) + "</b>" : "") + "</li>").join("");
   const mo = MOIS_L[k % 100 - 1];
-  return '<div class="pdv"><h3 class="s-h3">🔮 Pronostics ' + esc(deMois(mo)) + " <small>" + (m ? "posés par chacun · points comptés" : "posés par chacun") + "</small></h3>" + '<ul class="pdv-ul">' + h + "</ul></div>";
+  return '<div class="pdv"><h3 class="s-h3">🔮 Pronostics ' + esc(deMois(mo)) + " <small>" + (m ? "posés par chacun · points comptés" : "posés par chacun") + "</small></h3>" + '<ul class="pdv-ul">' + lignes + "</ul></div>";
 }
 /** pendant la fenêtre : les cartes et/ou les pronostics du mois k, si tout le monde a joué */
 function htmlDevoile5(y, k) {

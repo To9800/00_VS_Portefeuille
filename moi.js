@@ -1332,6 +1332,8 @@ function injecterStyle() {
 .moi.pa .pa-rang .champ { align-content: start; } .moi.pa .pa-rang input { height: 48px; box-sizing: border-box; }   /* 12/12/2026 (Théo) : toutes les cases à la même hauteur */
 .moi.pa .pa-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; } .moi.pa .pa-lab label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
+.moi.pa .li-l { display: grid; grid-template-columns: 1fr 132px; align-items: center; gap: 10px; } .moi.pa .li-l label { font-weight: 600; font-size: 14px; color: var(--ink); } .moi.pa .li-l label small { display: block; font-weight: 500; font-size: 12px; color: var(--ink-3); } .moi.pa .li-l input { height: 48px; box-sizing: border-box; width: 100%; text-align: right; }
+.moi.pa .li-ch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .moi.pa .li-ch button { min-height: 62px; padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--rule); background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; line-height: 1.25; cursor: pointer; } .moi.pa .li-ch button small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-2); } .moi.pa .li-ch button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
 .moi.pa .pa-rang .aide:empty { display: none; }
 .moi.pa .pa-pied { margin: 0; font-size: 13px; color: var(--ink-2); text-align: center; }
@@ -1603,16 +1605,13 @@ function suivrePt(f, k, env, codes) {   // codes : les fonds dans l'ordre des ca
   if (b && b.k === k && b.env === env && b.codes === codes) Object.keys(b.v).forEach(id => { const i = f.querySelector("#" + id); if (i && i.value !== b.v[id]) { i.value = b.v[id]; i.dispatchEvent(new Event(i.type === "date" ? "change" : "input")); } });
   f.addEventListener("input", noter); f.addEventListener("change", noter);
 }
-/** 🎁 « Le bilan 2026 est prêt » (js/7-bilan.js), aussi en haut de Moi, fichier relié ou pas (v24.78, Théo, 01/01/2027) */
-function bilanGroupe() { try { return typeof banniereBilan === "function" && typeof D !== "undefined" && D && D.personnes ? banniereBilan(true) : ""; } catch (e) { return ""; } }
-function brancherBilanGroupe(v) { v.querySelectorAll(".bilan-pret [data-bilan]").forEach(b => b.addEventListener("click", () => ouvrirBilan(+b.dataset.bilan))); }
 function rendre() {
   reprendrePt();
   injecterStyle(); try { ixCacher(); } catch (e) { /* v21.43 : la bulle d'un graphique ne survit pas à un redessin */ }
   const v = document.getElementById("v-moi"); if (!v) return;
   v.style.setProperty("--mc", couleurMoi()); v.classList.remove("m-flot");
   { const th = M ? themeActif() : null; v.classList.toggle("th", !!(th && th[3])); v.classList.toggle("th-vivant", !!(th && th[4] === "vivant")); if (th && th[3]) v.style.setProperty("--th-fond", th[3]); else v.style.removeProperty("--th-fond"); }
-  if (!configure()) { v.innerHTML = bilanGroupe() + ecranConnexion(); brancherConnexion(v); brancherBilanGroupe(v); return; }
+  if (!configure()) { v.innerHTML = ecranConnexion(); brancherConnexion(v); return; }
   if (stock.get(K.refus)) {
     v.innerHTML = '<div class="m-vide"><div class="m-flaps" aria-hidden="true">' + flaps("MOI", false) + '</div><p>🔑 Ton fichier a refusé la clé de ce téléphone.</p><p class="info">' + "La clé enregistrée ici ne correspond plus à celle de ton fichier." + ' Elle est gardée : si c\'était un raté passager, « Réessayer » suffit ; sinon, remets ta clé dans Réglages › Mon fichier.</p>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn acc" type="button" id="m-reessayer">Réessayer</button><button class="btn" type="button" id="m-connecter">Changer la clé</button></div></div>';
@@ -1636,11 +1635,10 @@ function rendre() {
   const bandeauAncien = SRC === "cache" ? '<div class="demo-band">' + (enCours ? "Mise à jour de ton fichier…" : erreur ? "Ton fichier n'a pas répondu (" + esc(String(erreur).replace(/\.$/, "")) + ") · chiffres de la dernière ouverture" + (ageCopie() ? " (" + ageCopie() + ")" : "") + "." : "Chiffres de la dernière ouverture · mise à jour…") + " <small>" + esc(M.majTexte || "") + "</small></div>" : "";
   v.innerHTML =
     '<div class="seg m-onglets" role="tablist" aria-label="Moi">' + ONGLETS.map(([k, l]) => '<button type="button" role="tab" data-m-ong="' + k + '" aria-pressed="' + (o === k) + '" aria-selected="' + (o === k) + '">' + l + "</button>").join("") + "</div>" +
-    (o === "jour" ? bilanGroupe() : "") + bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
+    bandeau + (o === "jour" ? htmlCoursSecours() + htmlPhotoArretee() + (window.MoiRecap ? MoiRecap.bandeau(M) : "") + htmlAFaire() : "")   /* v17.2 (Théo) : plus de phrase-bilan ; les échéances passent dans la cloche */ +   /* v16.95 : calendrier unique des échéances */   // v16.87 : phrase-bilan + boîte unique « À faire » (ailleurs, la cloche suffit)
     ({ jour: M.simple ? htmlJourSimple : htmlJour, patrimoine: htmlPatrimoine, stats: M.simple ? () => sansSigles(htmlStats()) : htmlStats, missions: htmlMissions, artema: htmlArtema })[o]();
   v.querySelectorAll("[data-m-ong]").forEach(b => b.addEventListener("click", () => { PREF.onglet = b.dataset.mOng; garderPref(); rendre(); window.scrollTo(0, 0); }));
   installerGlisse();
-  brancherBilanGroupe(v);
   brancherAFaire(v);
   brancherPunaises(v);
   if (window.MoiRecap) MoiRecap.brancher(v, M);   // 📒 récap annuel : bandeau et bouton des bilans
@@ -9613,9 +9611,99 @@ function partielRappel(k) {
 function faireRappel(k) {
   if ((k === "artemaActuel" || k === "releve" || k === "point") && aArtema()) { ouvrirPointArtema(k); return; }   // v16.87 : le Point Artema (valeur + niveau)
   if (k === "lxProg" || k === "fraisLx") { ouvrirCollerLinxea("", k === "fraisLx"); return; }   // v24.23 : les frais aussi se collent d'un coup   // v20.54 : « Faire » ouvre directement « Coller le texte » de l'import
+  if (k === "interets" && ouvrirInterets()) return;   // v24.81 : tous les livrets d'un coup, « restés » ou « utilisés ailleurs »
   const pr = partielRappel(k);
   if (pr) { ouvrirSaisieM(pr); return; }
   reglageOuvert = k; delete reglageMsg[k]; ouvrirSaisieM(null, "maj");
+}
+/* ================= v24.81 (Théo, 01/01/2027) · 🏦 Intérêts des livrets : un montant par livret, et OÙ ils sont allés =================
+   « Restés » → une ligne Intérêts. « Utilisés ailleurs » → Intérêts + Retrait du même montant, même jour : le solde ne bouge pas, le gain reste compté.
+   Pour tout fichier relié qui a un livret ; envois de 6 ordres au plus (limite du fichier), donc 3 livrets à la fois. Refusé : la fenêtre revient remplie. */
+let LI = null, liEnvoi = false;
+/** l'année des intérêts : celle qui vient de finir (le 31/12 même : l'année en cours) */
+function anInterets() { const a = aujourdhuiISO(); return +a.slice(0, 4) - (a.slice(5) === "12-31" ? 0 : 1); }
+function interetsNotes(nom, an) { return (refData().journal || []).concat(ordresEnregistres).find(o => !o.envoi && o.type === "Intérêts" && o.enveloppe === nom && o.date >= an + "-12-15" && o.date <= (an + 1) + "-01-31") || null; }
+function livretsInterets() { return (refData().enveloppes || []).filter(e => e && e.nom && estLivretM(e.nom) && (!e.statut || e.statut === "Ouvert")).map(e => e.nom); }
+function ouvrirInterets() {
+  injecterStyle(); if (!M || M.simple) return false;
+  const an = anInterets(), noms = livretsInterets(); if (!noms.length || noms.every(n => interetsNotes(n, an))) return false;   // rien à proposer : la saisie classique
+  if (!LI || LI.adr !== adresse() || LI.an !== an) LI = { adr: adresse(), an, v: {}, ou: "", erreur: "", forcer: false, grosOk: "" };   // fermée par mégarde : la saisie est encore là
+  let d = $f("m-li");
+  if (!d) {
+    d = document.createElement("div"); d.className = "voile"; d.id = "m-li"; d.hidden = true; document.body.appendChild(d);
+    d.addEventListener("click", e => { if (e.target === d) fermerInterets(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !d.hidden) fermerInterets(); });
+  }
+  rendreInterets(); d.hidden = false; return true;
+}
+function fermerInterets() { const d = $f("m-li"); if (d) d.hidden = true; }
+function soldeLivretM(nom) { const r = ((M || {}).epargne || []).find(x => x.nom === nom); return r && ok(r.solde) ? r.solde : null; }
+function analyseInterets() {
+  const l = [], err = [], gros = [];
+  livretsInterets().forEach(n => {
+    const s = String(LI.v[n] || "").trim(); if (!s || interetsNotes(n, LI.an)) return;
+    const m = lireNombre(s), so = soldeLivretM(n);
+    if (!(m > 0) || !isFinite(m) || millierDouteux(s)) { err.push(n + " : écris un montant comme 118,48."); return; }
+    if (so > 0 && m > so * .08) gros.push(n);
+    l.push({ n, m: Math.round(m * 100) / 100 });
+  });
+  return { l, err, gros, tot: l.reduce((a, x) => a + x.m, 0) };
+}
+function majInterets() {
+  const a = analyseInterets(), b = $f("li-envoyer"), z = $f("li-alertes"); if (!b) return;
+  const cle = JSON.stringify(a.l), aConf = a.gros.length > 0 && LI.grosOk !== cle;
+  z.innerHTML = (a.err.length ? '<div class="alerte warn">' + a.err.map(esc).join("<br>") + "</div>" : "") +
+    (a.gros.length ? '<div class="alerte warn">' + esc(a.gros.join(", ")) + " : c'est beaucoup pour des intérêts d'un an. Vérifie la virgule.</div>" : "") +
+    (LI.forcer ? '<div class="alerte warn">' + esc(LI.forcer) + "</div>" : "") + (LI.erreur ? '<div class="alerte err" role="alert">' + esc(LI.erreur) + "</div>" : "");
+  const manque = a.err.length ? "Corrige le montant" : !a.l.length ? "Écris au moins un montant" : !LI.ou ? "Choisis où ils sont allés" : "";
+  b.disabled = !!manque; b.classList.toggle("manque", !!manque);
+  b.textContent = manque || (aConf || LI.forcer ? "Enregistrer quand même" : "Enregistrer") + " · " + (ETAT.discret === "oui" ? "•••" : eur(a.tot, 2));
+  const h = $f("li-aide"); h.hidden = !LI.ou;
+  h.textContent = LI.ou === "ailleurs" ? "Notés puis retirés le même jour : ton solde ne change pas, et le gain reste compté. Partis sur un PEA ou une assurance-vie ? Note aussi ce versement là-bas."
+    : "Ils s'ajoutent au solde de ton livret.";
+}
+function rendreInterets() {
+  const d = $f("m-li"), an = LI.an;
+  const lignes = livretsInterets().map((n, i) => { const f = interetsNotes(n, an), so = soldeLivretM(n);
+    return f ? '<div class="li-l"><label>' + esc(n) + "<small>✓ déjà notés</small></label><b style=\"text-align:right\">" + eur(f.montant, 2) + "</b></div>"
+      : '<div class="li-l"><label for="li-' + i + '">' + esc(n) + (so !== null ? "<small>solde " + eur(so, 2) + "</small>" : "") + '</label><div class="champ"><input id="li-' + i + '" data-li="' + esc(n) + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00 €" value="' + esc(LI.v[n] || "") + '"></div></div>'; }).join("");
+  const ch = (k, t, s) => '<button type="button" data-li-ou="' + k + '" aria-pressed="' + (LI.ou === k) + '">' + t + "<small>" + s + "</small></button>";
+  d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="li-titre">' +
+    '<h3 id="li-titre">🏦 Intérêts ' + an + ' <button class="icon-btn" type="button" id="li-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
+    '<form id="li-form" class="form" novalidate><p class="pa-sec">Combien ta banque t\'a versé <small>· au 31/12/' + an + "</small></p>" + lignes +
+    '<p class="pa-sec">Où sont-ils maintenant ?</p><div class="li-ch">' + ch("reste", "🏦 Restés", "sur le livret") + ch("ailleurs", "💸 Utilisés ailleurs", "retirés du livret") + "</div>" +
+    '<p class="pa-aide" id="li-aide" hidden></p><div class="alertes" id="li-alertes"></div><button class="btn plein acc" type="submit" id="li-envoyer">Enregistrer</button></form></div>';
+  $f("li-fermer").addEventListener("click", fermerInterets);
+  d.querySelectorAll("[data-li]").forEach(i => i.addEventListener("input", () => { LI.v[i.dataset.li] = i.value; LI.erreur = ""; LI.forcer = false; LI.grosOk = ""; majInterets(); }));
+  d.querySelectorAll("[data-li-ou]").forEach(b => b.addEventListener("click", () => { LI.ou = b.dataset.liOu; LI.erreur = ""; LI.forcer = false; d.querySelectorAll("[data-li-ou]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); majInterets(); }));
+  $f("li-form").addEventListener("submit", e => { e.preventDefault(); envoyerInterets(); });
+  majInterets();
+}
+async function envoyerInterets() {
+  const a = analyseInterets(); if (!a.l.length || a.err.length || !LI.ou) return;
+  const cle = JSON.stringify(a.l); if (a.gros.length && LI.grosOk !== cle) { LI.grosOk = cle; majInterets(); $f("li-envoyer").textContent = "Oui, c'est bien ça · " + (ETAT.discret === "oui" ? "•••" : eur(a.tot, 2)); return; }
+  if (simulationM()) { LI.erreur = MSG_SIM; majInterets(); return; }
+  if (liEnvoi) { LI.erreur = "Un envoi est déjà en cours : attends quelques secondes."; majInterets(); return; }
+  const S0 = LI, date = S0.an + "-12-31", forcer = !!S0.forcer; let rep = { ok: true }, faits = 0;
+  liEnvoi = true; fermerInterets(); toast("🏦 Intérêts : envoi à ton fichier…");
+  try {
+    for (let i = 0; i < a.l.length && rep.ok; i += 3) {
+      const lot = a.l.slice(i, i + 3), ordres = [];
+      lot.forEach(x => { const o = { date, enveloppe: x.n, actif: "", quantite: null, montant: x.m, frais: null }; ordres.push(Object.assign({ type: "Intérêts" }, o)); if (S0.ou === "ailleurs") ordres.push(Object.assign({ type: "Retrait" }, o)); });
+      rep = await posterFichier({ action: "ordre", ordres, forcer });
+      if (rep.ok) { faits += lot.length; lot.forEach(x => { delete S0.v[x.n]; });
+        ordresEnregistres = ordresEnregistres.concat(ordres.map(o => Object.assign({ app: false, envoi: false, ligne: 0 }, o))); }
+    }
+  } finally { liEnvoi = false; }
+  if (S0.adr !== adresse()) return;   // on a changé de fichier entre-temps
+  if (rep.ok) { LI = null; if (window.SONS) SONS.succes(); toast("✓ Intérêts " + S0.an + " notés" + (S0.ou === "ailleurs" ? ", puis retirés de tes livrets" : "") + "."); charger(true); return; }
+  if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
+  if (rep.erreur === "incertain") { LI = null; toast("Tes intérêts ont peut-être été notés : vérifie l'Historique avant de recommencer.", { reste: true }); charger(true); return; }
+  if (rep.erreur === "avertissement") S0.forcer = rep.message || "Ton fichier demande une confirmation.";
+  else { S0.forcer = false; S0.erreur = "Pas encore enregistré : " + (rep.message || "erreur inattendue.") + (faits ? " Ce qui est passé n'est plus dans la liste." : ""); }
+  if (faits) charger(true);
+  LI = S0; const libre = ![...document.querySelectorAll(".voile")].some(x => !x.hidden && x.getClientRects().length);
+  if (libre && vueMoi()) ouvrirInterets(); else toast("🏦 Tes intérêts ne sont pas encore enregistrés : rouvre « Intérêts des livrets », ta saisie est gardée.", { reste: true });
 }
 function plusTard() { try { return JSON.parse(stock.get(cleStock("plusTard")) || "{}") || {}; } catch (e) { return {}; } }
 /* v24.11 (Théo, 18/12/2026 : « ignorer le rappel… comme ça il ne reste pas ad vitam aeternam ») · « Ignorer » = « Plus tard » en plus long (même stock, mêmes

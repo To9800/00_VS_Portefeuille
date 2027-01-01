@@ -9,11 +9,11 @@ function anneesBilan() {
   const ks = moisVerdict(0);
   return [...new Set(ks.map(k => Math.floor(k / 100)))].filter(y => ks.includes(y * 100 + 12) && verdictMois(0, y * 100 + 12).complet);
 }
-/** rien = la bannière du Classement (bilan, sinon le récap du mois) ; seul = le bilan de l'année uniquement (👤 Moi, moi.js, v24.78, Théo 01/01/2027 : « les gens ne regardent pas forcément l'onglet classement ») */
-function banniereBilan(seul) {
+/** la bannière du Classement (bilan de l'année, sinon le récap du mois). Montrée aussi dans Moi de v24.78 à v24.80, retirée (Théo, 01/01/2027 : « il vaut mieux le laisser dans l'onglet classement ») : Moi a son propre 📒 récap. */
+function banniereBilan() {
   const fin = finGlobale(D, 0); if (!fin || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : bilan et récap attendent la course
   const now = new Date(), y = now.getFullYear() - 1;
-  if (now.getMonth() !== 0 || now.getDate() > 15 || !anneesBilan().includes(y)) return seul === true ? "" : banniereRecap();
+  if (now.getMonth() !== 0 || now.getDate() > 15 || !anneesBilan().includes(y)) return banniereRecap();
   return '<div class="bilan-pret"><div><b>🎁 Le bilan ' + y + " est prêt</b><small>Podium, champions, records, duels : l'année en " + "quelques écrans.</small></div>" +
     '<button class="wr-btn" type="button" data-bilan="' + y + '" style="background:var(--accent);color:#fff">Ouvrir</button></div>';
 }

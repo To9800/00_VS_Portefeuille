@@ -62,7 +62,7 @@ function pjxDef(k, mois, ex) {
   let o = null;
   if (k === "grand") { const g = typeof jx27Grand === "function" ? jx27Grand(mois) : { ico: "🎮", nom: "le grand jeu" }, G = typeof ADM_MJ !== "undefined" ? ADM_MJ[mois % 100 - 1] : null;
     o = { ico: g.ico, nom: G && G[3] ? G[2] : "Le grand jeu", debut: 1, mode: "rejoue autant que tu veux", note: pjxNoteGrand(mois) };
-    if (!ex) try { const C = MJ && MJ.courant; if (C && +C.mois === +mois && C.etat && Array.isArray(C.etat.tableau)) o.l = C.etat.tableau.filter(t => t && typeof t.nom === "string").map(t => ({ nom: t.nom, txt: t.txt || String(t.val) })); } catch (e) { } }
+    if (!ex) try { const C = MJ && MJ.courant; if (C && +C.mois === +mois && C.etat && Array.isArray(C.etat.tableau)) o.l = C.etat.tableau.filter(t => t && typeof t.nom === "string" && t.val !== null && t.val !== undefined).map(t => ({ nom: t.nom, txt: t.txt || String(t.val) })); } catch (e) { } }
   else if (k === "petit") { const id = typeof SEM_JEUX !== "undefined" ? SEM_JEUX[mois] : null, B = id && typeof semDef === "function" ? semDef(id) : null;
     o = { ico: B ? B.ico : "🎲", nom: B ? B.nom : "Le petit jeu", debut: 8, mode: "rejoue autant que tu veux", note: "à score égal, le plus rapide à l'atteindre passe devant." };
     if (!ex && B) try { const cle = mois + "-1"; if (typeof semSrv === "function" && semSrv(cle)) { const J = { unite: B.unite || "points" }, L = semClassement(cle);

@@ -9,10 +9,11 @@ function anneesBilan() {
   const ks = moisVerdict(0);
   return [...new Set(ks.map(k => Math.floor(k / 100)))].filter(y => ks.includes(y * 100 + 12) && verdictMois(0, y * 100 + 12).complet);
 }
-function banniereBilan() {
+/** rien = la bannière du Classement (bilan, sinon le récap du mois) ; seul = le bilan de l'année uniquement (👤 Moi, moi.js, v24.78, Théo 01/01/2027 : « les gens ne regardent pas forcément l'onglet classement ») */
+function banniereBilan(seul) {
   const fin = finGlobale(D, 0); if (!fin || (typeof moisSousRideau === "function" && moisSousRideau())) return "";   // v21.44 : bilan et récap attendent la course
   const now = new Date(), y = now.getFullYear() - 1;
-  if (now.getMonth() !== 0 || now.getDate() > 15 || !anneesBilan().includes(y)) return banniereRecap();
+  if (now.getMonth() !== 0 || now.getDate() > 15 || !anneesBilan().includes(y)) return seul === true ? "" : banniereRecap();
   return '<div class="bilan-pret"><div><b>🎁 Le bilan ' + y + " est prêt</b><small>Podium, champions, records, duels : l'année en " + "quelques écrans.</small></div>" +
     '<button class="wr-btn" type="button" data-bilan="' + y + '" style="background:var(--accent);color:#fff">Ouvrir</button></div>';
 }
@@ -969,6 +970,7 @@ function fermerFenetreOuverte() {
   { const rv = [...document.querySelectorAll(".revel")], d = rv[rv.length - 1];   // v20.44 : cérémonies et fiches de badges (relecture joueur : le retour les ferme)
     if (d) { const x = d.querySelector('[data-cb-ok], [data-tk-ok], [data-mj-ok], [data-cc="ok"], [data-rn="ok"], .rg-x, [aria-label="Fermer"]'); if (x) x.click(); else d.remove(); return true; } }   // [data-mj-ok] : 🎲 cérémonie notée vue, puis la révélation du nouveau mois suit
   if (typeof GP_PLEIN !== "undefined" && GP_PLEIN) { fermerPleinGP(); return true; }
+  if (document.querySelector(".cj-fond") && typeof window.fermerCaseJeu === "function") { window.fermerCaseJeu(); return true; }   // v24.78 : la fenêtre d'une case de 🎮 Jouer → retour aux cases
   const ouverts = [...document.querySelectorAll(".voile")].filter(x => !x.hidden && getComputedStyle(x).display !== "none");
   if (!ouverts.length) return false;
   const v = ouverts[ouverts.length - 1], b = v.querySelector('[aria-label="Fermer"]');

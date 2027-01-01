@@ -10,6 +10,7 @@
    4. 0 erreur JS ; captures dans CAPTURES.
    Fausses données uniquement (https://script.google.com/** intercepté). Lancer depuis la racine :
      python3 -m http.server 9033 &  puis  PORT=9033 CAPTURES=… node outils-tests/tfouiller-3d.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "fouiller-3d"); fs.mkdirSync(OUT, { recursive: true });

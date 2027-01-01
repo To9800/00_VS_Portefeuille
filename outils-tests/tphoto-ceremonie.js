@@ -4,6 +4,7 @@
    Rien avant sa date : le résultat n'existe qu'après la clôture du vote (serveur). Noël 2026 ne change pas (+2, sans cérémonie).
    Serveur : le VRAI moteur (app_scripts/versus/Photo.js + JeuxSaison.js) dans un faux Apps Script ; images DESSINÉES (jamais une vraie photo).
    Lancer depuis la racine : python3 -m http.server 8796 &  puis  PORT=8796 SRV=<dossier versus du serveur> CAPTURES=<dossier> node outils-tests/tphoto-ceremonie.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const pw = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8796, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SRV || "/home/user/app_scripts/versus";

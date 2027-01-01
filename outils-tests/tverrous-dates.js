@@ -18,6 +18,7 @@
    FAUSSES données uniquement (https://script.google.com/** intercepté), jamais un montant.
    Lancer depuis la racine : python3 -m http.server 8774 &  puis  PORT=8774 APP_SCRIPTS=…/app_scripts CAPTURES=dossier node outils-tests/tverrous-dates.js
    (FAUTE=roi|saison|awards : essai avec une erreur cachée, le test doit dire NON) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "verrous"); fs.mkdirSync(DOSSIER, { recursive: true });

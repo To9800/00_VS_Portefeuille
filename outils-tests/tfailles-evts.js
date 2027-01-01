@@ -8,6 +8,7 @@
       (plaque Invasion 2027, livrée Ton double 2027) arrivent par le serveur et seulement chez qui les a.
    CAPTURES=dossier : chaque événement, 390 px clair et sombre (aperçu : le jour même et après).
    Lancer depuis la racine : python3 -m http.server 9017 &  PORT=9017 node outils-tests/tfailles-evts.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.env.PORT || 9017, CAP = process.env.CAPTURES || "";
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];

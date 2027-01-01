@@ -16,6 +16,7 @@
    4. 0 erreur JS ; captures de chaque écran dans CAPTURES (tel-… et pc-…).
    Fausses données uniquement (https://script.google.com/** intercepté ; textes « EXEMPLE »). Lancer depuis la racine :
      python3 -m http.server 9019 &  puis  PORT=9019 node outils-tests/tpc-tour.js   (APPAREILS=pc ou tel pour un seul ; PARTIES=avent,podium,gj,pj,failles,divers) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "pc-tour"); fs.mkdirSync(OUT, { recursive: true });

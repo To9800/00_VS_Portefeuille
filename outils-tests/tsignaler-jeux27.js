@@ -9,6 +9,7 @@
       en aperçu admin, pas de lien ;
    3. un envoi de chaque sorte : action « bug », écran « grand · hibou » / « petit · tasses », sans montant ; 0 erreur JS.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 node outils-tests/tsignaler-jeux27.js  (CAPT=… le dossier des captures) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPT || path.join(os.tmpdir(), "versus-captures", "signaler-jeux27"); fs.mkdirSync(OUT, { recursive: true });

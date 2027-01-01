@@ -1,6 +1,7 @@
 /* Test v24.25 (22/12/2026) · 🗺️ la carte du mois s'ouvre TOUJOURS avant le chrono (enquête, fouille, orientation, photo : preparerCarteGP, js/4-grandprix.js ; enqLancer, js/24-enquete.js).
    Né du cas de Kévin : Saison 1 choisie au Stand (du 20 au 31/12) → la carte de l'enquête ne s'ouvrait jamais, le chrono tournait. Fausses données, questions inventées.
    node outils-tests/tcarte-mois.js [noel|mois1|mois2|mois3]   (sans mot : tout, l'un après l'autre) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), path = require("path"), os = require("os"), fs = require("fs");
 const URL = "http://localhost:" + (process.env.PORT || 8771) + "/index.html", CAP = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures"); fs.mkdirSync(CAP, { recursive: true });
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];

@@ -10,6 +10,7 @@
       ◀ ▶ dans le bandeau ; « Revenir au réel » ; aucun appel d'écriture vers le serveur pendant la simulation ; captures de l'outil.
    0 erreur JS, rien ne déborde à 390 px.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tjouer-cadenas.js   (PORT=…, CAPTURES=…, APP_SCRIPTS=…) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { genereDe } = require("./heure-serveur.js");   // audit 15/12 : les données du faux serveur datées à l'heure du test
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";

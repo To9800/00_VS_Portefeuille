@@ -11,6 +11,7 @@
       · rien ne déborde ; 0 erreur JS.
    CAPTURES=dossier : la carte à 390 px en clair et en sombre (1/12 et 21/12), l'affichette, et l'ordinateur.
    Lancer depuis la racine : python3 -m http.server 8899 &  PORT=8899 node outils-tests/tfailles-entree.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const PORT = process.env.PORT || 8899, CAP = process.env.CAPTURES || "";
 const NOMS = ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"];
@@ -58,7 +59,7 @@ async function versJouer(p) { await nettoyer(p); await p.evaluate(() => { try { 
 const capt = async (p, nom) => { if (!CAP) return; fs.mkdirSync(CAP, { recursive: true }); await p.screenshot({ path: path.join(CAP, nom + ".png"), fullPage: false }); };
 const deborde = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s + ", " + s + " *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest("svg"); }).map(e => e.className || e.tagName).slice(0, 5), sel);
 const carte = p => p.evaluate(() => { const c = document.querySelector("#v-trophees .jxf-zone .fpe"), r = c && c.getBoundingClientRect(), z = document.querySelector("#v-trophees .jxf-zone");
-  return { la: !!c && r.width > 0, txt: c ? c.innerText.replace(/\s+/g, " ") : "", premier: !!c && z.firstElementChild === c, zone: z ? z.innerText.replace(/\s+/g, " ") : "",
+  return { la: !!c && r.width > 0, txt: c ? c.innerText.replace(/\s+/g, " ") : "", premier: !!c && z.querySelector(".jxf") === c, zone: z ? z.innerText.replace(/\s+/g, " ") : "",
     pas: typeof jxAFaire === "function" && jxAFaire(), fpe: typeof fpeAFaire === "function" && fpeAFaire(), bouton: !!c && !!c.querySelector("[data-fpe]") && c.querySelector("[data-fpe]").getBoundingClientRect().height >= 44 }; });
 
 (async () => {

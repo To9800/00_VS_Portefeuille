@@ -14,6 +14,7 @@ Les fichiers `js/` gardent leur nom (le numéro = l'ordre de chargement dans `in
 | `js/8-eredor-demarrage.js` | démarrage de l'appli |
 | `js/11-regles.js` | 📖 règles en tuiles et « ? » d'aide |
 | `js/26-file-du-1er.js`, `js/35-annonces.js`, `js/38-ouvre-auj.js` | ce qui s'affiche le 1er, l'annonce du 20, « ça s'ouvre aujourd'hui » |
+| `js/47-cases-jeux.js` | 🎮 Jouer en cases (2027) : une case par jeu du mois, comme un calendrier de l'Avent ; le jeu s'ouvre en fenêtre |
 | `js/40-ton-annee.js` | 🎞️ « Ton année », chaque mois de janvier (dès le 5) |
 | `js/44-annees.js` | 🔗 2028 → 2050 : charge les cartes 2D de l'année (rien avant 2028), leurs accessoires 🎭, la plaque « Titre AAAA », « 📜 Souvenirs 2027 » dans 🎮 Jeux › Jouer ; calendrier des cartes : `CARTES_ANS_CAL` / `carteDuMoisK` (js/4-grandprix.js) ; Bourse simple dès 2028 : `BOURSE_SIMPLE_DES` (js/5-plateau.js) ; test `outils-tests/t2028.js` |
 | `js/etat-connu.js` | dernier état connu, affiché tout de suite |

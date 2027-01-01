@@ -17,6 +17,7 @@
    5. l'aperçu admin : onglet mars (et 🃏 de la réserve), jouables, rien n'est envoyé ; captures des moments forts (vent, carte de la Reine, sourire).
    6. la difficulté : durées de robots débutant / moyen / bon (les robots de outils/tester-semaine.js).
    0 erreur JS partout. Captures (×2) : /tmp/versus-captures/pj-mars/ */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || path.join(__dirname, "..", "..", "app_scripts");

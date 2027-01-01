@@ -9,6 +9,7 @@
    (top 4, pas sa photo, « n votes sur 5 ») ; le résultat ; +2 dans la course au roi ; la carte postale dans la vitrine et le lien des stats ;
    aucun montant ; rien ne déborde à 390 px, clair et sombre ; 0 erreur JS.
    Lancer depuis la racine : python3 -m http.server 8881 &  puis  PORT=8881 node outils-tests/tphoto.js   (CAPTURES=dossier pour les images ; NAV=firefox) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const pw = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8881, URL = "http://localhost:" + PORT + "/index.html", NAV = process.env.NAV || "chromium";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures");

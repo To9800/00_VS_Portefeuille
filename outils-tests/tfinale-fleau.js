@@ -18,6 +18,7 @@
    6. 🔭 JUSQU'EN 2050 : en décembre 2028, 2029, 2035, 2050, rien ne réapparaît (ni carte, ni fichier, ni combat, ni dénouement), même en forçant.
    CAPTURES=dossier (défaut : rien). Lancer depuis la racine :
    python3 -m http.server 18991 &  PORT=18991 APP_SCRIPTS=../app_scripts node outils-tests/tfinale-fleau.js   (SEUL=1,2,4,e,6 pour une partie) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), vm = require("vm");
 const PORT = process.env.PORT || 18991, CAP = process.env.CAPTURES || "", SEUL = (process.env.SEUL || "").split(",").filter(Boolean);
 const SRV = process.env.APP_SCRIPTS || path.join(__dirname, "../../app_scripts"), VSRV = path.join(SRV, "versus");

@@ -14,6 +14,7 @@
    Captures (CAPTURES, par défaut <tmp>/versus-captures/chocolaterie) : carte clair/sombre, intro, début, chaque nouveauté, erreur, vitrine 0 à 4, fin.
    8. ordinateur 1366 × 768 : la bulle de départ tient entre le haut et la machine (elle la recouvrait de 13 px avant le 09/12/2026).
    0 erreur JS partout. Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tchocolaterie.js  (PORT=…, CAPTURES=…, RAPIDE=1 : fluidité et mémoire plus courtes) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "chocolaterie"); fs.mkdirSync(OUT, { recursive: true });

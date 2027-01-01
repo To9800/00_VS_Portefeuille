@@ -8,6 +8,7 @@
    4. janvier 2027 (ver) : les coups du Baron (essais sous chaque nom) et l'écran de fin (« ✋ 3 essais ce mois-ci ») ;
    0 erreur JS partout.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tessais.js   (PORT=…, CAPTURES=…) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 /* (relecture 16/12/2026) « (toi) » n'est plus lu que par les lecteurs d'écran (<span class="sr">) : ce test lit le texte qu'on VOIT (les .sr masqués) */
 { const pw = require("playwright").chromium, l0 = pw.launch.bind(pw); pw.launch = async (...a) => { const b = await l0(...a), nc = b.newContext.bind(b); b.newContext = async (...o) => { const x = await nc(...o); await x.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".sr{display:none!important}"; document.head.appendChild(s); })); return x; }; return b; }; }

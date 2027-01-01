@@ -106,7 +106,7 @@ function htmlOngletsJeux() {
     (t[0] === "objets" && o !== "objets" && jxNouvJeux().length ? '<i class="pastille ecu-nb jx-onv" aria-label="nouvel objet">✨</i>' : "") + "</button>").join("") + "</div>";
 }
 function htmlPageJeux() {
-  return htmlOngletsJeux() + '<div class="jx-mj"></div><div class="jx-page">' +
+  return htmlOngletsJeux() + '<section class="cj-zone" aria-label="Les jeux du mois"></section><div class="jx-mj"></div><div class="jx-page">' +
     '<div class="jxf-zone">' + jxHtmlJouer() + "</div>" +   // 🗝️ (Théo, 05/12/2026) la fouille du mois, avec son cadenas jusqu'au 16 ; 🛠️ l'aperçu des jeux de l'admin en simulation
     '<section class="jx-stats" aria-label="Les jeux de Noël">' + htmlJeuxOnglet() + "</section></div>";
 }
@@ -153,12 +153,13 @@ function jxApercuTout() { try { return !simulation() && apercuAutorise() && type
 function jxHtmlJouer() {
   try {
     const j = jxJour(), mois = Math.floor(j / 100), F = jxFouilleDe(mois), sim = jxSimAdmin();
-    let h = (typeof fpeHtml === "function" ? fpeHtml() : "") + (sim ? jxHtmlGrandSim(mois) + jxHtmlPetitSim() : "");   // 🌀 décembre 2027 : la carte des Failles en haut, à la place du grand jeu (js/34-failles-entree.js ; rien tant que FA_JOUEURS est false)
-    if (typeof photoCarte2027 === "function") h += photoCarte2027(mois, j);   // 📸 le concours photo du mois (10/12/2026 : du 8 au 15, vote dès le 16 ; js/photo.js)
-    if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += jxHtmlFouille(F, j);
+    const cj = (k, x) => x ? '<div class="cj-k" data-cjc="' + k + '">' + x + "</div>" : "";   // v24.78 : chaque carte sait de quelle case elle est (js/47-cases-jeux.js)
+    let h = cj("grand", (typeof fpeHtml === "function" ? fpeHtml() : "") + (sim ? jxHtmlGrandSim(mois) : "")) + (sim ? cj("petit", jxHtmlPetitSim()) : "");   // 🌀 décembre 2027 : la carte des Failles en haut, à la place du grand jeu (js/34-failles-entree.js ; rien tant que FA_JOUEURS est false)
+    if (typeof photoCarte2027 === "function") h += cj("photo", photoCarte2027(mois, j));   // 📸 le concours photo du mois (10/12/2026 : du 8 au 15, vote dès le 16 ; js/photo.js)
+    if (F && (sim || (typeof tresorsOuverts === "function" && tresorsOuverts()))) h += cj("fouille", jxHtmlFouille(F, j));
     if (typeof coffreCarteJeux === "function") h += coffreCarteJeux(j);   // 🏆 le coffre de la Coupe (décembre 2027, js/28-coffre.js), juste sous la fouille
-    if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += enqCarte2027(mois, j); if (!sim && j >= mois * 100 + ENQ_JOUR && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 12 au dernier jour)
-    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += c; if (c && !sim && j >= ori27Ouvre(mois)) ori27Charger(); }   // 🧭 la course d'orientation du mois (du 16 au dernier jour, 26/12/2026 ; verrouillée avant)
+    if (typeof enqCarte2027 === "function" && mois >= 202701 && mois <= 202712) { h += cj("enquete", enqCarte2027(mois, j)); if (!sim && j >= mois * 100 + ENQ_JOUR && typeof enqCharger === "function") enqCharger(); }   // 🔎 l'enquête du mois (du 12 au dernier jour)
+    if (typeof ori27Carte === "function") { const c = ori27Carte(mois, j); h += cj("ori", c); if (c && !sim && j >= ori27Ouvre(mois)) ori27Charger(); }   // 🧭 la course d'orientation du mois (du 16 au dernier jour, 26/12/2026 ; verrouillée avant)
     // 📣 les annonces du 20 déjà parues : déplacées dans 🏆 Classement, juste au-dessus de 📜 Mois passés (v23.10, Théo 12/12/2026)
     if (jxApercuTout()) h += jxHtmlApercu();
     if (!h && typeof htmlSouvenirs27 === "function" && !(typeof MJ !== "undefined" && MJ && MJ.courant)) h = htmlSouvenirs27();   // 🔗 2028 (décision 3) : rien d'ouvert → « Souvenirs 2027 » (js/44-annees.js)
@@ -1116,7 +1117,7 @@ function jxQuandCalme(f, n) {
 }
 /** 🎲 le petit jeu de la semaine (2027) : sa place est gardée tant que le serveur n'a pas confirmé l'heure (hauteur de la dernière fois, sur l'appareil) */
 function jxPlaceSemaine() {
-  try { const v = document.querySelector("#v-trophees"); if (!v) return; let r = v.querySelector(":scope > .jx-semres"); const b = v.querySelector(":scope > .sem-bloc");
+  try { const v = document.querySelector("#v-trophees"); if (!v) return; let r = v.querySelector(":scope > .jx-semres"); if (v.classList.contains("cj-on")) { if (r) r.remove(); return; }   /* les cases : aucune place à garder */ const b = v.querySelector(":scope > .sem-bloc");
     if (b && b.offsetHeight) { try { stock.set("versus.jxSemH", String(Math.round(b.offsetHeight))); } catch (e) { } }
     const h = +(stock.get("versus.jxSemH") || 0), attend = jxActif() && jxMode() === "jeux" && !b && h > 0 && typeof SEM_HEURE !== "undefined" && !SEM_HEURE && !SEM_ECHEC && typeof semPeutCharger === "function" && semPeutCharger() && Date.now() - (jxPlaceSemaine.t0 || 0) < 6000;
     if (!attend) { if (r) r.remove(); return; }

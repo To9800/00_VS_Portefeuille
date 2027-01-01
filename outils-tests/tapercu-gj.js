@@ -9,6 +9,7 @@
    5. un joueur (même en forçant, mode admin allumé) et l'admin mode éteint : rien ne s'ouvre, aucun bouton ;
    6. 0 erreur JS, en clair et en sombre ; captures (deviceScaleFactor 2) dans CAPTURES.
    Lancer depuis la racine : python3 -m http.server 8899 &  puis  PORT=8899 node outils-tests/tapercu-gj.js */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8899, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "apercu-gj"); fs.mkdirSync(OUT, { recursive: true });

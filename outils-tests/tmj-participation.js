@@ -10,6 +10,7 @@
    3. le Baron : 98 par pilote (392 tant qu'un pilote n'a pas couru), le 5 il ne peut pas tomber (part plafonnée à 61), le 25 « 🔒 Il manque le coup de … ».
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer : python3 -m http.server 8898 &  puis
    PORT=8898 APP_SCRIPTS=/home/user/app_scripts node outils-tests/tmj-participation.js   (CAPTURES=… pour le dossier des captures) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), vm = require("vm");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || "/tmp/versus-captures/participation"; fs.mkdirSync(OUT, { recursive: true });

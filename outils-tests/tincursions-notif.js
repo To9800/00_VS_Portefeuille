@@ -15,6 +15,7 @@
    9. animations réduites : ni glissement ni clignotement ; 0 erreur JS.
    Captures 390 px clair + sombre (message + carte avec 🌀) de 3 mois : CAPTURES=dossier.
    Lancer depuis la racine : python3 -m http.server 18994 &  puis  PORT=18994 node outils-tests/tincursions-notif.js  (APP_SCRIPTS=dossier du dépôt serveur) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), vm = require("vm");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, CAPT = process.env.CAPTURES || "", AS = process.env.APP_SCRIPTS || "/home/user/app_scripts";

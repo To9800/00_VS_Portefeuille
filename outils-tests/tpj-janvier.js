@@ -15,6 +15,7 @@
    4. l'aperçu admin : jouable, rien n'est envoyé ; un onglet par mois prêt (janvier → novembre).
    5. la montée de la difficulté (tempo, fenêtre, cadence) et les durées de robots moyens et bons.
    0 erreur JS partout. */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium, firefox } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os"), vm = require("vm");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const SRV = process.env.SERVEUR || path.join(__dirname, "..", "..", "app_scripts");

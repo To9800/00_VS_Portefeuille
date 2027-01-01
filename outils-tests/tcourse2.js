@@ -12,6 +12,7 @@
       le retour du téléphone ferme ; la ligne « Touche un pilote pour voir sa vitrine » disparaît après une fiche ouverte ; 390 px sans débordement.
    Fausses données uniquement (serveur Google intercepté, pilotes inventés de tregles-tuiles.js). 0 erreur JS. Captures 390 px clair et sombre.
    Serveur local : python3 -m http.server 8771 &  puis  node outils-tests/tcourse2.js   (PORT=…, API_VERSUS=…, CAPTURES=…) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";
 const DOSSIER = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "course2");

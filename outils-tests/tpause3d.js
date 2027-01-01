@@ -1,5 +1,6 @@
 /* Test (Théo, 16/12/2026) : 🌀 pause de la 3D pendant le défilement (piste.js, vitrineImage) : la voiture de l'Écurie se fige quand la page défile, repart au lâcher.
    Fausses données uniquement (https://script.google.com/** intercepté). */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { genereDe } = require("./heure-serveur.js");
 const PORT = process.env.PORT || 8771, URL = "http://localhost:" + PORT + "/index.html";

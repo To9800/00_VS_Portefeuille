@@ -12,6 +12,7 @@
    Et : l'interrupteur « 🌀 Incursion » de l'aperçu (admin seulement ; un joueur ne peut pas l'allumer, même en forçant).
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  PORT=8771 node outils-tests/tincursions.js
    (MOIS=202701,202705 : seulement ces mois ; RAPIDE=1 : fluidité plus courte ; CAPTURES=dossier : captures 390 px ×2, clair et sombre) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, RAPIDE = !!process.env.RAPIDE, CAPT = process.env.CAPTURES || "";

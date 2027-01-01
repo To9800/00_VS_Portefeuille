@@ -11,6 +11,7 @@
    6. aperçu admin (décembre 2026) : fantômes inventés, RIEN n'est envoyé ; « moins d'animations » : ni secousse ni grondement ;
    7. aucun accès de test chez un joueur ; 0 erreur JS partout.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tver.js  (PORT=…, CAPTURES=…, FINAL=dossier des 3 captures, RAPIDE=1 : fluidité plus courte) */
+require("./cartes.js");   // v24.78 : ce test lit les cartes elles-mêmes, pas les cases
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), os = require("os");
 const { donnees } = require("./tmj-commun.js");
 const PORT = process.env.PORT || 8771, OUT = process.env.CAPTURES || path.join(os.tmpdir(), "versus-captures", "ver"); fs.mkdirSync(OUT, { recursive: true });
@@ -96,7 +97,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
       ok(/Rejoue autant que tu veux/.test(rv) && !/Un geste par jour/.test(rv), "la révélation du mois : « Rejoue autant que tu veux » (pas « un geste par jour »)", rv.slice(-160));
       await p.evaluate(() => { ETAT.podium = "defis"; garder(); rendreTrophees(); }); await p.waitForTimeout(1200);
       const ent = await p.evaluate(() => { const e = document.querySelector("#v-trophees .ver-bloc"); if (!e) return e; const h = e.getBoundingClientRect().height; e.querySelector(".vb-entree").click(); const o = document.querySelector(".vb-ov"), t = e.innerText + " " + o.innerText + " HAUT" + (h <= 80 ? "OK" : h); o.remove(); return t.replace(/\s+/g, " "); });
-      ok(ent && /HAUTOK/.test(ent) && /Chevaucher le ver/.test(ent) && /Grand jeu du mois/.test(ent) && /331 \/ 392/.test(ent) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 \(le Baron ne peut pas tomber avant le 8\)/.test(ent) && /Objectif compté sans \S+ \(4 pilotes comptés\)/.test(ent) && /Chacun doit apporter au moins 10 %/.test(ent) && !/admin|inventés/.test(ent), "janvier : l'entrée du Podium pour tous (« Mini-jeu du mois ») et la vie du Baron en direct (le 5 : les 125 dégâts de Clément ne comptent que 61, 331 / 392 ; 4 pilotes pas encore couru, un seul retiré, « compté sans … » ; règle B du 15/12/2026 en 8 jours)", ent);
+      ok(ent && /HAUTOK/.test(ent) && !/Chevaucher le ver/.test(ent) && /331 \/ 392/.test(ent) && /Ta part compte jusqu'à 61 aujourd'hui, 122 dès le 10 \(le Baron ne peut pas tomber avant le 8\)/.test(ent) && /L.objectif est compté pour 4 pilotes : un absent ne bloque pas les autres\./.test(ent) && !/compté sans/.test(ent) && /Chacun doit apporter au moins 10 %/.test(ent) && !/admin|inventés/.test(ent), "janvier : au-dessus de la carte du grand jeu, la vie du Baron en direct, sans 2e bouton « Chevaucher » (v24.78) (le 5 : les 125 dégâts de Clément ne comptent que 61, 331 / 392 ; 4 pilotes pas encore couru, un seul retiré, personne de nommé ; règle B du 15/12/2026 en 8 jours)", ent);
       ok(recus.js === 1, "le fichier du ver se charge une seule fois", recus.js);
     }
     ok(!err.length, "carte " + (sombre ? "sombre" : "clair") + " : 0 erreur JS", err.slice(0, 3)); await ctx.close(); }

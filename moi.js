@@ -1333,7 +1333,8 @@ function injecterStyle() {
 .moi.pa .pa-lab { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; } .moi.pa .pa-lab label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .moi.pa .pa-vide { margin: 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
 .moi.pa .li-l { display: grid; grid-template-columns: 1fr 132px; align-items: center; gap: 10px; } .moi.pa .li-l label { font-weight: 600; font-size: 14px; color: var(--ink); } .moi.pa .li-l label small { display: block; font-weight: 500; font-size: 12px; color: var(--ink-3); } .moi.pa .li-l input { height: 48px; box-sizing: border-box; width: 100%; text-align: right; }
-.moi.pa .li-ch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .moi.pa .li-ch button { min-height: 62px; padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--rule); background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; line-height: 1.25; cursor: pointer; } .moi.pa .li-ch button small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-2); } .moi.pa .li-ch button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.moi.pa .li-l.li-p { margin-top: -6px; } .moi.pa .li-l.li-p[hidden] { display: none; } .moi.pa .li-l.li-p label { font-weight: 500; font-size: 13px; color: var(--ink-2); padding-left: 12px; }
+.moi.pa .li-ch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .moi.pa .li-ch button { min-height: 62px; padding: 10px 8px; border-radius: 12px; border: 1.5px solid var(--rule); background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; line-height: 1.25; cursor: pointer; } .moi.pa .li-ch button small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--ink-2); } .moi.pa .li-ch button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .moi.pa .pa-aide { display: block; margin: -4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
 .moi.pa .pa-rang .aide:empty { display: none; }
 .moi.pa .pa-pied { margin: 0; font-size: 13px; color: var(--ink-2); text-align: center; }
@@ -9617,6 +9618,7 @@ function faireRappel(k) {
   reglageOuvert = k; delete reglageMsg[k]; ouvrirSaisieM(null, "maj");
 }
 /* ================= v24.81 (Théo, 01/01/2027) · 🏦 Intérêts des livrets : un montant par livret, et OÙ ils sont allés =================
+   « En partie » (v24.82, Théo : « ça peut être partiellement ») → Intérêts + Retrait du seul montant utilisé, livret par livret (vide = tout est resté).
    « Restés » → une ligne Intérêts. « Utilisés ailleurs » → Intérêts + Retrait du même montant, même jour : le solde ne bouge pas, le gain reste compté.
    Pour tout fichier relié qui a un livret ; envois de 6 ordres au plus (limite du fichier), donc 3 livrets à la fois. Refusé : la fenêtre revient remplie. */
 let LI = null, liEnvoi = false;
@@ -9627,7 +9629,7 @@ function livretsInterets() { return (refData().enveloppes || []).filter(e => e &
 function ouvrirInterets() {
   injecterStyle(); if (!M || M.simple) return false;
   const an = anInterets(), noms = livretsInterets(); if (!noms.length || noms.every(n => interetsNotes(n, an))) return false;   // rien à proposer : la saisie classique
-  if (!LI || LI.adr !== adresse() || LI.an !== an) LI = { adr: adresse(), an, v: {}, ou: "", erreur: "", forcer: false, grosOk: "" };   // fermée par mégarde : la saisie est encore là
+  if (!LI || LI.adr !== adresse() || LI.an !== an) LI = { adr: adresse(), an, v: {}, p: {}, ou: "", erreur: "", forcer: false, grosOk: "" };   // fermée par mégarde : la saisie est encore là
   let d = $f("m-li");
   if (!d) {
     d = document.createElement("div"); d.className = "voile"; d.id = "m-li"; d.hidden = true; document.body.appendChild(d);
@@ -9639,15 +9641,20 @@ function ouvrirInterets() {
 function fermerInterets() { const d = $f("m-li"); if (d) d.hidden = true; }
 function soldeLivretM(nom) { const r = ((M || {}).epargne || []).find(x => x.nom === nom); return r && ok(r.solde) ? r.solde : null; }
 function analyseInterets() {
-  const l = [], err = [], gros = [];
+  const l = [], err = [], gros = [], partie = LI.ou === "partie";
   livretsInterets().forEach(n => {
     const s = String(LI.v[n] || "").trim(); if (!s || interetsNotes(n, LI.an)) return;
     const m = lireNombre(s), so = soldeLivretM(n);
     if (!(m > 0) || !isFinite(m) || millierDouteux(s)) { err.push(n + " : écris un montant comme 118,48."); return; }
     if (so > 0 && m > so * .08) gros.push(n);
-    l.push({ n, m: Math.round(m * 100) / 100 });
+    const x = { n, m: Math.round(m * 100) / 100, r: 0 };
+    if (LI.ou === "ailleurs") x.r = x.m;
+    else if (partie) { const q = String(LI.p[n] || "").trim(), v = q ? lireNombre(q) : 0;
+      if (q && (!(v >= 0) || !isFinite(v) || millierDouteux(q))) { err.push(n + " : écris la partie utilisée comme 50,00."); return; }
+      x.r = Math.round(v * 100) / 100; if (x.r > x.m) { err.push(n + " : la partie utilisée dépasse les intérêts."); return; } }
+    l.push(x);
   });
-  return { l, err, gros, tot: l.reduce((a, x) => a + x.m, 0) };
+  return { l, err, gros, tot: l.reduce((a, x) => a + x.m, 0), ret: l.reduce((a, x) => a + x.r, 0) };
 }
 function majInterets() {
   const a = analyseInterets(), b = $f("li-envoyer"), z = $f("li-alertes"); if (!b) return;
@@ -9655,32 +9662,36 @@ function majInterets() {
   z.innerHTML = (a.err.length ? '<div class="alerte warn">' + a.err.map(esc).join("<br>") + "</div>" : "") +
     (a.gros.length ? '<div class="alerte warn">' + esc(a.gros.join(", ")) + " : c'est beaucoup pour des intérêts d'un an. Vérifie la virgule.</div>" : "") +
     (LI.forcer ? '<div class="alerte warn">' + esc(LI.forcer) + "</div>" : "") + (LI.erreur ? '<div class="alerte err" role="alert">' + esc(LI.erreur) + "</div>" : "");
-  const manque = a.err.length ? "Corrige le montant" : !a.l.length ? "Écris au moins un montant" : !LI.ou ? "Choisis où ils sont allés" : "";
+  const manque = a.err.length ? "Corrige le montant" : !a.l.length ? "Écris au moins un montant" : !LI.ou ? "Choisis où ils sont allés" : LI.ou === "partie" && !(a.ret > 0) ? "Écris la partie utilisée" : "";
+  document.querySelectorAll("#m-li .li-p").forEach(x => { x.hidden = LI.ou !== "partie"; });
   b.disabled = !!manque; b.classList.toggle("manque", !!manque);
   b.textContent = manque || (aConf || LI.forcer ? "Enregistrer quand même" : "Enregistrer") + " · " + (ETAT.discret === "oui" ? "•••" : eur(a.tot, 2));
   const h = $f("li-aide"); h.hidden = !LI.ou;
   h.textContent = LI.ou === "ailleurs" ? "Notés puis retirés le même jour : ton solde ne change pas, et le gain reste compté. Partis sur un PEA ou une assurance-vie ? Note aussi ce versement là-bas."
+    : LI.ou === "partie" ? (a.ret > 0 && !a.err.length ? (ETAT.discret === "oui" ? "•••" : eur(a.tot - a.ret, 2)) + " restent sur tes livrets, " + (ETAT.discret === "oui" ? "•••" : eur(a.ret, 2)) + " en sortent. " : "") + "Une case vide = tout est resté. Partis sur un PEA ou une assurance-vie ? Note aussi ce versement là-bas."
     : "Ils s'ajoutent au solde de ton livret.";
 }
 function rendreInterets() {
   const d = $f("m-li"), an = LI.an;
   const lignes = livretsInterets().map((n, i) => { const f = interetsNotes(n, an), so = soldeLivretM(n);
     return f ? '<div class="li-l"><label>' + esc(n) + "<small>✓ déjà notés</small></label><b style=\"text-align:right\">" + eur(f.montant, 2) + "</b></div>"
-      : '<div class="li-l"><label for="li-' + i + '">' + esc(n) + (so !== null ? "<small>solde " + eur(so, 2) + "</small>" : "") + '</label><div class="champ"><input id="li-' + i + '" data-li="' + esc(n) + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00 €" value="' + esc(LI.v[n] || "") + '"></div></div>'; }).join("");
+      : '<div class="li-l"><label for="li-' + i + '">' + esc(n) + (so !== null ? "<small>solde " + eur(so, 2) + "</small>" : "") + '</label><div class="champ"><input id="li-' + i + '" data-li="' + esc(n) + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00 €" value="' + esc(LI.v[n] || "") + '"></div></div>' +
+        '<div class="li-l li-p" hidden><label for="lip-' + i + '">↳ dont utilisés ailleurs</label><div class="champ"><input id="lip-' + i + '" data-lip="' + esc(n) + '" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00 €" value="' + esc(LI.p[n] || "") + '"></div></div>'; }).join("");
   const ch = (k, t, s) => '<button type="button" data-li-ou="' + k + '" aria-pressed="' + (LI.ou === k) + '">' + t + "<small>" + s + "</small></button>";
   d.innerHTML = '<div class="feuille moi m-feuille pa" role="dialog" aria-modal="true" aria-labelledby="li-titre">' +
     '<h3 id="li-titre">🏦 Intérêts ' + an + ' <button class="icon-btn" type="button" id="li-fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>' +
     '<form id="li-form" class="form" novalidate><p class="pa-sec">Combien ta banque t\'a versé <small>· au 31/12/' + an + "</small></p>" + lignes +
-    '<p class="pa-sec">Où sont-ils maintenant ?</p><div class="li-ch">' + ch("reste", "🏦 Restés", "sur le livret") + ch("ailleurs", "💸 Utilisés ailleurs", "retirés du livret") + "</div>" +
+    '<p class="pa-sec">Où sont-ils maintenant ?</p><div class="li-ch">' + ch("reste", "🏦 Restés", "sur le livret") + ch("partie", "✂️ En partie", "utilisés ailleurs") + ch("ailleurs", "💸 Tous", "utilisés ailleurs") + "</div>" +
     '<p class="pa-aide" id="li-aide" hidden></p><div class="alertes" id="li-alertes"></div><button class="btn plein acc" type="submit" id="li-envoyer">Enregistrer</button></form></div>';
   $f("li-fermer").addEventListener("click", fermerInterets);
   d.querySelectorAll("[data-li]").forEach(i => i.addEventListener("input", () => { LI.v[i.dataset.li] = i.value; LI.erreur = ""; LI.forcer = false; LI.grosOk = ""; majInterets(); }));
+  d.querySelectorAll("[data-lip]").forEach(i => i.addEventListener("input", () => { LI.p[i.dataset.lip] = i.value; LI.erreur = ""; LI.forcer = false; majInterets(); }));
   d.querySelectorAll("[data-li-ou]").forEach(b => b.addEventListener("click", () => { LI.ou = b.dataset.liOu; LI.erreur = ""; LI.forcer = false; d.querySelectorAll("[data-li-ou]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); majInterets(); }));
   $f("li-form").addEventListener("submit", e => { e.preventDefault(); envoyerInterets(); });
   majInterets();
 }
 async function envoyerInterets() {
-  const a = analyseInterets(); if (!a.l.length || a.err.length || !LI.ou) return;
+  const a = analyseInterets(); if (!a.l.length || a.err.length || !LI.ou || (LI.ou === "partie" && !(a.ret > 0))) return;
   const cle = JSON.stringify(a.l); if (a.gros.length && LI.grosOk !== cle) { LI.grosOk = cle; majInterets(); $f("li-envoyer").textContent = "Oui, c'est bien ça · " + (ETAT.discret === "oui" ? "•••" : eur(a.tot, 2)); return; }
   if (simulationM()) { LI.erreur = MSG_SIM; majInterets(); return; }
   if (liEnvoi) { LI.erreur = "Un envoi est déjà en cours : attends quelques secondes."; majInterets(); return; }
@@ -9689,14 +9700,14 @@ async function envoyerInterets() {
   try {
     for (let i = 0; i < a.l.length && rep.ok; i += 3) {
       const lot = a.l.slice(i, i + 3), ordres = [];
-      lot.forEach(x => { const o = { date, enveloppe: x.n, actif: "", quantite: null, montant: x.m, frais: null }; ordres.push(Object.assign({ type: "Intérêts" }, o)); if (S0.ou === "ailleurs") ordres.push(Object.assign({ type: "Retrait" }, o)); });
+      lot.forEach(x => { const o = { date, enveloppe: x.n, actif: "", quantite: null, montant: x.m, frais: null }; ordres.push(Object.assign({ type: "Intérêts" }, o)); if (x.r > 0) ordres.push(Object.assign({ type: "Retrait" }, o, { montant: x.r })); });
       rep = await posterFichier({ action: "ordre", ordres, forcer });
-      if (rep.ok) { faits += lot.length; lot.forEach(x => { delete S0.v[x.n]; });
+      if (rep.ok) { faits += lot.length; lot.forEach(x => { delete S0.v[x.n]; delete S0.p[x.n]; });
         ordresEnregistres = ordresEnregistres.concat(ordres.map(o => Object.assign({ app: false, envoi: false, ligne: 0 }, o))); }
     }
   } finally { liEnvoi = false; }
   if (S0.adr !== adresse()) return;   // on a changé de fichier entre-temps
-  if (rep.ok) { LI = null; if (window.SONS) SONS.succes(); toast("✓ Intérêts " + S0.an + " notés" + (S0.ou === "ailleurs" ? ", puis retirés de tes livrets" : "") + "."); charger(true); return; }
+  if (rep.ok) { LI = null; if (window.SONS) SONS.succes(); toast("✓ Intérêts " + S0.an + " notés" + (S0.ou === "ailleurs" ? ", puis retirés de tes livrets" : S0.ou === "partie" ? ", en partie retirés de tes livrets" : "") + "."); charger(true); return; }
   if (rep.erreur === "cle") { cleRefusee(rep.message); toast("Clé refusée par ton fichier."); if (vueMoi()) rendre(); return; }
   if (rep.erreur === "incertain") { LI = null; toast("Tes intérêts ont peut-être été notés : vérifie l'Historique avant de recommencer.", { reste: true }); charger(true); return; }
   if (rep.erreur === "avertissement") S0.forcer = rep.message || "Ton fichier demande une confirmation.";

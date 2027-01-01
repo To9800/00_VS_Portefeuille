@@ -59,7 +59,7 @@ async function versJouer(p) { await nettoyer(p); await p.evaluate(() => { try { 
 const capt = async (p, nom) => { if (!CAP) return; fs.mkdirSync(CAP, { recursive: true }); await p.screenshot({ path: path.join(CAP, nom + ".png"), fullPage: false }); };
 const deborde = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s + ", " + s + " *")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest("svg"); }).map(e => e.className || e.tagName).slice(0, 5), sel);
 const carte = p => p.evaluate(() => { const c = document.querySelector("#v-trophees .jxf-zone .fpe"), r = c && c.getBoundingClientRect(), z = document.querySelector("#v-trophees .jxf-zone");
-  return { la: !!c && r.width > 0, txt: c ? c.innerText.replace(/\s+/g, " ") : "", premier: !!c && z.firstElementChild === c, zone: z ? z.innerText.replace(/\s+/g, " ") : "",
+  return { la: !!c && r.width > 0, txt: c ? c.innerText.replace(/\s+/g, " ") : "", premier: !!c && z.querySelector(".jxf") === c, zone: z ? z.innerText.replace(/\s+/g, " ") : "",
     pas: typeof jxAFaire === "function" && jxAFaire(), fpe: typeof fpeAFaire === "function" && fpeAFaire(), bouton: !!c && !!c.querySelector("[data-fpe]") && c.querySelector("[data-fpe]").getBoundingClientRect().height >= 44 }; });
 
 (async () => {

@@ -7,7 +7,7 @@
    2. Réglages › 🛠️ Admin › 🎚️ Qui compte (Théo, « Le réel ») : une ligne par pilote, un interrupteur 🎮, « ⏸️ éteint depuis le … », jamais moins de 3,
       le serveur a le dernier mot (vrai QuiCompte.js en mémoire si APP_SCRIPTS est donné) ; 390 px clair et sombre, captures ;
    3. un joueur (Kévin) : pas d'écran Qui compte, aucune demande « quiCompte » envoyée ;
-   4. la carte d'un grand jeu « 🎚️ Objectif compté sans Kévin (4 pilotes comptés) » (en cours et réussi : « 🏆 Trophée pour ceux qui ont leurs 10 %. »),
+   4. la carte d'un grand jeu « 🎚️ Objectif compté sans Kévin (4 pilotes comptés) » (en cours et réussi : « 🏆 Trophée pour ceux qui se sont impliqués. »),
       le trophée du monde pour Kévin (éteint mais a joué) et pas pour Nicolas (pas joué) ; le Baron compté sans Kévin, pas avant le 8 ; captures.
    Fausses données uniquement (serveur Google intercepté, textes inventés). Lancer : python3 -m http.server 8898 &  puis
    PORT=8898 APP_SCRIPTS=/home/user/app_scripts CAPTURES=… node outils-tests/tqui-compte.js */
@@ -21,7 +21,7 @@ const ko = [], ok = (c, t, d) => { if (!c) ko.push(t); console.log((c ? "OUI " :
 /* ---------- 1. le calcul ---------- */
 const src = fs.readFileSync(path.join(RACINE, "js", "9-minijeux.js"), "utf8");
 const bout = nom => { const m = src.match(new RegExp("^(function " + nom + "\\(|const " + nom + " =).*$", "m")); if (!m) throw new Error(nom + " introuvable"); return m[0]; };
-const A = vm.createContext({ MJ: null }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "MJ_VRAI_MOIS", "vraiParMJ", "vraiMoyMJ", "vraiTexteMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") +
+const A = vm.createContext({ MJ: null }); vm.runInContext(["MJ_PART_PCT", "MJ_PARIS", "aujParisMJ", "MJ_VRAI_MOIS", "MJ_MERITE_ESSAIS", "vraiParMJ", "vraiMoyMJ", "vraiTexteMJ", "plafondMJ", "jourPlafondMJ", "quiCompteMJ", "MJ_QC_VU", "qcSourceMJ", "eteintsMoisMJ", "joueMJ", "participationMJ", "nbPartMJ", "participationTextesMJ"].map(bout).join("\n") +
   "\n;this.P = participationMJ; this.T = participationTextesMJ; this.E = eteintsMoisMJ; this.poser = (q, h) => { MJ = q ? { quiCompte: q, quiCompteHist: h || [] } : null; };", A);
 const { P, T } = A;
 const bons = { "Théo": 98, "Kévin": 98, "Clément": 98, "Devlin": 98, "Nicolas": 98 };
@@ -59,7 +59,7 @@ if (SRV) {
   let diff = [], n = 0, r = 11; const alea = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (let e = 0; e < 4000; e++) {
     const carte = {}, hist = []; NOMS.forEach(x => { if (alea() < 0.3) carte[x] = [20261210, 20270103, 20270115, 20270203, 20270520][Math.floor(alea() * 5)]; if (alea() < 0.25) { const d = [20261205, 20270110, 20270125, 20270301][Math.floor(alea() * 4)]; hist.push([x, d, d + [5, 100, 300, 9000][Math.floor(alea() * 4)]]); } });
-    const mois = [202612, 202701, 202702, 202705][e % 4], jour = [0, 1, 7, 8, 9, 10, 20, 31][Math.floor(alea() * 8)], par = [6, 45, 98, 970][Math.floor(alea() * 4)], o = {};
+    const mois = [202612, 202701, 202701, 202801][e % 4], jour = [0, 1, 7, 8, 9, 10, 20, 31][Math.floor(alea() * 8)], par = [6, 45, 98, 970][Math.floor(alea() * 4)], o = {};
     NOMS.forEach(x => { const u = alea(); if (u < 0.15) return; o[x] = u < 0.35 ? 0 : Math.floor(alea() * par * (u < 0.6 ? 0.3 : 2)); });
     A.poser(carte, hist); S.poser(carte, hist); n++;
     const z = e % 3 === 0 ? { zeroPasJoue: true } : undefined, a = JSON.stringify([P(o, NOMS, par, mois, jour, undefined, z), T(P(o, NOMS, par, mois, jour, undefined, z), mois)]), b = JSON.stringify([S.f(o, NOMS, par, mois, jour, undefined, z), S.g(S.f(o, NOMS, par, mois, jour, undefined, z), mois)]);
@@ -160,14 +160,14 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       ok(!j.adm && !j.zone && !j.txt && !posts.length, "joueur (Kévin) : pas de bloc admin ni d'écran « Qui compte », et rien n'est demandé au serveur même en appelant les fonctions" + tag, [j, posts]);
       ok(!err.length, "joueur : 0 erreur JS" + tag, err); await ctx.close(); }
     /* 4 · la carte d'un grand jeu (février 2027, le 20) : Kévin éteint le 3/02 */
-    { const qc = { "Kévin": 20270203 }, k = commun({ "Théo": 130, "Kévin": 60, "Clément": 90, "Devlin": 50, "Nicolas": 45 }, qc, 20);
+    { const qc = { "Kévin": 20270203 }, k = commun({ "Théo": 130, "Kévin": 60, "Clément": 90, "Devlin": 80, "Nicolas": 70 }, qc, 20);
       const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-20T10:00:00", mois: 202702, jusqua: 202701, qc, session: { role: "perso", nom: "Théo" }, sombre,
         etat: { fait: false, jour: 20, ligne: ["EXEMPLE ligne une."], compteurs: [{ ico: "🦉", lib: "EXEMPLE", val: 3 }], options: [{ id: "a", ico: "🅰️", lib: "Option A", sous: "effet EXEMPLE" }], commun: k, tableau: NOMS.map((n, i) => ({ nom: n, val: 9 - i, txt: (9 - i) + " EXEMPLE" })), scene: {} } });
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       const c = await p.$(".mj-carte .mj-commun"), t = c ? await c.innerText() : "";
       const pk = await p.evaluate(() => [...document.querySelectorAll(".mj-carte .mj-parts li")].map(l => l.innerText.replace(/\s+/g, " ")));
-      ok(k.objectif === 400 && /310 \/ 400/.test(t) && t.includes("🎚️ Objectif compté sans Kévin (4 pilotes comptés).") && /Kévin hors calcul/.test(pk.join("|")) && !/Kévin encore/.test(pk.join("|")),
-        "carte (20/02) : objectif à 4 pilotes (400, pas 500), « 🎚️ Objectif compté sans Kévin (4 pilotes comptés). », la barre de Kévin dit « hors calcul »" + tag, [t, pk]);
+      ok(k.objectif === 480 && /370 \/ 480/.test(t) && t.includes("🎚️ Objectif compté sans Kévin (4 pilotes comptés).") && /Kévin 60 · hors calcul/.test(pk.join("|")) && !/Kévin encore/.test(pk.join("|")),
+        "carte (20/02) : objectif à 4 pilotes (480, pas 600), « 🎚️ Objectif compté sans Kévin (4 pilotes comptés). », la barre de Kévin dit « hors calcul »" + tag, [t, pk]);
       if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-compte-sans" + sfx + ".png" }); }
       const deb = await p.evaluate(deborde(".mj-carte *")); ok(!err.length && !deb.length, "carte : 0 erreur JS, rien ne déborde à 390 px" + tag, [err, deb]); await ctx.close(); }
     { const qc = { "Kévin": 20270203 }, k = commun({ "Théo": 130, "Kévin": 60, "Clément": 120, "Devlin": 110 }, qc, 20);
@@ -176,19 +176,19 @@ const clic = async (p, nom) => { await p.click('#qc-zone .qc-sw[data-qc-nom="' +
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       const t = await p.evaluate(() => (document.querySelector(".mj-carte .mj-commun") || {}).innerText || "");
       const tr = await p.evaluate(() => ["Théo", "Kévin", "Clément", "Devlin", "Nicolas"].map(n => { const e = etatMiniJeu("djeddah", n); return e ? n + ":" + e.gagne : n + ":?"; }).join() + " | " + (etatMiniJeu("djeddah", "Théo") || {}).pourTous);
-      ok(k.reussi && k.objectif === 300 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui ont leurs 10\s%\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
-        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui ont leurs 10 %. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
+      ok(k.reussi && k.objectif === 360 && /✅ réussi !/.test(t) && /🏆 Trophée pour ceux qui se sont impliqués\./.test(t) && t.includes("🎚️ Objectif compté sans Kévin et Nicolas (3 pilotes comptés).") && /Kévin:true/.test(tr) && /Nicolas:false/.test(tr) && /Théo:true/.test(tr),
+        "réussi (Kévin éteint, Nicolas pas joué donc retiré, 3 comptés) : « ✅ réussi ! » et « 🏆 Trophée pour ceux qui se sont impliqués. » ; Kévin (a joué) a le trophée du monde, Nicolas (pas joué) non" + tag, [t, tr]);
       const c = await p.$(".mj-carte .mj-commun"); if (c) { await c.evaluate(x => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: OUT + "/carte-reussie-compte-sans" + sfx + ".png" }); }
       ok(!err.length, "carte réussie : 0 erreur JS" + tag, err); await ctx.close(); }
-    /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; tous à 70 s (150 dégâts) : le 7 il tient, le 25 il tombe (560, pas 700) */
+    /* 4 bis · le Baron (janvier 2027), Kévin éteint le 3/01 ; 68 et 70 s : le 7 il tient, le 25 il tombe (620, pas 775) */
     for (const [quand, tombe] of [["2027-01-07T10:00:00", false], ["2027-01-25T10:00:00", true]]) {
-      const { ctx, p, err } = await ouvrir(b, { quand, mois: 202701, qc: { "Kévin": 20270103 }, session: { role: "perso", nom: "Théo" }, sombre, coups: { "Théo": 70, "Kévin": 70, "Clément": 70, "Devlin": 70, "Nicolas": 70 },
+      const { ctx, p, err } = await ouvrir(b, { quand, mois: 202701, qc: { "Kévin": 20270103 }, session: { role: "perso", nom: "Théo" }, sombre, coups: { "Théo": 68, "Kévin": 70, "Clément": 68, "Devlin": 70, "Nicolas": 70 },
         etat: { fait: true, jour: +quand.slice(8, 10), ligne: ["EXEMPLE"], compteurs: [], commun: { ico: "👹", lib: "EXEMPLE", val: 560, objectif: 560, reussi: tombe }, tableau: [], scene: {} } });
       await p.evaluate(async () => { stock.set("versus.podMode", "jeux"); ETAT.podium = "gp"; GP_ETAPE = null; garder(); allerA("trophees"); rendreTrophees(); await new Promise(r => setTimeout(r, 1500)); }); await nettoyer(p);
       await p.waitForSelector(".vb-entree", { timeout: 8000 }).catch(() => null); await p.waitForTimeout(1000);
       const e = await p.evaluate(() => { ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.querySelector(".vb").innerText; o.remove(); return t; });   // v24.76 : le détail est dans la fiche du Baron
-      if (tombe) ok(/vaincu/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e), "Baron le 25 : compté sans Kévin (4 pilotes, 560), vaincu" + tag, e);
-      else { ok(!/vaincu/.test(e) && /\b200 \/ 800\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /Jusqu'au 10, il faut 1:00/.test(e), "Baron le 7 : 4 × 150 = 600 dégâts, il reste 200 / 800" + tag, e);
+      if (tombe) ok(/vaincu/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e), "Baron le 25 : compté sans Kévin (4 pilotes, 620), vaincu" + tag, e);
+      else { ok(!/vaincu/.test(e) && /\b180 \/ 800\b/.test(e) && /Objectif compté sans Kévin \(4 pilotes comptés\)/.test(e) && /Jusqu'au 10, il faut 1:00/.test(e), "Baron le 7 : 160 + 160 + 150 + 150 = 620 dégâts, il reste 180 / 800" + tag, e);
         const ent = await p.$(".ver-bloc"); if (ent) { await ent.scrollIntoViewIfNeeded(); await ent.screenshot({ path: OUT + "/baron-compte-sans-le-7" + sfx + ".png" }); } }
       ok(!err.length, "Baron : 0 erreur JS" + tag, err); await ctx.close(); }
   }

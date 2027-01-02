@@ -12,7 +12,7 @@ const versus = { ok: true, genere: "2027-01-02T10:00:00", majTexte: "", envelopp
   marche: { indices: [], mois: [], resume: [], dateComparaison: null, tauxSansRisque: 0.03, libelleDepuis: "" }, marchesMoi, objectifs: [], journal: [], joursModif: 7, ecurie: {}, exclusifs: {}, cartes: {}, duels: {}, pronos: {}, votes: {}, rivaux: {}, etapes: {},
   liaison: { active: false, personnes: [] }, lignes: {}, premierMillion: null, session: { role: "perso", nom: "Théo" }, mesCartes: {}, mesDuels: {}, mesPronos: {}, monRival: {} };
 const pf = cours(.19, .14, 77);
-const moi = { ok: true, version: 13, genere: "2027-01-02T10:00:00", majTexte: "", versusLie: true, anomalies: "", rappel: "", marches: "", indices: [], fiscalite: [], epargne: [], supports: [], histoAV: null, immo: [], versus: null, frais: [], moisParMois: [],
+const moi = { ok: true, version: 13, genere: "2027-01-02T10:00:00", majTexte: "Cours du 02/01/2027 à 13:38", versusLie: true, anomalies: "", rappel: "", marches: "", indices: [], fiscalite: [], epargne: [], supports: [], histoAV: null, immo: [], versus: null, frais: [], moisParMois: [],
   cibles: null, objectif: null, parametres: { rappels: [], taux: {}, fondsEuros: {}, artema: { suivi: false }, appart: null }, prets: null, alertes: [], perfLignes: { "PEA Test|DCAM": { ticker: "EPA:DCAM", seanceDu: "2026-12-31" } }, ref: { enveloppes: [], actifs: [], journal: [] }, signal: null,
   synthese: { valeur: 1000, apports: 900, gain: 100, epargne: 0, jour: 1, jourPct: 0.004, latente: 100, latentePct: 0.11 }, enveloppes: [{ nom: "PEA Test", type: "env", valeur: 1000 }, { nom: "Total", type: "total", valeur: 1000, vol: .19, sharpe: .7 }],
   groupes: [{ env: "PEA Test", total: { valeur: 1000, jour: 1, pct: 0.004, pv: 100, pvPct: 0.11 }, lignes: [{ code: "DCAM", nom: "Monde", valeur: 1000, cours: 10, qte: 100, pru: 9, pv: 100, pvPct: 0.11, pct: 0.004, jour: 1, poids: 1 }] }],
@@ -39,6 +39,11 @@ const moi = { ok: true, version: 13, genere: "2027-01-02T10:00:00", majTexte: ""
       ok(r.lab >= 11, q + " · " + k + " : presque tous les noms sont écrits (" + r.lab + "/17)"); ok(r.pos !== avant, q + " · " + k + " : les points suivent la période"); ok(/S&P 500/.test(r.mot) && r.l <= L, q + " · " + k + " : phrase de comparaison, rien ne déborde", r.mot); avant = r.pos;
       if (process.env.CAPTURES) { await p.addStyleTag({ content: ".m-per-flot, .bulle-portrait, nav, header, .m-onglets, .m-sous, [role=tablist] { visibility: hidden !important }" }); await p.locator(".m-mk").screenshot({ path: process.env.CAPTURES + "/carte-" + th + "-" + k + ".png" }); }
     }
+    for (const k of ["5j", "1m", "6m", "ytd", "1a", "tout"]) {   // v25.02 (Théo) : sous le montant, une seule ligne
+      await p.evaluate(k => document.querySelector('.m-per-flot [data-per="' + k + '"]').click(), k); await p.waitForTimeout(300);
+      const l = await p.evaluate(() => { const e = document.querySelector(".m-jour-1"); return e && { t: e.textContent, h: e.getBoundingClientRect().height, n: e.parentElement.children.length }; });
+      ok(l && l.h < 24 && l.n === 2 && /^\d\d\/\d\d(\/\d\d)? → \d\d\/\d\d · cours 02\/01, 13 h 38 · hors versements/.test(l.t), q + " · " + k + " : une seule ligne sous le montant", l);
+      if (process.env.CAPTURES && k === "tout") { await p.evaluate(() => { const e = document.querySelector(".m-jour-1").parentElement.parentElement; scrollTo(0, e.getBoundingClientRect().top + scrollY - 150); }); await p.waitForTimeout(400); await p.screenshot({ path: process.env.CAPTURES + "/haut-" + th + ".png", clip: { x: 0, y: 130, width: L, height: 420 } }); } }
     await p.evaluate(() => document.querySelector("svg.m-mkc").scrollIntoView({ block: "center" })); await p.waitForTimeout(150);
     const c = await p.evaluate(() => { const r = document.querySelector('g[data-mk-pt="Bitcoin"] circle:not(.t)').getBoundingClientRect(); return [r.left + 9, r.top + 9]; });
     await p.touchscreen.tap(c[0], c[1]); await p.waitForTimeout(300);

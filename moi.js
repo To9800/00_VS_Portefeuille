@@ -457,6 +457,7 @@ function injecterStyle() {
 .moi .m-finn { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
 .moi .m-vsmk:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .moi .m-jour .m-maj { margin: 0; font-size: 11px; }
+.moi .m-jour .m-jour-1 { flex-basis: 100%; font-size: 12px; line-height: 1.3; color: var(--ink-2); }   /* v25.02 (Théo) : dates, heure des cours et « hors versements » sur une seule ligne */
 .moi .m-per-n { flex-basis: 100%; margin-top: -3px; font-size: 11.5px; color: var(--ink-3); }
 .moi .m-jour[role="button"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .moi .m-5j-v { font-style: normal; opacity: .7; margin-left: 2px; }
@@ -1915,7 +1916,7 @@ function seances5() {
   for (const d = new Date(fin); out.length < 5; d.setDate(d.getDate() - 1)) if (d.getDay() % 6) out.unshift(isoJour(d));
   return out;
 }
-function lib5j() { const s = seances5(); return "sur 5 séances · du " + frDate(s[0]).slice(0, 5) + " au " + frDate(s[4]).slice(0, 5); }
+function lib5j() { const s = seances5(); return frDate(s[0]).slice(0, 5) + " → " + frDate(s[4]).slice(0, 5); }
 /** fin de la période = la dernière séance (ou aujourd'hui quand la bourse bouge) ; début = mêmes bornes que Stats (`fenetre`) */
 function finPer() { return new Date((seanceProposee() ? seanceDu() : isoJour(new Date())) + "T12:00:00"); }
 function debutPer(p, fin) {
@@ -1927,9 +1928,9 @@ function debutPer(p, fin) {
   return new Date(m.getFullYear(), m.getMonth(), Math.min(fin.getDate(), new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()), 12);
 }
 function libPer(p) { if (p === "5j") return lib5j(); const fin = finPer(), d = debutPer(p, fin), court = x => frDate(isoJour(x)).slice(0, 5);
-  if (p === "tout") return "depuis le début · du " + frDate(isoJour(d)) + " au " + court(fin) + " · lignes : depuis l'achat";
-  if (p === "ytd") return "depuis le 1er janvier · au " + court(fin);
-  const c = p === "1a" ? x => frDate(isoJour(x)) : court; return "sur " + PERIODES_J[p][2] + " · du " + c(d) + " au " + c(fin); }
+  /* v25.02 (Théo : « ça prend beaucoup de place pour pas grand-chose ») : les dates seules, la période est déjà dans le titre de la carte et dans la barre du bas */
+  if (p === "ytd") return "01/01 → " + court(fin);
+  const c = x => frDate(isoJour(x)).replace(/\/20(\d\d)$/, "/$1"); return (p === "tout" || p === "1a" ? c(d) : court(d)) + " → " + court(fin); }
 /** v17.23 : le total d'une période vient de l'HISTORIQUE du fichier, versements neutralisés (comme le TWR de Stats) :
     % = ip(fin) / ip(début) − 1 ; € = écart de valeur − écart d'apports. Début = dernière séance ≤ la date de début.
     En séance, la variation en direct s'ajoute à la dernière ligne de l'historique. null = historique trop court ou en retard. */
@@ -1974,7 +1975,7 @@ function mSeance(m, cinq) {
   });
   const sy = c.synthese = Object.assign({}, c.synthese), base = (sy.valeur || 0) - tot, th = cinq ? totalHisto(cinq) : null;
   sy.jour = tot; sy.jourPct = base ? tot / base : 0; sy.jourLibelle = cinq ? libPer(cinq) : "";
-  if (th) { sy.jour = th.e; sy.jourPct = th.p; } if (cinq) sy.jourNote = th ? "versements exclus" : "estimation d'après les cours";   // v17.23 : total = historique (sinon somme des lignes)   // séance : la date est déjà dans le titre de la carte
+  if (th) { sy.jour = th.e; sy.jourPct = th.p; } if (cinq) sy.jourNote = th ? "hors versements" : "estimation";   // v17.23 : total = historique (sinon somme des lignes)   // séance : la date est déjà dans le titre de la carte
   return c;
 }
 /** 5 j : le détail jour par jour, lu dans ton historique (sans l'effet des versements) ; aujourd'hui en séance = la variation en direct */
@@ -2610,7 +2611,7 @@ function htmlJourBase() {
       '<button type="button" class="m-vsmk" id="m-vsmk" aria-label="Face aux marchés : comparer les courbes" title="Face aux marchés : comparer les courbes"><span aria-hidden="true">📈 ›</span></button></div>' +   // lot 58 : l'ancien bouton large devient une icône (même effet : défiler jusqu'aux Marchés)
       '<div class="m-flaps" role="img" aria-label="' + esc((fin ? "Patrimoine financier " : "") + texteFlap) + '">' + flaps(texteFlap, animer) + "</div>" +
       '<div class="m-jour"' + (det5 ? ' role="button" tabindex="0" aria-expanded="' + cinqOuvert + '" title="Jour par jour"' : "") + '><span class="badge big-b ' + sens(s.jour) + '">' + fleche(s.jour) + " " + eur(s.jour, 0, true) + " · " + pct(s.jourPct, 2) + "</span>" +
-        "<span>" + (suffixe ? esc(suffixe) : hausse + " en hausse · " + baisse + " en baisse" + (attend && !M.__seance ? " · " + attend + " en attente" : "")) + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
+        '<span' + (suffixe ? ' class="m-jour-1"' + (VUEJ === "tout" ? ' title="Dans la liste, chaque ligne compte depuis son achat"' : "") : "") + ">" + (suffixe ? esc([suffixe].concat(majCourte() ? majCourte().replace(/^cours du /, "cours ").replace(/ à /, ", ") : [], s.jourNote || []).join(" · ")) : hausse + " en hausse · " + baisse + " en baisse" + (attend && !M.__seance ? " · " + attend + " en attente" : "")) + (det5 ? ' <i class="m-5j-v" aria-hidden="true">' + (cinqOuvert ? "▴" : "▾") + "</i>" : "") + "</span>" + (!suffixe && majCourte() ? '<small class="m-maj">' + esc(majCourte()) + "</small>" : "") + (!suffixe && s.jourNote ? '<small class="m-per-n">' + esc(s.jourNote) + "</small>" : "") + "</div>" +
       (det5 ? htmlCinq() : "") +
     "</div>") +
     (attente ? "" : bandeDebut(s)) +

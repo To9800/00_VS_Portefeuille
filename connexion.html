@@ -21,6 +21,8 @@ a { display: block; padding: 13px; border-radius: 10px; background: var(--acc); 
 <body><main aria-live="polite"><h1 id="t">Connexion au Versus…</h1><p id="p">Le serveur vérifie ton compte Google. Quelques secondes.</p><a id="a" href="./" hidden>Revenir au Versus</a></main>
 <script>
 "use strict";
+/* v25.05 : Chrome en « version pour ordinateur » ignore la largeur du téléphone et affiche la page en tout petit : on l'agrandit d'autant */
+if (screen.width < 700 && innerWidth > screen.width * 1.2) document.querySelector("main").style.zoom = Math.min(3, innerWidth / screen.width);
 (async () => {
   const $ = i => document.getElementById(i), fin = (t, p) => { $("t").textContent = t; $("p").textContent = p; $("a").hidden = false; };
   const r = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, "", location.pathname);

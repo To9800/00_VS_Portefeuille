@@ -44,16 +44,20 @@ function gRendre(msg) {
   const z = document.getElementById("g-corps"); if (!z) return; const E = G_ETAT;
   if (!E) { z.innerHTML = '<p class="info" role="status">' + esc(msg || "Je regarde…") + "</p>"; return; }
   z.innerHTML = '<p class="info">' + (E.relie && E.moiRelie ? "✅ Relié pour le Versus et pour Moi. Sur un nouvel appareil, « Se connecter avec Google » ouvre les deux." : E.relie ? "✅ Relié pour le Versus seulement. " + (moiConnecte() ? "Touche « Relier aussi Moi » pour tout ouvrir d'un seul appui." : "Pour Moi, fais-le depuis un appareil où l'onglet Moi s'ouvre.") : "Relie ton compte une fois : sur tes prochains appareils, un seul appui ouvrira le Versus et Moi. Ton adresse e-mail n'est pas transmise.") + " Tes clés marchent toujours.</p>" +
+    (E.relie ? '<p class="info" data-g-ici>📍 Cet appareil : ' + (/^ap1-/.test(stock.get(CLES.cle) || "") ? "connecté avec Google." : "ouvert avec ta clé (tu y étais déjà connecté, rien à refaire).") + "</p>" : "") +
     '<div class="btn-row"><button class="btn ghost" type="button" data-g="relier">' + (E.relie && E.moiRelie ? "Changer de compte Google" : E.relie && moiConnecte() ? "Relier aussi Moi" : E.relie ? "Changer de compte Google" : "Relier mon compte Google") + "</button>" + (E.relie || E.moiRelie ? '<button class="lien danger" type="button" data-g="delier">Retirer ce compte</button>' : "") + "</div>" +
     (E.relie || E.appareils.length ? '<h5 class="rg-st" style="margin-top:16px">📱 Mes appareils</h5>' + (E.appareils.length ? '<div class="codes">' + E.appareils.map(a => '<div class="code-l"><span class="n">' + esc(a.nom) + (a.ici ? " (celui-ci)" : "") + '</span><button class="lien danger" type="button" data-g="couper" data-id="' + esc(a.id) + '">' + (G_COUPE === a.id ? "Confirmer ?" : "Déconnecter") + '</button><span class="info" style="grid-column:1/-1">' + (a.jeu && a.moi ? "Versus et Moi" : a.jeu ? "Versus seul" : "Moi seul") + " · ajouté le " + gJour(a.le) + " · utilisé le " + gJour(a.vu) + "</span></div>").join("") + "</div>" : "") +
       '<p class="info">Seuls les appareils ouverts avec Google sont ici, pas ceux où tu as tapé tes clés. Déconnecter ferme tout ce qui est indiqué sur la ligne ; Moi s\'efface de l\'appareil quand il se reconnecte à internet.</p>' : "") +
     (msg ? '<p class="info" role="status">' + esc(msg) + "</p>" : "");
 }
+/** v25.05 (Théo : « rien n'est écrit que je suis connecté avec Google ») : dit dès le titre du bloc 🔐 Connexion, même replié */
+function gTitre(t) { const s = document.querySelector("#rg-t-connexion small"); if (!s) return; if (!s.dataset.base) s.dataset.base = s.textContent; s.textContent = t || s.dataset.base; }
 /** le jeu et Moi répondent chacun pour soi ; un appareil ouvert des deux côtés (même numéro d) ne fait qu'une ligne */
 function gReunir() {
   const l = (G_JEU ? G_JEU.appareils : []).map(a => Object.assign({}, a, { jeu: a.id, moi: "" }));
   (G_MOI && G_MOI.ok ? G_MOI.appareils : []).forEach(a => { const x = a.d && l.find(y => y.d === a.d); if (x) { x.moi = a.id; if (a.vu > x.vu) x.vu = a.vu; x.ici = x.ici || a.ici; } else l.push(Object.assign({}, a, { id: "m" + a.id, jeu: "", moi: a.id })); });
   G_ETAT = G_JEU ? { relie: G_JEU.relie, moiRelie: G_MOI && G_MOI.ok ? G_MOI.relie : null, appareils: l } : null;
+  if (G_ETAT) { const t = !G_ETAT.relie ? "" : "✅ Compte Google relié" + (G_ETAT.moiRelie ? " (Versus et Moi)" : G_ETAT.moiRelie === null ? "" : " (Versus seulement)"); stock.set("versus.gTitre", t); gTitre(t); }
 }
 async function gMoi(corps) { if (!moiConnecte()) return null; try { return await envoyerApi(stock.get("versus.moi.api"), Object.assign({ action: "google", cle: stock.get("versus.moi.cle") }, corps)); } catch (e) { return { ok: false, message: e.message }; } }
 /** jeu : la demande pour le jeu (null = rien à lui demander) ; moi : pareil pour le fichier */
@@ -63,14 +67,23 @@ async function gDemander(jeu, moi, dit) {
   const ko = [a && !a.ok ? "Versus : " + (a.message || "réessaie.") : "", moi && moi.op !== "etat" && (!b || !b.ok) ? "Moi : " + ((b && b.message) || "pas connecté sur cet appareil, rien n'y a changé.") : ""].filter(Boolean);
   gRendre(ko.length ? "⚠️ " + ko.join(" ") : dit); return !ko.length;
 }
+/** les données fraîches du serveur arrivent (afficherTout) alors que les Réglages sont déjà ouverts : ce qui l'attendait se remplit (compte Google, codes des joueurs) */
+let G_ATTEND = false;
+function gServeurLa() {
+  if (SOURCE !== "api" || $("#reglages").hidden || !roleAdminServeur()) return;
+  if (G_ATTEND) majGoogle(); const l = $("#liste-codes"); if (l && !l.firstElementChild) chargerCodes();
+}
 function majGoogle() {
-  let b = document.getElementById("rg-google"); const cx = document.getElementById("regl-connexion"), ok = cx && roleAdminServeur() && gestionAdmin() && SOURCE === "api" && !simulation() && D.google === 1;
-  if (!ok) { if (b) b.remove(); return; }
+  let b = document.getElementById("rg-google"); const cx = document.getElementById("regl-connexion"), ok = cx && roleAdminServeur() && !simulation() && D.google === 1;
+  if (!ok) { if (b) b.remove(); gTitre(""); return; }
   if (!b) { b = document.createElement("div"); b.className = "rg-sous"; b.id = "rg-google"; b.innerHTML = '<h5 class="rg-st">🔑 Compte Google</h5><div id="g-corps"></div>'; cx.insertBefore(b, document.getElementById("regl-moi"));
     b.addEventListener("click", e => { const t = e.target.closest("[data-g]"); if (!t) return; const g = t.dataset.g;
       if (g === "relier") return gAller("relier", t);
       if (g === "delier") { if (G_COUPE !== "compte") { G_COUPE = "compte"; t.textContent = "Confirmer le retrait ?"; return; } G_COUPE = null; t.disabled = true; gDemander({ op: "delier" }, moiConnecte() ? { op: "delier" } : null, "Compte retiré. Les appareils déjà connectés le restent."); return; }
       const id = t.dataset.id, x = G_ETAT.appareils.find(a => a.id === id); if (!x) return; if (G_COUPE !== id) { G_COUPE = id; gRendre(); return; } G_COUPE = null; t.disabled = true;
       gDemander(x.jeu ? { op: "couper", id: x.jeu } : null, x.moi ? { op: "couper", id: x.moi } : null, "Appareil déconnecté.").then(r => { if (!r || !x.ici) return; if (x.moi) $("#moi-oublier").click(); if (x.jeu) { stock.del(CLES.cle); $("#reglages").hidden = true; ouvrirCle("Cet appareil est déconnecté."); } }); }); }
-  if ($("#reglages").hidden) return; G_COUPE = null; G_MOI = null; gRendre(); gDemander({ op: "etat" }, { op: "etat" });
+  if ($("#reglages").hidden) return; gTitre(stock.get("versus.gTitre") || "");
+  /* v25.05 (Théo) : l'appli s'ouvre sur la copie de l'appareil ; Réglages ouverts avant la réponse du serveur = le bloc ne venait jamais. Il attend, et gServeurLa() le remplit. */
+  G_ATTEND = SOURCE !== "api"; if (G_ATTEND) { if (!G_ETAT) gRendre("⏳ J'attends la réponse du serveur…"); return; }
+  G_COUPE = null; G_MOI = null; gRendre(); gDemander({ op: "etat" }, { op: "etat" });
 }

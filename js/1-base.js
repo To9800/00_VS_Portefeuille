@@ -462,7 +462,7 @@ function afficherTout() {
   majVueJoueur();
   majVersion();
   if (typeof majBlocAdmin === "function") majBlocAdmin();
-  if (typeof majCodesConnexion === "function") majCodesConnexion();   // 09/12 : 👥 codes des joueurs dans 🔐 Connexion, admin seul (js/reglages.js)   // v21.65 : le bloc 🛠️ Admin (js/admin.js), monté seulement pour le rôle admin donné par le serveur
+  if (typeof majCodesConnexion === "function") majCodesConnexion(); if (typeof gServeurLa === "function") gServeurLa();   // v25.05 : Réglages ouverts avant la réponse du serveur   // 09/12 : 👥 codes des joueurs dans 🔐 Connexion, admin seul (js/reglages.js)   // v21.65 : le bloc 🛠️ Admin (js/admin.js), monté seulement pour le rôle admin donné par le serveur
   majChipsAffichage();
   $("#ligne-session").textContent = estAdmin() ? (SOURCE === "api" ? "Connecté avec la clé d'administration : tu vois et modifies tout, et tu gères les réglages communs." : "")
     : "Connecté : " + SESSION.nom + " · tu vois tout, tu modifies ton relevé." + (SESSION.adminCoupe ? " Mode admin désactivé (aperçus des nouveautés masqués) ; la gestion (codes, relevés automatiques, réglages communs) reste plus bas." : "");

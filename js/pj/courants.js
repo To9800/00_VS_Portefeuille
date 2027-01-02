@@ -1,4 +1,4 @@
-/* Versus · ⛵ LES COURANTS D'ÉOLE (petit jeu de septembre 2027, du 8 à la fin du mois · univers « L'Odyssée ») · base commune : js/23-pj.js
+/* Versus · ⛵ LES COURANTS D'ÉOLE (petit jeu de septembre 2027, du 16 à la fin du mois · univers « L'Odyssée ») · base commune : js/23-pj.js
    Le geste : TOURNER DES TUILES POUR RELIER UN CHEMIN (un jeu de réflexion). Une grille de tuiles de mer : courants droits, virages, fourches,
    croisements, et des écueils qui ne tournent pas. Toucher une tuile la fait tourner d'un quart de tour (sens des aiguilles d'une montre). Il
    faut relier le navire d'Ulysse (bord gauche) au port d'Ithaque (bord droit) par un courant continu avant que la tempête n'arrive (la barre du haut).

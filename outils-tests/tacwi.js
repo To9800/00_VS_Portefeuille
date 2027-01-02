@@ -24,7 +24,7 @@ Object.assign(moi, { synthese: { valeur: 1000, apports: 900, gain: 100, epargne:
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", colorScheme: sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
     p.on("pageerror", e => err.push(e.message)); await p.clock.setFixedTime(new Date("2026-11-24T20:00:00"));
     await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? moi : versus) }));
-    await p.addInitScript(v => { const L = localStorage; L.setItem("versus.cle", "x"); L.setItem("versus.q3dAffichette", "1"); L.setItem("versus.tuto1", "1"); L.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); L.setItem("versus.moi.cle", "x"); L.setItem("versus.etat", JSON.stringify({ ouverture: "moi" }));
+    await p.addInitScript(() => { try { localStorage.setItem("versus.moi.mkDt", "1"); } catch (e) { /* rien */ } }); await p.addInitScript(v => { const L = localStorage; L.setItem("versus.cle", "x"); L.setItem("versus.q3dAffichette", "1"); L.setItem("versus.tuto1", "1"); L.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); L.setItem("versus.moi.cle", "x"); L.setItem("versus.etat", JSON.stringify({ ouverture: "moi" }));
       if (v && !L.getItem("versus.moi.pref")) L.setItem("versus.moi.pref", JSON.stringify({ mkVis: v })); }, vis);
     const ouvrir = async () => { await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForSelector("#m-mk-panneau svg", { timeout: 15000 }); await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait").forEach(x => x.remove())); };
     await ouvrir();

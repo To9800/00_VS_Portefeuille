@@ -1,7 +1,7 @@
 /* ==========================================================================
    🆕 « ÇA S'OUVRE AUJOURD'HUI » (Théo, 15/12/2026, 17 h : « oui vas-y » ; docs/jeu/A_FAIRE.md n° 19)
    En 2027, les jeux du mois s'ouvrent à des jours différents : 🎮 le grand jeu le 1er (il a sa fenêtre, js/26-file-du-1er.js) ;
-   🎲 le petit jeu et 📸 le concours photo le 8 (photo : janvier → novembre) ; 🔎 l'enquête le 12 ; 🗝️ la fouille le 16 (fouille de
+   🗝️ la fouille et 📸 le concours photo le 8 (photo : janvier → novembre) ; 🔎 l'enquête le 12 ; 🎲 le petit jeu le 16 (février : le 14) (fouille de
    décembre 2027 : le 5) ; 🧭 la course d'orientation le 16 aussi (février : le 14). Rien ne signalait ces ouvertures.
    · Une PETITE BANNIÈRE en haut de l'appli (comme celle des titres, .titres-bd), qui ne bloque rien :
        « 🆕 Ça s'ouvre aujourd'hui · 🗝️ la fouille et 🧭 la course d'orientation de janvier » le jour même ;
@@ -42,7 +42,7 @@ function oaActif() {
 function oaOuvertures(m) {
   if (!(m >= 202701 && m <= 202712)) return [];
   const J = {}, dern = m * 100 + jxDernier(m), add = (j, id, ico, lib) => (J[j] = J[j] || []).push({ id, ico, lib, fin: dern });
-  try { if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[m] && typeof semDef === "function" && semDef(SEM_JEUX[m])) add(SEM_JOURS[0], "petit", "🎲", "le petit jeu"); } catch (e) { }
+  try { if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[m] && typeof semDef === "function" && semDef(SEM_JEUX[m])) add(semJour1(m), "petit", "🎲", "le petit jeu"); } catch (e) { }
   try { if (typeof photoMoisOuvert === "function" && photoMoisOuvert(m)) add(PH_2027.jour, "photo", "📸", "le concours photo"); } catch (e) { }
   const F = jxFouilleDe(m); if (F) add(F.debut % 100, "fouille", "🗝️", "la fouille");
   if (typeof enqCarte2027 === "function") add(ENQ_JOUR, "enquete", "🔎", "l'enquête");

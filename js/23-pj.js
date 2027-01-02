@@ -1,8 +1,8 @@
 /* ============================================================================================================
    Versus · 🎲 LA BASE COMMUNE DES PETITS JEUX 2027 (Théo, 05/12/2026 : un grand jeu + la fouille + UN petit jeu par mois)
    ------------------------------------------------------------------------------------------------------------
-   Chaque mois de 2027 : le grand jeu tout le mois, UN petit jeu à mécanique neuve du 8 au dernier jour du mois, puis la fouille (chasse
-   au trésor) dès le 16 (Théo, 05/12/2026) ; le petit jeu (heure de Paris, le SERVEUR tranche, 5 min de tolérance).
+   Chaque mois de 2027 : le grand jeu tout le mois, UN petit jeu à mécanique neuve du 16 (février : 14) au dernier jour du mois, puis la fouille (chasse
+   au trésor) dès le 8 (Théo, 05/12/2026) ; le petit jeu (heure de Paris, le SERVEUR tranche, 5 min de tolérance).
    Le calendrier, la carte, la fenêtre, le jeton de départ et l'envoi vivent dans js/17-semaine.js (SEM_JEUX) ; ce fichier-ci est le MOTEUR
    commun des jeux eux-mêmes ; chaque jeu est un fichier à part, js/pj/<id>.js, chargé SEULEMENT quand on ouvre le jeu (ou quand il est
    ouvert ce jour-là, en arrière-plan) : l'ouverture de l'appli ne grossit pas avec les 24 jeux.

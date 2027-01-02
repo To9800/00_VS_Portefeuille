@@ -124,7 +124,7 @@ async function lirePaquet(p, tag, captures) {
       const srcs = Je.imgs.map(i => i.src);
       ok(k === 202712 ? !srcs.length : srcs.includes("img/awards/jeu-" + k + ".webp") && srcs.some(x => /^img\/pj\/[a-z0-9-]+\.webp$/.test(x)) && Je.imgs.every(i => /blur\(\d+px\)/.test(i.flou)), "[" + th + "] " + M + " : images floutées", Je.imgs);
       ok(/concours photo/i.test(Je.t) === (k !== 202712), "[" + th + "] " + M + " : 📸 concours photo " + (k !== 202712 ? "annoncé" : "absent (décembre)"));
-      ok(/fouille/i.test(Je.t) && /enquête/i.test(Je.t) && (k === 202712 ? /le 5/.test(Je.t) : /le 16/.test(Je.t)), "[" + th + "] " + M + " : fouille et enquête (" + (k === 202712 ? "fouille le 5" : "le 16") + ")", Je.lignes);
+      ok(/fouille/i.test(Je.t) && /enquête/i.test(Je.t) && (k === 202712 ? /le 5/.test(Je.t) : /le 8/.test(Je.t)), "[" + th + "] " + M + " : fouille et enquête (" + (k === 202712 ? "fouille le 5" : "le 8") + ")", Je.lignes);
       ok(/orientation/i.test(Je.t) === pair && (!pair || (M.includes("202702") || /février/i.test(M) ? /le 14/ : /le 16/).test(Je.t) && /5·3·2·1/.test(Je.t)), "[" + th + "] " + M + " : 🧭 orientation " + (pair ? "le 16 (février : 14), 5·3·2·1" : "absente"), Je.lignes);
       ok(/Compris 🏁/.test(Je.t) && /J'y vais \(le Stand\)/.test(Je.t) && !/Toutes les règles|À toi de jouer/.test(Je.t), "[" + th + "] " + M + " : « J'y vais (le Stand) » et « Compris 🏁 » à la fin");
       const txt = P.cartes.map(c => c.t).join(" ");

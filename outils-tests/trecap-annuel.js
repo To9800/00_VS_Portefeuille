@@ -216,7 +216,13 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     if (DOSSIER) await p.locator("#v-moi").screenshot({ path: path.join(DOSSIER, "alex-bandeau-" + theme + ".png"), clip: undefined }).catch(() => {});
     await nettoyer(p); await p.click("#v-moi [data-rcp-ouvrir]"); await p.waitForTimeout(400);
     const txt = await p.evaluate(() => (document.querySelector(".rcp") || {}).innerText || ""), tout = await p.evaluate(() => (document.querySelector(".rcp") || {}).textContent || "");   // textContent : aussi les comparaisons repliées
-    ok(/Ton récap 2026/.test(tout) && /L'ANNÉE EN UN CHIFFRE|L'année en un chiffre/i.test(tout) && /Ce que chaque enveloppe a rapporté/.test(tout) && /Et si \?/.test(tout) && /Ton immobilier/.test(tout), q + " · la fiche s'ouvre avec ses 4 volets");
+    ok(/Mon année 2026/.test(tout) && /Ma bourse/.test(tout) && /Gagné/.test(tout) && /Ma bourse, mois par mois/.test(tout) && /Ce que chaque enveloppe a rapporté/.test(tout) && /Et si \?/.test(tout) && /Mon prêt/.test(tout), q + " · v24.92 : le tableau de bord (bourse, gagné, mois par mois, enveloppes, prêt, « Et si ? » replié)");
+    ok(await p.evaluate(() => !document.querySelector(".rcp-etsi").open && document.querySelectorAll(".rcp-mois path").length === 12 && document.querySelectorAll(".rcp-ba i").length === 5), q + " · 12 barres de mois, une barre par enveloppe, « Et si ? » fermé");
+    if (theme === "light") { const z = await p.evaluate(M => { const X = JSON.parse(JSON.stringify(M)); D_BRUT = Object.assign({}, D_BRUT, { recapDebut: { 2026: "2026-08-01" } }); const k = X.historique.cols.indexOf("isp"); X.historique.rows.forEach((r, i) => { r[k] = 100 + i / 10; });
+        const R = MoiRecap.calculer(X, 2026); MoiRecap.ouvrir(X, 2026); const o = document.querySelector(".rcp"), s = { deb: R.deb, mois: R.mois.map(x => x.m), d0: R.bourse.d0, t: o.innerText, moi: R.duel.moi.slice(-1)[0][1], pct: R.bourse.pct, prod: R.mois.reduce((a, x) => a * (1 + x.v), 1) - 1, g: R.patrimoine.gain, sg: R.classement.reduce((a, e) => a + e.gain, 0) }; return s; }, ALEX);
+      ok(z.deb === "2026-08-01" && z.d0 === "2026-07-31" && z.mois.join() === "8,9,10,11,12" && /d'août à décembre/i.test(z.t) && /Moi .*S&P 500/s.test(z.t), q + " · départ personnel (serveur) : de la photo du 31/07 à décembre, 5 mois, face au S&P 500", z);
+      ok(Math.abs(z.prod - z.pct) < 1e-9 && Math.abs(z.moi - z.pct) < 1e-9 && Math.abs(z.g - z.sg) < .01, q + " · les mois multipliés = le % affiché ; les enveloppes additionnées = « Gagné »", z);
+      await capturer(p, "aout-recap"); await p.evaluate(M => { D_BRUT = Object.assign({}, D_BRUT, { recapDebut: null }); MoiRecap.ouvrir(M, 2026); }, ALEX); }
     ok(!/préjugent/.test(txt), q + " · pas de mention « performances passées » en bas (Théo, 10/12 : on le sait déjà)");
     ok(/\+895\s€/.test(tout) && /−1\s000\s€/.test(tout) && /−1\s600\s€/.test(tout), q + " · Et si Livret A → PEA affiché : +895 €, au pire −1 000 €, baisse −1 600 €");
     ok(!/S&P|Nasdaq|march[ée] \(|indice de r[ée]f/i.test(txt), q + " · jamais de comparaison au marché (S&P 500, Nasdaq) : seulement ses propres enveloppes");
@@ -266,7 +272,7 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     ok(await p.evaluate(() => /Ton récap 2026 est prêt/.test((document.querySelector("#v-moi .rcp-band") || {}).innerText || "")), q + " · bandeau présent");
     await nettoyer(p); await p.click("#v-moi [data-rcp-ouvrir]"); await p.waitForTimeout(400);
     const txt = await p.evaluate(() => document.querySelector(".rcp").innerText), tout = await p.evaluate(() => document.querySelector(".rcp").textContent);
-    ok(!/Ton immobilier/.test(txt) && /tous tes livrets/i.test(tout) && /Impossible en vrai : ton LDDS est limité à 12\s000\s€ de versements et il y avait déjà 12\s000\s€ dessus \(place libre : 0\s€\)\./.test(tout), q + " · fiche : pas d'immobilier, « tous tes livrets », rappel du plafond");
+    ok(!/Mon prêt/.test(txt) && /tous tes livrets/i.test(tout) && /Impossible en vrai : ton LDDS est limité à 12\s000\s€ de versements et il y avait déjà 12\s000\s€ dessus \(place libre : 0\s€\)\./.test(tout), q + " · fiche : pas d'immobilier, « tous tes livrets », rappel du plafond");
     const l1 = await largeur(p); ok(l1.l <= 390 && l1.hors === 0, q + " · fiche : rien ne déborde à 390 px", l1);
     await capturer(p, "bea-recap-" + theme);
     ok(!err.length, q + " · 0 erreur JS", err.slice(0, 3));
@@ -285,7 +291,7 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     ok(/Taux moyen de l'année : 1,60\s%/.test(tout) && /un livret ne baisse jamais/.test(tout), "Chloé · « Taux moyen de l'année : 1,60 % » et « aucune baisse en chemin »");
     ok(!/Taux connu jusqu'au/.test(tout), "Chloé · 2026 : taux sûrs, pas d'avertissement « à mettre à jour »");
     const l1 = await largeur(p); ok(l1.l <= 390 && l1.hors === 0, "Chloé · rien ne déborde à 390 px", l1);
-    if (DOSSIER) { const h = await p.evaluate(() => Math.ceil(document.querySelector(".rcp-in").scrollHeight + 20)); await p.setViewportSize({ width: 390, height: h }); await p.waitForTimeout(200);
+    if (DOSSIER) { const h = await p.evaluate(() => Math.ceil(document.querySelector(".rcp-in").scrollHeight + 20)); await p.evaluate(() => document.querySelectorAll(".rcp details").forEach(x => { x.open = true; })); await p.setViewportSize({ width: 390, height: h + 2400 }); await p.waitForTimeout(200);
       const box = await p.evaluate(() => { const l = [...document.querySelectorAll(".rcp-virt")].map(x => x.getBoundingClientRect()); return { x: 0, y: Math.min(...l.map(r => r.top)) - 8, width: 390, height: Math.max(...l.map(r => r.bottom)) - Math.min(...l.map(r => r.top)) + 16 }; });
       await p.screenshot({ path: path.join(DOSSIER, "reglementes-light.png"), clip: box }); await p.setViewportSize({ width: 390, height: 844 }); }
     // pas de doublon quand on possède le livret ; plafond dépassé
@@ -302,7 +308,7 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
   { const { ctx, p, err } = await ouvrir(b, BEA_P, "light");
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), BEA_P); await p.waitForTimeout(300);
     const txt = await p.evaluate(() => document.querySelector(".rcp").innerText);
-    ok(/Année incomplète : ton suivi a commencé le 15\/04\/2026/.test(txt), "Bea partielle · « ⏳ Année incomplète : ton suivi a commencé le 15/04/2026 »");
+    ok(/depuis le 15\/04\/2026/.test(txt), "Bea partielle · « depuis le 15/04/2026 » sous le titre");
     await capturer(p, "bea-partielle-light");
     ok(!err.length, "Bea partielle · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }
@@ -336,7 +342,7 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     // intérêts non saisis : la phrase « saisis-les à la date du 31/12 »
     const M4 = JSON.parse(JSON.stringify(BEA)); M4.epargneMois.rows = M4.epargneMois.rows.map(x => x[0] >= "2026-12-31" ? [x[0], x[1] - 374, x[2], x[3]] : x); M4.moisParMois = M4.moisParMois.map(x => x.mois >= "2026-12-31" ? Object.assign({}, x, { epargne: x.epargne - 374 }) : x);
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), M4); await p.waitForTimeout(200);
-    ok(/saisis-les à la date du 31\/12\/2026/.test(await p.evaluate(() => document.querySelector(".rcp").textContent)), "Intérêts du Livret A pas notés : « saisis-les à la date du 31/12/2026 »");
+    ok(/Intérêts 2026 à noter au 31\/12\/2026 : Livret A/.test(await p.evaluate(() => document.querySelector(".rcp").textContent)), "Intérêts du Livret A pas notés : « à noter au 31/12/2026 »");
     await p.evaluate(() => MoiRecap.fermer());
     ok(!err.length, "20/12/2026 · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }

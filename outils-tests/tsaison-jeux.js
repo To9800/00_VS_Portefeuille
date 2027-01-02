@@ -1,6 +1,6 @@
 /* Test (04/12/2026, chantier de janvier) · 🎮 le classement des jeux de la saison 2027 (js/20-saison-jeux.js, serveur V136 action « jeux ») et 🗝️ « la chasse ouvre le 16 » (Théo, 05/12/2026 : petit jeu le 8, chasse le 16) :
    décembre : l'admin voit un EXEMPLE INVENTÉ (marqué), un joueur rien de neuf ; janvier : le vrai classement (faux serveur), détail mois par mois au toucher,
-   barème au « ? », le roi de Noël quitte le Classement ; du 1er au 15 : « la chasse de janvier ouvre le 16 ». Fausses données (serveurs Google interceptés).
+   barème au « ? », le roi de Noël quitte le Classement ; du 1er au 7 : « la chasse de janvier ouvre le 8 ». Fausses données (serveurs Google interceptés).
    ⚠️ 15/12/2026 : onglet 🏆 Classement fusionné (js/37-classement-jeux.js) : en décembre l'admin voit Noël 2026 d'abord, la puce « 🎮 2027 · aperçu » ouvre l'exemple ;
       le détail par pilote devient « Jeu par jeu » (mois par mois, dans 🔁⏱️ L'acharnement) et le barème est la ligne de règle sous les médailles.
    Lancer depuis la racine : python3 -m http.server 8771 &  puis  node outils-tests/tsaison-jeux.js  (PORT=…, CAPTURES=…) */
@@ -121,13 +121,13 @@ const aller = async p => { await p.evaluate(() => { document.querySelectorAll(".
       ok(!deb, "rien ne déborde à 390 px" + tag, deb);
       await p.evaluate(() => document.querySelector(".jxc").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/2-janvier-classement" + suf + ".png" });
       ok(!err.length, "0 erreur JS (janvier)" + tag, err); await ctx.close(); }
-    /* 4 · le 5 janvier : « la chasse de janvier ouvre le 16 » (le serveur le dit : prochain.ouvre) */
+    /* 4 · le 5 janvier : « la chasse de janvier ouvre le 8 » (le serveur le dit : prochain.ouvre) */
     { const o = { session: ADMIN, ouvertes: [1, 2, 3, 4], adminOn: true, sombre, dsf: 2, quand: "2027-01-05T10:00:00", ls: { "versus.podMode": "jeux", "versus.jxOnglet": "jouer" },
-        extra: c => c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0, maintenant: Date.parse("2027-01-05T09:00:00Z"), prochain: { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270116 } } : c.action === "jeux" ? JEUX : null };
+        extra: c => c.action === "tresors" ? { ok: true, tresors: [], trouves: [], total: 0, maintenant: Date.parse("2027-01-05T09:00:00Z"), prochain: { circuit: "silverstone", saison: 2027, mois: 1, ouvre: 20270108 } } : c.action === "jeux" ? JEUX : null };
       const { ctx, p, err } = await page(b, o);
       await p.evaluate(async () => { TRESORS = null; TRESORS_T = 0; await chargerTresors(); jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); }); await p.waitForTimeout(900);
       const t = await p.evaluate(() => (document.querySelector(".jxf-avenir:not(.ph-jxf)") || {}).innerText || "");   // 05/12/2026 (Théo) : la carte verrouillée de la fouille (outils-tests/tjouer-cadenas.js)
-      ok(/La fouille de janvier/.test(t) && /🔒 ouvre le 16/.test(t) && !/ouvre le 8\b/.test(t), "5/01 : « 🗝️ La fouille de janvier · 🔒 ouvre le 16 »" + tag, t);
+      ok(/La fouille de janvier/.test(t) && /🔒 ouvre le 8/.test(t) && !/ouvre le 16\b/.test(t), "5/01 : « 🗝️ La fouille de janvier · 🔒 ouvre le 8 »" + tag, t);
       await p.evaluate(() => { document.querySelectorAll("#v-trophees > .av-bloc, .nv-bulle").forEach(x => x.remove()); const x = document.querySelector(".jxf-avenir:not(.ph-jxf)"); if (x) x.scrollIntoView({ block: "center" }); });   /* la barre de l'Avent vient du faux serveur (daté du 3/12) : hors sujet ici */ await p.screenshot({ path: DOSS + "/3-chasse-le-16" + suf + ".png" });
       ok(!err.length, "0 erreur JS (5/01)" + tag, err); await ctx.close(); }
   }

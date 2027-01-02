@@ -89,7 +89,7 @@ function annCartes(k, o) {
     boutons: '<button class="btn acc" type="button" data-nvs="1">Suite : les jeux du mois ›</button>' });   // Théo, 12/12 : « J'y vais » ici faisait sauter la 2e carte → le Stand est sur la dernière
   // 2 · 🎮 les jeux
   const J = [], P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux.filter(x => Math.floor(x.d / 100) === k) : [], de = t => P.find(x => x.type === t);
-  const j8 = typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8, jour = d => d % 100 === 1 ? "le 1er" : "le " + d % 100;
+  const j8 = typeof PH_2027 !== "undefined" ? PH_2027.jour : 8, jour = d => d % 100 === 1 ? "le 1er" : "le " + d % 100;
   const sansGrand = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[k], gj = de("grand"), pj = de("petit"), fo = de("fouille"), en = de("enquete");
   if (sansGrand) J.push({ ico: "🎁", d: "le 1er", t: "Un mois spécial", s: "pas de grand jeu : une surprise" });
   else if (gj) J.push({ ico: gj.ico, d: jour(gj.d), t: gj.nom, s: "le grand jeu, tout le mois", img: "img/awards/jeu-" + k + ".webp" });
@@ -98,7 +98,7 @@ function annCartes(k, o) {
   if (fo && en && fo.d === en.d) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille et l'enquête", s: "le trésor caché · " + (en.q || 3) + " questions" });
   else { if (fo) J.push({ ico: "🗝️", d: jour(fo.d), t: "La fouille", s: "le trésor caché" }); if (en) J.push({ ico: "🔎", d: jour(en.d), t: "L'enquête", s: (en.q || 3) + " questions sur la carte" }); }
   if (ANN.ori.includes(k)) J.push({ ico: "🧭", d: "le " + ori27Jour(k), t: "La course d'orientation", s: "6 balises, une photo mystère · 5·3·2·1" });
-  J.sort((a, b) => (parseInt(a.d.slice(3), 10) || 0) - (parseInt(b.d.slice(3), 10) || 0));   // dans l'ordre des jours : l'enquête (le 12) avant la fouille (le 16)
+  J.sort((a, b) => (parseInt(a.d.slice(3), 10) || 0) - (parseInt(b.d.slice(3), 10) || 0));   // dans l'ordre des jours : la fouille (le 8) avant l'enquête (le 12)
   // janvier (le 20/12) : la promesse du 1er janvier, en une ligne (avant : la dernière carte du diaporama, Théo 15/12/2026)
   const qJ = k % 100 === 1 && Math.floor(k / 100) === 2027 ? "🎁 Et ce n'est que le début… Rendez-vous le 1er janvier : un grand jeu par univers, trophées en 4 vitrines, objets d'écurie" : "🎮 5·3·2·1 au classement des jeux · ouvert jusqu'à la fin du mois";
   C.push({ id: "jeux", vis: "🎮", h: 265, t: "🎮 Les jeux " + annDu(k), ph: "Le programme du mois :", liste: J, q: qJ,

@@ -1,4 +1,4 @@
-/* Versus · 🔦 LA LUEUR DANS LE NOIR (petit jeu d'août 2027, du 8 à la fin du mois · univers « Le monde à l'envers ») · base commune : js/23-pj.js
+/* Versus · 🔦 LA LUEUR DANS LE NOIR (petit jeu d'août 2027, du 16 à la fin du mois · univers « Le monde à l'envers ») · base commune : js/23-pj.js
    🎭 Un HABILLAGE du « Vif » (js/pj/vif.js, chargé avant ce fichier) : même moteur, mêmes gestes, même rythme ; seuls le décor, les mots et
    les dessins changent (pjHabiller). La nuit, de l'autre côté : une lueur file dans le noir ; ta lampe torche éclaire le cercle juste
    AU-DESSUS de ton doigt (le doigt ne cache jamais la lueur). Garde la lueur dans la lumière : la jauge monte ; pleine = lueur captée (+100).

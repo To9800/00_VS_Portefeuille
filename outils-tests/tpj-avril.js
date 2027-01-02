@@ -1,5 +1,5 @@
 /* Test (05/12/2026) · 🎲 LE PETIT JEU D'AVRIL 2027 (univers « La Terre du Milieu »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🌉 Le pont de Khazad-dûm (le petit jeu d'avril, du 8 à la fin du mois : retenir les dalles, puis traverser ; Théo, 05/12/2026 : un seul petit jeu
+   🌉 Le pont de Khazad-dûm (le petit jeu d'avril, du 16 à la fin du mois : retenir les dalles, puis traverser ; Théo, 05/12/2026 : un seul petit jeu
    par mois) · 🏹 Les flèches de l'elfe (deux touchers, un tir) : EN RÉSERVE (hors calendrier), son code reste testé en entier en le plaçant pour le
    test en août 2027. Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus).
    Serveur local ouvert : python3 -m http.server 8771 &  puis  node outils-tests/tpj-avril.js   (PORT=…, SERVEUR=…, CAPTURES=…)
@@ -188,12 +188,12 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-avril-surprises.png" }); sb.surprise(false);
     ok(!err.length, "3 avril : 0 erreur JS", err); await ctx.close(); }
 
-  sb.quand("2027-04-08 09:00");
+  sb.quand("2027-04-16 09:00");
   { const pk = X.botPont(G1, { err: .008, reac: 480, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "pont" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "pont", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
     ok(r.ok, "(préparation) Kévin : une partie honnête du pont (" + pk.score + " ponts) au serveur", r); }
-  sb.quand("2027-04-09 10:00");
+  sb.quand("2027-04-17 10:00");
 
   /* ================= 1 bis · le 9 avril : la carte, 390 px clair et sombre ================= */
   for (const sombre of [false, true]) {
@@ -202,7 +202,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }
     const c = await carte(p);
     ok(c && c.length === 1 && /pont de Khazad/i.test(c[0].t) && !/n°|flèches|surprise/i.test(c[0].t) && /du jeu\. 8 avr\. au ven\. 30 avr\./.test(c[0].t) && c[0].jouer,
-      "le 9 avril (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🌉 le pont jouable (du 8 à la fin du mois)", c);
+      "le 9 avril (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🌉 le pont jouable (du 16 à la fin du mois)", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-avril-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -254,7 +254,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
 
   /* ================= 2 bis · 🏹 les flèches de l'elfe (EN RÉSERVE : placées pour le test en août 2027, appli et serveur), jouées en entier ================= */
   reserveS(X, 202708, "fleches");
-  sb.quand("2027-08-08 09:00");
+  sb.quand("2027-08-16 09:00");
   { const pk = X.botFleches(G2, { sig: 36, reac: 400, reac2: 300, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "fleches" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "fleches", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 1) });
@@ -332,7 +332,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 4 · fluidité : la course du mois roule, processeur ralenti ×4 ================= */
-  { sb.quand("2027-04-09 10:00");
+  { sb.quand("2027-04-17 10:00");
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false, reserve: [202708, "fleches"] });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });

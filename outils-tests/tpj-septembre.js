@@ -141,19 +141,19 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     ok(c && /Petit jeu surprise/.test(c[c.length - 1].t) && !/courants|Éole|⛵/i.test(c.map(l => l.t).join(" ")) && !r.ov && !r.pj && !/courants d'Éole/i.test(r.txt), "le 3 septembre (surprise à true) : une surprise 🎁 (ni nom ni icône), ne s'ouvre pas, rien de chargé", { c, ov: r.ov, pj: r.pj });
     ok(!req.some(x => /courants/.test(JSON.stringify(x))), "le 3 septembre : rien n'est demandé au serveur sur ce jeu");
     sb.surprise(false); ok(!err.length, "3 septembre : 0 erreur JS", err); await ctx.close(); }
-  sb.quand("2027-09-08 09:00");
+  sb.quand("2027-09-16 09:00");
   { const pk = X.botCourants(sb.VS_PJ.courants.moteur(), G1, Object.assign({ seed: 4 }, X.BOT_COURANTS.bon));
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "courants" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "courants", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
     ok(r.ok, "(préparation) Kévin : une partie honnête (" + pk.score + " points) au serveur", r); }
-  sb.quand("2027-09-09 10:00");
+  sb.quand("2027-09-17 10:00");
 
   /* ================= 1 bis · le 9 septembre : la carte, 390 px clair et sombre ================= */
   if (S(1)) for (const sombre of [false, true]) {
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 1 && /courants d'Éole/i.test(c[0].t) && /du mer\. 8 sept\. au jeu\. 30 sept\./.test(c[0].t) && c[0].jouer, "le 9 septembre (" + (sombre ? "sombre" : "clair") + ") : une seule ligne, ⛵ les courants d'Éole jouables (du 8 à la fin du mois)", c);
+    ok(c && c.length === 1 && /courants d'Éole/i.test(c[0].t) && /du mer\. 8 sept\. au jeu\. 30 sept\./.test(c[0].t) && c[0].jouer, "le 9 septembre (" + (sombre ? "sombre" : "clair") + ") : une seule ligne, ⛵ les courants d'Éole jouables (du 16 à la fin du mois)", c);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-septembre-" + (sombre ? "sombre" : "clair") + ".png" });
     ok(!err.length, "carte (" + (sombre ? "sombre" : "clair") + ") : 0 erreur JS", err); await ctx.close(); }
@@ -229,7 +229,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 4 · fluidité : la course du mois roule, processeur ralenti ×4 ================= */
-  if (S(4)) { sb.quand("2027-09-09 10:00");
+  if (S(4)) { sb.quand("2027-09-17 10:00");
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });

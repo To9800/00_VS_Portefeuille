@@ -82,7 +82,7 @@ async function page(b, theme, larg) {
   await p.route("https://script.google.com/**", r => { const d = r.request().postData() || "";
     if (/FAUXMOI/.test(r.request().url()) && r.request().method() === "POST" && !/"action":"data"/.test(d)) return r.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
     r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? moi() : versus) }); });
-  await p.addInitScript(t => { for (const [k, v] of [["cle", "c"], ["q3dAffichette", "1"], ["tuto1", "1"], ["bullePortrait", "1"], ["moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"], ["moi.cle", "c"], ["etat", JSON.stringify({ ouverture: "moi" })], ["theme", t === "sombre" ? "sombre" : "clair"]]) localStorage.setItem("versus." + k, v); }, theme);
+  await p.addInitScript(() => { try { localStorage.setItem("versus.moi.mkDt", "1"); } catch (e) { /* rien */ } }); await p.addInitScript(t => { for (const [k, v] of [["cle", "c"], ["q3dAffichette", "1"], ["tuto1", "1"], ["bullePortrait", "1"], ["moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"], ["moi.cle", "c"], ["etat", JSON.stringify({ ouverture: "moi" })], ["theme", t === "sombre" ? "sombre" : "clair"]]) localStorage.setItem("versus." + k, v); }, theme);
   await p.goto("http://localhost:" + PORT + "/index.html");
   await p.waitForFunction(() => window.Moi && document.querySelector("#v-moi [data-m-ong]"), null, { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(1500);

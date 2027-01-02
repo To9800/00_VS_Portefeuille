@@ -1,9 +1,10 @@
 /* ============================================================
    MOI · 📒 RÉCAP ANNUEL (décisions de Théo du 10/12/2026, demande de Kévin)
    Un récap PAR ANNÉE, personnel, calculé SUR CET APPAREIL à partir du fichier de la personne (rien n'est envoyé).
-   Volets : 1) l'année en un chiffre (patrimoine financier, hors immobilier : début, fin, versé, gagné tout seul)
-            2) ce que chaque enveloppe a rapporté (€ et %), classées
-            3) « Et si ? » : le même argent, aux mêmes dates, placé dans une AUTRE de SES enveloppes (jamais le marché) ;
+   v24.92 (Théo, 02/01/2027 : « tableau de bord ») : des petits graphiques au lieu des textes : performance de la bourse, gagné et versé,
+   mois par mois, toi et le S&P 500, ce que chaque enveloppe a rapporté, le prêt. « Et si ? » reste, replié tout en bas.
+   Départ personnel : le serveur peut donner une date (recapDebut) : l'année compte à partir de là, comptes fermés à part.
+            « Et si ? » : le même argent, aux mêmes dates, placé dans une AUTRE de SES enveloppes (jamais le marché) ;
                toujours dans les deux sens (l'écart à la fin ET le pire moment en chemin) ; au fil de l'eau ou d'un coup
             4) immobilier (seulement si un prêt est dans le fichier)
    Jamais un chiffre inventé : un volet ou une comparaison qui ne se calcule pas proprement ne s'affiche pas.
@@ -67,7 +68,13 @@ function finMoisDe(m) {
    flux = [{d, m}] versements (+) et retraits (−) après le départ, v0/v1, verse, gain, pct, baisse (pire recul de l'indice).
    modele : "indice" (on rejoue l'argent jour par jour avec l'indice de l'enveloppe) ou "taux" (livret : intérêts au prorata du temps).
    --------------------------------------------------------------- */
-function bornes(Y) { return { deb: Y + "-01-01", fin: Y + "-12-31", debN: Y * 10000 + 101, finN: Y * 10000 + 1231 }; }
+/** départ personnel de l'année (donné par le serveur à la personne seule), sinon le 1er janvier */
+function departPerso(Y) {
+  try { const Dv = typeof D_BRUT !== "undefined" && D_BRUT ? D_BRUT : typeof D !== "undefined" ? D : null, d = Dv && Dv.recapDebut && Dv.recapDebut[Y];
+    return /^\d{4}-\d{2}-01$/.test(d || "") && d.slice(0, 4) === String(Y) ? d : null; } catch (e) { return null; }
+}
+function bornes(Y) { const p = departPerso(Y); if (p) return { perso: true, deb: p, fin: Y + "-12-31", debN: +p.replace(/-/g, ""), finN: Y * 10000 + 1231 };
+  return { deb: Y + "-01-01", fin: Y + "-12-31", debN: Y * 10000 + 101, finN: Y * 10000 + 1231 }; }
 
 function depuisPts(e) {
   const p = e.pts; if (!p.length) return null;
@@ -193,11 +200,11 @@ function enveloppesEpargne(M, Y) {
     const gf = garder(F.rows.map(r => ({ d: String(r[0]).slice(0, 10), v: +r[1] || 0 }))), un = (F.noms || []).length === 1;
     const sauve = fx ? fx.liste : null; if (fx) fx.liste = F.flux.map(f => [f[0], -2, f[1]]);
     const e = fabrique("ferme", un ? nomCourt(F.noms[0]) + " (fermé)" : "Comptes fermés", -2, gf.l, gf.complet, r => r.v); if (fx) fx.liste = sauve;
-    if (e) { e.ferme = true; e.modele = "taux"; const t = tauxReel(e); e.taux = t; e.pct = t ? e.gain / t.moyen : null; e.baisse = { pct: 0 }; out.push(e); }
+    if (e && !B.perso) { e.ferme = true; e.modele = "taux"; const t = tauxReel(e); e.taux = t; e.pct = t ? e.gain / t.moyen : null; e.baisse = { pct: 0 }; out.push(e); }
   }
   const gm = garder(mpm.filter(r => !comptes.length || parMoisEM[r.d.slice(0, 7)] !== undefined));
   const av = fabrique("avep", nomsAV.length === 1 ? nomsAV[0] : "assurance-vie (épargne)", -1, gm.l, gm.complet, r => r.ep + r.uc - (parMoisEM[r.d.slice(0, 7)] || 0) - (soldeF[r.d.slice(0, 7)] || 0));
-  if (av && av.fluxConnus && av.gain < -.1 * Math.max(...av.pts.map(x => x.v))) { av.fluxConnus = false; av.verse = null; av.gain = null; }   // v24.90 : une épargne ne perd pas 10 % : de l'argent est sorti sans être noté → pas de partage inventé
+  if (av && av.fluxConnus && av.gain < -.1 * Math.max(...av.pts.map(x => x.v))) { av.fluxConnus = false; av.verse = null; av.gain = null; av.sortie = true; }   // v24.90 : une épargne ne perd pas 10 % : de l'argent est sorti sans être noté → pas de partage inventé
   if (av && av.pts.some(x => x.v > 0.5)) {
     const sansUC = gm.l.every(r => !(r.uc > 0.5));
     av.modele = sansUC ? "taux" : "indice";   // fonds euros seul : intérêts au prorata ; avec des UC, l'indice du mois
@@ -205,7 +212,7 @@ function enveloppesEpargne(M, Y) {
       if (sansUC) { const t = tauxReel(av); av.taux = t; av.pct = t ? av.gain / t.moyen : null; av.baisse = { pct: 0 }; }
       else perfIndice(av);
     }
-    out.push(av);
+    if (!(B.perso && av.sortie)) out.push(av);   // départ personnel : l'argent d'un compte fermé non noté ne compte pas
   }
   return { envs: out, mpm };
 }
@@ -261,12 +268,12 @@ function calendrier(envs) {
 const MEMO = new WeakMap();
 function calculer(M, Y) {
   if (!M || typeof M !== "object") return null;
-  const m = MEMO.get(M) || {}; if (!(Y in m)) { m[Y] = calculer0(M, Y); MEMO.set(M, m); } return m[Y];
+  const m = MEMO.get(M) || {}, k = Y + "|" + (departPerso(Y) || ""); if (!(k in m)) { m[k] = calculer0(M, Y); MEMO.set(M, m); } return m[k];
 }
 function calculer0(M, Y) {
   const B = bornes(Y), bo = enveloppesBourse(M, Y), ep = enveloppesEpargne(M, Y);
   const envs = bo.envs.concat(ep.envs);
-  const R = { an: Y, envs, bourse: bo.total, partiel: false, debutSuivi: null };
+  const R = { an: Y, deb: B.deb, perso: !!B.perso, envs, bourse: bo.total, partiel: false, debutSuivi: null };
   if (!bo.total && !ep.envs.length) return null;
   // une année est « incomplète » si le suivi a commencé après le 1er janvier
   const departs = [bo.total, ...ep.envs].filter(Boolean).filter(e => !e.complet).map(e => e.d0);
@@ -278,8 +285,8 @@ function calculer0(M, Y) {
   const epD = ep.mpm.filter(r => r.d < B.deb).pop() || ep.mpm.find(r => r.d >= B.deb && r.d <= B.fin) || null;
   const epF = ep.mpm.filter(r => r.d <= B.fin && r.d >= B.deb).pop() || null;
   const bD = bo.total ? bo.total.v0 : 0, bF = bo.total ? bo.total.v1 : 0;
-  const eD = epD ? epD.ep + epD.uc : (ep.envs.length ? ep.envs.reduce((s, e) => s + e.v0, 0) : 0);
-  const eF = epF ? epF.ep + epF.uc : (ep.envs.length ? ep.envs.reduce((s, e) => s + e.v1, 0) : 0);
+  const eD = epD && !B.perso ? epD.ep + epD.uc : (ep.envs.length ? ep.envs.reduce((s, e) => s + e.v0, 0) : 0);
+  const eF = epF && !B.perso ? epF.ep + epF.uc : (ep.envs.length ? ep.envs.reduce((s, e) => s + e.v1, 0) : 0);
   const verseEp = ep.envs.length ? (ep.envs.every(e => e.fluxConnus) ? ep.envs.reduce((s, e) => s + e.verse, 0) : null) : 0;
   const verseB = bo.total ? bo.total.verse : 0;
   R.patrimoine = { debut: bD + eD, fin: bF + eF, dateDebut: [bo.total && bo.total.d0, epD && epD.d].filter(Boolean).sort()[0] || null, dateFin: [bo.total && bo.total.d1, epF && epF.d].filter(Boolean).sort().pop() || null,
@@ -335,6 +342,19 @@ function calculer0(M, Y) {
     return Object.assign(r, { env: e, net, le: d1, nbMois: moisV.size });
   }).filter(Boolean);
 
+  /* la bourse mois par mois et face au S&P 500 (mêmes jours, mêmes versements neutralisés) */
+  R.mois = []; R.duel = null;
+  if (bo.total) {
+    const P = bo.total.pts.filter(x => num(x.i) && x.i > 0);
+    let av = P.length && P[0].d < B.deb ? P[0].i : P.length ? P[0].i : null;
+    for (let mo = +B.deb.slice(5, 7); mo <= 12 && av; mo++) { const c = Y + "-" + String(mo).padStart(2, "0"), q = P.filter(x => x.d.slice(0, 7) === c); if (!q.length) continue;
+      const f = q[q.length - 1].i; R.mois.push({ m: mo, v: f / av - 1 }); av = f; }
+    const h = M.historique, kS = h.cols.indexOf("isp"), spx = {}; if (kS >= 0) h.rows.forEach(x => { if (num(x[kS]) && x[kS] > 0) spx[isoNum(x[0])] = x[kS]; });
+    const S = P.filter(x => spx[x.d]);
+    if (P.length > 2) { const ref = S.length > 2 && S[0] === P[0] ? S : null;
+      R.duel = { moi: P.map(x => [jourN(x.d), x.i / P[0].i - 1]), sp: ref ? ref.map(x => [jourN(x.d), spx[x.d] / spx[ref[0].d] - 1]) : null }; }
+  }
+
   /* conclusion factuelle */
   const parPct = envs.filter(e => num(e.pct) && e.fluxConnus).sort((a, b) => b.pct - a.pct);
   const parBaisse = envs.filter(e => e.baisse && e.baisse.pct < -0.0005).sort((a, b) => a.baisse.pct - b.baisse.pct);
@@ -375,31 +395,42 @@ const pctS = v => num(v) ? pct(v) : "—";
 function nomE(e) { return e.id === "bourse" || e.id === "livrets" || e.virtuel ? e.nom : ton(e.nom); }
 function Nom(e) { const t = nomE(e); return t.charAt(0).toUpperCase() + t.slice(1); }
 
-function htmlVolet1(R) {
-  const P = R.patrimoine, verseOk = num(P.verse);
-  const barre = verseOk && P.verse > 0 && P.gain > 0 ? '<div class="rcp-barre" aria-hidden="true"><i style="flex:' + P.verse.toFixed(0) + '"></i><b style="flex:' + P.gain.toFixed(0) + '"></b></div>' : "";
-  return '<section class="rcp-s"><h3 class="rcp-t"><span>1</span>L\'année en un chiffre</h3>' +
-    '<p class="rcp-k">Ton patrimoine financier <small>(bourse et épargne, sans l\'immobilier)</small></p>' +
-    '<div class="rcp-big ' + cls(P.variation) + '">' + eur(P.variation, 0, true) + "</div>" +
-    '<p class="rcp-p">De <b>' + eur(P.debut) + "</b>" + (P.dateDebut ? " le " + esc(jjmm(P.dateDebut)) : "") + " à <b>" + eur(P.fin) + "</b>" + (P.dateFin ? " le " + esc(jjmm(P.dateFin)) : "") + ".</p>" +
-    (verseOk ? barre + '<div class="rcp-g"><div class="rcp-c"><span>' + (P.verse < -0.5 ? "Tu as retiré" : "Tu as versé") + "</span><b>" + (P.verse < -0.5 ? eur(-P.verse) : eur(P.verse, 0, true)) + "</b><em>" + (P.verse < -0.5 ? "retraits moins versements" : "ton propre argent, mis de côté") + '</em></div>' +
-      '<div class="rcp-c"><span>Gagné tout seul</span><b class="' + cls(P.gain) + '">' + eur(P.gain, 0, true) + "</b><em>marchés et intérêts</em></div></div>" +
-      (R.bourse && R.envs.some(e => e.famille === "epargne") ? '<p class="rcp-n">Bourse : ' + eur(P.bourse.verse, 0, true) + " versés, " + eur(P.bourse.gain, 0, true) + " gagnés · Épargne : " + (P.epargne.verse < -0.5 ? eur(-P.epargne.verse) + " retirés, " : eur(P.epargne.verse, 0, true) + " versés, ") + eur(P.epargne.gain, 0, true) + " gagnés (intérêts).</p>" : "")
-      : '<div class="rcp-g"><div class="rcp-c"><span>Bourse : versé</span><b>' + eur(P.bourse.verse, 0, true) + '</b></div><div class="rcp-c"><span>Bourse : gagné tout seul</span><b class="' + cls(P.bourse.gain) + '">' + eur(P.bourse.gain, 0, true) + "</b></div></div>" +
-        '<p class="rcp-n">Épargne : ' + eur(P.epargne.fin - P.epargne.debut, 0, true) + " sur l'année. Ton fichier ne sépare pas encore tes versements de tes intérêts sur l'épargne : ce partage n'est pas affiché.</p>") +
-    "</section>";
+const signe = v => num(v) && v < 0 ? "down" : "up";
+/** un tracé : points [x, y] → chemin SVG dans w × h, mêmes bornes pour toutes les courbes */
+function trace(L, w, h, mn, mx, x0, x1) { const p = 4, k = mx - mn || 1, kx = x1 - x0 || 1; return L.map(([x, y], i) => (i ? "L" : "M") + (p + (x - x0) / kx * (w - 2 * p)).toFixed(1) + " " + (h - p - (y - mn) / k * (h - 2 * p)).toFixed(1)).join(""); }
+function courbes(Ls, w, h) {   // Ls = [{ p: points, c: classe }]
+  const ys = Ls.flatMap(l => l.p.map(q => q[1])).concat(0), mn = Math.min(...ys), mx = Math.max(...ys), xs = Ls.flatMap(l => l.p.map(q => q[0])), x0 = Math.min(...xs), x1 = Math.max(...xs), z = (h - 4 - (0 - mn) / (mx - mn || 1) * (h - 8)).toFixed(1);
+  return '<svg viewBox="0 0 ' + w + " " + h + '" aria-hidden="true"><line x1="0" x2="' + w + '" y1="' + z + '" y2="' + z + '" class="z"/>' + Ls.map(l => '<path d="' + trace(l.p, w, h, mn, mx, x0, x1) + '" class="' + l.c + '"/>').join("") + "</svg>";
 }
-function htmlVolet2(R) {
-  if (!R.classement.length) return "";
-  const ligne = (e, i) => '<li class="rcp-r"><span class="rcp-rk">' + (i + 1) + '</span><span class="rcp-rn"><b>' + esc(e.nom) + "</b><small>" +
-    (Math.abs(e.verse) > 0.5 ? (e.verse > 0 ? "versé " + eur(e.verse) : "retiré " + eur(-e.verse)) : "rien versé") +
-    (e.baisse && e.baisse.pct < -0.0005 ? " · au pire " + pct(e.baisse.pct) + " en chemin" : e.modele === "taux" ? " · jamais en baisse" : "") + "</small></span>" +
-    '<span class="rcp-rv"><b class="' + cls(e.gain) + '">' + eur(e.gain, 0, true) + "</b><small>" + pctS(e.pct) + "</small></span></li>";
-  return '<section class="rcp-s"><h3 class="rcp-t"><span>2</span>Ce que chaque enveloppe a rapporté</h3>' +
-    '<ol class="rcp-l">' + R.classement.map(ligne).join("") + "</ol>" +
-    '<p class="rcp-n">Gain = valeur de fin − valeur de début − ce que tu as versé. Le % mesure ce que chaque euro a rapporté, quel que soit le moment où tu l\'as versé : il peut donc différer du gain en € divisé par ton argent.' +
-    (R.sansDetail.length ? " Pas de détail pour " + R.sansDetail.map(e => esc(e.nom)).join(", ") + " : ton fichier ne sépare pas encore versements et intérêts." : "") + "</p>" +
-    (R.interetsAVenir.length ? '<p class="rcp-inc">Intérêts ' + R.an + " pas encore notés pour " + R.interetsAVenir.map(esc).join(", ") + " : saisis-les à la date du 31/12/" + R.an + " pour qu'ils comptent dans cette année (datés du 1er janvier, ils compteraient pour " + (R.an + 1) + ").</p>" : "") + "</section>";
+function htmlTuiles(R) {
+  const P = R.patrimoine, b = R.bourse, verseOk = num(P.verse), gain = verseOk ? P.gain : P.bourse.gain, v = verseOk ? P.verse : P.bourse.verse, ep = R.envs.some(e => e.famille === "epargne");
+  const perf = b && num(b.pct) ? '<div class="rcp-c"><span>Ma bourse</span><b class="rcp-g1 ' + signe(b.pct) + '">' + pct(b.pct) + "</b>" + (R.duel ? courbes([{ p: R.duel.moi, c: signe(b.pct) }], 150, 40) : "") + "</div>" : "";
+  const g = '<div class="rcp-c"><span>' + (verseOk || !ep ? "Gagné" : "Gagné en bourse") + '</span><b class="rcp-g1 ' + signe(gain) + '">' + eur(gain, 0, true) + "</b><em>" + (Math.abs(v) < .5 ? "rien versé" : v > 0 ? "et " + eur(v) + " versés" : "et " + eur(-v) + " retirés") + "</em><em>" + eur(P.fin) + " à la fin</em></div>";
+  /* le % et les € racontent deux choses : on ne l'explique que si l'écart saute aux yeux (v24.92, Théo : « +216 € » et « +5,5 % ») */
+  const moyen = b ? (b.v0 + b.v1) / 2 : 0, attendu = b ? b.pct * moyen : 0;
+  const mot = b && num(b.pct) && moyen > 50 && Math.abs(b.pct) > .005 && (b.gain * b.pct < 0 || Math.abs(b.gain) < Math.abs(attendu) * .6) ? '<p class="rcp-n">Le % suit un euro placé dès le départ. Une partie de ton argent est arrivée plus tard : elle a eu moins de temps pour gagner.</p>' : "";
+  return '<div class="rcp-g' + (perf ? "" : " un") + '">' + perf + g + "</div>" + mot;
+}
+function htmlMois(R) {
+  const L = R.mois; if (L.length < 2) return "";
+  const W = 340, court = L.length > 6, haut = Math.max(0, ...L.map(x => x.v)), bas = Math.max(0, ...L.map(x => -x.v)), k = 92 / (haut + bas || 1), z = 20 + haut * k, H = Math.round(z + (bas ? bas * k + 20 : 20)), s = W / L.length, e = Math.min(24, s * .6), MI = "JFMAMJJASOND", MC = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  const B = L.map((x, i) => { const cx = i * s + s / 2, h = Math.max(2, Math.abs(x.v) * k), r = Math.min(4, h), t = pct(x.v, 1).replace(court ? /[\s\u00a0\u202f]*%/ : /^$/, ""), a = x.v < 0;
+    return '<path class="' + signe(x.v) + '" d="M' + (cx - e / 2).toFixed(1) + " " + z.toFixed(1) + (a ? "v" + (h - r).toFixed(1) + "q0 " + r + " " + r + " " + r : "v-" + (h - r).toFixed(1) + "q0-" + r + " " + r + "-" + r) + "h" + (e - 2 * r).toFixed(1) + (a ? "q" + r + " 0 " + r + "-" + r : "q" + r + " 0 " + r + " " + r) + "V" + z.toFixed(1) + 'z"/>' +
+      '<text class="v' + (court ? " c" : "") + '" x="' + cx.toFixed(1) + '" y="' + (a ? z + h + 14 : z - h - 6).toFixed(1) + '">' + t + '</text><text class="m" x="' + cx.toFixed(1) + '" y="' + (a ? z - 6 : z + 15).toFixed(1) + '">' + (court ? MI[x.m - 1] : MC[x.m - 1]) + "</text>"; }).join("");
+  return '<section class="rcp-s"><h3 class="rcp-t">Ma bourse, mois par mois' + (court ? " <small>en %</small>" : "") + '</h3><svg class="rcp-mois" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(L.map(x => MOIS_L[x.m - 1] + " " + pct(x.v)).join(", ")) + '">' + B + '<line x1="0" x2="' + W + '" y1="' + z.toFixed(1) + '" y2="' + z.toFixed(1) + '" class="z"/></svg></section>';
+}
+function htmlDuel(R) {
+  const d = R.duel; if (!d || !d.sp) return "";
+  const a = d.moi[d.moi.length - 1][1], b = d.sp[d.sp.length - 1][1];
+  return '<section class="rcp-s"><h3 class="rcp-t rcp-cle"><span class="moi">Moi ' + pct(a) + '</span><span class="sp">S&amp;P 500 ' + pct(b) + "</span></h3>" + courbes([{ p: d.sp, c: "sp" }, { p: d.moi, c: "moi" }], 340, 120) + "</section>";
+}
+function htmlEnvs(R) {
+  const L = R.classement; if (!L.length) return "";
+  const neg = Math.max(0, ...L.map(e => -e.gain)), pos = Math.max(0, ...L.map(e => e.gain)), t = neg + pos || 1, z = neg / t * 100;
+  return '<section class="rcp-s"><h3 class="rcp-t">Ce que chaque enveloppe a rapporté</h3><ul class="rcp-l">' + L.map(e => { const w = Math.abs(e.gain) / t * 100;
+    return '<li class="rcp-r"><b>' + esc(e.nom) + '</b><span class="rcp-ba" aria-hidden="true"><i class="' + signe(e.gain) + '" style="left:' + (e.gain < 0 ? z - w : z).toFixed(1) + "%;width:" + w.toFixed(1) + '%"></i></span><span class="rcp-rv"><b>' + eur(e.gain, 0, true) + "</b><small>" + pctS(e.pct) + "</small></span></li>"; }).join("") + "</ul>" +
+    (R.sansDetail.length ? '<p class="rcp-n">Sans détail dans ton fichier : ' + R.sansDetail.map(e => esc(e.nom)).join(", ") + ".</p>" : "") +
+    (R.interetsAVenir.length ? '<p class="rcp-inc">Intérêts ' + R.an + " à noter au 31/12/" + R.an + " : " + R.interetsAVenir.map(esc).join(", ") + ".</p>" : "") + "</section>";
 }
 const PIRE = (x, fin) => !x || !x.d ? "" : x.d >= fin && x.e < -0.5 ? '<span class="rcp-m">Le plus gros retard, c\'est à la fin de l\'année (le même chiffre qu\'en haut).</span>'
   : x.e < -0.5 ? '<span class="rcp-m">Au pire moment (' + esc(jourL(x.d)) + ') : <b class="down">' + eur(x.e, 0, true) + "</b> par rapport à la réalité</span>"
@@ -432,36 +463,30 @@ function htmlVolet3(R) {
     '<span class="rcp-sous">à la fin, par rapport à la réalité</span>' +
     '<span class="rcp-m">Tu as versé ' + eur(x.net) + " en " + x.nbMois + " mois. Tout placé le " + esc(jourL(x.le)) + " : " + eur(x.fin) + " à la fin au lieu de " + eur(x.reel) + ".</span>" +
     PIRE(x.pire, x.env.d1) + BAISSE(x.baisse) + "</li>").join("");
-  if (!blocs && !coups) return '<section class="rcp-s"><h3 class="rcp-t"><span>3</span>Et si ?</h3><p class="rcp-n">Pas assez d\'enveloppes comparables cette année dans ton fichier pour rejouer ton argent ailleurs.</p></section>';
+  if (!blocs && !coups) return '';
   const C = R.conclusion, phr = [];
   if (C.meilleur && C.moins && C.meilleur !== C.moins) phr.push(Nom(C.meilleur) + " a le plus rapporté pour chaque euro placé (" + pct(C.meilleur.pct) + "), " + nomE(C.moins) + " le moins (" + pct(C.moins.pct) + ").");
   else if (C.meilleur) phr.push(Nom(C.meilleur) + " a fait " + pct(C.meilleur.pct) + ".");
   if (C.plusBas) phr.push((C.plusBas === C.meilleur ? "C'est aussi l'enveloppe qui a le plus baissé en chemin" : Nom(C.plusBas) + " est l'enveloppe qui a le plus baissé en chemin") + " (" + pct(C.plusBas.baisse.pct) + " au pire, le " + jourL(C.plusBas.baisse.au) + ").");
   if (C.sansBaisse.length) phr.push(C.sansBaisse.map(nomE).map((n, i) => i ? n : n.charAt(0).toUpperCase() + n.slice(1)).join(", ").replace(/, ([^,]*)$/, " et $1") + (C.sansBaisse.length > 1 ? " n'ont jamais baissé." : " n'a jamais baissé."));
-  return '<section class="rcp-s"><h3 class="rcp-t"><span>3</span>Et si ?</h3>' +
+  return '<details class="rcp-s rcp-etsi"><summary class="rcp-t">🔁 Et si ?<small>le même argent, placé ailleurs</small></summary>' +
     '<p class="rcp-p">On rejoue ton année avec <b>tes</b> enveloppes : le même argent, aux mêmes dates, placé dans une autre. Toujours les deux côtés : l\'écart à la fin, et le pire moment en chemin. Ce n\'est pas un conseil, juste ce qui se serait passé.</p>' +
     (phr.length ? '<div class="rcp-conc"><b>En résumé</b><p>' + esc(phr.join(" ")) + "</p></div>" : "") +
     blocs +
-    (coups ? '<details class="rcp-d rcp-coup"><summary><span class="rcp-ds"><b>Au fil de l\'eau ou d\'un coup ?</b><small>Tes versements de l\'année, mais tous placés dès le début (le 1er janvier, ou le jour où l\'enveloppe a commencé).</small></span></summary>' +
-      '<p class="rcp-n">Ce calcul suppose que tu avais déjà tout cet argent dès le début.</p><ul class="rcp-el">' + coups + "</ul></details>" : "") + "</section>";
+    (coups ? '<details class="rcp-d rcp-coup"><summary><span class="rcp-ds"><b>Au fil de l\'eau ou d\'un coup ?</b><small>Tes versements de l\'année, mais tous placés dès le début (le 1er jour, ou le jour où l\'enveloppe a commencé).</small></span></summary>' +
+      '<p class="rcp-n">Ce calcul suppose que tu avais déjà tout cet argent dès le début.</p><ul class="rcp-el">' + coups + "</ul></details>" : "") + "</details>";
 }
-function htmlVolet4(R) {
+function htmlImmo(R) {
   const I = R.immo; if (!I) return "";
-  return '<section class="rcp-s"><h3 class="rcp-t"><span>4</span>Ton immobilier</h3><div class="rcp-g">' +
-    '<div class="rcp-c"><span>Capital remboursé</span><b class="up">' + eur(I.rembourse) + "</b><em>" + (I.depuis ? "depuis la 1re échéance du " + esc(I.depuis.slice(8, 10) + "/" + I.depuis.slice(5, 7)) : "dans l'année") + "</em></div>" +
-    '<div class="rcp-c"><span>Reste à rembourser</span><b>' + eur(I.reste) + "</b><em>au 31/12/" + R.an + "</em></div>" +
-    '<div class="rcp-c"><span>Fin du prêt</span><b>' + esc(I.fin ? jjmm(I.fin) : "—") + "</b></div>" +
-    (num(I.part) ? '<div class="rcp-c"><span>Part du bien déjà à toi</span><b>' + pct(I.part, 0, false) + "</b><em>prix d'achat moins le reste dû</em></div>" : "") + "</div>" +
-    (num(I.interets) ? '<p class="rcp-n">Intérêts du prêt payés dans l\'année : ' + eur(I.interets) + ".</p>" : "") + "</section>";
+  return '<section class="rcp-s"><h3 class="rcp-t">Mon prêt</h3><div class="rcp-pret"><b>' + eur(I.rembourse) + "</b> remboursés" + (I.depuis ? " depuis le " + esc(jjmm(I.depuis)) : "") + ", reste <b>" + eur(I.reste) + "</b></div>" +
+    (num(I.part) ? '<div class="rcp-barre" role="img" aria-label="Part du bien déjà à toi : ' + pct(I.part, 0, false) + '"><b style="width:' + (I.part * 100).toFixed(1) + '%"></b></div><p class="rcp-n">' + pct(I.part, 0, false) + " du bien est déjà à toi.</p>" : "") + "</section>";
 }
+function periode(R) { const m = d => MOIS_L[+d.slice(5, 7) - 1], a = m(R.deb); return R.perso ? (/^[aeiouéà]/.test(a) ? "d'" : "de ") + a + " à décembre" : "de janvier à décembre"; }
 function htmlRecap(M, Y) {
   const R = calculer(M, Y); if (!R) return null;
-  const nom = esc((typeof ETAT !== "undefined" && ETAT.moi) || "toi");
-  return '<div class="rcp-in"><header class="rcp-h"><div><small>🔒 Privé · ' + nom + '</small><h2 id="rcp-titre">📒 Ton récap ' + Y + '</h2></div><button class="rcp-x" type="button" aria-label="Fermer le récap">✕</button></header>' +
-    (Y >= new Date().getFullYear() ? '<p class="rcp-inc">👀 Aperçu : l\'année n\'est pas finie, le récap s\'arrête à tes dernières données. Le vrai arrive le 1er janvier.</p>' : "") +
-    (R.partiel ? '<p class="rcp-inc">⏳ Année incomplète : ton suivi a commencé le ' + esc(jjmm(R.debutSuivi)) + ". Ce récap part de ce jour-là, pas du 1er janvier.</p>" : "") +
-    htmlVolet1(R) + htmlVolet2(R) + htmlVolet3(R) + htmlVolet4(R) +
-    '<p class="rcp-pied">Calculé sur ce téléphone à partir de ton fichier : rien n\'est envoyé. Montants arrondis à l\'euro.</p>' +
+  return '<div class="rcp-in"><header class="rcp-h"><div><h2 id="rcp-titre">Mon année ' + Y + "</h2><small>" + (R.partiel ? "depuis le " + esc(jjmm(R.debutSuivi)) : periode(R)) + ' · 🔒 privé</small></div><button class="rcp-x" type="button" aria-label="Fermer le récap">✕</button></header>' +
+    (Y >= new Date().getFullYear() ? '<p class="rcp-inc">👀 Aperçu : l\'année n\'est pas finie.</p>' : "") +
+    htmlTuiles(R) + htmlMois(R) + htmlDuel(R) + htmlEnvs(R) + htmlImmo(R) + htmlVolet3(R) +
     '<button class="btn rcp-ok" type="button">Fermer</button></div>';
 }
 let ouvert = null;
@@ -490,9 +515,9 @@ function fermer() {
 const CLE_VU = "versus.moi.recapVu";
 function cleFichier() { try { return String(stock.get("versus.moi.api") || "").slice(-24); } catch (e) { return ""; } }
 function lusVus() { try { return JSON.parse(stock.get(CLE_VU) || "{}") || {}; } catch (e) { return {}; } }
-/* v24.90 : « 2026b » : ceux qui avaient ouvert l'aperçu de décembre (ou le récap faux du 1er janvier) revoient le bandeau */
-function vu(Y) { try { const v = lusVus(), k = cleFichier(); v[k] = Array.from(new Set((v[k] || []).concat([Y + "b"]))).slice(-5); stock.set(CLE_VU, JSON.stringify(v)); } catch (e) { /* rien */ } }
-function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y + "b"); }
+/* v24.92 (Théo) : « 2026c » : le récap refait se montre à tout le monde, même à qui avait ouvert l'ancien ; v24.90 : « 2026b » : ceux qui avaient ouvert l'aperçu de décembre (ou le récap faux du 1er janvier) revoient le bandeau */
+function vu(Y) { try { const v = lusVus(), k = cleFichier(); v[k] = Array.from(new Set((v[k] || []).concat([Y + "c"]))).slice(-5); stock.set(CLE_VU, JSON.stringify(v)); } catch (e) { /* rien */ } }
+function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y + "c"); }
 function bandeau(M) {
   try {
     if (!M) return "";

@@ -1,4 +1,4 @@
-/* Versus · 🫧 LA BULLE DE VIOLETTE (petit jeu d'octobre 2027, du 8 à la fin du mois · univers « La Chocolaterie ») · base commune : js/23-pj.js
+/* Versus · 🫧 LA BULLE DE VIOLETTE (petit jeu d'octobre 2027, du 16 à la fin du mois · univers « La Chocolaterie ») · base commune : js/23-pj.js
    Le pari « jusqu'où j'ose » : la machine à chewing-gum géant. GARDER LE DOIGT APPUYÉ (n'importe où) gonfle la bulle ; LE LEVER l'encaisse.
    Elle doit d'abord sortir du cercle pointillé (sinon « trop petite » : −1 ❤️) et SEUL CE QUI DÉPASSE LE CERCLE RAPPORTE (1 point par 2 px
    de rayon) ; gardée trop longtemps, elle ÉCLATE (−1 ❤️, 3 vies). Le point d'éclatement change à chaque bulle, mais il SE LIT :

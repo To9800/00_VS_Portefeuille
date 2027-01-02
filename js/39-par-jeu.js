@@ -64,13 +64,13 @@ function pjxDef(k, mois, ex) {
     o = { ico: g.ico, nom: G && G[3] ? G[2] : "Le grand jeu", debut: 1, mode: "rejoue autant que tu veux", note: pjxNoteGrand(mois) };
     if (!ex) try { const C = MJ && MJ.courant; if (C && +C.mois === +mois && C.etat && Array.isArray(C.etat.tableau)) o.l = C.etat.tableau.filter(t => t && typeof t.nom === "string" && t.val !== null && t.val !== undefined).map(t => ({ nom: t.nom, txt: t.txt || String(t.val) })); } catch (e) { } }
   else if (k === "petit") { const id = typeof SEM_JEUX !== "undefined" ? SEM_JEUX[mois] : null, B = id && typeof semDef === "function" ? semDef(id) : null;
-    o = { ico: B ? B.ico : "🎲", nom: B ? B.nom : "Le petit jeu", debut: 8, mode: "rejoue autant que tu veux", note: "à score égal, le plus rapide à l'atteindre passe devant." };
+    o = { ico: B ? B.ico : "🎲", nom: B ? B.nom : "Le petit jeu", debut: typeof semJour1 === "function" ? semJour1(mois) : 16, mode: "rejoue autant que tu veux", note: "à score égal, le plus rapide à l'atteindre passe devant." };
     if (!ex && B) try { const cle = mois + "-1"; if (typeof semSrv === "function" && semSrv(cle)) { const J = { unite: B.unite || "points" }, L = semClassement(cle);
       o.l = L.map(x => ({ nom: x.nom, txt: avFmt(J, x.score), v: x.score }));
       o.ecart = (a, b) => b.v > a.v ? "encore <b>" + esc(avFmt(J, b.v - a.v)) + "</b> pour passer 1er" : "même score que " + esc(b.nom) + " : le plus rapide passe devant"; } } catch (e) { } }
   else if (k === "photo") o = { ico: "📸", nom: "Le concours photo", debut: 8, mode: "photos jusqu'au 15, votes", note: "les votes restent secrets jusqu'au résultat : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale).", photo: true };
   else if (k === "chasse") { const F = typeof jxFouilleDe === "function" ? jxFouilleDe(mois) : null;
-    o = { ico: "🗝️", nom: "La fouille", debut: F ? F.debut % 100 : 16, mode: "une recherche chacun, avec pauses", note: "moins d'aide d'abord (sans indice, 2e indice, jauge), puis le temps de recherche." };
+    o = { ico: "🗝️", nom: "La fouille", debut: F ? F.debut % 100 : 8, mode: "une recherche chacun, avec pauses", note: "moins d'aide d'abord (sans indice, 2e indice, jauge), puis le temps de recherche." };
     if (!ex) try { const t = TRESORS && Array.isArray(TRESORS.l) ? TRESORS.l.find(x => Number(x.saison) * 100 + Number(x.mois) === +mois) : null;
       if (t) { o.l = (t.chercheurs || []).filter(x => x && typeof x.nom === "string").map(x => ({ nom: x.nom, txt: typeof x.s === "number" ? dureeChrono(x.s) + (palierDe(t, x) ? " · " + PALIERS_TXT[palierDe(t, x)] : "") : "trouvé", v: x.s, p: palierDe(t, x) }));
         o.ecart = (a, b) => a.p === b.p && typeof a.v === "number" && typeof b.v === "number" ? "à <b>" + esc(dureeChrono(Math.max(1, a.v - b.v))) + "</b> du 1er" : b.p < a.p ? esc(b.nom) + " a pris moins d'aide" : ""; o.trouve = (TRESORS.trouves || []).includes(t.circuit); } } catch (e) { } }

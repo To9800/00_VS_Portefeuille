@@ -53,7 +53,7 @@ async function ouvrir(b, o) {
   await p.route("https://script.google.com/**", r => { if (/FAUXMOI/.test(r.request().url())) return r.fulfill({ contentType: "application/json", body: JSON.stringify(moi) });
     const c = JSON.parse(r.request().postData() || "{}");
     r.fulfill({ contentType: "application/json", body: JSON.stringify(["tresors", "avent", "aventCase", "tickets", "ecurie"].includes(c.action) ? { ok: true, tresors: [], trouves: [], total: 0 } : versus(o.admin ? { role: "admin", nom: "Théo" } : { role: "perso", nom: "Théo" })) }); });
-  await p.addInitScript(adm => { if (adm) sessionStorage.setItem("versus.adminOn", "1"); if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
+  await p.addInitScript(() => { try { localStorage.setItem("versus.moi.mkDt", "1"); } catch (e) { /* rien */ } }); await p.addInitScript(adm => { if (adm) sessionStorage.setItem("versus.adminOn", "1"); if (sessionStorage.getItem("init")) return; sessionStorage.setItem("init", "1");
     ["versus.tuto1", "versus.bullePortrait", "versus.chauffe1", "versus.chauffeFete", "versus.saison1", "versus.ecurieTeaser", "versus.q3dAffichette"].forEach(k => localStorage.setItem(k, "1"));
     localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3d", "leger");
     localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "x"); }, !!o.admin);

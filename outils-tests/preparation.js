@@ -1,5 +1,5 @@
 // ⚠️ La préparation des jeux du calendrier (Théo, 05/12/2026) : fabrique js/preparation.js, lu par le 📜 Journal de l'admin (js/journal.js).
-// Pour chaque jeu prévu (grand jeu le 1er, petit jeu le 8, fouille le 16, de décembre 2026 à décembre 2027), on regarde SUR LE DISQUE
+// Pour chaque jeu prévu (grand jeu le 1er, fouille le 8, petit jeu le 16, de décembre 2026 à décembre 2027), on regarde SUR LE DISQUE
 // s'il a tout ce qu'il faut : son fichier de jeu, son image (l'image floutée de l'annonce est la même, floutée par l'appli), sa copie
 // serveur (dépôt app_scripts, dossier versus/) et son test. Ce qui manque part dans « manque ». Aucun réseau : l'appli lit ce fichier.
 // Usage : node outils-tests/preparation.js            → réécrit js/preparation.js
@@ -40,23 +40,23 @@ function etat() {
     if (!srv || !existe(path.join(V, srv))) manque.push("copie serveur");
     if (!test || !existe(path.join(R, "outils-tests", test))) manque.push("test");
     jeux.push({ d: +m * 100 + 1, type: "grand", id, ico, nom, manque }); });
-  // 🎲 le petit jeu du 8 : js/pj/<id>.js, img/pj/<id>.webp (nette et floutée), versus/PJ_<Base>.js qui le connaît, un test qui le joue
+  // 🎲 le petit jeu du 16 : js/pj/<id>.js, img/pj/<id>.webp (nette et floutée), versus/PJ_<Base>.js qui le connaît, un test qui le joue
   for (let m = 202701; m <= 202712; m++) {
-    const id = SEM_JEUX[m]; if (!id) { if (m < 202712) jeux.push({ d: m * 100 + 8, type: "petit", id: "", ico: "🎲", nom: "Le petit jeu de " + MOIS[m % 100 - 1], manque: ["jeu choisi"] }); continue; }
+    const id = SEM_JEUX[m]; if (!id) { if (m < 202712) jeux.push({ d: m * 100 + Math.min(16, new Date(Math.floor(m / 100), m % 100, 0).getDate() - 14), type: "petit", id: "", ico: "🎲", nom: "Le petit jeu de " + MOIS[m % 100 - 1], manque: ["jeu choisi"] }); continue; }
     const c = PJ_CAT[id] || {}, base = c.base || id, manque = [], srv = lire(path.join(V, "PJ_" + Maj(base) + ".js"));
     if (!existe(path.join(R, "js/pj", id + ".js"))) manque.push("fichier du jeu");
     if (!existe(path.join(R, "img/pj", id + ".webp"))) manque.push("image");
     if (!srv || srv.indexOf(id) < 0) manque.push("copie serveur");
     if (!tests.some(t => /pj-|tpj/.test(t) && t.indexOf('"' + id + '"') >= 0 || t.indexOf("'" + id + "'") >= 0)) manque.push("test");
-    jeux.push({ d: m * 100 + 8, type: "petit", id, ico: c.ico || "🎲", nom: c.nom || id, manque });
+    jeux.push({ d: m * 100 + Math.min(16, new Date(Math.floor(m / 100), m % 100, 0).getDate() - 14), type: "petit", id, ico: c.ico || "🎲", nom: c.nom || id, manque });
   }
-  // 🗝️ la fouille du 16 (décembre 2026 → décembre 2027) : le trésor du circuit du mois côté serveur, et son test   // déc. 2026 : dès le 1er (trésor de Noël) ; déc. 2027 : le 5 (comme JX_FOUILLE dans js/18-jeux.js)
+  // 🗝️ la fouille du 8 (décembre 2026 → décembre 2027) : le trésor du circuit du mois côté serveur, et son test   // déc. 2026 : dès le 1er (trésor de Noël) ; déc. 2027 : le 5 (comme JX_FOUILLE dans js/18-jeux.js)
   const tresors = lire(path.join(V, "Tresors.js")), tTres = existe(path.join(R, "outils-tests/ttresor-vue.js"));
   for (let m = 202612; m <= 202712; m = m % 100 === 12 ? m + 89 : m + 1) {
     const ci = m === 202612 ? "abudhabi" : CAL_GP[(m % 100) - 1], manque = [];
     if (tresors.indexOf("'" + ci + "'") < 0 && tresors.indexOf(ci + ":") < 0) manque.push("trésor serveur");
     if (!tTres) manque.push("test");
-    jeux.push({ d: m * 100 + (m === 202612 ? 1 : m === 202712 ? 5 : 16), type: "fouille", id: ci, ico: "🗝️", nom: "La fouille " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque });
+    jeux.push({ d: m * 100 + (m === 202612 ? 1 : m === 202712 ? 5 : 8), type: "fouille", id: ci, ico: "🗝️", nom: "La fouille " + ((/^[aeiou]/.test(MOIS[m % 100 - 1]) ? "d'" : "de ") + MOIS[m % 100 - 1]), manque });
   }
   // 🔎 l'enquête de la carte 3D (Théo, 05/12/2026) : Noël le 22/12 (case de l'Avent), puis chaque mois de 2027 le 16. On ne lit QUE le nombre
   // de questions écrites au serveur (versus/Enquete.js) : jamais leur texte ni leurs réponses (secret, ce dépôt est public).

@@ -1,4 +1,4 @@
-/* Test (10/12/2026) · 📸 le concours photo DU MOIS de 2027 (Théo, 10/12/2026 : janvier → novembre, ouvert le 8 avec le petit jeu) et la carte postale du mois.
+/* Test (10/12/2026) · 📸 le concours photo DU MOIS de 2027 (Théo, 10/12/2026 : janvier → novembre, ouvert le 8 avec la fouille) et la carte postale du mois.
    Appli : js/photo.js (photoCarte2027, photoOuvrir2027, htmlBandeauCartePostale), js/18-jeux.js (🎮 Jouer), js/20-saison-jeux.js (📸 +2), js/4-grandprix.js (bandeau).
    Serveur : le VRAI moteur (app_scripts/versus/Photo.js + JeuxSaison.js), chargé ici dans un faux Apps Script ; les appels https://script.google.com/** de l'appli
    lui sont envoyés. Fausses données et images DESSINÉES (jamais une vraie photo de personne).

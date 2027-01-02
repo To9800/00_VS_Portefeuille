@@ -1,5 +1,5 @@
 /* Test (05/12/2026) · 🎲 LE PETIT JEU DE FÉVRIER 2027 (univers « L'école des sorciers »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🪄 Les sortilèges (le petit jeu de février, du 8 à la fin du mois : tracer un signe d'un seul trait ; Théo, 05/12/2026 : un seul petit jeu par mois)
+   🪄 Les sortilèges (le petit jeu de février, du 16 à la fin du mois : tracer un signe d'un seul trait ; Théo, 05/12/2026 : un seul petit jeu par mois)
    · ✨ Le vif d'or (garder le doigt sur une cible) : EN RÉSERVE (hors calendrier), son code reste testé en entier en le plaçant pour le test en juin 2027.
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node
    avec un faux Apps Script, comme outils/tester-semaine.js) : l'appli et le serveur sont d'accord, partie par partie.
@@ -146,12 +146,12 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-fevrier-surprises.png" }); sb.surprise(false);
     ok(!err.length, "3 février : 0 erreur JS", err); await ctx.close(); }
 
-  sb.quand("2027-02-08 09:00");
+  sb.quand("2027-02-14 09:00");
   { const pk = X.botSortileges(G1, { vit: 1.3, niv: 1, reac: 550, seed: 4, stop: 35000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "sortileges" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "sortileges", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 13) });
     ok(r.ok, "(préparation) Kévin : une partie honnête des sortilèges (" + pk.score + " sorts) au serveur", r); }
-  sb.quand("2027-02-09 10:00");
+  sb.quand("2027-02-15 10:00");
 
   /* ================= 1 bis · le 9 février : la carte, 390 px clair et sombre ================= */
   for (const sombre of [false, true]) {
@@ -160,7 +160,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }   // en sombre : le réglage 🎁 surprise à true (sans effet sur un jeu ouvert)
     const c = await carte(p);
     ok(c && c.length === 1 && /sortilèges/i.test(c[0].t) && !/n°|vif|surprise/i.test(c[0].t) && /du lun\. 8 févr\. au dim\. 28 févr\./.test(c[0].t) && c[0].jouer,
-      "le 9 février (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🪄 les sortilèges jouables (du 8 à la fin du mois)", c);
+      "le 9 février (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🪄 les sortilèges jouables (du 16 à la fin du mois)", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-fevrier-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -217,7 +217,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
 
   /* ================= 2 bis · ✨ le vif d'or (EN RÉSERVE : placé pour le test en juin 2027, appli et serveur), joué en entier ================= */
   reserveS(X, 202706, "vif");
-  sb.quand("2027-06-08 09:00");
+  sb.quand("2027-06-16 09:00");
   { const pk = X.botVif(G2, { lag: 200, tau: 140, bruit: 5, esq: .8, seed: 4, stop: 40000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "vif" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "vif", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
@@ -277,7 +277,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 4 · fluidité : la course du mois roule, processeur ralenti ×4 ================= */
-  { sb.quand("2027-02-09 10:00");
+  { sb.quand("2027-02-15 10:00");
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false, reserve: [202706, "vif"] });   // comme janvier : sur un écran tactile simulé, l'appli passe en mode « repos » et la course ne part pas
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });

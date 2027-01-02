@@ -148,7 +148,7 @@ function jxcCourse27(R, per, ex) {
   const E = jxsEtapes(R, "jour"); let idx = E.pas.map((p, i) => i);
   if (per !== "saison") { const k = E.pas.findIndex(p => p.m === per); if (k < 0) return { attente: "📈 La course se dessine dès les premiers points." }; idx = [k - 1].concat(E.pas.map((p, i) => i).filter(i => E.pas[i].m === per)); }
   const b = idx[0], S = E.S.map(s => ({ nom: s.nom, v: idx.map(i => s.v[i] - (per === "saison" ? 0 : s.v[b])) }));
-  if (idx.length < 2 || S.every(s => !s.v.some(Boolean))) return { attente: "📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🎲 le petit jeu le 8, 🗝️ la fouille le 16.", court: true };
+  if (idx.length < 2 || S.every(s => !s.v.some(Boolean))) return { attente: "📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🗝️ la fouille le 8, 🎲 le petit jeu le 16.", court: true };
   const P = k => E.pas[idx[k]], nomL = m => MOIS_L[m % 100 - 1], pk = E.prov < 0 ? -1 : idx.findIndex((i, k) => k > 0 && i >= E.prov), estProv = k => pk > 0 && k >= pk;
   const mp = pk > 0 ? P(pk).m : 0, dm = mp ? new Date(Math.floor(mp / 100), mp % 100, 0).getDate() : 0;
   const o = { ticks: per === "saison" ? idx.map((i, k) => k > 0 && E.pas[i].d === 1 ? k : -1).filter(k => k >= 0) : null,

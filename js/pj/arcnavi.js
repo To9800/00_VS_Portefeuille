@@ -1,4 +1,4 @@
-/* Versus · 🏹 L'ARC DES NA'VI (petit jeu de mai 2027, du 8 à la fin du mois · univers « Pandora ») · base commune : js/23-pj.js
+/* Versus · 🏹 L'ARC DES NA'VI (petit jeu de mai 2027, du 16 à la fin du mois · univers « Pandora ») · base commune : js/23-pj.js
    🎭 Un HABILLAGE des « Flèches de l'elfe » (js/pj/fleches.js, chargé avant ce fichier) : même moteur, mêmes gestes, même rythme ; seuls le
    décor, les mots et les dessins changent (pjHabiller). La nuit sur Pandora : un Na'vi défend l'Arbre-Maison à l'arc, depuis ses racines,
    contre les machines de la RDA (des exosquelettes, puis des bulldozers qui demandent plusieurs flèches).

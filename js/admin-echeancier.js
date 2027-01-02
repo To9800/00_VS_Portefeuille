@@ -149,14 +149,14 @@ function echEvenements() {
   add(apFin("avent"), "🎄", "Dernier jour de l'Avent 2026", "avent26");
   if (apFin("avent")) add(echNum(echJour(apFin("avent")) + 864e5), "👑", "Le Roi de Noël 2026 est couronné", "avent26", { voir: "data-baroinoel" });   // 👑 la cérémonie (js/43-roi-noel.js) ; 16/12/2026 (Théo) : plus de ligne « archives »
   if (typeof VN !== "undefined") { add(VN.ouvre, "🗳️", "Vote du jeu de Noël préféré", "votenoel", { fin: VN.ferme, voir: "data-bavn" }); }   // 30/12/2026 (Théo) : plus de ligne « Résultats » le 1/1 (déjà vus dès le 5e vote ; rangés dans 🏆 Classement depuis le 28/12)
-  // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et le 1er / 16 du mois
+  // 🎮 chaque mois de 2027 : le calendrier des jeux (PREPA, fabriqué depuis le code des jeux) ; sans lui, SEM_JEUX et les jours du mois
   const T = { grand: ["🎮", "Grand jeu", "gj2027"], petit: ["🎲", "Petit jeu", "pj2027"], fouille: ["🗝️", "Fouille du trésor", "fouille"], enquete: ["🔎", "Enquête de la carte", "enquete"], orientation: ["🧭", "Course d'orientation", "ori27"] };
   const P = typeof PREPA !== "undefined" && PREPA.jeux ? PREPA.jeux : null;
   if (P) P.forEach(j => { const t = T[j.type]; if (t) add(j.d, t[0], t[1] + " " + deMois(echMoisDe(j.d)), t[2], Object.assign({ manque: j.manque || [], jour: true }, j.type === "fouille" || j.type === "orientation" ? { fin: echDernier(Math.floor(j.d / 100)) } : {})); }); // la fouille (et 🧭 la course d'orientation, 10/12/2026) dure jusqu'au dernier jour du mois
   else for (let k = 202701; k <= 202712; k = echSuivant(k)) {
     if (k < 202712) add(k * 100 + 1, T.grand[0], T.grand[1] + " de " + echMoisDe(k * 100 + 1), "gj2027", { jour: true });
-    if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof SEM_JOURS !== "undefined" ? SEM_JOURS[0] : 8), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });
-    add(k * 100 + 16, T.fouille[0], T.fouille[1] + " de " + echMoisDe(k * 100 + 1), "fouille", { jour: true });
+    if (typeof SEM_JEUX !== "undefined" && SEM_JEUX[k]) add(k * 100 + (typeof semJour1 === "function" ? semJour1(k) : 16), T.petit[0], T.petit[1] + " de " + echMoisDe(k * 100 + 1), "pj2027", { jour: true });
+    add(typeof jxFouilleDe === "function" && jxFouilleDe(k) ? jxFouilleDe(k).debut : k * 100 + 8, T.fouille[0], T.fouille[1] + " de " + echMoisDe(k * 100 + 1), "fouille", { jour: true });
     add(k * 100 + ori27Jour(k), T.orientation[0], T.orientation[1] + " de " + echMoisDe(k * 100 + 1), "ori27", { fin: echDernier(k), jour: true });   // 🧭 chaque mois (25/12/2026)
   }
   // 📣 l'annonce du 20 : le 20/12/2026 dans la case du 20 de l'Avent ; puis chaque 20 de janvier à novembre 2027, dans l'appli (Théo, 10/12/2026 ; js/35-annonces.js) ;

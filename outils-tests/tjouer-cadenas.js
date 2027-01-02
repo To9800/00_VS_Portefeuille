@@ -1,5 +1,5 @@
 /* Test (05/12/2026, Théo : « pour la fouille, mettre aussi un cadenas le 16 » ; « en mode admin, Tout afficher = tout affiché, ou la Vue joueur date par date »)
-   🎮 Jeux › Jouer, dans l'ordre : 🎮 grand jeu (dès le 1er) · 🎲 petit jeu (🔒 ouvre le 8) · 🗝️ fouille (🔒 ouvre le 16) ; js/18-jeux.js, js/admin.js,
+   🎮 Jeux › Jouer, dans l'ordre : 🎮 grand jeu (dès le 1er) · 🎲 petit jeu (🔒 ouvre le 16) · 🗝️ fouille (🔒 ouvre le 8) ; js/18-jeux.js, js/admin.js,
    bandeau de simulation (js/8-eredor-demarrage.js). Fausses données uniquement (serveurs Google interceptés, textes « EXEMPLE »).
    1. un joueur (Clément) les 1, 7, 8, 15, 16 et 31 janvier 2027, puis le 1er février : cadenas présents / absents, ordre chronologique,
       rien de la fouille dans la page avant le 16 (ni énigme, ni indice, ni objet, ni lieu : lus dans le dépôt privé, jamais affichés ici) ;
@@ -50,8 +50,8 @@ async function page(b, o) {
   await p.route("https://script.google.com/**", r => { const c = JSON.parse(r.request().postData() || "{}"); req.push(c.action + (c.op ? "/" + c.op : ""));
     const rep = x => r.fulfill({ contentType: "application/json", body: JSON.stringify(x) });
     if (c.action === "semaine") return rep({ ok: true, ouvert: j >= 20270101, maintenant: t.getTime(), semaines: [] });
-    if (c.action === "tresors") { const ferme = o.prochain !== undefined ? o.prochain : mois >= 202701 && j % 100 < 16;
-      return rep({ ok: true, tresors: o.trouve ? [{ circuit: o.trouve, saison: Math.floor(mois / 100), mois: mois % 100 }] : [], trouves: o.trouve ? [o.trouve] : [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 16 } : null }); }
+    if (c.action === "tresors") { const ferme = o.prochain !== undefined ? o.prochain : mois >= 202701 && j % 100 < 8;
+      return rep({ ok: true, tresors: o.trouve ? [{ circuit: o.trouve, saison: Math.floor(mois / 100), mois: mois % 100 }] : [], trouves: o.trouve ? [o.trouve] : [], total: 0, maintenant: t.getTime(), prochain: ferme && mois <= 202712 ? { circuit: "x", saison: Math.floor(mois / 100), mois: mois % 100, ouvre: mois * 100 + 8 } : null }); }
     if (c.action === "mj") return rep(j >= 20270101 && j < 20280101 && mois % 100 !== 10 ? mj(j) : { ok: true, ouvert: false });
     rep(c.action === "tickets" ? { ok: true, ouvert: false } : c.action === "avent" || c.action === "aventCase" ? { ok: true, ouvert: false, repart: 1 } : c.action === "jeux" ? { ok: false } : Object.assign(donnees(o.session), { genere: genereDe(t) })); });
   await p.addInitScript(f => { if (sessionStorage.getItem("t.init")) return; sessionStorage.setItem("t.init", "1");
@@ -92,23 +92,23 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
   ok(!!SECRETS, "les secrets de la fouille de janvier sont lus dans le dépôt privé (pour vérifier qu'ils ne fuient pas ; jamais affichés)" + (SECRETS ? "" : " · APP_SCRIPTS=" + RACINE));
 
   /* 1 · un joueur, jour par jour */
-  const JOURS = [["2027-01-01", "avenir", "avenir"], ["2027-01-07", "avenir", "avenir"], ["2027-01-08", "ouvert", "avenir"], ["2027-01-15", "ouvert", "avenir"], ["2027-01-16", "ouvert", "ouvert"], ["2027-01-31", "ouvert", "ouvert"], ["2027-02-01", "avenir", "avenir"]];
+  const JOURS = [["2027-01-01", "avenir", "avenir"], ["2027-01-07", "avenir", "avenir"], ["2027-01-08", "avenir", "ouvert"], ["2027-01-15", "avenir", "ouvert"], ["2027-01-16", "ouvert", "ouvert"], ["2027-01-31", "ouvert", "ouvert"], ["2027-02-01", "avenir", "avenir"]];
   for (const [quand, pe, fo] of JOURS) {
     const { ctx, p, err, req } = await page(b, { quand, session: CLEMENT }); const e = await jouer(p), tag = " · joueur le " + quand;
     const lPetit = e.petit ? e.petit.t : "", lFou = e.fouille ? e.fouille.t : "";
     ok(!!e.grand && /grand jeu/i.test(e.grand.t) && !e.grand.cad, "🎮 le grand jeu est là, jouable (sans cadenas)" + tag, e.grand);
-    const petitOk = pe === "avenir" ? /🔒 ouvre le 8/.test(lPetit) && !e.petit.b.some(x => /Jouer/.test(x)) : /▶ Jouer/.test(lPetit) && !/🔒 ouvre le 8\b/.test(lPetit.replace(/Le petit jeu de janvier[^·]*· du[^·]*·?/, ""));
-    ok(!!e.petit && petitOk, "🎲 petit jeu : " + (pe === "avenir" ? "🔒 ouvre le 8 (pas de « Jouer »)" : "« ▶ Jouer »") + tag, e.petit);
-    ok(!!e.fouille && (fo === "avenir" ? /🔒 ouvre le 16/.test(lFou) && /La fouille d(e |')\S+/.test(lFou) && !e.fouille.b.length : /🗝️ Fouiller/.test(lFou) && !e.fouille.cad),
-      "🗝️ fouille : " + (fo === "avenir" ? "🔒 ouvre le 16, aucun bouton" : "ouverte, « 🗝️ Fouiller », plus de cadenas") + tag, e.fouille);
+    const petitOk = pe === "avenir" ? /🔒 ouvre le 1[46]/.test(lPetit) && !e.petit.b.some(x => /Jouer/.test(x)) : /▶ Jouer/.test(lPetit) && !/🔒 ouvre le 16\b/.test(lPetit.replace(/Le petit jeu de janvier[^·]*· du[^·]*·?/, ""));
+    ok(!!e.petit && petitOk, "🎲 petit jeu : " + (pe === "avenir" ? "🔒 ouvre le 16 (pas de « Jouer »)" : "« ▶ Jouer »") + tag, e.petit);
+    ok(!!e.fouille && (fo === "avenir" ? /🔒 ouvre le 8/.test(lFou) && /La fouille d(e |')\S+/.test(lFou) && !e.fouille.b.length : /🗝️ Fouiller/.test(lFou) && !e.fouille.cad),
+      "🗝️ fouille : " + (fo === "avenir" ? "🔒 ouvre le 8, aucun bouton" : "ouverte, « 🗝️ Fouiller », plus de cadenas") + tag, e.fouille);
     ok(e.grand && e.petit && e.fouille && e.grand.y < e.petit.y && e.petit.y < e.fouille.y, "ordre chronologique : grand jeu, puis petit jeu, puis fouille" + tag, e.grand && e.petit && e.fouille ? [e.grand.y, e.petit.y, e.fouille.y] : null);
-    if (fo === "avenir" && SECRETS) ok(SECRETS.every(s => !e.html.includes(s)) && !/énigme\s*:/i.test(lFou), "🔒 rien de la fouille dans la page avant le 16 (ni énigme, ni indice, ni objet)" + tag);
+    if (fo === "avenir" && SECRETS) ok(SECRETS.every(s => !e.html.includes(s)) && !/énigme\s*:/i.test(lFou), "🔒 rien de la fouille dans la page avant le 8 (ni énigme, ni indice, ni objet)" + tag);
     ok(!e.ap && !/jxf-grand|jx-semsim|data-djour|regl-adm/.test(e.html), "un joueur ne voit aucun outil ni aperçu admin" + tag);
     ok(!e.deb.length, "rien ne déborde à 390 px" + tag, e.deb);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
-  /* 1 bis · le serveur a le dernier mot : le 16 au matin, s'il dit encore « prochain », la fouille reste fermée */
-  { const { ctx, p, err } = await page(b, { quand: "2027-01-16", session: CLEMENT, prochain: true }); const e = await jouer(p);
-    ok(e.fouille && /🔒 ouvre le 16/.test(e.fouille.t) && !e.fouille.b.length, "le 16, le serveur dit « pas encore » : la fouille reste verrouillée", e.fouille); ok(!err.length, "0 erreur JS (serveur en retard)", err); await ctx.close(); }
+  /* 1 bis · le serveur a le dernier mot : le 8 au matin, s'il dit encore « prochain », la fouille reste fermée */
+  { const { ctx, p, err } = await page(b, { quand: "2027-01-08", session: CLEMENT, prochain: true }); const e = await jouer(p);
+    ok(e.fouille && /🔒 ouvre le 8/.test(e.fouille.t) && !e.fouille.b.length, "le 8, le serveur dit « pas encore » : la fouille reste verrouillée", e.fouille); ok(!err.length, "0 erreur JS (serveur en retard)", err); await ctx.close(); }
   /* 1 ter · décembre 2026 (chauffe) : la fouille de Noël ouverte, rien de 2027 ; janvier 2028 : plus de fouille */
   { const { ctx, p, err } = await page(b, { quand: "2026-12-20", session: CLEMENT }); const e = await jouer(p);
     ok(e.fouille && /La fouille de décembre/.test(e.fouille.t) && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !/janvier/.test(e.fouille.t) && !e.petit, "20/12/2026 : la fouille de décembre ouverte, aucun cadenas, rien de 2027", sansHtml(e));
@@ -144,7 +144,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     ok(e.ap && /Le grand jeu de janvier/.test(e.ap.t) && /Le petit jeu de janvier/.test(e.ap.t) && /La fouille de janvier/.test(e.ap.t) && !e.ap.cad && e.ap.b.filter(x => /Aperçu|Jouer|Bac à sable/.test(x)).length === 3,
       "Tout afficher : 🎮 grand jeu, 🎲 petit jeu et 🗝️ fouille de janvier 2027, chacun avec son aperçu, AUCUN cadenas" + tag, e.ap);
     ok(e.ap && /Le concours photo de janvier/.test(e.ap.t) && e.ap.b.some(x => /Voir/.test(x)), "Tout afficher : 📸 le concours photo de janvier est dans la liste, avec « ▶ Voir » (15/12, il manquait)" + tag, e.ap && e.ap.t);
-    { const o = await p.evaluate(() => { const t = (document.querySelector(".jxf-ap") || {}).innerText || ""; return [t.indexOf("Le petit jeu"), t.indexOf("Le concours photo"), t.indexOf("La fouille")]; }); ok(o[0] >= 0 && o[0] < o[1] && o[1] < o[2], "aperçu 2027 : dans l'ordre des dates (petit jeu le 8, photo le 8, fouille le 16)", o); }
+    { const o = await p.evaluate(() => { const t = (document.querySelector(".jxf-ap") || {}).innerText || ""; return [t.indexOf("Le petit jeu"), t.indexOf("Le concours photo"), t.indexOf("La fouille")]; }); ok(o[1] >= 0 && o[1] < o[2] && o[2] < o[0], "aperçu 2027 : dans l'ordre des dates (photo le 8, fouille le 8, petit jeu le 16)", o); }
     await p.evaluate(() => document.querySelector('[data-jxap-mois="202709"]').click()); await p.waitForTimeout(300);
     const s = await jouer(p);
     ok(s.ap && /Le grand jeu de septembre/.test(s.ap.t) && /Le petit jeu de septembre/.test(s.ap.t) && /La fouille de septembre/.test(s.ap.t) && !s.ap.cad, "Tout afficher, septembre : grand jeu, petit jeu (les courants) et fouille" + tag, s.ap);
@@ -168,14 +168,14 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     const n0 = req.length;
     let e = await jouer(p);
     ok(/Vue joueur/.test(e.bande) && /5 janvier 2027/.test(e.bande) && /◀ 4 janv\./.test(e.bande) && /6 janv\. ▶/.test(e.bande) && /Revenir au réel/.test(e.bande), "bandeau en haut : « Vue joueur · Simulé au 5 janvier 2027 », ◀ 4 janv. · 6 janv. ▶ · Revenir au réel" + tag, e.bande);
-    ok(e.grand && e.petit && e.fouille && /🔒 ouvre le 8/.test(e.petit.t) && /🔒 ouvre le 16/.test(e.fouille.t) && !e.grand.cad && e.grand.y < e.petit.y && e.petit.y < e.fouille.y && !e.ap,
-      "vue joueur au 5 janvier : grand jeu, petit jeu 🔒 le 8, fouille 🔒 le 16, dans cet ordre (comme un joueur)" + tag, sansHtml(e));
+    ok(e.grand && e.petit && e.fouille && /🔒 ouvre le 16/.test(e.petit.t) && /🔒 ouvre le 8/.test(e.fouille.t) && !e.grand.cad && e.grand.y < e.petit.y && e.petit.y < e.fouille.y && !e.ap,
+      "vue joueur au 5 janvier : grand jeu, petit jeu 🔒 le 16, fouille 🔒 le 8, dans cet ordre (comme un joueur)" + tag, sansHtml(e));
     if (SECRETS) ok(SECRETS.every(s => !e.html.includes(s)), "🔒 vue joueur au 5 janvier : rien de la fouille dans la page" + tag);
     await captureHaut(p, "admin-vue-joueur-05-janv" + suf);
     // ▶ le lendemain (bandeau) : le 6
     await p.evaluate(() => [...document.querySelectorAll("#simu-band [data-simj]")].pop().click()); await p.waitForLoadState("load"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await pret(p);
     e = await jouer(p);
-    ok(/6 janvier 2027/.test(e.bande) && e.fouille && /🔒 ouvre le 16/.test(e.fouille.t), "« ▶ » du bandeau : le lendemain (6 janvier), toujours sur 🎮 Jouer" + tag, e.bande);
+    ok(/6 janvier 2027/.test(e.bande) && e.fouille && /🔒 ouvre le 8/.test(e.fouille.t), "« ▶ » du bandeau : le lendemain (6 janvier), toujours sur 🎮 Jouer" + tag, e.bande);
     // 📅 l'outil : Réglages › 🛠️ Admin › 🧰 Outils › Date par date
     await p.evaluate(() => { ouvrirReglages("regl-adm"); const d = document.querySelector("#adm-outils"); if (d) d.open = true; }); await p.waitForTimeout(500);
     const outil = await p.evaluate(() => { const c = document.querySelector("#adm-corps-outils"); return c ? { mois: [...c.querySelectorAll("[data-dmois]")].length, jours: [...c.querySelectorAll("[data-djour]")].map(x => x.innerText.trim()), on: (c.querySelector('[data-djour][aria-pressed="true"]') || {}).innerText || "" } : null; });
@@ -191,7 +191,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     await p.evaluate(() => document.querySelector('[data-djour="2027-01-16"]').click()); await p.waitForLoadState("load"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await pret(p);
     e = await jouer(p);
     const reg = await p.evaluate(() => !document.getElementById("reglages") || document.getElementById("reglages").hidden);
-    ok(/16 janvier 2027/.test(e.bande) && reg && e.petit && /▶ Jouer/.test(e.petit.t) && e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !e.petit.cad, "un toucher sur « 16 · 🗝️ fouille » : vue joueur au 16 janvier, sur 🎮 Jouer, tout est ouvert (plus de cadenas)" + tag, sansHtml(e));
+    ok(/16 janvier 2027/.test(e.bande) && reg && e.petit && /▶ Jouer/.test(e.petit.t) && e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !e.petit.cad, "un toucher sur « 16 · 🎲 petit jeu » : vue joueur au 16 janvier, sur 🎮 Jouer, tout est ouvert (plus de cadenas)" + tag, sansHtml(e));
     await captureHaut(p, "admin-vue-joueur-16-janv" + suf);
     // ▶ Jouer du petit jeu en simulation : son aperçu, rien n'est envoyé
     await p.evaluate(() => { const x = document.querySelector("[data-jx-semap]"); if (x) x.click(); }); await p.waitForTimeout(800);

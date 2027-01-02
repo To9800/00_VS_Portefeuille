@@ -656,6 +656,18 @@ function injecterStyle() {
 .moi .m-idx-mk b small { font: 500 10px/1 var(--f-text); color: var(--ink-3); margin-right: 5px; }
 .moi .m-mk-panneau:not(:empty) { margin-top: 10px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); display: grid; gap: 8px; }
 .moi .m-mk-svg { width: 100%; height: auto; display: block; }
+.moi .m-mk { --mk1: #257DE0; --mk2: #F47230; --mk3: #00A888; }   /* v24.92 · 🗺️ la carte des marchés */
+.moi .m-mkc-b { padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
+.moi .m-mkc { display: block; width: 100%; max-width: 560px; height: auto; margin: 2px auto 0; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.moi .m-mkc line { stroke: var(--ink-3); stroke-width: 1; opacity: .6; } .moi .m-mkc text { font: 500 12.5px var(--f-text); fill: var(--ink-2); }
+.moi .m-mkc g { cursor: pointer; outline: none; } .moi .m-mkc circle { stroke: var(--panel); stroke-width: 2; } .moi .m-mkc circle.t { fill: transparent; stroke: none; }
+.moi .m-mkc .f1 circle:not(.t) { fill: var(--mk1); } .moi .m-mkc .f2 circle:not(.t) { fill: var(--mk2); } .moi .m-mkc .f3 circle:not(.t) { fill: var(--mk3); } .moi .m-mkc .f0 circle:not(.t) { fill: var(--ink); }
+.moi .m-mkc .f0 text { font: 800 16px var(--f-text); fill: var(--ink); } .moi .m-mkc g.on circle:not(.t), .moi .m-mkc g:focus-visible circle:not(.t) { stroke: var(--ink); stroke-width: 2.5; } .moi .m-mkc g.on text { fill: var(--ink); font-weight: 700; }
+.moi .m-mkc-g { display: flex; flex-wrap: wrap; align-items: center; margin: 0; font-size: 12.5px; color: var(--ink-2); } .moi .m-mkc-g i { width: 9px; height: 9px; margin: 0 5px 0 12px; border-radius: 50%; } .moi .m-mkc-g i:first-child { margin-left: 2px; } .moi .m-mkc-g .f1 { background: var(--mk1); } .moi .m-mkc-g .f2 { background: var(--mk2); } .moi .m-mkc-g .f3 { background: var(--mk3); }
+.moi #m-mkc-f p { margin: 6px 2px 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .moi #m-mkc-f p b { color: var(--ink); }
+.moi .m-mkc-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 4px 2px 6px; font-size: 15px; } .moi .m-mkc-l small, .moi .m-mkc-k { color: var(--ink-2); font-size: 12.5px; } .moi .m-mkc-l .lien { margin-left: auto; min-height: 36px; }
+.moi .m-mkc-k i { display: inline-block; width: 14px; height: 3px; margin: 0 5px 0 10px; border-radius: 2px; vertical-align: middle; }
+.moi .m-mk-dt { margin-top: 8px; } .moi .m-mk-dt > summary { display: flex; align-items: center; min-height: 44px; padding: 0 2px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; list-style: none; } .moi .m-mk-dt > summary::-webkit-details-marker { display: none; } .moi .m-mk-dt > summary::after { content: "›"; margin-left: auto; width: 20px; height: 20px; line-height: 18px; text-align: center; overflow: hidden; font-size: 20px; color: var(--ink-3); } .moi .m-mk-dt[open] > summary::after { transform: rotate(90deg); }
 /* v21.40 · la punaise 📌 de chaque onglet : grise et penchée = pas épinglé ; en couleur et droite = s'ouvre toujours déplié */
 .acc > summary.a-pin { grid-template-columns: 1fr auto auto; align-items: center; } .acc > summary.a-pin::after { grid-column: 3; margin-top: 0; }
 .acc-pin { all: unset; cursor: pointer; grid-column: 2; grid-row: 1; width: 34px; height: 34px; margin: -8px 0; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; filter: grayscale(1); opacity: .35; transform: rotate(35deg); transition: opacity .15s, transform .15s, filter .15s; }
@@ -2628,6 +2640,7 @@ function htmlEnveloppes(s, plat) {
       '<span class="nv-ln"><b>' + esc(l.code) + tag(g, gi) + (l.nom ? "<small>" + esc(l.nom) + "</small>" : "") + '</b><span class="nv-vl"><span class="nv-v">' + eur(l.valeur) + "</span>" +
       pastilleVol(volLigne(g.env, l.code), true) + "</span></span>" +   // ✂️ 15/12/2026 (Théo : 2 lignes par carte) : le cours et le PRU sont dans le détail de la ligne (Cours, Quantité × PRU)
       (enAttenteL(l) ? '<span class="nv-c"><b class="att">' + pctAttente(g.env, l) + '</b><small>séance du ' + frDate(l.attente).slice(0, 5) + "</small></span>" : col(l.jour, l.pct, 2)) + col(l.pv, l.pvPct, 1) + '<span class="nv-ch" aria-hidden="true">›</span>' + lxLigne(g, l) + peLigne(g, l) + "</div>";   // 📍 point Linxea (affichage seulement)
+  const ordre = gs.map((g, gi) => [g, gi]).sort((a, b) => ((b[0].total || {}).valeur || 0) - ((a[0].total || {}).valeur || 0) || a[1] - b[1]);   // v24.92 (Théo, 01/01/2027) : « dans l'ordre du montant », la plus grosse en haut ; chaque enveloppe garde sa couleur (gi)
   let corps, tete;
   if (plat) {
     const tri = ["poids", "jour", "pv"].includes(PREF.tri) ? PREF.tri : "poids", inv = PREF.triInv === true;
@@ -2639,7 +2652,7 @@ function htmlEnveloppes(s, plat) {
     const bt = (k, l) => '<button type="button" data-m-tri="' + k + '" aria-pressed="' + (tri === k) + '">' + l + (tri === k ? (inv ? " ▴" : " ▾") : "") + "</button>";
     tete = '<div class="nv-tete nv-g nv-triable" role="group" aria-label="Classer les lignes">' + bt("poids", "Montant") + bt("jour", esc(lib)) + bt("pv", "Plus-value") + "<span></span></div>";
   } else {
-    corps = gs.map((g, gi) => {
+    corps = ordre.map(([g, gi]) => {
       const t = g.total || {}, ouv = ENV_OUV.has(g.env), w = Math.max(0, t.valeur || 0) / somme;
       return '<div class="m-enve' + (ouv ? " ouvert" : "") + '" style="' + ce(gi) + '" data-env-nom="' + esc(g.env) + '">' +
         '<button type="button" class="nv-h" aria-expanded="' + ouv + '"><span class="nv-n"><b>' + esc(g.env) + '</b><span class="nv-v">' + eur(t.valeur) + "</span>" +
@@ -2650,7 +2663,7 @@ function htmlEnveloppes(s, plat) {
     tete = '<div class="nv-tete nv-g"><span>Enveloppe</span><span>' + esc(lib) + "</span><span>Plus-value</span><span></span></div>";
   }
   const vp = volPortefeuille();
-  const rep = gs.map((g, gi) => '<i style="' + ce(gi) + ";flex-grow:" + Math.max(0, (g.total || {}).valeur || 0).toFixed(0) + '" title="' + esc(g.env) + '"></i>').join("");
+  const rep = ordre.map(([g, gi]) => '<i style="' + ce(gi) + ";flex-grow:" + Math.max(0, (g.total || {}).valeur || 0).toFixed(0) + '" title="' + esc(g.env) + '"></i>').join("");
   return '<div class="m-envs' + (plat ? " plat" : "") + '">' + tete + corps +
     '<div class="nv-tot nv-g"><span class="nv-n"><b>Portefeuille</b><span class="nv-v">' + eur(s.valeur) + "</span>" + pastilleVol(vp) + "</span>" + col(s.jour, s.jourPct, 2) + col(s.latente, s.latentePct, 1) + "<span></span>" +
     (gs.length > 1 ? '<span class="nv-rep" role="img" aria-label="Répartition par enveloppe">' + rep + "</span>" : "") + "</div>" +
@@ -3888,7 +3901,7 @@ function pretHtml() {
     "</div>";
 }
 /* ---- V15.4 · Marchés : 8 cases (variation du jour, lue dans le Versus), courbe d'un an au toucher, « Comparer » en base 100 ---- */
-const COUL_MK = ["#5B8DEF", "#2BB673", "#9B6BFF", "#E5484D", "#F2A33A", "#18A9C7", "#D6619E", "#C9A227", "#8C7B5A", "#E8590C", "#F7931A", "#627EEA", "#00B3A4", "#B8336A", "#E21CC0"];   // 15e MSCI ACWI (30/12/2026)   // v20.35 : 13e Semi-conducteurs, 14e Semis ×3   // v19.0 : 11e Bitcoin, 12e Ethereum   // v17.41 : 10e = Nasdaq ×3
+const COUL_MK = ["#5B8DEF", "#2BB673", "#9B6BFF", "#E5484D", "#F2A33A", "#18A9C7", "#D6619E", "#C9A227", "#8C7B5A", "#E8590C", "#F7931A", "#627EEA", "#00B3A4", "#B8336A", "#E21CC0", "#3F51B5"];   // 16e CAC 40 (01/01/2027) ; 15e MSCI ACWI (30/12/2026)   // v20.35 : 13e Semi-conducteurs, 14e Semis ×3   // v19.0 : 11e Bitcoin, 12e Ethereum   // v17.41 : 10e = Nasdaq ×3
 let marcheOuvert = "cmp", mkTemp = null;   // lot 62 c (Théo) : la comparaison est toujours là ; un nombre = la courbe d'un seul marché (toucher long)   // lot 62 : mkTemp = vue passagère (« Comparer l'or couvert et non couvert »), jamais mémorisée
 /* lot 62 (Théo, Conseil) : « Comparer » montre 5 courbes par défaut (les États-Unis, le monde avec et sans émergents (ACWI, 30/12/2026), la tech, l'or) ; les autres s'allument d'un toucher
    sur leur pastille. C'est un filtre : le choix est mémorisé sur l'appareil (PREF.mkVis = noms affichés). */
@@ -3912,7 +3925,7 @@ function marchesMoi() { const Dv = dVersus(); const m = Dv && Dv.marchesMoi; if 
 const CRYPTO_MK = ["Bitcoin", "Ethereum"];   // v19.0 (Théo) : deux cryptos « pour rigoler », 24 h sur 24
 const NOMS_MK = { "Or": "Or non couvert", "Or couvert €": "Or couvert", "Semi-conducteurs": "Semi-conducteurs" };
 /* v20.35 (Théo, 24/11) : 6 marchés en vue, les autres derrière « + N autres » (ceux dont la courbe est affichée restent toujours visibles) */
-const PRIO_MK = ["S&P 500", "MSCI ACWI", "Nasdaq-100", "Nasdaq ×2", "Semi-conducteurs", "Or", "Bitcoin"];   // v17.49 : nom affiché dans la case (le nom technique reste « Or »)
+const PRIO_MK = ["S&P 500", "MSCI ACWI", "Nasdaq-100", "Nasdaq ×2", "Semi-conducteurs", "CAC 40", "Or", "Bitcoin"];   // v24.92 : CAC 40 (Théo) ; v17.49 : nom affiché dans la case (le nom technique reste « Or »)
 /* v17.41 (Théo) : les cases suivent la période de la carte Bourse (Jour · 5 j · 1 M · 6 M · Janv. · 1 an), mêmes bornes (`debutPer`).
    Source : clôtures quotidiennes `quot` (serveur Versus V63) ; à défaut, les courbes hebdomadaires (≈). En « Jour », bourse fermée :
    la dernière séance du marché (clôture / clôture d'avant) au lieu d'un tiret. En séance, la variation en direct s'ajoute à la dernière clôture. */
@@ -4005,6 +4018,74 @@ function txtBase(d0, per, hebdo) {
   const pj = PERIODES_J[VUEJ] ? "" : per === "5j" ? "« Jour » : la courbe montre les 5 dernières séances. " : "";
   return pj + "Base 100 au " + j + " " + ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][t.getMonth()] + " " + t.getFullYear() + " (" + PERIODES_J[per][2] + ")" + (hebdo || per === "1a" || per === "tout" ? ", une valeur par semaine" + (hebdo ? " (≈)" : "") : ", une clôture par séance");
 }
+/* v24.92 (Théo, 02/01/2027 : « je préfère largement la carte ») · 🗺️ LA CARTE DES MARCHÉS : en haut ce qui gagne (période choisie), à droite ce qui bouge beaucoup
+   (volatilité sur 1 an, toujours la même : un point ne change pas de colonne quand on change de période). Un toucher = le marché, son % et sa courbe avec la mienne.
+   Les pastilles et les courbes d'avant restent, repliées juste dessous (ouverture mémorisée sur l'appareil). */
+let mkPt = null;
+const COURTS_MKC = { "Or": "Or", "MSCI Monde": "Monde", "MSCI ACWI": "ACWI", "Euro Stoxx 50": "Euro Stoxx" };   // noms courts sur la carte seulement
+const K_MKDT = "versus.moi.mkDt";
+function ptsCarteMk() {
+  const m = marchesMoi(), per = PERIODES_J[VUEJ] ? VUEJ : null; if (!m) return [];
+  const L = m.jour.map(x => { const r = varMk(x, per), v = volMk(x.nom, "1a"); return { nom: x.nom, lab: NOMS_MK[x.nom] || x.nom, c: COURTS_MKC[x.nom], g: r.v, vol: v && ok(v.v) ? v.v : null, f: /×/.test(x.nom) ? 2 : /^Or/.test(x.nom) || CRYPTO_MK.includes(x.nom) ? 3 : 1 }; });
+  const pm = (M.synthese || {}).jourPct, vm = volPortefeuille("1a");
+  if (ok(pm) && vm && ok(vm.v)) L.push({ nom: NOM_MOI, lab: "Moi", g: pm, vol: vm.v, f: 0 });
+  return L.filter(x => ok(x.g) && ok(x.vol) && x.vol > 0);
+}
+function svgCarteMk(L) {
+  const W = 350, H = 350;
+  /* places : moitié valeur, moitié rang → l'ordre est toujours vrai (plus haut = gagne plus, plus à droite = bouge plus), et les marchés proches s'écartent assez pour se lire */
+  const echelle = (vals, f) => { const u = [...new Set(vals)].sort((a, b) => a - b), n = u.length - 1 || 1, a = f(u[0]), e = f(u[n]) - a || 1; return v => .5 * (f(v) - a) / e + .5 * u.indexOf(v) / n; };
+  const ex = echelle(L.map(p => p.vol), Math.log), ey = echelle(L.map(p => p.g).concat(0), v => Math.sign(v) * Math.pow(Math.abs(v), .7));
+  const X = v => 20 + ex(v) * (W - 62), Y = v => H - 38 - ey(v) * (H - 74);
+  const P = L.map(p => Object.assign({ x: X(p.vol), y: Y(p.g), r: p.f ? 6 : 10 }, p));
+  /* étiquettes : la première place libre (droite, gauche, dessous, dessus…) ; aucune place → pas d'étiquette, le point se touche quand même */
+  const pris = P.map(p => [p.x - p.r - 1, p.y - p.r - 1, p.x + p.r + 1, p.y + p.r + 1]).concat([[0, 0, 74, 22], [0, H - 22, W, H]]);
+  const rang = p => !p.f ? -1 : PRIO_MK.includes(p.nom) ? PRIO_MK.indexOf(p.nom) : 50;
+  P.slice().sort((a, b) => rang(a) - rang(b)).forEach(p => {
+    const h = p.f ? 17 : 21, n = p.c || p.lab, w = n.length * (p.f ? 7.1 : 10) + 2, d = p.r + 4;
+    for (const [lx, ly, an] of [[d, 0, "start"], [-d, 0, "end"], [0, d + 7, "middle"], [0, -d - 6, "middle"], [d - 2, 11, "start"], [d - 2, -11, "start"], [2 - d, 11, "end"], [2 - d, -11, "end"]]) {
+      const gx = p.x + lx - (an === "end" ? w : an === "middle" ? w / 2 : 0), b = [gx, p.y + ly - h / 2, gx + w, p.y + ly + h / 2];
+      if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || pris.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
+      pris.push(b); p.l = [p.x + lx, p.y + ly + (p.f ? 4.5 : 5.5), an]; break; }
+  });
+  const z = Y(0).toFixed(1);
+  return '<svg class="m-mkc" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="Carte des marchés : en haut ce qui gagne, à droite ce qui bouge beaucoup">' +
+    '<line x1="8" x2="' + (W - 8) + '" y1="' + z + '" y2="' + z + '"/><text x="10" y="16">▲ gagne</text><text x="10" y="' + (H - 8) + '">▼ perd</text><text x="' + (W - 8) + '" y="' + (H - 8) + '" text-anchor="end">bouge beaucoup (sur 1 an) ►</text>' +
+    P.sort((a, b) => b.f - a.f).map(p => '<g class="f' + p.f + '" data-mk-pt="' + esc(p.nom) + '" tabindex="0" role="button" aria-label="' + esc(p.lab + " " + pct(p.g) + ", volatilité " + pct(p.vol, 0, false)) + '"><circle class="t" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="15"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '"/>' +
+      (p.l ? '<text x="' + p.l[0].toFixed(1) + '" y="' + p.l[1].toFixed(1) + '" text-anchor="' + p.l[2] + '">' + esc(p.c || p.lab) + "</text>" : "") + "</g>").join("") + "</svg>";
+}
+function ficheCarteMk(L) {
+  const moi = L.find(p => !p.f), sp = L.find(p => p.nom === "S&P 500"), p = mkPt && L.find(q => q.nom === mkPt);
+  if (p) {
+    const m = marchesMoi(), per = perCourbe(), f = p.f ? fenMk(m.jour.find(x => x.nom === p.nom), per) : null, fm = fenMoi(per), C = [];
+    if (f) C.push({ nom: p.nom, d: f.d, v: f.v, c: "var(--mk" + p.f + ")", w: 2.4 }); if (fm) C.push({ nom: NOM_MOI, d: fm.d, v: fm.v, c: "var(--ink)", w: 2.2 });
+    return '<div class="m-mkc-l"><b>' + esc(p.lab) + '</b><b class="' + sens(p.g) + '">' + pct(p.g, PERIODES_J[VUEJ] ? 1 : 2) + "</b><small>volatilité " + pct(p.vol, 0, false) + '</small><button type="button" class="lien" data-mk-pt="">✕ Fermer</button></div>' +
+      (C.length ? courbesSVG(C, true, per) + (p.f && fm && f ? '<small class="m-mkc-k"><i style="background:var(--mk' + p.f + ')"></i>' + esc(p.lab) + '<i style="background:var(--ink)"></i>Moi</small>' : "") : "");
+  }
+  if (!moi || !sp) return "<p>Touche un point pour voir sa courbe.</p>";
+  const d = moi.g - sp.g, q = moi.vol / sp.vol, mieux = d > .001 ? 1 : d < -.001 ? -1 : 0, plus = q > 1.1 ? 1 : q < .9 ? -1 : 0;
+  return "<p><b>" + (mieux > 0 ? "Je fais mieux que le S&amp;P 500" : mieux < 0 ? "Je fais moins bien que le S&amp;P 500" : "Je fais comme le S&amp;P 500") + "</b>" +
+    (plus === 0 ? ", avec à peu près les mêmes secousses." : (mieux === plus && mieux ? ", mais " : ", ") + (plus > 0 ? "avec plus de secousses." : "avec moins de secousses.")) + "</p>";
+}
+function htmlCarteMk() {
+  const L = ptsCarteMk(); if (L.filter(p => p.f).length < 3) return "";
+  return '<div class="m-mkc-b"><p class="m-mkc-g"><i class="f1"></i>Indices<i class="f2"></i>Levier<i class="f3"></i>Or, crypto</p>' + svgCarteMk(L) + '<div id="m-mkc-f">' + ficheCarteMk(L) + "</div></div>";
+}
+function brancherCarteMk(z) {
+  const b = z.querySelector(".m-mkc-b"), dt = z.querySelector(".m-mk-dt");
+  if (dt) dt.addEventListener("toggle", () => { try { if (dt.open) stock.set(K_MKDT, "1"); else stock.set(K_MKDT, "0"); } catch (e) { /* rien */ } });
+  if (!b) return;
+  const choisir = nom => { mkPt = nom && nom !== mkPt ? nom : null; z.querySelector("#m-mkc-f").innerHTML = ficheCarteMk(ptsCarteMk()); marquer(); };
+  const marquer = () => b.querySelectorAll("g[data-mk-pt]").forEach(g => { const on = g.dataset.mkPt === mkPt; g.classList.toggle("on", on); g.setAttribute("aria-pressed", String(on)); });
+  b.addEventListener("click", e => {
+    const f = e.target.closest("button[data-mk-pt]"); if (f) return choisir(null);
+    const s = e.target.closest("svg.m-mkc"); if (!s) return;   // le point le plus proche du doigt (jusqu'à 30 px)
+    let m = null, dm = 30; s.querySelectorAll("circle:not(.t)").forEach(c => { const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < dm) { dm = d; m = c.parentNode.dataset.mkPt; } });
+    const g = e.target.closest("g[data-mk-pt]"); if (!m && g) m = g.dataset.mkPt; if (e.target.tagName === "text" && g) m = g.dataset.mkPt;
+    choisir(m); });
+  b.addEventListener("keydown", e => { const g = e.target.closest("g[data-mk-pt]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); choisir(g.dataset.mkPt); } });
+  marquer();
+}
 function htmlMarches() {
   const m = marchesMoi(), per = PERIODES_J[VUEJ] ? VUEJ : null;
   const vs = m.jour.map(x => varMk(x, per)), bourse = i => !CRYPTO_MK.includes(m.jour[i].nom), dus = vs.filter((r, i) => bourse(i) && r.du).map(r => r.du).sort(), duMax = dus[dus.length - 1], tous = vs.every((r, i) => r.du || r.v === null || !bourse(i));
@@ -4014,14 +4095,15 @@ function htmlMarches() {
   const marque = (r, i) => r.du && bourse(i) && (!tous || r.du !== duMax) ? "<small>au " + frDate(r.du).slice(0, 5) + "</small>" : "";
   /* lot 62 c (Théo) : plus de grille de 12 cases (doublon) : une pastille par marché = son % sur la période de la barre du bas ET l'interrupteur de sa courbe
      (pleine = affichée, pointillée = masquée) ; un toucher long = la courbe de ce marché seul */
+  const carte = htmlCarteMk();
   const noms = m.series.map(x => x.nom), S = mkVisibles(noms), fm = fenMoi(perCourbe()), pm = (M.synthese || {}).jourPct;   // lot 63 : le % de la carte du haut, pour la même période
   const moi = fm ? '<button type="button" class="chip m-mk-moi' + (moiVisible() ? " on" : "") + '" data-mk-moi="1" aria-pressed="' + moiVisible() + '" style="--mkc:var(--ink)"><i></i><span>' + NOM_MOI + '</span><b class="' + sens(pm) + '">' + (ok(pm) ? pct(pm, per && per !== "5j" ? 1 : 2) : "—") + "</b></button>" : "";
-  return '<div class="m-mk"><div class="m-mk-t"><h2 class="sec">Marchés <small>' + sous + "</small></h2></div>" +
+  return '<div class="m-mk"><div class="m-mk-t"><h2 class="sec">Marchés <small>' + sous + "</small></h2></div>" + carte + (carte ? '<details class="m-mk-dt"' + (stock.get(K_MKDT) === "1" ? " open" : "") + "><summary>📈 Tous les chiffres et les courbes</summary>" : "") +
     '<div class="m-mk-chips" role="group" aria-label="Marchés : touche pour afficher ou masquer la courbe, toucher long pour la courbe seule">' + moi + m.jour.map((x, i) => { const r = vs[i], k = noms.indexOf(x.nom), on = S.has(x.nom);
       if (PREF.mkTout !== true && !PRIO_MK.includes(x.nom) && !on) return "";   // v20.35 : rangé derrière « + N autres »
       const vk = volMk(x.nom);
       return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
-    '<div class="m-mk-panneau" id="m-mk-panneau">' + panneauMarche() + "</div></div>";
+    '<div class="m-mk-panneau" id="m-mk-panneau">' + panneauMarche() + "</div>" + (carte ? "</details>" : "") + "</div>";
 }
 /** lot 63 (Théo) : « Mon portefeuille » dans les courbes : l'indice de l'historique (versements neutralisés), mêmes bornes que les marchés ;
     en séance, son dernier point = la variation du jour de la carte du haut. → { d: [aaaammjj], v } ou null */
@@ -4153,6 +4235,7 @@ function majPastillesMk(z) {
 }
 function brancherMarches(v) {
   const z = v.querySelector(".m-mk"); if (!z) return;
+  brancherCarteMk(z);
   const maj = () => { const pn = z.querySelector("#m-mk-panneau"); pn.innerHTML = panneauMarche(); majPastillesMk(z); };
   majPastillesMk(z);
   let long = null, longFait = false;   // toucher long (0,5 s) sur une pastille = la courbe de ce marché seul
@@ -4666,7 +4749,7 @@ function feuVol(v) { return v < .15 ? { e: "🟢", m: "calme", c: "calme" } : v 
 /* Lignes sans cours de la ligne : le marché équivalent du Versus (mêmes noms que les cases Marchés) */
 const VOL_PROXY = { LQQ: "Nasdaq ×2", QQQ3: "Nasdaq ×3", ANX: "Nasdaq-100", PUST: "Nasdaq-100", PANX: "Nasdaq-100", CNDX: "Nasdaq-100", EQQQ: "Nasdaq-100",
   PSP5: "S&P 500", ESE: "S&P 500", PE500: "S&P 500", CSPX: "S&P 500", "500": "S&P 500", CW8: "MSCI Monde", EWLD: "MSCI Monde", DCAM: "MSCI Monde", WPEA: "MSCI Monde", WLD: "MSCI Monde", IWDA: "MSCI Monde",
-  PAEEM: "Émergents", AEEM: "Émergents", EIMI: "Émergents", EMPEA: "Émergents", GOLD: "Or", IGLN: "Or", BTC: "Bitcoin", ETH: "Ethereum", SEME: "Semi-conducteurs", SOXL: "Semis ×3", ETZ: "Stoxx 600", MEUD: "Stoxx 600", ACWI: "MSCI ACWI", ALLCE: "MSCI ACWI", SSAC: "MSCI ACWI" };
+  PAEEM: "Émergents", AEEM: "Émergents", EIMI: "Émergents", EMPEA: "Émergents", GOLD: "Or", IGLN: "Or", BTC: "Bitcoin", ETH: "Ethereum", SEME: "Semi-conducteurs", SOXL: "Semis ×3", ETZ: "Stoxx 600", MEUD: "Stoxx 600", ACWI: "MSCI ACWI", ALLCE: "MSCI ACWI", SSAC: "MSCI ACWI", CACC: "CAC 40", CAC: "CAC 40", C40: "CAC 40" };
 /** 26/11/2026 (Théo, v20.96) · TOUTES les pastilles de volatilité d'Aujourd'hui (lignes, total, marchés, détail d'une ligne, un marché seul)
  *  suivent la période choisie en haut (5 j · 1 M · 6 M · YTD · 1 an · Tout ; « Jour » et « Séance » = 1 an, la référence).
  *  Même méthode partout : écart type des variations quotidiennes de la période × √252 (√365 pour la crypto).

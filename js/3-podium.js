@@ -702,7 +702,8 @@ function equipDe(nom) {
     if (bb && !bb.length && brut.badgesj === undefined) e.badges = null;   // un ancien « aucun badge » ([], d'avant la séparation) : en décembre, seul le Lutin pouvait être masqué → Jeux = aucun, Bourse = automatique
   }
   e.maitre = typeof brut.maitre === "string" && ouverts.has(brut.maitre) && SLOTS.some(z => z[0] === brut.maitre.split(".")[0]) ? brut.maitre : "";   // v22.07 · 🗄️ la pièce maîtresse (js/19-vitrine.js), seulement si elle est gagnée
-  e.medaillon = brut.medaillon !== false;   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
+  e.medaillon = true;   // v25.03 (Théo) : plus d'interrupteur du logo, « 🚫 Ne rien afficher » suffit ; un ancien choix « caché » ne compte plus
+  //   // v22.07 · le médaillon de la plaque au Classement (caché seulement si on l'a choisi)
   e.accessoire = typeof accessoireChoisi === "function" ? accessoireChoisi(brut.accessoire, nom, brut.accMois === undefined ? 202612 : brut.accMois) : "";   // 🎭 09/12 · l'accessoire de la tête (Mon portrait) : "" = celui du mois, "aucun", ou un accessoire déjà sorti
   return e;
 }
@@ -760,7 +761,6 @@ function pastillePlaque(nom, jeux) {   // 🏁 la plaque Bourse ; jeux = true : 
   /* 🏷️ (Théo, 15/12/2026 : « logo seul, F1 entière ») · dans TOUS les classements, le seul logo rond de la plaque (toutes les plaques, plus seulement N3/N4),
      anneau doré si la plaque est dorée (pq-or) ; toucher = la bulle avec la plaque entière et ce qu'elle veut dire (écouteur unique plus bas) */
   try {
-    if (equipDe(nom).medaillon === false) return "";   // v22.07 · 🗄️ caché par son pilote (Ma vitrine)
     if (PASTILLE_ADMIN_SEUL && !(roleAdminServeur() && !vueJoueur())) return "";
     if (!jeux && !saisonVisible()) return "";
     const p = equipDe(nom)[jeux ? "plaquej" : "plaque"]; if (!p || p === "aucune" || !ITEMS.plaque[p] || objetMystere("plaque", p)) return "";

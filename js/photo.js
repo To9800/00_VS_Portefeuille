@@ -353,7 +353,7 @@ async function photoVersVitrine(tok, nom) {
   document.querySelectorAll(".av-case").forEach(x => { try { if (x.jeu && x.jeu.stop) x.jeu.stop(); } catch (er) { } x.remove(); });
   document.querySelectorAll(".av-ov").forEach(x => { try { x.fermer ? x.fermer() : x.remove(); } catch (er) { x.remove(); } });
   if (!(PHOTO_CP || []).some(c => c.id === PHOTO.id)) { PHOTO_CP = null; PHOTO_CP_T = 0; stock.del("versus.photoCartes"); }   // la carte vient de tomber : on recharge la liste
-  ouvrirVitrine("montrer");
+  ouvrirVitrine("collection");
   const t0 = Date.now(), cherche = () => { const sec = document.getElementById("ph-cp");
     if (sec) { const it = [...sec.querySelectorAll(".ph-cp-it")].find(f => (f.querySelector("img") || {}).dataset && f.querySelector("img").dataset.phCp === PHOTO.id) || sec;
       it.scrollIntoView({ block: "center", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); it.classList.add("ph-cp-flash"); setTimeout(() => it.classList.remove("ph-cp-flash"), 2600); return; }
@@ -653,7 +653,7 @@ function photoRemplirCartes() { document.querySelectorAll("img[data-ph-cp]:not([
 function htmlLienCartesPostales() { if (PHOTO_CP === null && typeof SOURCE !== "undefined" && SOURCE === "api") photoChargerCartes().then(l => { if (l && l.length && typeof rendreTrophees === "function" && vueActive() === "trophees") rendreTrophees(); });
   return PHOTO_CP && PHOTO_CP.length ? '<p class="ph-lien" data-jxb="ph-cp"><button type="button" class="lien" data-ph-cartes>📸 Les cartes postales des concours photo ›</button></p>' : ""; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ph-cartes]"); if (!b) return;
-  if (typeof ouvrirVitrine === "function") { ouvrirVitrine("montrer"); setTimeout(() => { const s = document.getElementById("ph-cp"); if (s) s.scrollIntoView({ block: "start", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); }, 120); } });
+  if (typeof ouvrirVitrine === "function") { ouvrirVitrine("collection"); setTimeout(() => { const s = document.getElementById("ph-cp"); if (s) s.scrollIntoView({ block: "start", behavior: typeof reduit !== "undefined" && reduit ? "auto" : "smooth" }); }, 120); } });
 new MutationObserver(() => { if (document.querySelector("img[data-ph-cp]:not([src])")) photoRemplirCartes(); if (document.querySelector(".ph-cpb-z:not([data-ok])")) photoBandeauRemplir(); }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- 📸 2027 : LE CONCOURS PHOTO DU MOIS (Théo, 10/12/2026) ----------

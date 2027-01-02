@@ -71,20 +71,15 @@ const POSER_CLASSEMENT = () => {
     // 4. 🗄️ Vitrine
     await p.evaluate(() => { allerA("trophees"); }); await p.waitForTimeout(900);
     await p.evaluate(() => { ouvrirVitrine("montrer"); }); await p.waitForTimeout(1000);
-    const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), h = z.querySelector(".vit-bdh"), pied = z.querySelector(".vit-bdg-pied");
-      const r = x => x ? x.getBoundingClientRect() : null, pa = pied && r(pied.querySelector(".vit-aide")), pm = pied && [...pied.querySelectorAll(".vit-modes .btn")].map(r);
-      return { n: z.querySelectorAll(".vit-bdh").length, o: [...z.querySelectorAll("[data-vit-bdgong]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")), t: z.innerText.replace(/\s+/g, " "),
-        b: [...z.querySelectorAll("[data-vit-bdg]")].map(x => x.dataset.vitBdg + (x.classList.contains("on") ? "*" : "") + "@" + x.dataset.vitBchamp), m: [...z.querySelectorAll("[data-vit-bdg-mode]")].map(x => x.dataset.vitBdgMode + "@" + x.dataset.vitBchamp),
-        uneLigne: !pied || (pied.getBoundingClientRect().height <= 44 && pm.every(x => Math.abs((x.top + x.bottom) / 2 - (pa.top + pa.bottom) / 2) < 12)), piedH: pied ? Math.round(pied.getBoundingClientRect().height) : 0,
-        deb: document.documentElement.scrollWidth - innerWidth, vieux: !!z.querySelector("h3.s-h3:not(.vit-bdh)") && /Mes badges/.test([...z.querySelectorAll("h3.s-h3:not(.vit-bdh)")].map(x => x.textContent).join()) }; });
-    let v = await lire(); ok(v.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux", "v24.35 : « Tout » d'office en arrivant" + s, v.o);
-    await p.evaluate(() => document.querySelector('[data-vit-bdgong="badgesj"]').click()); await p.waitForTimeout(400); v = await lire();
-    ok(v.n === 1 && !v.vieux && v.o.join("|") === "Tout|🏁 Bourse|🎮 Jeux*", "Vitrine : un seul « 🏅 Mes badges » à deux sous-onglets ; toucher 🎮 Jeux" + s, v.o);
-    ok(v.b.join() === "lutin*@badgesj" && v.m.join() === "aucun@badgesj,auto@badgesj", "🎮 Jeux : le Lutin épinglé, « 🚫 Aucun » et « ✨ L'appli choisit » pour les Jeux" + s, { b: v.b, m: v.m });
-    ok(v.uneLigne, "l'aide et les deux boutons tiennent sur une seule ligne (390 px)" + s, v.piedH);
+    /* v25.03 : deux cases 🏁 Bourse | 🎮 Jeux ; « Changer » déplie les choix */
+    const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), c = k => z.querySelector('[data-vit-ouv="' + k + '"]');
+      return { ouv: VIT.ouv, cb: c("badges").innerText.replace(/\s+/g, " "), cj: c("badgesj").innerText.replace(/\s+/g, " "), t: z.innerText.replace(/\s+/g, " "), cote: Math.abs(c("badges").getBoundingClientRect().top - c("badgesj").getBoundingClientRect().top) < 2,
+        b: [...z.querySelectorAll("[data-vit-bdg]")].map(x => x.dataset.vitBdg + (x.classList.contains("on") ? "*" : "") + "@" + x.dataset.vitBchamp), m: [...z.querySelectorAll("[data-vit-bdg-mode]")].map(x => x.dataset.vitBdgMode + "@" + x.dataset.vitBchamp), deb: document.documentElement.scrollWidth - innerWidth }; });
+    let v = await lire(); ok(v.ouv === "" && v.cote && /Aucun gagné Comment en gagner/.test(v.cb) && /Lutin impatient Changer/.test(v.cj) && !v.b.length, "Vitrine : badges Bourse et Jeux côte à côte, rien de déplié en arrivant" + s, v);
+    await p.evaluate(() => { if (VIT.ouv !== "badgesj") document.querySelector('[data-vit-ouv="badgesj"]').click(); }); await p.waitForTimeout(500); v = await lire();
+    ok(v.b.join() === "lutin*@badgesj" && v.m.join() === "auto@badgesj,aucun@badgesj", "« Changer » (Jeux) : le Lutin, « ✨ L'appli choisit » et « 🚫 Ne rien afficher » pour les Jeux" + s, { b: v.b, m: v.m });
     ok(v.deb <= 0, "rien ne déborde de l'écran" + s, v.deb);
-    await p.evaluate(() => { const h = document.querySelector(".mvit .vit-bdh"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 300); }); await nettoyer(p); await p.waitForTimeout(250);
-    await p.screenshot({ path: DOSSIER + "/1-vitrine-badges-jeux" + suf + ".png" });
+    await nettoyer(p); await p.screenshot({ path: DOSSIER + "/1-vitrine-badges-jeux" + suf + ".png" });
     await p.evaluate(() => document.querySelector('[data-vit-bdg-mode="aucun"]').click()); await p.waitForTimeout(700);
     let d = posts[posts.length - 1] || { equip: {} };
     ok(Array.isArray(d.equip.badgesj) && !d.equip.badgesj.length && d.equip.badges === null, "« 🚫 Aucun » (Jeux) : badgesj = [] envoyé, la Bourse ne bouge pas (automatique)" + s, d.equip);
@@ -99,17 +94,10 @@ const POSER_CLASSEMENT = () => {
     await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(700);
     d = posts[posts.length - 1] || { equip: {} };
     ok(JSON.stringify(d.equip.badgesj) === '["lutin"]', "le retoucher l'épingle : badgesj = [lutin]" + s, d.equip);
-    await p.evaluate(() => document.querySelector('[data-vit-bdgong="badges"]').click()); await p.waitForTimeout(500);
-    v = await lire();
-    ok(v.o.join("|") === "Tout|🏁 Bourse*|🎮 Jeux" && !v.b.length && /Pas encore de badge de la Bourse/.test(v.t), "🏁 Bourse en décembre : pas encore de badge (rien de 2027)" + s, { o: v.o, b: v.b });
+    await p.evaluate(() => { if (VIT.ouv !== "badges") document.querySelector('[data-vit-ouv="badges"]').click(); }); await p.waitForTimeout(500); v = await lire();
+    ok(v.ouv === "badges" && !v.b.length && /se gagnent avec les succès de la saison/.test(v.t), "🏁 Bourse en décembre : pas encore de badge, on dit comment en gagner (rien de 2027)" + s, { o: v.ouv, b: v.b });
     await nettoyer(p); await p.screenshot({ path: DOSSIER + "/2-vitrine-badges-bourse-decembre" + suf + ".png" });
-    // 4 bis. v24.33 « Tout » : les deux familles, chacune ses réglages
-    await p.evaluate(() => document.querySelector('[data-vit-bdgong="tout"]').click()); await p.waitForTimeout(500); v = await lire();
-    ok(v.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux" && v.b.join() === "lutin*@badgesj" && /Bourse : rien encore/.test(v.t) && !/Pas encore de badge de la Bourse/.test(v.t) && v.deb <= 0, "Tout : mes badges Jeux d'abord, une ligne pour la Bourse encore vide" + s, { o: v.o, b: v.b });
-    { const n = posts.length; await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(600); const q = posts[posts.length - 1].equip; ok(posts.length === n + 1 && q.badgesj.length === 0 && q.badges === null && (await lire()).o[0] === "Tout*", "Tout : retirer le Lutin ne touche que les Jeux, on reste sur Tout" + s, q);
-      await p.evaluate(() => document.querySelector('[data-vit-bdg="lutin"]').click()); await p.waitForTimeout(600); }
     // 5. classements des jeux : badges + plaque Jeux, sans déborder
-    await p.evaluate(() => { VIT.bdgOng = "badgesj"; });
     const rows = await p.evaluate(POSER_CLASSEMENT); await p.waitForTimeout(300);
     ok(rows.length === 5 && rows.every(r => r.li <= 0 && r.page <= 0), "classement des jeux (390 px) : aucune ligne ne déborde, la page non plus" + s, rows);
     ok(rows.every(r => r.nomFin <= r.sp), "le nom n'est jamais coupé" + s, rows.map(r => [r.nom, r.nomFin, r.sp]));

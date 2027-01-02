@@ -101,39 +101,23 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     // 👀 Ma vitrine
     await clic(p, "[data-jx=vitrine]"); await p.waitForTimeout(900);
     const v1 = await p.evaluate(() => { const z = document.querySelector(".mvit"); return { t: z.innerText.replace(/\s+/g, " "), pls: [...z.querySelectorAll("[data-vit-plaque]")].map(x => x.dataset.vitPlaque), sous: [...z.querySelectorAll("[data-vit-sous]")].map(x => x.textContent).join("|") }; });
-    ok(/Ma vitrine/i.test(v1.sous) && /Collection/i.test(v1.sous) && /Ma pièce maîtresse/i.test(v1.t) && /Ce que les autres voient/i.test(v1.t) && /Mes badges/i.test(v1.t) && /Ma plaque/i.test(v1.t), "👀 Ma vitrine : pièce maîtresse, ce que les autres voient, badges, plaque ; sous-onglet 🗄️ Collection" + tag, v1);
-    await p.evaluate(() => { const b = document.querySelector('[data-vit-plong="plaquej"]'); if (b) b.click(); }); await p.waitForTimeout(500);
-    v1.pls = v1.pls.concat(await p.evaluate(() => [...document.querySelectorAll(".mvit [data-vit-plaque]")].map(x => x.dataset.vitPlaque)));
-    await p.evaluate(() => { const b = document.querySelector('[data-vit-plong="plaque"]'); if (b) b.click(); }); await p.waitForTimeout(500);
-    v1.med = await p.evaluate(() => !!document.querySelector(".mvit .vit-med"));
+    ok(/Ma vitrine/i.test(v1.sous) && /Collection/i.test(v1.sous) && /Ce que voient les autres/i.test(v1.t) && /Ce que j'affiche/i.test(v1.t) && /Plaque/.test(v1.t) && /Badges/.test(v1.t) && /Pièce maîtresse/.test(v1.t) && !v1.pls.length, "👀 Ma vitrine (v25.03) : l'aperçu, puis ce que j'affiche ; choix repliés ; sous-onglet 🗄️ Collection" + tag, v1);
+    await clic(p, "[data-vit-ouv=plaquej]"); await p.waitForTimeout(600);
+    v1.pls = await p.evaluate(() => [...document.querySelectorAll(".mvit [data-vit-plaque]")].map(x => x.dataset.vitPlaque));
     ok(["chercheur", "hiverdore"].every(x => v1.pls.includes(x)) && !v1.pls.some(x => /ticketor|roinoel|epice/.test(x)), "plaques : seulement celles gagnées (rien de 2027, rien du roi)" + tag, v1.pls);
-    ok(!v1.med, "plaque Bourse sans médaillon : pas de ligne du médaillon (Vitrine compacte, Théo 15/12)" + tag, v1.med);
     ok(!(await debord(p)).length, "rien ne dépasse à 390 px (Ma vitrine)" + tag, await debord(p));
-    await p.evaluate(() => scrollTo(0, document.querySelector(".jx-switch").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(250);
-    await p.screenshot({ path: DOSSIER + "/2-ma-vitrine-haut" + suf + ".png" });
-    // 🏷️ la plaque dorée (médaillon) : enregistrée tout de suite
-    await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(500);
     await clic(p, "[data-vit-plaque=hiverdore]"); await p.waitForTimeout(900);
-    const v2 = await p.evaluate(() => ({ med: !!document.querySelector(".vit-med .vit-mdi svg"), past: !!document.querySelector(".vit-ligne .pq-past"), pl: equipDe("Théo").plaque, pj: equipDe("Théo").plaquej, j: !!pastillePlaqueJeux("Théo") }));
-    // v23.76 (deux plaques) : « Hiver 2026 » dorée est une plaque des 🎮 Jeux → enregistrée comme plaque Jeux ; le médaillon de la vitrine et de la ligne du Classement = la plaque 🏁 Bourse
-    ok(dernier(o).equip.plaquej === "hiverdore" && v2.pj === "hiverdore" && v2.pl === "aucune" && v2.med && !v2.past && v2.j, "toucher une plaque des jeux : enregistrée comme plaque Jeux, son médaillon montré sous l'onglet 🎮 Jeux ; la ligne de la Bourse n'en a pas" + tag, { v2, post: dernier(o).equip });
-    await p.evaluate(() => document.querySelector(".vit-med").scrollIntoView({ block: "center" })); await p.waitForTimeout(250);
-    await p.screenshot({ path: DOSSIER + "/3-plaque-medaillon" + suf + ".png" });
-    // v23.76 : en décembre il n'y a pas encore de plaque Bourse avec médaillon → pas d'interrupteur ; le choix « médaillon caché » vaut pour les deux plaques
-    ok(await p.evaluate(() => !!document.querySelector("[data-vit-medaillon]")), "onglet 🎮 Jeux, plaque à médaillon : l'interrupteur du médaillon est là" + tag);
-    await p.evaluate(() => document.querySelector('[data-vit-plong="plaque"]').click()); await p.waitForTimeout(500);
-    ok(!(await p.evaluate(() => !!document.querySelector("[data-vit-medaillon]"))), "onglet 🏁 Bourse sans plaque à médaillon : pas d'interrupteur" + tag);
-    await p.evaluate(() => garderVitrine({ medaillon: false }, "x")); await p.waitForTimeout(700);
-    ok(dernier(o).equip.medaillon === false && (await p.evaluate(() => pastillePlaqueJeux("Théo"))) === "", "médaillon caché : enregistré (medaillon: false), plus à côté du nom (classements des jeux compris)" + tag, dernier(o).equip);
-    await p.evaluate(() => garderVitrine({ medaillon: true }, "x")); await p.waitForTimeout(700);
-    ok(dernier(o).equip.medaillon === true && !!(await p.evaluate(() => pastillePlaqueJeux("Théo"))), "rallumé : le médaillon revient" + tag, dernier(o).equip);
+    const v2 = await p.evaluate(() => { const l = [...document.querySelectorAll(".vit-vu .vit-ligne")]; return { b: !!l[0].querySelector(".pq-past"), j: (l[1].querySelector(".pq-past") || { dataset: {} }).dataset.pe, f: /hiver/i.test(document.querySelector(".vit-fi").innerHTML), pl: equipDe("Théo").plaque, pj: equipDe("Théo").plaquej }; });
+    ok(dernier(o).equip.plaquej === "hiverdore" && v2.pj === "hiverdore" && v2.pl === "aucune" && !v2.b && v2.j === "hiverdore" && v2.f, "toucher une plaque des jeux : enregistrée, et l'aperçu (ligne des jeux, fiche) change aussitôt ; pas la Bourse" + tag, { v2, post: dernier(o).equip });
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(250); await p.screenshot({ path: DOSSIER + "/3-plaque" + suf + ".png", fullPage: true });
+    ok(!(await p.evaluate(() => !!document.querySelector("[data-vit-medaillon]"))), "plus d'interrupteur du logo" + tag);
     // ⭐ pièce maîtresse : Choisir → Collection en mode choix → toucher la traînée
     await clic(p, "[data-vit-maitre-choisir]"); await p.waitForTimeout(700);
     const c1 = await p.evaluate(() => ({ choix: !!document.querySelector(".vit-choix"), n: document.querySelectorAll("[data-vit-q]").length, nv: document.querySelectorAll(".vit-it .vit-nv").length }));
     ok(c1.choix && c1.n === 3, "« Choisir » : la collection s'ouvre, bandeau « ⭐ Touche l'objet… »" + tag, c1);
     await p.screenshot({ path: DOSSIER + "/4-choisir-piece" + suf + ".png" });
     await clic(p, "[data-vit-q='trainee.flocons']"); await p.waitForTimeout(900);
-    const m1 = await p.evaluate(() => ({ sous: VIT.sous, t: (document.querySelector(".vit-maitre") || {}).innerText, e: equipDe("Théo").maitre }));
+    const m1 = await p.evaluate(() => ({ sous: VIT.sous, t: (document.querySelector("[data-vit-maitre-choisir]") || {}).innerText, e: equipDe("Théo").maitre }));
     ok(dernier(o).equip.maitre === "trainee.flocons" && m1.e === "trainee.flocons" && m1.sous === "montrer" && /Flocons/.test(m1.t), "toucher l'objet : pièce maîtresse enregistrée, retour à Ma vitrine" + tag, { m1, post: dernier(o).equip.maitre });
     await p.evaluate(() => scrollTo(0, document.querySelector(".jx-switch").getBoundingClientRect().top + scrollY - 70)); await p.waitForTimeout(250);
     await p.screenshot({ path: DOSSIER + "/5-ma-vitrine-piece" + suf + ".png" });

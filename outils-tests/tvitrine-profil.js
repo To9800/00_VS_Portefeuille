@@ -81,8 +81,8 @@ const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? 
       window.equipDe = (n, ...a) => n === "Clément" ? Object.assign({}, e0(n, ...a), { maitre: "trainee.flocons" }) : e0(n, ...a);
       document.querySelectorAll(".nv-bulle").forEach(x => x.remove()); ouvrirVitrine("montrer"); });
     await p.waitForTimeout(700);
-    const a = await p.evaluate(() => ({ pt: !!document.querySelector("[data-vit-portrait]"), ret: !!document.querySelector("[data-vit-maitre-retirer]"), ch: !!document.querySelector("[data-vit-maitre-choisir]") }));
-    ok(a.pt && a.ret && a.ch, "Ma vitrine : « 👤 Modifier mon portrait » sous le nom ; pièce maîtresse : « Changer » et « Retirer »" + tag, a);
+    const a = await p.evaluate(() => ({ pt: !!document.querySelector("[data-vit-portrait]"), ret: !!document.querySelector(".vit-fm"), ch: !!document.querySelector("[data-vit-maitre-choisir]") }));
+    ok(a.pt && a.ret && a.ch, "Ma vitrine : « 👤 Modifier mon portrait » sous le nom ; pièce maîtresse dans l'aperçu, « Changer »" + tag, a);
     await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: DOSSIER + "/1-ma-vitrine" + suf + ".png" });
     /* le portrait : ✕ ramène à la vitrine */
     await p.click("[data-vit-portrait]"); await p.waitForTimeout(500);
@@ -96,11 +96,11 @@ const ko = [], ok = (c, m, d) => { console.log((c ? "OUI " : "NON ") + m + (c ? 
     const r2 = await p.evaluate(() => { const f = fermerFenetreOuverte(); return { f, ferme: !document.querySelector(".regles.portrait"), vit: jxMode() === "vitrine" }; });
     ok(r2.f && r2.ferme && r2.vit, "bouton retour : ferme le portrait, on reste dans Ma vitrine" + tag, r2);
     /* Retirer la pièce maîtresse */
-    o.posts = []; await p.click("[data-vit-maitre-retirer]"); await p.waitForTimeout(700);
+    await p.click("[data-vit-maitre-choisir]"); await p.waitForTimeout(500); o.posts = []; await p.click("[data-vit-maitre-retirer]"); await p.waitForTimeout(700);
     const env = (o.posts || []).map(c => (c.equip || {}).maitre);
-    ok(env.length === 1 && !env[0], "« Retirer » : la pièce maîtresse part vide au serveur (aucune pièce maîtresse)" + tag, env);
-    const deb = await p.evaluate(() => [...document.querySelectorAll("#v-trophees *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length);
-    ok(!deb, "rien ne déborde à 390 px" + tag, deb);
+    ok(env.length === 1 && !env[0], "« Changer » puis « 🚫 Aucune » : la pièce maîtresse part vide au serveur (aucune pièce maîtresse)" + tag, env);
+    const deb = await p.evaluate(() => [...document.querySelectorAll("#v-trophees *")].filter(e => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs"); }).map(e => e.tagName + "." + (e.className.baseVal ?? e.className) + " < " + e.parentElement.className + " " + Math.round(e.getBoundingClientRect().right)));
+    ok(!deb.length, "rien ne déborde à 390 px" + tag, deb);
     ok(!err.length, "0 erreur JS" + tag, err); await ctx.close(); }
   await b.close(); console.log(ko.length ? "\n" + ko.length + " NON" : "\nTout est OUI"); process.exit(ko.length ? 1 : 0);
 })();

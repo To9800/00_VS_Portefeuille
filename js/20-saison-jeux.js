@@ -173,7 +173,7 @@ function jxsStats(R, ex) { try { return ex ? jx27StatsEx(R) : R && R.stats && ty
 /** le tiroir d'un jeu du mois (t = "grand" | "petit") : { cle, ess, tps } ou null s'il n'a aucun essai */
 function jxsTir(St, mois, t) { const J = St && (St.jeux || []).find(x => x.t === t); return J && Object.keys(J.ess || {}).length ? { cle: t.charAt(0) + "-" + mois, ess: J.ess || {}, tps: J.tps || {} } : null; }
 /** essais et temps de chacun sur toute la saison : { ess: { nom: n }, tps: { nom: s } } */
-function jxsEssTps(st) { const ess = {}, tps = {}, est = {}; Object.keys(st || {}).forEach(m => ((st[m] && st[m].jeux) || []).forEach(J => { jxAjoute(ess, J.ess); jxAjoute(tps, J.tps); Object.assign(est, J.est); })); return { ess, tps, est }; }   // est : pilotes dont une partie du temps est approchée (serveur V224)
+function jxsEssTps(st) { const ess = {}, tps = {}; Object.keys(st || {}).forEach(m => ((st[m] && st[m].jeux) || []).forEach(J => { jxAjoute(ess, J.ess); jxAjoute(tps, J.tps); })); return { ess, tps }; }
 /** 📸 (Théo, 10/12/2026) le concours photo du mois : pas une place 5·3·2·1 ; 14/12/2026 : 🥇 +3 au gagnant, 🥈 +1 au 2e (serveur : vsPhotoGains_) ; rien les mois sans concours (décembre 2027) */
 function htmlJxsPhoto(M, moi, prov, jd) {
   const P = M.photo; if (!P && !(prov && jd < 8 && M.mois >= 202701 && M.mois <= 202711)) return "";

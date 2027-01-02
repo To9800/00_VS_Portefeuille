@@ -129,7 +129,7 @@ function jxcModele27() {
   const st = jxsStats(R, ex), stL = {}; L.forEach(M => { if (st[M.mois]) stL[M.mois] = st[M.mois]; });
   const ET = jxsEssTps(stL);
   let moi = ""; try { moi = jxNom(); } catch (e) { }
-  const M = Object.assign(base, { R, moi, cl, G, ess: ET.ess, tps: ET.tps, est: ET.est });
+  const M = Object.assign(base, { R, moi, cl, G, ess: ET.ess, tps: ET.tps });
   M.global = jxcCourse27(R, "saison", ex); M.course = per === "saison" ? M.global : jxcCourse27(R, per, ex);
   M.menent = typeof htmlJxsMois === "function" ? htmlJxsMois(Object.assign({}, R, { mois: L }), moi, st) : "";
   // 🎯 à battre (2027) : les records du petit jeu de chaque mois (stats rec : seuls des scores de jeu)
@@ -269,7 +269,7 @@ function htmlJxcMenent(M) {
   const lis = L.map(n => '<li class="' + (n === M.moi ? "moi" : "") + (ess(n) || tps(n) ? "" : " rien") + '" style="--c:' + jxcCoul(n) + '">' + jxcAv(n) +
     '<span class="jxc-achn"><span class="jxc-nj">' + esc(n) + (n === M.moi ? '<span class="sr"> (toi)</span>' : "") + (mE && ess(n) === mE ? ' <span class="jx-feu" title="le plus d\'essais" aria-label="le plus d\'essais">🔥</span>' : "") + "</span>" +
     '<span class="jxc-achb" aria-hidden="true"><span class="jxc-b2"><i style="--s:' + (mE ? ess(n) / mE : 0).toFixed(3) + '"></i></span><span class="jxc-b2 t"><i style="--s:' + (mT ? tps(n) / mT : 0).toFixed(3) + '"></i></span></span></span>' +
-    '<span class="jxc-achv">🔁 ' + jxFr(ess(n)) + "<br>⏱️ " + (tps(n) ? (M.est && M.est[n] ? "≈ " : "") + jxDuree(tps(n)) : "–") + "</span></li>").join("");
+    '<span class="jxc-achv">🔁 ' + jxFr(ess(n)) + "<br>⏱️ " + (tps(n) ? jxDuree(tps(n)) : "–") + "</span></li>").join("");
   return '<div class="jx-bloc jx-menent jxc-menent jxc-ach" data-jxb="menent"><h4>🔁⏱️ L\'acharnement <small>essais et temps de jeu' + (M.per.tout ? "" : " · " + esc(M.per.lab)) + "</small></h4>" +
     '<p class="jxc-achp">' + jxcAchPhrase(M, N) + '</p><ul class="jxc-liste jxc-achl">' + lis + "</ul>" +
     // ✂️ Théo, 16/12/2026 : plus de légende « Barre du haut : 🔁 essais · du bas : ⏱️ temps de jeu… » (les chiffres 🔁 / ⏱️ sont au bout de chaque ligne ; 📖 Règles)

@@ -3,6 +3,8 @@
    Un récap PAR ANNÉE, personnel, calculé SUR CET APPAREIL à partir du fichier de la personne (rien n'est envoyé).
    v24.92 (Théo, 02/01/2027 : « tableau de bord ») : des petits graphiques au lieu des textes : performance de la bourse, gagné et versé,
    mois par mois, toi et le S&P 500, ce que chaque enveloppe a rapporté, le prêt. « Et si ? » reste, replié tout en bas.
+   v25.01 (Théo, 02/01/2027 : « trop de texte, plus de graphiques ») : l'année en 4 colonnes, la CARTE « moi face aux marchés » (risque et résultat, avec mes enveloppes),
+   la pire baisse de chaque enveloppe, et « Et si ? » en barres (une pastille par enveloppe ; le détail d'une ligne au toucher).
    Départ personnel : le serveur peut donner une date (recapDebut) : l'année compte à partir de là, comptes fermés à part.
             « Et si ? » : le même argent, aux mêmes dates, placé dans une AUTRE de SES enveloppes (jamais le marché) ;
                toujours dans les deux sens (l'écart à la fin ET le pire moment en chemin) ; au fil de l'eau ou d'un coup
@@ -404,12 +406,21 @@ function courbes(Ls, w, h) {   // Ls = [{ p: points, c: classe }]
 }
 function htmlTuiles(R) {
   const P = R.patrimoine, b = R.bourse, verseOk = num(P.verse), gain = verseOk ? P.gain : P.bourse.gain, v = verseOk ? P.verse : P.bourse.verse, ep = R.envs.some(e => e.famille === "epargne");
-  const perf = b && num(b.pct) ? '<div class="rcp-c"><span>Ma bourse</span><b class="rcp-g1 ' + signe(b.pct) + '">' + pct(b.pct) + "</b>" + (R.duel ? courbes([{ p: R.duel.moi, c: signe(b.pct) }], 150, 40) : "") + "</div>" : "";
-  const g = '<div class="rcp-c"><span>' + (verseOk || !ep ? "Gagné" : "Gagné en bourse") + '</span><b class="rcp-g1 ' + signe(gain) + '">' + eur(gain, 0, true) + "</b><em>" + (Math.abs(v) < .5 ? "rien versé" : v > 0 ? "et " + eur(v) + " versés" : "et " + eur(-v) + " retirés") + "</em><em>" + eur(P.fin) + " à la fin</em></div>";
+  const perf = b && num(b.pct) ? '<div class="rcp-c"><span>Ma bourse</span><b class="rcp-g1 ' + signe(b.pct) + '">' + pct(b.pct) + "</b></div>" : "";
+  const g = '<div class="rcp-c"><span>' + (verseOk || !ep ? "Gagné" : "Gagné en bourse") + '</span><b class="rcp-g1 ' + signe(gain) + '">' + eur(gain, 0, true) + "</b></div>";
   /* le % et les € racontent deux choses : on ne l'explique que si l'écart saute aux yeux (v24.92, Théo : « +216 € » et « +5,5 % ») */
   const moyen = b ? (b.v0 + b.v1) / 2 : 0, attendu = b ? b.pct * moyen : 0;
-  const mot = b && num(b.pct) && moyen > 50 && Math.abs(b.pct) > .005 && (b.gain * b.pct < 0 || Math.abs(b.gain) < Math.abs(attendu) * .6) ? '<p class="rcp-n">Le % suit un euro placé dès le départ. Une partie de ton argent est arrivée plus tard : elle a eu moins de temps pour gagner.</p>' : "";
-  return '<div class="rcp-g' + (perf ? "" : " un") + '">' + perf + g + "</div>" + mot;
+  const mot = b && num(b.pct) && moyen > 50 && Math.abs(b.pct) > .005 && (b.gain * b.pct < 0 || Math.abs(b.gain) < Math.abs(attendu) * .6) ? '<p class="rcp-n">Le % part du premier jour. L\'argent versé plus tard a eu moins de temps pour gagner.</p>' : "";
+  return '<div class="rcp-g' + (perf ? "" : " un") + '">' + perf + g + "</div>" + mot + (verseOk ? htmlAnnee(P.debut, v, gain, P.fin) : "");
+}
+/** l'année en 4 colonnes : au départ → versé (ou retiré) → gagné (ou perdu) → à la fin ; chaque colonne part d'où la précédente s'arrête */
+function htmlAnnee(deb, v, g, fin) {
+  const C = [["Au départ", 0, deb, "n", deb], [v < 0 ? "Retiré" : "Versé", deb, deb + v, "v", v], [g < 0 ? "Perdu" : "Gagné", deb + v, deb + v + g, signe(g), g], ["À la fin", 0, fin, "n", fin]];
+  const W = 340, H = 150, h0 = 20, mx = Math.max(1, ...C.flatMap(c => [c[1], c[2]])), y = x => h0 + (1 - Math.max(0, x) / mx) * (H - h0 - 22), s = W / 4, l = 56;
+  return '<section class="rcp-s"><h3 class="rcp-t">Mon argent</h3><svg class="rcp-an" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(C.map(c => c[0] + " " + eur(c[4])).join(", ")) + '">' + C.map((c, i) => {
+    const x = i * s + (s - l) / 2, a = y(Math.max(c[1], c[2])), b = Math.max(a + 3, y(Math.min(c[1], c[2])));
+    return '<rect class="' + c[3] + '" x="' + x + '" y="' + a.toFixed(1) + '" width="' + l + '" height="' + (b - a).toFixed(1) + '" rx="3"/>' + (i < 3 ? '<line class="t" x1="' + (x + l) + '" x2="' + (x + s) + '" y1="' + y(c[2]).toFixed(1) + '" y2="' + y(c[2]).toFixed(1) + '"/>' : "") +
+      '<text class="v" x="' + (x + l / 2) + '" y="' + (a - 6).toFixed(1) + '">' + eur(c[4], 0, i === 1 || i === 2) + '</text><text class="m" x="' + (x + l / 2) + '" y="' + (H - 5) + '">' + c[0] + "</text>"; }).join("") + "</svg></section>";
 }
 function htmlMois(R) {
   const L = R.mois; if (L.length < 2) return "";
@@ -424,6 +435,40 @@ function htmlDuel(R) {
   const a = d.moi[d.moi.length - 1][1], b = d.sp[d.sp.length - 1][1];
   return '<section class="rcp-s"><h3 class="rcp-t rcp-cle"><span class="moi">Moi ' + pct(a) + '</span><span class="sp">S&amp;P 500 ' + pct(b) + "</span></h3>" + courbes([{ p: d.sp, c: "sp" }, { p: d.moi, c: "moi" }], 340, 120) + "</section>";
 }
+/** 🗺️ la carte de l'année (Théo : la même que dans Moi › Marchés) : en haut ce qui a gagné, à droite ce qui a bougé ; les marchés, ma bourse ET chacune de mes enveloppes.
+    Tout le monde sur la même période, celle du récap. Volatilité = écart type des variations quotidiennes, ramené à l'année (même méthode que Moi) ; moins de 15 variations : pas de point.
+    S&P 500 et Nasdaq-100 : colonnes du fichier (les mêmes que la courbe), sinon les clôtures du Versus ; un marché sans cours au départ ou à la fin n'a pas de point. */
+function volat(L) {   // L = [[aaaa-mm-jj, valeur]]
+  const r = []; for (let i = 1; i < L.length; i++) { const q = L[i][1] / L[i - 1][1]; if (q > .5 && q < 2) r.push(q - 1); }
+  if (r.length < 15) return null;
+  const m = r.reduce((a, x) => a + x, 0) / r.length, j = ecart(L[0][0], L[L.length - 1][0]);
+  return Math.sqrt(r.reduce((a, x) => a + (x - m) * (x - m), 0) / (r.length - 1) * (j > 0 && r.length * 365 / j >= 320 ? 365 : 252));
+}
+function carte(M, R) {
+  const b = R.bourse; if (!b || !num(b.pct)) return [];
+  const pts = [], h = M.historique, V = typeof D_BRUT !== "undefined" && D_BRUT ? D_BRUT : typeof D !== "undefined" ? D : null, q = V && V.marchesMoi && V.marchesMoi.quot, deb = b.d0, fin = b.d1;
+  const pose = (x, L, g) => { const v = volat(L); if (num(g) && v > 0) pts.push(Object.assign(x, { g, vol: v })); };
+  const miens = e => e.pts.filter(x => num(x.i) && x.i > 0 && x.v > .5).map(x => [x.d, x.i]), vus = new Set();
+  const marche = (nom, L) => { const a = d => { let r = null; for (const x of L) { if (x[0] > d) break; r = x; } return r && ecart(r[0], d) <= 7 ? r : null; }, A = a(deb), Z = a(fin); if (vus.has(nom) || !A || !Z || A === Z) return; vus.add(nom);
+    pose({ nom, lab: nom === "Or" ? "Or non couvert" : nom === "Or couvert €" ? "Or couvert" : nom, c: { "MSCI Monde": "Monde", "MSCI ACWI": "ACWI", "Euro Stoxx 50": "Euro Stoxx", Or: "Or" }[nom], f: /×/.test(nom) ? 2 : /^(Or|Bitcoin|Ethereum)/.test(nom) ? 3 : 1 }, L.filter(x => x[0] >= A[0] && x[0] <= fin), Z[1] / A[1] - 1); };
+  [["S&P 500", "isp"], ["Nasdaq-100", "inq"]].forEach(([nom, k]) => { const c = h.cols.indexOf(k); if (c >= 0) marche(nom, h.rows.filter(r => num(r[c]) && r[c] > 0).map(r => [isoNum(r[0]), r[c]])); });
+  if (q && q.d && q.s) q.s.forEach(s => marche(s.nom, q.d.map((d, i) => [isoNum(d), s.v[i]]).filter(x => num(x[1]) && x[1] > 0)));
+  if (pts.length < 3) return [];
+  const n = pts.length; pose({ nom: "Ma bourse", lab: "Moi", f: 0 }, miens(b), b.pct); if (pts.length === n) return [];
+  const E = R.envs.filter(e => e.famille === "bourse"); if (E.length > 1) E.forEach(e => { const L = miens(e); pose({ nom: "env-" + e.id, lab: e.nom, c: { pea: "PEA", cto: "CTO", av: "AV", cr: "Crypto" }[e.id], f: 4, depuis: L.length && ecart(deb, L[0][0]) > 7 ? L[0][0] : null }, L, e.pct); });
+  return pts;
+}
+function phraseCarte(p) { return "<b>" + esc(p.lab) + '</b> <b class="' + signe(p.g) + '">' + pct(p.g) + "</b> · bouge de " + pct(p.vol, 0, false) + " par an" + (p.depuis ? " · depuis le " + esc(jourL(p.depuis)) : ""); }
+function htmlCarte(M, R) {
+  const L = window.Moi && Moi.svgCarte ? carte(M, R) : []; if (!L.length) return "";
+  return '<section class="rcp-s rcp-ca"><h3 class="rcp-t">Moi face aux marchés</h3><p class="rcp-cl"><span><i class="f0"></i>Moi</span><span><i class="f4"></i>Mes enveloppes</span><span><i class="f1"></i>Indices</span><span><i class="f2"></i>Levier</span><span><i class="f3"></i>Or, crypto</span></p>' + Moi.svgCarte(L, "a beaucoup bougé ►", "a gagné", "a perdu") + '<p class="rcp-cf" aria-live="polite">' + phraseCarte(L.find(p => !p.f)) + "</p></section>";
+}
+/** la pire baisse de chaque enveloppe dans l'année (du plus haut au plus bas), de la plus forte à la plus légère */
+function htmlBaisses(R) {
+  const L = R.envs.filter(e => e.baisse && e.baisse.pct < -.0005).sort((a, b) => a.baisse.pct - b.baisse.pct); if (!L.length) return "";
+  const mx = -L[0].baisse.pct;
+  return '<section class="rcp-s"><h3 class="rcp-t">La pire baisse en chemin</h3><ul class="rcp-l">' + L.map(e => '<li class="rcp-r"><b>' + esc(e.nom) + '</b><span class="rcp-ba" aria-hidden="true"><i class="chute" style="left:0;width:' + (-e.baisse.pct / mx * 100).toFixed(1) + '%"></i></span><span class="rcp-rv"><b>' + pct(e.baisse.pct) + "</b><small>" + esc(jjmm(e.baisse.au).slice(0, 5)) + "</small></span></li>").join("") + "</ul></section>";
+}
 function htmlEnvs(R) {
   const L = R.classement; if (!L.length) return "";
   const neg = Math.max(0, ...L.map(e => -e.gain)), pos = Math.max(0, ...L.map(e => e.gain)), t = neg + pos || 1, z = neg / t * 100;
@@ -432,49 +477,30 @@ function htmlEnvs(R) {
     (R.sansDetail.length ? '<p class="rcp-n">Sans détail dans ton fichier : ' + R.sansDetail.map(e => esc(e.nom)).join(", ") + ".</p>" : "") +
     (R.interetsAVenir.length ? '<p class="rcp-inc">Intérêts ' + R.an + " à noter au 31/12/" + R.an + " : " + R.interetsAVenir.map(esc).join(", ") + ".</p>" : "") + "</section>";
 }
-const PIRE = (x, fin) => !x || !x.d ? "" : x.d >= fin && x.e < -0.5 ? '<span class="rcp-m">Le plus gros retard, c\'est à la fin de l\'année (le même chiffre qu\'en haut).</span>'
-  : x.e < -0.5 ? '<span class="rcp-m">Au pire moment (' + esc(jourL(x.d)) + ') : <b class="down">' + eur(x.e, 0, true) + "</b> par rapport à la réalité</span>"
-  : '<span class="rcp-m">Jamais derrière la réalité : toujours au moins ' + eur(Math.max(0, x.e)) + " d'avance</span>";
-const BAISSE = x => x && x.eur < -0.5 ? '<span class="rcp-m">Plus forte baisse en chemin : <b class="down">' + eur(x.eur, 0, true) + "</b> (" + pct(x.pct) + ", du " + esc(jourL(x.du)) + " au " + esc(jourL(x.au)) + ")</span>" : '<span class="rcp-m">Aucune baisse en chemin</span>';
-function htmlLigneEtsi(l, src) {
-  const t = l.cible, taux = t.modele === "taux";
-  const an = src.d1.slice(0, 4), tp = t.virtuel ? tauxPeriode(t.bareme, src.d0, src.d1) : null;
-  const regl = t.virtuel ? '<span class="rcp-m rcp-off">au taux officiel : ' + tp.map(x => pct(x, 1, false)).join(" puis ") + " en " + an + (t.note ? " · " + esc(t.note) : "") + "</span>" +
-    (num(l.tauxMoyen) ? '<span class="rcp-m">Taux moyen de l\'année : <b>' + pct(l.tauxMoyen, 2, false) + "</b></span>" : "") +
-    (src.d1 > TAUX_CONNUS_JUSQU ? '<span class="rcp-m rcp-pl">Taux connu jusqu\'au ' + esc(jjmm(TAUX_CONNUS_JUSQU)) + " ; à mettre à jour.</span>" : "") : "";
-  return '<li class="rcp-e' + (t.virtuel ? " rcp-virt" : "") + '"><div class="rcp-eh"><span>Si c\'était sur ' + esc(nomE(t)) + (t.virtuel ? " (taux réglementé)" : "") + '</span><b class="' + (l.plafond ? "rcp-gris" : cls(l.ecart)) + '">' + eur(l.ecart, 0, true) + "</b></div>" +
-    '<span class="rcp-sous">à la fin, par rapport à la réalité</span>' + regl +
-    (l.plafond ? '<span class="rcp-m rcp-pl">Impossible en vrai : ' + esc(nomE(t)) + " est limité à " + eur(l.plafond) + " de versements" +
-      (l.deja > 0.5 ? " et il y avait déjà " + eur(l.deja) + " dessus (place libre : " + eur(Math.max(0, l.plafond - l.deja)) + ")" : "") + ".</span>" : "") +
-    '<span class="rcp-m">À la fin : ' + eur(l.fin) + " au lieu de " + eur(l.reel) + "</span>" + PIRE(l.pire, src.d1) +
-    (taux ? '<span class="rcp-m">Aucune baisse en chemin (' + (t.livret || t.virtuel ? "un livret ne baisse jamais" : "un fonds en euros ne baisse pas") + ")</span>" : BAISSE(l.baisse)) + "</li>";
+/** « Et si ? » en barres : au milieu la réalité ; barre = l'écart à la fin, trait fin = le plus gros retard en chemin. Le détail (chiffres, plafond, taux) s'ouvre au toucher. */
+function nomC(e) { return e.id === "bourse" ? "Toute ma bourse" : e.id === "livrets" ? "Tous mes livrets" : e.virtuel ? e.nom.replace(/^une? /, "") : e.nom; }
+function detailEtsi(l, src) {
+  const t = l.cible, L = ["<b>" + eur(l.fin) + "</b> au lieu de " + eur(l.reel)], fin = src.d1;
+  if (l.pire && l.pire.d && l.pire.e < -.5 && l.pire.d < fin) L.push("Plus gros retard : " + eur(l.pire.e, 0, true) + " le " + esc(jourL(l.pire.d)));
+  L.push(l.baisse && l.baisse.eur < -.5 ? "Pire baisse : " + eur(l.baisse.eur, 0, true) + " (" + pct(l.baisse.pct) + ", " + esc(jjmm(l.baisse.du).slice(0, 5)) + " → " + esc(jjmm(l.baisse.au).slice(0, 5)) + ")" : "Aucune baisse en chemin");
+  if (l.plafond) L.push("🔒 Impossible en vrai : plafond " + eur(l.plafond) + (l.deja > .5 ? ", déjà " + eur(l.deja) + " dessus" : ""));
+  if (t && t.virtuel) { L.push("Taux officiel : " + tauxPeriode(t.bareme, src.d0, fin).map(x => pct(x, 1, false)).join(" puis ") + (num(l.tauxMoyen) ? " (moyenne " + pct(l.tauxMoyen, 2, false) + ")" : "")); if (t.note) L.push(esc(t.note.charAt(0).toUpperCase() + t.note.slice(1)));
+    if (fin > TAUX_CONNUS_JUSQU) L.push("Taux connu jusqu'au " + esc(jjmm(TAUX_CONNUS_JUSQU)) + ", à mettre à jour"); }
+  return L.map(x => "<span>" + x + "</span>").join("");
 }
-function htmlVolet3(R) {
-  const blocs = R.etsi.map((x, j) => {
-    const s = x.src, verse = s.flux.reduce((a, f) => a + f.m, 0);
-    const meilleur = x.lignes[0];
-    return '<details class="rcp-d"' + (j === 0 ? " open" : "") + '><summary><span class="rcp-ds"><b>L\'argent de ' + esc(nomE(s)) + "</b><small>" + eur(s.v0) + " au départ" + (Math.abs(verse) > 0.5 ? (verse > 0 ? " + " + eur(verse) + " versés" : " − " + eur(-verse) + " retirés") + " dans l'année" : "") + "</small></span>" +
-      '<span class="rcp-dv">' + x.lignes.length + (x.lignes.length > 1 ? " comparaisons" : " comparaison") + "</span></summary>" +
-      '<p class="rcp-p">Dans la réalité : <b>' + eur(s.v1) + "</b> à la fin de l'année. Le même argent, aux mêmes dates :</p>" +
-      '<ul class="rcp-el">' + x.lignes.map(l => htmlLigneEtsi(l, s)).join("") + "</ul>" +
-      (x.lignes.length > 1 ? '<p class="rcp-n">De ' + eur(x.lignes[x.lignes.length - 1].ecart, 0, true) + " à " + eur(meilleur.ecart, 0, true) + " selon l'enveloppe.</p>" : "") + "</details>";
-  }).join("");
-  const coups = R.dunCoup.map(x => '<li class="rcp-e"><div class="rcp-eh"><span>' + esc(Nom(x.env)) + " : tout placé le " + esc(jourL(x.le)) + '</span><b class="' + cls(x.ecart) + '">' + eur(x.ecart, 0, true) + "</b></div>" +
-    '<span class="rcp-sous">à la fin, par rapport à la réalité</span>' +
-    '<span class="rcp-m">Tu as versé ' + eur(x.net) + " en " + x.nbMois + " mois. Tout placé le " + esc(jourL(x.le)) + " : " + eur(x.fin) + " à la fin au lieu de " + eur(x.reel) + ".</span>" +
-    PIRE(x.pire, x.env.d1) + BAISSE(x.baisse) + "</li>").join("");
-  if (!blocs && !coups) return '';
-  const C = R.conclusion, phr = [];
-  if (C.meilleur && C.moins && C.meilleur !== C.moins) phr.push(Nom(C.meilleur) + " a le plus rapporté pour chaque euro placé (" + pct(C.meilleur.pct) + "), " + nomE(C.moins) + " le moins (" + pct(C.moins.pct) + ").");
-  else if (C.meilleur) phr.push(Nom(C.meilleur) + " a fait " + pct(C.meilleur.pct) + ".");
-  if (C.plusBas) phr.push((C.plusBas === C.meilleur ? "C'est aussi l'enveloppe qui a le plus baissé en chemin" : Nom(C.plusBas) + " est l'enveloppe qui a le plus baissé en chemin") + " (" + pct(C.plusBas.baisse.pct) + " au pire, le " + jourL(C.plusBas.baisse.au) + ").");
-  if (C.sansBaisse.length) phr.push(C.sansBaisse.map(nomE).map((n, i) => i ? n : n.charAt(0).toUpperCase() + n.slice(1)).join(", ").replace(/, ([^,]*)$/, " et $1") + (C.sansBaisse.length > 1 ? " n'ont jamais baissé." : " n'a jamais baissé."));
-  return '<details class="rcp-s rcp-etsi"><summary class="rcp-t">🔁 Et si ?<small>le même argent, placé ailleurs</small></summary>' +
-    '<p class="rcp-p">On rejoue ton année avec <b>tes</b> enveloppes : le même argent, aux mêmes dates, placé dans une autre. Toujours les deux côtés : l\'écart à la fin, et le pire moment en chemin. Ce n\'est pas un conseil, juste ce qui se serait passé.</p>' +
-    (phr.length ? '<div class="rcp-conc"><b>En résumé</b><p>' + esc(phr.join(" ")) + "</p></div>" : "") +
-    blocs +
-    (coups ? '<details class="rcp-d rcp-coup"><summary><span class="rcp-ds"><b>Au fil de l\'eau ou d\'un coup ?</b><small>Tes versements de l\'année, mais tous placés dès le début (le 1er jour, ou le jour où l\'enveloppe a commencé).</small></span></summary>' +
-      '<p class="rcp-n">Ce calcul suppose que tu avais déjà tout cet argent dès le début.</p><ul class="rcp-el">' + coups + "</ul></details>" : "") + "</details>";
+function barresEtsi(L) {   // L = [{ nom, l, src }]
+  const bas = Math.max(0, ...L.map(x => -Math.min(x.l.ecart, x.l.pire && num(x.l.pire.e) && isFinite(x.l.pire.e) ? x.l.pire.e : 0))), haut = Math.max(0, ...L.map(x => x.l.ecart)), T = bas + haut || 1, z = bas / T * 100;
+  return '<div class="rcp-qs">' + L.map(({ nom, l, src }) => { const w = Math.abs(l.ecart) / T * 100, p = l.pire && l.pire.e < -.5 ? -l.pire.e / T * 100 : 0;
+    return '<details class="rcp-q' + (l.plafond ? " non" : "") + '"><summary><b>' + esc(nom) + (l.plafond ? ' <i aria-label="au-dessus du plafond">🔒</i>' : "") + '</b><span class="rcp-qv ' + (l.plafond ? "" : cls(l.ecart)) + '">' + eur(l.ecart, 0, true) + '</span><span class="rcp-qb" aria-hidden="true">' + (p ? '<u style="left:' + (z - p).toFixed(1) + "%;width:" + p.toFixed(1) + '%"></u>' : "") +
+      '<i class="' + signe(l.ecart) + '" style="left:' + (l.ecart < 0 ? z - w : z).toFixed(1) + "%;width:" + w.toFixed(1) + '%"></i><s style="left:' + z.toFixed(1) + '%"></s></span></summary><div class="rcp-qd">' + detailEtsi(l, src) + "</div></details>"; }).join("") + "</div>";
+}
+function htmlEtsi(R) {
+  const P = R.etsi.map(x => ({ t: nomC(x.src), reel: x.src.v1, h: barresEtsi(x.lignes.map(l => ({ nom: nomC(l.cible), l, src: x.src }))) }));
+  if (R.dunCoup.length) P.push({ t: "⏱ Tout d'un coup", h: barresEtsi(R.dunCoup.map(x => ({ nom: nomC(x.env), l: x, src: x.env }))) });
+  if (!P.length) return "";
+  return '<section class="rcp-s rcp-etsi"><h3 class="rcp-t">Et si ? <small>mon argent, placé ailleurs</small></h3><div class="rcp-ch" role="group" aria-label="Quel argent ?">' + P.map((x, i) => '<button type="button" data-rcp-q="' + i + '" aria-pressed="' + !i + '">' + esc(x.t) + "</button>").join("") + "</div>" +
+    P.map((x, i) => '<div class="rcp-qp"' + (i ? " hidden" : "") + '><p class="rcp-n">' + (num(x.reel) ? "En vrai : <b>" + eur(x.reel) + "</b>. Ailleurs, à la fin :" : "Tous les versements de l'année placés dès le départ :") + "</p>" + x.h + "</div>").join("") +
+    '<p class="rcp-lg"><span class="a">à la fin</span><span class="b">au pire moment</span><span>🔒 plafond dépassé</span></p></section>';
 }
 function htmlImmo(R) {
   const I = R.immo; if (!I) return "";
@@ -484,10 +510,12 @@ function htmlImmo(R) {
 function periode(R) { const m = d => MOIS_L[+d.slice(5, 7) - 1], a = m(R.deb); return R.perso ? (/^[aeiouéà]/.test(a) ? "d'" : "de ") + a + " à décembre" : "de janvier à décembre"; }
 function htmlRecap(M, Y) {
   const R = calculer(M, Y); if (!R) return null;
+  /* v25.01 (Théo : « un one page, c'est trop long ») : des onglets, qu'on touche ou qu'on fait glisser ; chaque page défile seule */
+  const O = [["Mon année", htmlTuiles(R) + htmlMois(R) + htmlImmo(R)], ["Marchés", htmlCarte(M, R) + htmlDuel(R)], ["Enveloppes", htmlEnvs(R) + htmlBaisses(R)], ["Et si ?", htmlEtsi(R)]].filter(x => x[1]);
   return '<div class="rcp-in"><header class="rcp-h"><div><h2 id="rcp-titre">Mon année ' + Y + "</h2><small>" + (R.partiel ? "depuis le " + esc(jjmm(R.debutSuivi)) : periode(R)) + ' · 🔒 privé</small></div><button class="rcp-x" type="button" aria-label="Fermer le récap">✕</button></header>' +
     (Y >= new Date().getFullYear() ? '<p class="rcp-inc">👀 Aperçu : l\'année n\'est pas finie.</p>' : "") +
-    htmlTuiles(R) + htmlMois(R) + htmlDuel(R) + htmlEnvs(R) + htmlImmo(R) + htmlVolet3(R) +
-    '<button class="btn rcp-ok" type="button">Fermer</button></div>';
+    (O.length > 1 ? '<div class="rcp-ong" role="tablist">' + O.map((x, i) => '<button type="button" role="tab" id="rcp-o' + i + '" aria-controls="rcp-p' + i + '" data-rcp-o="' + i + '" aria-selected="' + !i + '">' + x[0] + "</button>").join("") + "</div>" : "") +
+    '<div class="rcp-pages">' + O.map((x, i) => '<div class="rcp-page" role="tabpanel" id="rcp-p' + i + '" aria-labelledby="rcp-o' + i + '">' + x[1] + "</div>").join("") + "</div></div>";
 }
 let ouvert = null;
 function ouvrir(M, Y) {
@@ -496,8 +524,21 @@ function ouvrir(M, Y) {
   const o = document.createElement("div");
   o.className = "rcp"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "rcp-titre"); o.tabIndex = -1;
   o.innerHTML = h;
-  const clavier = e => { if (e.key === "Escape") fermer(); };
-  o.addEventListener("click", e => { if (e.target === o || e.target.closest(".rcp-x, .rcp-ok")) fermer(); });
+  const clavier = e => { if (e.key === "Escape") fermer(); else if (e.key === "ArrowRight") aller(page() + 1); else if (e.key === "ArrowLeft") aller(page() - 1); };
+  o.addEventListener("click", e => { if (e.target === o || e.target.closest(".rcp-x")) return fermer();
+    const c = e.target.closest("[data-rcp-q]"); if (c) { o.querySelectorAll("[data-rcp-q]").forEach(b => b.setAttribute("aria-pressed", String(b === c))); o.querySelectorAll(".rcp-qp").forEach((x, i) => { x.hidden = i !== +c.dataset.rcpQ; }); } });
+  const pages = o.querySelector(".rcp-pages"), ong = [...o.querySelectorAll("[data-rcp-o]")];
+  const marquer = k => ong.forEach((b, i) => b.setAttribute("aria-selected", String(i === k)));
+  const aller = k => { if (k < 0 || k >= pages.children.length) return; let doux = true; try { doux = !matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { /* doux */ } pages.scrollTo({ left: k * pages.clientWidth, behavior: doux ? "smooth" : "auto" }); };
+  const page = () => Math.round(pages.scrollLeft / (pages.clientWidth || 1));
+  pages.addEventListener("scroll", () => marquer(page()), { passive: true });   // l'onglet allumé suit le doigt
+  ong.forEach((b, i) => b.addEventListener("click", () => aller(i)));
+  const ca = o.querySelector(".rcp-ca"), LC = ca ? carte(M, calculer(M, Y)) : [];
+  const voir = nom => { const p = LC.find(x => x.nom === nom) || LC.find(x => !x.f); ca.querySelector(".rcp-cf").innerHTML = phraseCarte(p); ca.querySelectorAll("g[data-mk-pt]").forEach(g => { const on = !!p.f && g.dataset.mkPt === p.nom; g.classList.toggle("on", on); g.setAttribute("aria-pressed", String(on)); }); };
+  if (ca) { ca.addEventListener("click", e => { if (!e.target.closest("svg")) return; const g = e.target.closest("g[data-mk-pt]"); let m = null, dm = 30;   // le point le plus proche du doigt
+      if (e.target.tagName === "text" && g) m = g.dataset.mkPt; else ca.querySelectorAll("circle:not(.t)").forEach(c => { const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < dm) { dm = d; m = c.parentNode.dataset.mkPt; } });
+      voir(m); });
+    ca.addEventListener("keydown", e => { const g = e.target.closest("g[data-mk-pt]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); voir(g.dataset.mkPt); } }); }
   document.addEventListener("keydown", clavier);
   ouvert = { o, clavier, avant: document.activeElement };
   document.body.appendChild(o); document.documentElement.classList.add("rcp-ouvert");
@@ -515,9 +556,9 @@ function fermer() {
 const CLE_VU = "versus.moi.recapVu";
 function cleFichier() { try { return String(stock.get("versus.moi.api") || "").slice(-24); } catch (e) { return ""; } }
 function lusVus() { try { return JSON.parse(stock.get(CLE_VU) || "{}") || {}; } catch (e) { return {}; } }
-/* v24.92 (Théo) : « 2026c » : le récap refait se montre à tout le monde, même à qui avait ouvert l'ancien ; v24.90 : « 2026b » : ceux qui avaient ouvert l'aperçu de décembre (ou le récap faux du 1er janvier) revoient le bandeau */
-function vu(Y) { try { const v = lusVus(), k = cleFichier(); v[k] = Array.from(new Set((v[k] || []).concat([Y + "c"]))).slice(-5); stock.set(CLE_VU, JSON.stringify(v)); } catch (e) { /* rien */ } }
-function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y + "c"); }
+/* v25.01 (Théo) : « 2026d » : refait en graphiques, remontré à tous ; v24.92 : « 2026c » : le récap refait se montre à tout le monde, même à qui avait ouvert l'ancien ; v24.90 : « 2026b » : ceux qui avaient ouvert l'aperçu de décembre (ou le récap faux du 1er janvier) revoient le bandeau */
+function vu(Y) { try { const v = lusVus(), k = cleFichier(); v[k] = Array.from(new Set((v[k] || []).concat([Y + "d"]))).slice(-5); stock.set(CLE_VU, JSON.stringify(v)); } catch (e) { /* rien */ } }
+function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y + "d"); }
 function bandeau(M) {
   try {
     if (!M) return "";
@@ -544,5 +585,5 @@ function brancher(v, M) {
     if (typeof toast === "function") toast("Ton récap reste dans Missions › Mes bilans."); }));
 }
 
-window.MoiRecap = { calculer, annees, bandeau, boutons, brancher, ouvrir, fermer, _simuler: simuler };
+window.MoiRecap = { calculer, annees, bandeau, boutons, brancher, carte: (M, Y) => carte(M, calculer(M, Y)), ouvrir, fermer, _simuler: simuler };
 })();

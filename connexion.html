@@ -28,14 +28,27 @@ a { display: block; padding: 13px; border-radius: 10px; background: var(--acc); 
   if (!r.has("id_token") && !r.has("error")) { location.replace("./"); return; }
   if (!d || d.e !== r.get("state") || !(Date.now() - d.t < 600000)) return fin("Demande introuvable", "Elle a plus de 10 minutes, ou elle est partie d'un autre navigateur. Recommence depuis le Versus.");
   if (r.has("error")) return fin("Connexion annulée", r.get("error") === "access_denied" ? "Tu as annulé, ou ce compte n'est pas encore autorisé. Ton code marche toujours." : "Google a refusé la demande. Ton code marche toujours.");
-  const relier = d.but === "relier", corps = { action: relier ? "google" : "googleConnexion", jeton: r.get("id_token"), n: d.n, appareil: d.app };
-  if (relier) { corps.op = "relier"; corps.cle = localStorage.getItem("versus.cle") || ""; }
-  const ab = new AbortController(), m = setTimeout(() => ab.abort(), 45000); let j;
-  try { j = await (await fetch(d.api, { method: "POST", body: JSON.stringify(corps), signal: ab.signal })).json(); } catch (e) { j = { message: "Le serveur n'a pas répondu. Recommence dans un instant, ou utilise ton code." }; }
-  clearTimeout(m);
-  if (!j || !j.ok) return fin(relier ? "Compte pas relié" : "Pas connecté", (j && j.message) || "Recommence dans un instant.");
-  if (relier) return fin("✅ Compte Google relié", "Sur un nouvel appareil, appuie sur « Se connecter avec Google ». Ton code marche toujours.");
-  try { localStorage.setItem("versus.cle", j.cle); if (localStorage.getItem("versus.cle") !== j.cle) throw 0; } catch (e) { return fin("Pas connecté", "Ce navigateur refuse de garder la connexion (navigation privée ?)."); }
+  const lit = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, bonne = a => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(a || "");
+  /* la MÊME réponse de Google part au serveur du jeu et au fichier Moi ; chacun la vérifie seul, aucun ne reçoit la clé de l'autre */
+  const demander = async (api, plus) => { const ab = new AbortController(), m = setTimeout(() => ab.abort(), 45000); try { return await (await fetch(api, { method: "POST", body: JSON.stringify(Object.assign({ jeton: r.get("id_token"), n: d.n, appareil: d.app, d: d.d }, plus)), signal: ab.signal })).json(); } catch (e) { return { ok: false, message: "Pas de réponse du serveur. Recommence dans un instant." }; } finally { clearTimeout(m); } };
+  const api = lit("versus.moi.api"), cleMoi = lit("versus.moi.cle"), dit = (j, s) => (j && j.message) || s;
+  if (d.but === "relier") {
+    const [jeu, moi] = await Promise.all([demander(d.api, { action: "google", op: "relier", cle: lit("versus.cle") }), bonne(api) && cleMoi ? demander(api, { action: "google", op: "relier", cle: cleMoi }) : null]);
+    if (jeu && jeu.ok && moi && moi.ok) return fin("✅ Compte Google relié", "Pour le Versus et pour Moi. Sur un nouvel appareil, un seul appui ouvre les deux. Tes clés marchent toujours.");
+    if (jeu && jeu.ok) return fin("✅ Versus relié, pas Moi", moi ? "Moi : " + dit(moi, "réessaie.") : "Ton fichier Moi n'est pas connecté sur cet appareil. Recommence depuis un appareil où l'onglet Moi s'ouvre.");
+    return fin(moi && moi.ok ? "✅ Moi relié, pas le Versus" : "Compte pas relié", dit(jeu, "Recommence dans un instant."));
+  }
+  const jeu = await demander(d.api, { action: "googleConnexion" });
+  if (!jeu || !jeu.ok) return fin("Pas connecté", dit(jeu, "Recommence dans un instant.") + " Ton code marche toujours.");
+  try { localStorage.setItem("versus.cle", jeu.cle); if (localStorage.getItem("versus.cle") !== jeu.cle) throw 0; } catch (e) { return fin("Pas connecté", "Ce navigateur refuse de garder la connexion (navigation privée ?)."); }
+  if (!bonne(jeu.moi)) { location.replace("./"); return; }
+  $("t").textContent = "Le Versus est ouvert…"; $("p").textContent = "Ton fichier Moi vérifie à son tour.";
+  const moi = await demander(jeu.moi, { action: "googleConnexion" });
+  if (!moi || !moi.ok) return fin("✅ Versus connecté, pas Moi", dit(moi, "Réessaie plus tard, ou connecte Moi avec sa clé.") + (moi && moi.erreur === "google_inconnu" ? " Relie-le depuis un appareil où Moi est ouvert : Réglages › Connexion." : ""));
+  try {
+    if (api !== jeu.moi) ["cache", "cacheLe", "derniereEnv", "envType", "adrMain"].forEach(k => localStorage.removeItem("versus.moi." + k));
+    localStorage.removeItem("versus.moi.refus"); localStorage.setItem("versus.moi.adrVue", jeu.moi); localStorage.setItem("versus.moi.api", jeu.moi); localStorage.setItem("versus.moi.cle", moi.cle);
+  } catch (e) { return fin("✅ Versus connecté, pas Moi", "Ce navigateur n'a plus de place pour garder Moi."); }
   location.replace("./");
 })();
 </script>

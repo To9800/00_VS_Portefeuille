@@ -2582,10 +2582,10 @@ function htmlJourBase() {
   /* lot 52 (Théo : « ce n'est pas du tout en fonction de la perte de perf en % » ; mini-Conseil data-viz + investisseur + joueur pressé, unanime) :
      la carte en tuiles (taille = gain en €, v17.62) laisse place à des barres classées du meilleur au pire % de la période. Une ligne par ticker,
      barre centrée sur 0 (à droite = hausse, à gauche = baisse), longueur ∝ |%| : la plus forte variation a toujours la plus longue barre.
-     € en petit à droite ; plus de 7 lignes = deux colonnes sans € (jamais plus haut que l'ancienne carte). Mode discret : aucun €, le % reste. */
+     € en petit à droite jusqu'à 4 lignes ; dès 5 lignes = deux colonnes sans € (v25.02, Théo : « ça prend plus de place » ; avant : dès 8), les € restent dans « Mes enveloppes ». Mode discret : aucun €, le % reste. */
   const maxP = Math.max(.001, ...toutes.map(l => Math.abs(l.pct || 0)));
   const gainL = l => ok(l.jour) ? l.jour : ok(l.pct) && l.pct > -1 ? (l.valeur || 0) * l.pct / (1 + l.pct) : 0;
-  const bouge = toutes.some(l => Math.abs(l.pct || 0) > 1e-9), deuxC = toutes.length > 7, sansEur = deuxC || ETAT.discret === "oui";
+  const bouge = toutes.some(l => Math.abs(l.pct || 0) > 1e-9), deuxC = toutes.length > 4, sansEur = deuxC || ETAT.discret === "oui";
   const triees = toutes.slice().sort((a, b) => (b.pct || 0) - (a.pct || 0) || (b.valeur || 0) - (a.valeur || 0));
   const barreL = l => { const p = l.pct || 0, w = Math.abs(p) > 1e-9 ? Math.max(2, Math.abs(p) / maxP * 50) : 0, g = gainL(l);
     return '<button type="button" class="m-barre" data-aller-ligne="' + esc(l.env + "|" + l.code) + '" title="' + esc((l.nom || l.code) + " · " + (enAttenteL(l) ? "cours du jour pas encore reçu, dernier cours du " + frDate(l.attente).slice(0, 5) : pct(l.pct, 2))) + '">' +

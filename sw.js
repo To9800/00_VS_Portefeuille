@@ -1,6 +1,9 @@
 /* Versus : mode hors connexion.
    La coquille de l'appli (page, scripts, icônes) est gardée sur le téléphone pour s'ouvrir sans réseau.
-   Réseau d'abord : en ligne, on prend toujours la dernière version ; hors ligne (ou réseau trop lent), la copie gardée.
+   ⚡ v24.94 (Théo, 02/01/2027 : « ouverture rapide ») · COPIE D'ABORD : quand TOUTE la version est gardée sur l'appareil (marque COMPLET), l'appli s'ouvre
+   depuis la copie, sans attendre le réseau ; la page vérifie ensuite UNE fois version.js et se met à jour derrière (verifierMiseAJour, js/7-bilan.js).
+   Tant que la copie n'est pas complète et vérifiée : réseau d'abord, comme avant.
+   ⚠️ Un fichier de l'appli changé SANS changer version.js n'arrive donc jamais sur les appareils. Test : outils-tests/topen-rapide.js
    Les appels à l'API (script.google.com) ne passent jamais par ici : l'appli garde elle-même ses dernières données. */
 importScripts("version.js");   // LE numéro de version (un seul endroit) : un changement là-bas met à jour le hors connexion
 const VERSION = "versus-" + ((self.VERSUS_VERSION || {}).app || "0");
@@ -26,15 +29,39 @@ async function menageCartes() {   // anciennes versions d'un dessin (empreinte c
   await Promise.all((await c.keys()).filter(r => { const u = new URL(r.url), k = (u.pathname.match(/([\w-]+)\.webp$/) || [])[1]; return !l[k] || u.searchParams.get("v") !== l[k]; }).map(r => c.delete(r)));
 }
 self.addEventListener("message", e => { const d = e.data || {}; if (Array.isArray(d.cartes) && d.cartes.length <= 6) e.waitUntil(garderCartes(d.cartes).catch(() => null)); });
-self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => Promise.all(COQUILLE.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
-});
+/** la marque « toute la version est là » (une fausse adresse dans le cache de la version) */
+const COMPLET = "versus-complet";
+async function estComplet(c) { return !!(await c.match(COMPLET)); }
+/** garde toute la coquille, revérifiée auprès de GitHub ; la marque n'est posée que si rien ne manque ET si le site est toujours à CETTE version
+ *  (avant et après : jamais un mélange de deux versions). Un fichier raté : pas de marque, l'appli reste « réseau d'abord » et on réessaie à l'ouverture suivante. */
+let enCours = null;
+function remplir() { return enCours || (enCours = (async () => {
+  const c = await caches.open(VERSION); if (await estComplet(c)) return true;
+  const enLigne = async () => { const r = await fetch("version.js?t=" + Date.now(), { cache: "no-store" }), m = r.ok && /app:\s*"([^"]+)"/.exec(await r.text()); return !!m && "versus-" + m[1] === VERSION; };
+  const juste = await enLigne().catch(() => false);
+  const l = await Promise.all(COQUILLE.map(async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { cache: "no-cache" }); if (r.ok) { await c.put(u, r); return true; } } catch (e) { /* 2e essai */ } return false; }));
+  if (!juste || l.includes(false) || !(await enLigne().catch(() => false))) return false;
+  await c.put(COMPLET, new Response("1")); return true;
+})().catch(() => false).then(r => { enCours = null; return r; })); }
+self.addEventListener("install", e => { e.waitUntil(remplir().then(() => self.skipWaiting())); });
 // 14.3.1 : ne nettoie que SES caches (versus-…) : les autres applis du même site (carnets) gardent leur hors connexion
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith("versus-") && k !== VERSION && k !== CARTES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
   menageCartes().catch(() => null);
 });
 function delai(ms) { return new Promise((_, rej) => setTimeout(() => rej(new Error("lent")), ms)); }
+/** la copie d'abord (version complète) ; sinon réseau d'abord */
+async function copieDabord(e) {
+  const req = e.request, nav = req.mode === "navigate";
+  try {
+    const c = await caches.open(VERSION);
+    if (await estComplet(c)) {
+      const r = nav ? (RACINE.includes(new URL(req.url).pathname) ? await c.match("index.html") : null) : await c.match(req); if (r) return r;
+    } else if (nav) e.waitUntil(remplir());
+  } catch (x) { /* cache indisponible : le réseau */ }
+  return reseauDabord(e, 4000);
+}
+const RACINE = ["./", "index.html"].map(u => new URL(u, self.location).pathname);
 async function reseauDabord(e, ms) {
   const req = e.request;
   const frais = (req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req, { cache: "no-cache" }))   // revalide auprès de GitHub
@@ -70,6 +97,6 @@ self.addEventListener("fetch", e => {
   if (u.origin !== self.location.origin) return;
   if (u.pathname.endsWith("version.js") && u.search) return;   // vérification de mise à jour : jamais gardée (sinon le cache gonfle)
   if (RX_CARTE.test(u.pathname) && u.search) { e.respondWith(cacheDabord(req, CARTES)); return; }   // v20.53 : carte cuite (empreinte dans l'adresse)
-  if (req.mode === "navigate" || /\.(html|js|css)$/.test(u.pathname) || u.pathname.endsWith("/")) { e.respondWith(reseauDabord(e, 4000)); return; }
+  if (req.mode === "navigate" || /\.(html|js|css)$/.test(u.pathname) || u.pathname.endsWith("/")) { e.respondWith(copieDabord(e)); return; }
   e.respondWith(cacheDabord(req));
 });

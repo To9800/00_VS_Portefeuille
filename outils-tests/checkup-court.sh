@@ -14,6 +14,8 @@ D=$(mktemp -d); export PORT="${PORT:-8778}"
 python3 -m http.server "$PORT" >/dev/null 2>&1 & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1; M=$(TZ=Europe/Paris date +%m); S=$(printf '%02d' $(( ${M#0} % 12 + 1 ))); export D
+J="temoin-$$-$(date +%s).txt"; echo ok > "$J"; W=$(python3 -c "import urllib.request as u;print(u.urlopen('http://localhost:$PORT/$J').read().decode().strip())" 2>/dev/null); rm -f "$J"   # jamais un ancien serveur d'un autre dossier (02/01/2027)
+kill -0 $SRV 2>/dev/null && [ "$W" = ok ] || { echo "NON le port $PORT sert un autre dossier : ferme l'ancien serveur, ou PORT=…"; exit 1; }
 { for m in "$M" "$S"; do echo "mois $m"; done; for t in "$@"; do echo "test $t"; done; } | xargs -P 3 -L 1 sh -c '
   if [ "$0" = mois ]; then SEUL=2027$1 timeout 900 node outils-tests/tcheckup-mois.js; else timeout 600 node "outils-tests/$1.js"; fi > "$D/$1.txt" 2>&1 && echo ok > "$D/$1.ok"'
 grep -H "^NON" "$D"/*.txt

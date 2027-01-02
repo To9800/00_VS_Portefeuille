@@ -146,11 +146,11 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
     const mj = { ok: true, ouvert: true, aujourdhui: 20270205, calendrier: [{ mois: 202701, ouvert: true, id: "x", univers: "silverstone", ico: "🪱", titre: "EXEMPLE" }, { mois: 202702, ouvert: true, id: "hibou", univers: "djeddah", ico: "🦉", titre: "EXEMPLE" }],
       courant: { mois: 202702, id: "hibou", univers: "djeddah", type: "hibou", contenu: CONTENU, recompense: REC, etat }, finis: [] };
     const { ctx, p, err } = await pageMJ({ quand: "2027-02-05T10:00:00", session: { role: "perso", nom: "Kévin" }, jusqua: 202701, mj, sombre });
-    const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .mj-tab"); if (!d) return null; d.open = true; d.scrollIntoView({ block: "center" }); await new Promise(z => setTimeout(z, 200));
+    const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .jf-t"); if (!d) return null; d.scrollIntoView({ block: "center" }); await new Promise(z => setTimeout(z, 200));
       // 16/12/2026 : le nom et le score sont deux blocs côte à côte (flex) : innerText les colle (« Clément70 points »), on lit donc bloc par bloc
-      return { l: [...d.querySelectorAll("li")].map(x => [...x.children].map(c => c.innerText).join(" ").replace(/\s+/g, " ").trim()), t: d.innerText }; });
-    ok(t && /Clément 70 points · 12 essais/.test(t.l[0]) && /Kévin 41 points · 23 essais/.test(t.l[1]) && /Devlin 9 points · 1 essai$/.test(t.l[2]) && /Théo pas encore volé$/.test(t.l[3]) && !/✋ essais = parties jouées/.test(t.t),
-      "carte du mois (hibou) : « 41 points · 23 essais », « 1 essai », rien pour qui n'a pas joué, sans ligne d'aide" + tag, t);
+      return { l: [...d.querySelectorAll("tbody tr")].map(x => [...x.children].map(c => c.innerText).join(" ").replace(/\s+/g, " ").trim()), t: d.innerText }; });
+    ok(t && /^1 Clément 70 5$/.test(t.l[0]) && /^2 Kévin 41 3$/.test(t.l[1]) && /^3 Devlin 9 2$/.test(t.l[2]) && /^– Théo – –$/.test(t.l[3]) && !/essai/.test(t.t) && !/✋ essais = parties jouées/.test(t.t),
+      "fiche du mois (hibou) : rang, score, points du mois, « – » pour qui n'a pas joué (les essais sont dans le Classement)" + tag, t);
     ok(!(await p.evaluate(deborde)).length, "390 px : le tableau ne déborde pas" + tag, await p.evaluate(deborde));
     if (!sombre) await p.screenshot({ path: OUT + "/hibou-tableau-essais.png" });
     // la cérémonie de fin de mois
@@ -169,8 +169,8 @@ const jouer = (p, score) => p.evaluate(async score => { document.querySelector("
   { const mj = { ok: true, ouvert: true, aujourdhui: 20270105, calendrier: [{ mois: 202701, ouvert: true, id: "ver", univers: "silverstone", ico: "🪱", titre: "EXEMPLE" }],
       courant: { mois: 202701, id: "ver", univers: "silverstone", type: "ver", contenu: Object.assign({}, CONTENU, { ico: "🪱" }), recompense: REC, etat: { fait: true, jour: 5, scene: {}, ligne: ["EXEMPLE."], tableau: [{ nom: "Kévin", val: 64.5, txt: "1:04,5 · ⚔️ 178", essais: 3 }, { nom: "Clément", val: 70, txt: "1:10,0 · ⚔️ 150", essais: 1 }] } }, finis: [] };
     const { ctx, p, err } = await pageMJ({ quand: "2027-01-05T10:00:00", session: { role: "perso", nom: "Kévin" }, jusqua: 202612, mj });
-    const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .mj-tab"); d.open = true; return [...d.querySelectorAll("li")].map(x => [...x.children].map(c => c.innerText).join(" ").replace(/\s+/g, " ").trim()); });   // 16/12/2026 : bloc par bloc (flex)
-    ok(/Kévin 1:04,5 · ⚔️ 178 · 3 essais/.test(t[0]) && /Clément 1:10,0 · ⚔️ 150 · 1 essai$/.test(t[1]), "carte du mois (ver) : « 1:04,5 · ⚔️ 178 · 3 essais »", t);
+    const t = await p.evaluate(async () => { const d = document.querySelector(".mj-carte .jf-t"); return [...d.querySelectorAll("tbody tr")].map(x => [...x.children].map(c => c.innerText).join(" ").replace(/\s+/g, " ").trim()); });   // 16/12/2026 : bloc par bloc (flex)
+    ok(/^1 Kévin 1:04,5 178 5$/.test(t[0]) && /^2 Clément 1:10,0 150 3$/.test(t[1]), "fiche du mois (ver) : rang, chrono, dégâts, points", t);
     const v = await p.evaluate(async () => { await new Promise(r => chargerJeuVer(r)); await new Promise(z => setTimeout(z, 1500)); ouvrirCoupsBaron(); await new Promise(z => setTimeout(z, 1200));
       document.querySelectorAll(".vb-ov").forEach(x => x.remove()); ouvrirCoupsBaron(); await new Promise(z => setTimeout(z, 300));
       const f = document.querySelector(".vb-fiche"); return { l: [...f.querySelectorAll(".vb-coups li")].map(x => x.innerText.replace(/\s+/g, " ")), t: f.innerText, apres: window.VER_APRES(70, true).replace(/<[^>]+>/g, " ") }; });

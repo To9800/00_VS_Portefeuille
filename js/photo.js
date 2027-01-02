@@ -683,8 +683,8 @@ function photoCarte2027(mois, j) {
       det = G.length > 1 ? "🏆 Ex aequo : " + G.join(" et ") + " (+" + PH_GAINS_2027[0] + " chacun)" : G.length ? "🥇 " + G[0] + " +" + PH_GAINS_2027[0] + (S.length ? " · 🥈 " + S.join(" et ") + " +" + PH_GAINS_2027[1] : "") : "🏆 Pas de gagnant ce mois-ci"; bt = "Voir"; }
     else det = "🔒 ouvre le 8";
   }
-  return '<section class="jxf jxf-ouvert ph-jxf" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">📸</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) + '</small><small class="jxf-d">' + esc(det) + "</small></span>" +
-    (sim ? '<button type="button" class="btn acc jxf-b" data-ph-essai27="' + mois + '">📸 Participer</button>' : '<button type="button" class="btn acc jxf-b" data-ph-mois>' + esc(bt) + "</button>") + "</div></section>";
+  return jfFiche({ cl: "ph-jxf", ico: "📸", nom, but: jours.replace(/^p/, "P").replace(" · ", ", "), img: jfImg(mois), det: esc(det),
+    bt: sim ? '<button type="button" class="btn acc jxf-b" data-ph-essai27="' + mois + '">📸 Participer</button>' : '<button type="button" class="btn acc jxf-b" data-ph-mois>' + esc(bt) + "</button>" });
 }
 /** la fenêtre du concours du mois (la même que la case 13 de Noël) */
 function photoOuvrir2027() {

@@ -77,7 +77,7 @@ const tirerVers = (p, x, y, plus) => p.evaluate(([x, y, plus]) => { const S = __
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-03-05T10:00:00", session: joueur, jusqua: 202702, mois: 202703, sombre, palier: sombre ? 2 : 0 });
     await allerCourse(p);
     const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-croquet:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" });
-      return { bouton: !!c.querySelector("[data-mj-croquet]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".mj-tab"),
+      return { bouton: !!c.querySelector("[data-mj-croquet]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".jf-t"),
         decor: !!c.querySelector(".mj-scene svg, .mj-scene.mj-photo img")   /* v22.18 : la vraie image du jeu remplace le décor dessiné */, deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
     ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /100 ex1/.test(carte.pals) && /400 ex3/.test(carte.pals) && carte.tab && carte.decor, "5/03, " + (sombre ? "sombre" : "clair") + " : la carte du croquet (décor du jardin, bouton, jauge avec 2 marques de paliers + la liste nommée, tableau)", carte);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);

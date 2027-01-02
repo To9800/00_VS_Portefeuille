@@ -284,6 +284,10 @@ function htmlCarteSemaine() {
     else { const p = l[0]; det = p ? "🏁 Fini · 🥇 " + esc(p.nom) + (i > 0 ? " · toi " + (i + 1) + "e sur " + l.length : i === 0 ? " (toi !)" : " · tu n'as pas joué") : "🏁 Fini · personne n'a joué"; }
     return '<li class="sem-' + et + '">' + vis + '<span class="sem-t"><b>' + (et === "avenir" && !SEM_SURPRISE ? '<span aria-hidden="true">' + B.ico + "</span> " : "") + esc(B.nom) + "</b><small>" + (S.mois !== Math.floor(semNum() / 100) ? "Le petit jeu " + semDuMois(S.mois) + " · " : "") + esc(semJours(S)) + "</small><small class=\"sem-d\">" + det + "</small></span>" + act + "</li>";
   }).join("");
+  const O = L.length === 1 && semEtatDe(L[0]) === "ouvert" ? L[0] : null;   // v24.93 : ouvert = la même fiche que les autres jeux (jfFiche, js/39-par-jeu.js)
+  if (O && typeof jfFiche === "function") { const B = semDef(O.jeu); if (typeof pjPrecharger === "function" && semJouable(O.cle)) pjPrecharger(O.jeu);
+    return (note ? '<p class="sem-note" role="status">' + esc(note) + "</p>" : "") + jfFiche({ cl: "sem-ouvert", ico: B.ico, nom: B.nom, but: "Le petit jeu " + semDuMois(O.mois) + " · rejoue autant que tu veux", img: "img/pj/" + encodeURIComponent(O.jeu) + ".webp",
+      bt: semJouable(O.cle) ? '<button type="button" class="btn acc jxf-b sem-jouer" data-sem-jouer="' + O.cle + '">' + B.ico + " Jouer</button>" : "" }); }
   return '<div class="sem-bh"><b>🎲 Le petit jeu du mois</b><small>' + moisTxt + " · du 16 à la fin du mois (février : dès le 14), rejouable à l'infini · 🎮 5·3·2·1</small></div>" +
     (note ? '<p class="sem-note" role="status">' + esc(note) + "</p>" : "") + "<ul class=\"sem-l\">" + lignes + "</ul>";
 }

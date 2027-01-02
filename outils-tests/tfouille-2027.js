@@ -85,11 +85,11 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
       if (d2) ok(!r.compteur, "A · 2027 : plus de compteur « 🗝️ trésors · 🏆 Coupe » dans l'en-tête de la Bourse (" + tag + ")", r.compteur);
       await cap(p, "A-bourse-2027-" + (d2 ? "2d" : "3d") + "-" + tag, "#gp-piste"); }
     const f = await jouer(p);
-    ok(f && /La fouille de janvier/.test(f.t) && /✅ Effectuée · ⏱️ voir le classement du trésor/.test(f.t) && !/sur la piste/.test(f.t) && !f.fouiller && f.cl === "silverstone", "A · 🎮 Jouer (" + tag + ") : « ✅ Effectuée · ⏱️ voir le classement du trésor », sans « Fouiller »", f);
-    await cap(p, "A-jouer-tuile-effectuee-" + tag, "#v-trophees .jxf-cl");
-    await p.locator("#v-trophees .jxf-cl").first().tap(); await p.waitForTimeout(400);
+    ok(f && /La fouille de janvier/i.test(f.t) && /✅ Trésor trouvé/.test(f.t) && /1 Kévin 7 min 00 s/.test(f.t) && /2 Clément/.test(f.t) && !/sur la piste/.test(f.t) && !f.fouiller, "A · 🎮 Jouer (" + tag + ") : « ✅ Trésor trouvé » et le classement sur la fiche, sans « Fouiller »", f);
+    await cap(p, "A-jouer-tuile-effectuee-" + tag, "#v-trophees .jxf-fouille");
+    await p.evaluate(() => ouvrirClassementTresor("silverstone")); await p.waitForTimeout(400);
     const w = await fenetre(p);
-    ok(/Fouille de janvier/i.test(w) && /Kévin/.test(w) && !/\(toi\)/.test(w) && /Clément/.test(w) && /7 min 00 s/.test(w), "A · un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » : classement, ma ligne (toi), mon temps (" + tag + ")", w.slice(0, 300));
+    ok(/Fouille de janvier/i.test(w) && /Kévin/.test(w) && !/\(toi\)/.test(w) && /Clément/.test(w) && /7 min 00 s/.test(w), "A · la fenêtre « 🗝️ Fouille de janvier » : classement, ma ligne (toi), mon temps (" + tag + ")", w.slice(0, 300));
     await cap(p, "A-jeux-fenetre-classement-" + tag); await fermerFen(p);
     // 🏆 Classement : la fouille compte, « ⏱️ Les temps de la fouille »
     await p.evaluate(async () => { jxChoisirOnglet("classement"); rendreTrophees(); await new Promise(r => setTimeout(r, 900)); }); await nettoyer(p);
@@ -109,7 +109,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     for (const d2 of [true, false]) { await bourse(p, d2); const r = await lireBourse(p);
       ok(r.circuit === "silverstone" && !r.enigme && !r.appel && !r.objet, "B · 2027 pas lancé, Bourse " + (d2 ? "2D" : "3D") + " ouverte à la main : aucun rappel ni énigme de la fouille", r); }
     const f0 = await jouer(p);
-    ok(f0 && f0.fouiller && /Ouverte/.test(f0.t), "B · 🎮 Jouer : la tuile ouverte avec « 🗝️ Fouiller »", f0);
+    ok(f0 && f0.fouiller && /La fouille de janvier/i.test(f0.t), "B · 🎮 Jouer : la tuile ouverte avec « 🗝️ Fouiller »", f0);
     await p.locator("#v-trophees [data-jxf-piste]").first().tap(); await p.waitForTimeout(3000); await nettoyer(p);
     const r1 = await lireBourse(p);
     ok(r1.circuit === "silverstone" && !r1.en2d && r1.lancer && !r1.objet, "B · « 🗝️ Fouiller » → page Course en 3D, « ▶ Lancer » visible (pas encore d'objet)", r1);
@@ -124,7 +124,7 @@ const cap = async (p, nom, sel) => { if (sel) await p.evaluate(s => { const x = 
     ok(S.req.includes("tresorTrouve") && !r3.enigme && !r3.appel && !r3.objet, "B · trouvaille : le bloc de la fouille quitte la Bourse", r3);
     ok(/Trouvé en/.test(toastTxt) && /🎮 Jeux › Jouer/.test(toastTxt), "B · le message de la trouvaille dit où voir le classement (🎮 Jeux › Jouer)", toastTxt);
     const f1 = await jouer(p);
-    ok(f1 && /Effectuée · ⏱️ voir le classement du trésor/.test(f1.t) && !f1.fouiller, "B · après la trouvaille, la tuile dit « ✅ Effectuée · ⏱️ voir le classement du trésor »", f1);
+    ok(f1 && /✅ Trésor trouvé/.test(f1.t) && !f1.fouiller, "B · après la trouvaille, la fiche dit « ✅ Trésor trouvé »", f1);
     ok(!S.err.length, "B · 0 erreur JS", S.err.slice(0, 4)); await S.ctx.close(); }
 
   /* ---------- C · 2027, recherche en pause : elle reste sur la Bourse (▶️ Reprendre) ---------- */

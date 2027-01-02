@@ -112,8 +112,6 @@ function ori27Carte(mois, j) {
   const P = ori27Def(mois); if (!P || j > ori27Ferme(mois)) return "";
   if (j < ori27Ouvre(mois)) return ori27CarteFermee(mois);
   const jeu = "ori" + mois, ap = ori27Apercu(), v = ap ? null : ori27Vue(mois), c = ap ? null : oriCourseLue(jeu), nom = "La course " + jxDuMois(mois);
-  const jours = "du " + ori27Jour(mois) + " au " + jxDernier(mois) + " " + MOIS[mois % 100 - 1];
-  const tete = '<div class="jxf-h"><b>🧭 La course d\'orientation</b><small>' + ORI27.n + " balises dans l'ordre, puis l'arrivée secrète 📸 · une seule tentative · le plus rapide gagne · 🎮 5·3·2·1</small></div>";
   let det = "🧭 Ouverte : " + ORI27.n + " balises t'attendent sur la carte du mois", bt = "🧭 Courir";
   if (ap) det = "👁️ Aperçu admin : balises d'exemple, rien n'est envoyé";
   else if (!v && !O27.srv) det = O27.echec ? "📶 Pas encore chargée (réseau ?)" : "⏳ Chargement…";
@@ -121,10 +119,8 @@ function ori27Carte(mois, j) {
   else if (c && c.fin && !c.envoye) { det = "🏁 Arrivé, mais ton temps n'est pas encore parti"; bt = "📤 Envoyer"; }
   else if (c && c.fin && c.refus) { det = "❌ Temps refusé : " + c.refus; bt = "Voir"; }
   else if ((v && v.moi && v.moi.parti) || c) { det = "⏱️ Ta course est lancée : le chrono tourne !"; bt = "Reprendre"; }
-  if (v && Array.isArray(v.classement) && typeof D !== "undefined" && D && Array.isArray(D.personnes) && D.personnes.length) {   // 👥 13/12/2026 (Théo) : « 2 sur 5 ont couru »
-    const n = v.classement.length, t = D.personnes.length; det += " · " + (n === 0 ? "personne n'a encore couru" : n + " sur " + t + (n > 1 ? " ont couru" : " a couru")); }
-  return '<section class="jxf jxf-ouvert ori27-c" aria-label="' + esc(nom) + '">' + tete + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🧭</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
-    '</small><small class="jxf-d">' + esc(det) + '</small></span><button type="button" class="btn acc jxf-b" data-jxori="' + mois + '">' + esc(bt) + "</button></div></section>";
+  return jfFiche({ cl: "ori27-c", ico: "🧭", nom: "La course d'orientation", aria: nom, but: ORI27.n + " balises, puis l'arrivée secrète · une seule tentative", img: jfImg(mois), det: /^🧭/.test(det) ? "" : esc(det),
+    bt: '<button type="button" class="btn acc jxf-b" data-jxori="' + mois + '">' + esc(bt) + "</button>" });
 }
 
 /** 🔒 avant l'ouverture (Théo, 26/12/2026 : « il n'y avait pas la course d'orientation, c'est un peu dommage ») */

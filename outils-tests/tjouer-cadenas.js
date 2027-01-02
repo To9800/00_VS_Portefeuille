@@ -77,7 +77,8 @@ async function pret(p) {
 const jouer = p => p.evaluate(() => {
   const v = document.querySelector("#v-trophees"), vis = e => !!e && !!e.getBoundingClientRect().height, y = e => Math.round(e.getBoundingClientRect().top);
   const c = (sel, root) => { const e = (root || v).querySelector(sel); return vis(e) ? { y: y(e), t: e.innerText.replace(/\s+/g, " ").trim(), cad: (e.innerText.match(/🔒/g) || []).length, b: [...e.querySelectorAll("button")].map(x => x.innerText.trim()) } : null; };
-  return { grand: c(".jx-mj .mj-carte") || c(".jxf-grand"), petit: c(".sem-bloc") || c(".jx-semsim"), fouille: c(".jxf-avenir:not(.ph-jxf), .jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"), ap: c(".jxf-ap"),
+  const jeu = (k, av) => { const r = (pjxCartes().find(x => x[1] === k) || [])[0]; if (!r || !vis(r)) return null; return { y: y(r), t: r.innerText.replace(/\s+/g, " ").trim(), cad: (r.innerText.match(/🔒/g) || []).length, b: [...r.querySelectorAll("button")].map(x => x.innerText.trim()) }; };
+  return { grand: c(".jx-mj .mj-carte") || c(".jxf-grand"), petit: c(".sem-bloc") || c(".jx-semsim"), fouille: jeu("chasse") || c(".jxf-avenir:not(.ph-jxf), .jxf-ouvert:not(.jxf-grand):not(.ph-jxf)"), ap: c(".jxf-ap"),
     cls: v.className, html: document.documentElement.innerHTML, bande: (document.querySelector("#simu-band:not([hidden])") || {}).innerText || "",
     deb: [...v.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest(".scroll-x, .jx-car, .pod-tabs, .jxf-mois, .sem-flou"); }).map(e => e.className || e.tagName).slice(0, 5)
       .concat(document.documentElement.scrollWidth > innerWidth + 1 ? ["la page défile de côté"] : []) }; });
@@ -97,7 +98,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     const { ctx, p, err, req } = await page(b, { quand, session: CLEMENT }); const e = await jouer(p), tag = " · joueur le " + quand;
     const lPetit = e.petit ? e.petit.t : "", lFou = e.fouille ? e.fouille.t : "";
     ok(!!e.grand && /grand jeu/i.test(e.grand.t) && !e.grand.cad, "🎮 le grand jeu est là, jouable (sans cadenas)" + tag, e.grand);
-    const petitOk = pe === "avenir" ? /🔒 ouvre le 1[46]/.test(lPetit) && !e.petit.b.some(x => /Jouer/.test(x)) : /▶ Jouer/.test(lPetit) && !/🔒 ouvre le 16\b/.test(lPetit.replace(/Le petit jeu de janvier[^·]*· du[^·]*·?/, ""));
+    const petitOk = pe === "avenir" ? /🔒 ouvre le 1[46]/.test(lPetit) && !e.petit.b.some(x => /Jouer/.test(x)) : /Jouer/.test(lPetit) && !/🔒 ouvre le 16\b/.test(lPetit.replace(/Le petit jeu de janvier[^·]*· du[^·]*·?/, ""));
     ok(!!e.petit && petitOk, "🎲 petit jeu : " + (pe === "avenir" ? "🔒 ouvre le 16 (pas de « Jouer »)" : "« ▶ Jouer »") + tag, e.petit);
     ok(!!e.fouille && (fo === "avenir" ? /🔒 ouvre le 8/.test(lFou) && /La fouille d(e |')\S+/.test(lFou) && !e.fouille.b.length : /🗝️ Fouiller/.test(lFou) && !e.fouille.cad),
       "🗝️ fouille : " + (fo === "avenir" ? "🔒 ouvre le 8, aucun bouton" : "ouverte, « 🗝️ Fouiller », plus de cadenas") + tag, e.fouille);
@@ -122,12 +123,9 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     ok(!err.length, "0 erreur JS (trésor trouvé)", err); await ctx.close(); }
   /* 1 ter ter · 15/12/2026 (Théo, A_FAIRE 24) : en 2027, trésor trouvé → « ✅ Effectuée · ⏱️ voir le classement du trésor », un toucher ouvre la fenêtre du classement */
   { const { ctx, p, err } = await page(b, { quand: "2027-01-20", session: CLEMENT, trouve: "silverstone" }); const e = await jouer(p);
-    const cl = await p.evaluate(() => !!document.querySelector("#v-trophees .jxf-cl[data-jxf-cl='silverstone']"));
-    ok(e.fouille && /La fouille de janvier/.test(e.fouille.t) && /Effectuée/.test(e.fouille.t) && /voir le classement du trésor/.test(e.fouille.t) && !/sur la piste/.test(e.fouille.t) && !e.fouille.b.some(x => /Fouiller/.test(x)) && cl,
-      "20/01/2027, trésor de janvier trouvé : « ✅ Effectuée · ⏱️ voir le classement du trésor », plus « sur la piste », pas de « Fouiller »", e.fouille);
-    await p.locator("#v-trophees .jxf-cl").first().click(); await p.waitForTimeout(300);
-    const f = await p.evaluate(() => { const o = document.querySelector(".tc-b"); return o ? o.textContent.replace(/\s+/g, " ").slice(0, 200) : ""; });
-    ok(/Fouille de janvier/.test(f) && /Classement du trésor/.test(f), "un toucher sur la tuile ouvre « 🗝️ Fouille de janvier » et son classement", f);
+    const cl = await p.evaluate(() => !!document.querySelector("#v-trophees .jxf-fouille .jf-t"));
+    ok(e.fouille && /La fouille de janvier/i.test(e.fouille.t) && /✅ Trésor trouvé/.test(e.fouille.t) && !/sur la piste/.test(e.fouille.t) && !e.fouille.b.some(x => /Fouiller/.test(x)) && cl,
+      "20/01/2027, trésor de janvier trouvé : « ✅ Trésor trouvé » et le tableau sur la fiche, plus « sur la piste », pas de « Fouiller »", e.fouille);
     ok(!err.length, "0 erreur JS (trésor de janvier trouvé)", err); await ctx.close(); }
   { const { ctx, p, err } = await page(b, { quand: "2028-01-05", session: CLEMENT, prochain: false }); const e = await jouer(p);
     ok(!e.fouille, "5/01/2028 : pas de fouille prévue, pas de carte", e.fouille); ok(!err.length, "0 erreur JS (2028)", err); await ctx.close(); }
@@ -191,7 +189,7 @@ const capture = async (p, nom) => { await p.evaluate(() => { const t = document.
     await p.evaluate(() => document.querySelector('[data-djour="2027-01-16"]').click()); await p.waitForLoadState("load"); await p.waitForFunction(() => typeof D !== "undefined" && D && D.personnes, null, { timeout: 15000 }); await pret(p);
     e = await jouer(p);
     const reg = await p.evaluate(() => !document.getElementById("reglages") || document.getElementById("reglages").hidden);
-    ok(/16 janvier 2027/.test(e.bande) && reg && e.petit && /▶ Jouer/.test(e.petit.t) && e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !e.petit.cad, "un toucher sur « 16 · 🎲 petit jeu » : vue joueur au 16 janvier, sur 🎮 Jouer, tout est ouvert (plus de cadenas)" + tag, sansHtml(e));
+    ok(/16 janvier 2027/.test(e.bande) && reg && e.petit && /Jouer/.test(e.petit.t) && e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && !e.petit.cad, "un toucher sur « 16 · 🎲 petit jeu » : vue joueur au 16 janvier, sur 🎮 Jouer, tout est ouvert (plus de cadenas)" + tag, sansHtml(e));
     await captureHaut(p, "admin-vue-joueur-16-janv" + suf);
     // ▶ Jouer du petit jeu en simulation : son aperçu, rien n'est envoyé
     await p.evaluate(() => { const x = document.querySelector("[data-jx-semap]"); if (x) x.click(); }); await p.waitForTimeout(800);

@@ -70,15 +70,15 @@ const deborde = (p, sel) => p.evaluate(sel => { const l = []; if (document.docum
     await p.evaluate(async () => { AVENT_DECAL = SEM_DECAL = 0; await chargerMJ(true); const C = MJ && MJ.courant; if (!C) return;
       document.querySelectorAll("body *").forEach(x => { if (getComputedStyle(x).position === "fixed") x.style.display = "none"; }); document.querySelectorAll(".vue, .tabs, header, nav").forEach(x => x.style.display = "none");
       const z = document.createElement("div"); z.className = "app tegal"; z.style.padding = "8px 16px"; z.innerHTML = MJ_PEINTRES[C.type].carte(C, C.etat, {}); document.body.prepend(z); });
-    await p.waitForSelector(".tegal .mj-tab", { timeout: 15000 });
-    await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, .nvs, .ba").forEach(x => x.remove()); [...document.body.children].forEach(x => { if (!x.classList.contains("tegal")) x.style.visibility = "hidden"; }); const d = document.querySelector(".tegal .mj-tab"); d.open = true; d.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
-    const L = await p.evaluate(() => [...document.querySelectorAll(".tegal .mj-tab li")].map(li => li.innerText.replace(/\s+/g, " ").trim()));
-    const ordre = L.filter(t => /\d+ point/.test(t)).map(t => t.split(" ")[0]);
-    ok(ordre.join() === "Théo,Kévin,Clément", "appli : 📊 Le tableau du grand jeu dans le même ordre que le serveur (Théo, Kévin, Clément)" + tag, L);
+    await p.waitForSelector(".tegal .jf-t", { timeout: 15000 });
+    await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .tuto, .nvs, .ba").forEach(x => x.remove()); [...document.body.children].forEach(x => { if (!x.classList.contains("tegal")) x.style.visibility = "hidden"; }); const d = document.querySelector(".tegal .jf-t"); d.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
+    const L = await p.evaluate(() => [...document.querySelectorAll(".tegal .jf-t tbody tr")].map(tr => [...tr.children].map(c => c.innerText.trim()).join(" ")));
+    const ordre = L.filter(t => !/^–/.test(t));
+    ok(ordre.join() === "1 Théo 🏆 50 5,2 Kévin 🏆 50 3,3 Clément 30 2", "appli : le tableau de la fiche (rang, score, points) dans le même ordre que le serveur (Théo, Kévin, Clément)" + tag, L);
     ok(L.every(t => !/⏳/.test(t)), "appli : aucune mention « ⏳ arrivé en premier » (Théo, 16/12/2026 : pas besoin)" + tag, L);
-    ok(!(await deborde(p, ".tegal .mj-tab *")).length, "390 px : le tableau ne déborde pas" + tag, await deborde(p, ".tegal .mj-tab *"));
+    ok(!(await deborde(p, ".tegal .jf-t *")).length, "390 px : le tableau ne déborde pas" + tag, await deborde(p, ".tegal .jf-t *"));
     await p.evaluate(() => { const st = document.createElement("style"); st.id = "tegal-seul"; st.textContent = "body > *:not(.tegal) { display: none !important; }"; document.head.appendChild(st); }); await p.waitForTimeout(150);   // la capture : la carte seule (les annonces du jour passent devant)
-    await p.locator(".tegal .mj-tab").screenshot({ path: DOSSIER + "/tableau-grand-jeu" + suf + ".png" });
+    await p.locator(".tegal .jf-t").screenshot({ path: DOSSIER + "/tableau-grand-jeu" + suf + ".png" });
     await p.evaluate(() => document.getElementById("tegal-seul").remove());
     /* 3 · 🏆 le classement en direct du grand jeu (Jeux › Classement) : points du serveur, ordre du jeu */
     await p.evaluate(async () => { document.querySelector(".tegal").remove(); [...document.body.children].forEach(x => { x.style.visibility = ""; }); document.querySelectorAll(".vue, .tabs, header, nav").forEach(x => x.style.display = ""); JXS.t = 0; await chargerJxs(); pjxOuvrir("grand", 202703); });

@@ -1065,13 +1065,7 @@ function vsVerMoteur_() {
       const v = document.querySelector("#v-trophees"); if (!v) return; let el = v.querySelector(".ver-bloc");
       if (!verTous()) { if (el) el.remove(); return; }   // jamais avant le 1/1/2027 (l'admin voit l'aperçu dans les mini-jeux)
       styleVer(); chargerBaron(); chargerFantomes();
-      // v24.78 (Théo, 01/01/2027) : plus de ligne en haut du Podium ; la vie du Baron est sur la case du 1er (js/47-cases-jeux.js), sa fiche s'ouvre en haut de la fenêtre du jeu
-      const z = v.querySelector(".jx-mj"); if (!z || !z.querySelector(".mj-carte")) { if (el) el.remove(); return; }
-      if (!el) { el = document.createElement("div"); el.className = "ver-bloc";
-        el.addEventListener("click", ev => { if (ev.target.closest(".vb-entree")) ouvrirCoups(); }); }
-      const h = '<button type="button" class="vb-entree" aria-label="Le Baron Harkonnen : ses points de vie, les règles et les coups du groupe">' + htmlBaronMini(etatBaron()) + "</button>";
-      if (el._h !== h) { el.innerHTML = h; el._h = h; }
-      if (z.firstChild !== el) z.prepend(el);
+      if (el) el.remove();   // v24.93 (Théo, 02/01/2027) : la vie du Baron est dans la fiche du jeu (htmlCommunMJ, js/9-minijeux.js) et sur la case du 1er ; plus de 4e classement dans une fenêtre à part
     } catch (e) { /* jamais bloquant */ }
   }
   if (typeof window.rendreTrophees === "function") { const f0 = window.rendreTrophees; window.rendreTrophees = function () { const r = f0.apply(this, arguments); poserEntreeVer(); return r; }; }

@@ -867,7 +867,7 @@ function accessoireDuMois(quand) {
 const ACC_PAR_MOIS = { 202612: "noel" };
 function accessoireDeMoisK(k) { if (k < 202612) return null; if (k >= CARTES_DES) return carteDuMoisK(k) || null; return ACC_PAR_MOIS[k] || MOIS_ACCESSOIRE[k % 100 - 1] || null; }   // 🔗 2028 (décision 5) : l'accessoire de la carte 2D du mois (même clé que la carte ; son dessin arrive avec elle, js/44-annees.js)
 const ACC_NOMS = { noel: "Bonnet de Noël", dunes: "Chèche des sables", chateau: "Écharpe de maison", terrier: "Chapeau du Chapelier", anneau: "Cape elfique", pandora: "Natte perlée",
-  etoiles: "Casque de chasseur", ratatouille: "Toque et petit rat", envers: "Bandeau des années 80", odyssee: "Couronne de laurier", chocolat: "Chapeau violet", titans: "Cape du bataillon", multivers: "Éclat cosmique", fracturee: "Couronne fracturée" };
+  etoiles: "Casque de chasseur", ratatouille: "Toque et petit rat", envers: "Bandeau des années 80", odyssee: "Couronne de laurier", chocolat: "Chapeau violet", titans: "Cape du bataillon", multivers: "Éclat cosmique", fracturee: "Couronne fracturée", houx: "Couronne du roi" };
 let MEMO_ACC_SORTIS = null;
 function moisReelAcc() { const d = new Date(); return d.getFullYear() * 100 + d.getMonth() + 1; }
 /** les accessoires déjà sortis (vraie date, jamais l'aperçu admin), du plus ancien au plus récent : [{ k: clé, m: aaaamm de sa sortie }] */
@@ -882,6 +882,7 @@ function accessoiresObtenus() {
 function accessoireChoisi(v, nom, m) {
   /* 🎭 v23.9 (Théo, 11/12/2026 : « le 1er de chaque mois, tout le monde a le même accessoire, ça fait plus roleplay ») · un choix ne vaut que pour le mois
      où il a été fait (m = aaaamm donné par le serveur ; absent = décembre 2026, mois de tous les anciens choix) : le 1er, chacun repasse à « Du mois ». */
+  if (v === "houx") return v;   // 👑 v25.03 : la couronne du roi de Noël 2026 (le serveur ne l'accepte que de lui) : gagnée pour toujours, elle ne repart pas le 1er du mois
   if (m !== undefined && v && (parseInt(m, 10) || 202612) !== moisReelAcc()) return "";
   if (v === "aucun") return "aucun"; if (v === "fracturee") return typeof roiFailles === "function" && roiFailles(nom) ? v : "";   // 👑 la couronne fracturée : au Roi des Failles 2027 seul
   return typeof v === "string" && v && accessoiresObtenus().some(x => x.k === v) ? v : ""; }
@@ -961,7 +962,7 @@ function svgTete(nom, eq, statique) {
   // un accessoire choisi passe devant les autres ; un acc explicite (aperçu admin, éditeur, carte sans bonnet) reste prioritaire
   const choix = eq.acc === undefined ? accessoireChoisi(eq.accessoire, nom) : "", aucun = choix === "aucun", choisi = choix && !aucun ? choix : null;
   const SK = !choix && eq.skin && SKINS_TETE[eq.skin] ? SKINS_TETE[eq.skin](couleur(nom)) : null;   // V16.35 : accessoire du thème (cartes 2D)
-  const houx = !SK && !choix && eq.finition === "houx";   // 🎅 Avent 26/11 : la couronne de houx dorée du roi de Noël 2026, portée partout (classement, course, écurie) à la place de l'accessoire du mois
+  const houx = !SK && (eq.acc === "houx" || choix === "houx" || (!choix && eq.finition === "houx"));   // 🎅 Avent 26/11 : la couronne de houx dorée du roi de Noël 2026, portée partout (classement, course, écurie) à la place de l'accessoire du mois
   const kAc = SK || houx || aucun ? null : eq.acc !== undefined ? eq.acc : choisi || accessoireDuMois(), AC = houx ? COURONNE_HOUX() : kAc && ACCESSOIRES_TETE[kAc] ? ACCESSOIRES_TETE[kAc](couleur(nom), TETE.cheveux[t.cheveux], u) : null;   // v20.59 : accessoire du mois
   const dore = !!AC && !houx && kAc !== "fracturee" && (eq.dore !== undefined ? !!eq.dore : eq.acc === undefined && leadersSaison().includes(nom)), neuf = !!AC && eq.acc === undefined && !choisi && !statique && accessoireNeuf(kAc);   // v20.59 : doré du leader, scintillement du nouveau mois
   const acF = dore ? ' filter="url(#' + u + 'or)"' : "", defOr = dore ? '<filter id="' + u + 'or" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues=".36 .78 .97 1"/><feFuncG type="table" tableValues=".2 .52 .8 .97"/><feFuncB type="table" tableValues=".03 .1 .3 .72"/></feComponentTransfer></filter>' : "";
@@ -1130,12 +1131,13 @@ function htmlChoixAccessoire(qui, e) {
   const sortis = accessoiresObtenus(); if (!sortis.length) return "";
   const ch = accessoireChoisi(e.accessoire, qui), mois = accessoireDuMois();
   const MOIS_C = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
-  const b = (v, lib, acc, sous) => '<button type="button" class="tp-b tp-por tp-acc" data-acc-choix="' + v + '" aria-pressed="' + (ch === v || (v === "" && !!mois && ch === mois)) + '">' +
-    avatar(qui, Object.assign({}, e, { pilote: "tete", vignette: true, acc })) + '<span class="tp-acc-t">' + esc(lib) + (sous ? "<small>" + esc(sous) + "</small>" : "") + "</span></button>";
+  const roi = typeof roiNoel === "function" && roiNoel(qui), cour = ch === "houx" || (!ch && e.finition === "houx"), V0 = e.finition === "houx" && mois ? mois : "";   // 👑 v25.03 : la couronne du roi est un chapeau comme les autres (avec la finition « Houx d'or », « automatique » = la couronne : « Du mois » enregistre donc le chapeau du mois)
+  const b = (v, lib, acc, sous) => '<button type="button" class="tp-b tp-por tp-acc" data-acc-choix="' + v + '" aria-pressed="' + (v === "houx" ? cour : !cour && (ch === v || (v === V0 && (!ch || ch === mois)))) + '">' +
+    avatar(qui, Object.assign({}, e, { pilote: "tete", vignette: true, acc, accessoire: "", finition: acc === "houx" ? "houx" : "aucune" })) + '<span class="tp-acc-t">' + esc(lib) + (sous ? "<small>" + esc(sous) + "</small>" : "") + "</span></button>";
   // v23.10 (Théo, 12/12 : « ça prend toute la place ») : « Du mois », « Aucun » et les 3 derniers sortis AVANT le mois en cours (celui du mois = « Du mois », jamais deux fois), du plus récent au plus ancien ; les autres repliés sous « Voir les N autres » (ouvert si le choix y est)
   const tous = sortis.slice().reverse().filter(x => x.k !== mois).map(x => b(x.k, ACC_NOMS[x.k] || x.k, x.k, MOIS_C[x.m % 100 - 1] + " " + String(Math.floor(x.m / 100)).slice(2)));
-  return '<div class="tp-l tp-accs tp-accs-c"><span class="tp-k">🎭 Accessoire</span><div class="tp-o">' +
-    b("", "Du mois", mois || null, "automatique") + b("aucun", "Aucun", null, "on voit tes cheveux") +
+  return '<div class="tp-l tp-accs tp-accs-c"><span class="tp-k">🎩 Chapeau</span><div class="tp-o">' +
+    (roi ? b("houx", ACC_NOMS.houx, "houx", "🎅 roi de Noël 2026") : "") + b(V0, "Du mois", mois || null, "automatique") + b("aucun", "Aucun", null, "on voit tes cheveux") +
     (typeof roiFailles === "function" && roiFailles(qui) ? b("fracturee", ACC_NOMS.fracturee, "fracturee", "👑 Roi des Failles 2027") : "") +   // 👑 toi seul au monde
     tous.slice(0, 3).join("") + "</div>" +
     (tous.length > 3 ? '<details class="tp-acc-plus"' + (tous.slice(3).some(x => x.includes('aria-pressed="true"')) ? " open" : "") + '><summary>Voir les ' + (tous.length - 3) + " autres accessoires</summary><div class=\"tp-o\">" + tous.slice(3).join("") + "</div></details>" : "") +

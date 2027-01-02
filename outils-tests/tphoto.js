@@ -310,7 +310,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
         ok(l.h < 48 && /La carte postale du mois/.test(l.t) && vu, "📸 « la voir › » (Noël) : la case se ferme, la vitrine s'ouvre À l'endroit de la carte postale, bien visible", l); } ok(!err.length, "0 erreur JS", err); await ctx.close(); }
     // la vitrine et le lien des stats
     { const { ctx, p, err } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13], cartes: true, sombre });
-      await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1500);
+      await p.evaluate(() => ouvrirVitrine("collection")); await p.waitForTimeout(1500);
       const ok1 = await p.waitForSelector("#ph-cp img[src]", { timeout: 6000 }).then(() => true).catch(() => false);
       ok(ok1 && /Kévin/.test(await p.textContent("#ph-cp")) && /décembre 2026/i.test(await p.textContent("#ph-cp")), "vitrine (" + th + ") : la rubrique « 📸 Cartes postales » (décembre 2026, photo de Kévin)");
       const fv = await p.evaluate(sansDeformation, ".ph-cp-it");
@@ -321,7 +321,7 @@ const zoneEnBas = p => p.evaluate(() => { const z = document.querySelector(".ph-
       ok(/data-ph-cartes/.test(await p.evaluate(() => htmlLienCartesPostales())), "le lien discret « 📸 Les cartes postales » est prêt pour le bas des stats");
       ok(!(await deborde(p)).length, "rien ne déborde (vitrine, " + th + ")", await deborde(p)); ok(!err.length, "0 erreur JS", err); await ctx.close(); }
   }
-  { const { ctx, p } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13] }); await p.evaluate(() => ouvrirVitrine("montrer")); await p.waitForTimeout(1200);
+  { const { ctx, p } = await page(b, { session: { role: "perso", nom: "Théo" }, nouveaux: [13] }); await p.evaluate(() => ouvrirVitrine("collection")); await p.waitForTimeout(1200);
     ok(!(await p.$("#ph-cp")), "sans carte postale : aucune rubrique vide dans la vitrine"); await ctx.close(); }
   /* 🔒 16/12/2026 · une photo reçue n'entre dans la page que si c'est une image JPEG en base64 (même règle que le serveur) ; sinon elle est ignorée */
   { const PIEGES = ['x" onerror="window.__piege=1', "https://exemple.invalid/suivi.png", "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIG9ubG9hZD0id2luZG93Ll9fcGllZ2U9MSIvPg==",

@@ -140,15 +140,28 @@ const rubrique = p => p.evaluate(() => { const r = document.querySelector(".regl
     await H.p.click('.regles.portrait [data-acc-choix="aucun"]'); await H.p.waitForTimeout(200); const a2 = await haut();
     ok(a1 === "noel" && a2 === null, "l'aperçu en haut de Mon portrait suit le choix : bonnet puis rien " + JSON.stringify([a1, a2]));
     errs.push(...H.err); await H.ctx.close(); }
+  // 4 ter. 👑 v25.03 (Théo, 02/01/2027, retour de Nicolas) : le roi de Noël retrouve sa couronne parmi les chapeaux, dans la Vitrine, en un toucher
+  for (const fin of ["houx", "aucune"]) { const H = await ouvrir(b, "2027-01-02T10:00:00", { ecurie: { Nicolas: { equip: { pilote: "tete", finition: fin, accessoire: "noel", accMois: 202701 } } } }), P = H.p, f = " (finition " + fin + ")";
+    await P.evaluate(() => { window.aventRoiNoel = aventRoiNoel = () => "Nicolas"; ouvrirChoixAccessoire(); }); await P.waitForTimeout(700);
+    const lis = () => P.evaluate(() => { const B = [...document.querySelectorAll("#vit-pan [data-vit-chapeau]")]; return { v: B.map(x => x.dataset.vitChapeau), on: B.filter(x => x.getAttribute("aria-pressed") === "true").map(x => x.dataset.vitChapeau), houx: B.filter(x => x.querySelector(".hx-grand")).map(x => x.dataset.vitChapeau), ligne: !!document.querySelector(".vit-vu .hx-grand"), cell: document.querySelector('[data-vit-ouv="acc"]').innerText }; });
+    const met = async v => { await P.evaluate(v => document.querySelector('#vit-pan [data-vit-chapeau="' + v + '"]').click(), v); await P.waitForTimeout(700); return lis(); };
+    const a = await lis(), duMois = fin === "houx" ? "dunes" : "";
+    ok(a.v.join() === "houx," + duMois + ",aucun,noel" && a.on.join() === "noel" && a.houx.join() === "houx" && !a.ligne, "roi de Noël avec le bonnet : sa couronne est dans la liste, chaque bouton montre le bon chapeau" + f + " " + JSON.stringify(a));
+    const c = await met("houx"); ok(c.on.join() === "houx" && c.ligne && /Couronne/.test(c.cell) && H.envois.slice(-1)[0].equip.accessoire === "houx", "un toucher sur la couronne : mise et enregistrée" + f + " " + JSON.stringify(c));
+    const d = await met(duMois); ok(d.on.join() === duMois && !d.ligne, "« Du mois » : le chapeau du mois revient, la couronne s'enlève" + f + " " + JSON.stringify(d));
+    const e2 = await met("aucun"); ok(e2.on.join() === "aucun" && !e2.ligne, "« Aucun » : plus rien" + f);
+    await met("houx"); await P.clock.setFixedTime(new Date("2027-02-02T10:00:00")); ok(await P.evaluate(() => /hx-grand/.test(avatar("Nicolas"))), "le mois d'après, la couronne reste (gagnée pour toujours)" + f);
+    ok(!(await P.evaluate(() => /houx/.test(htmlChoixAccessoire("Kévin", equipDe("Kévin"))))), "un autre joueur ne voit pas la couronne dans ses chapeaux" + f);
+    errs.push(...H.err); await H.ctx.close(); }
   // 5. Les raccourcis 🎭 (Théo, 09/12) : depuis ma fiche (toucher mon nom) et depuis Podium › 🗄️ Vitrine, on arrive sur le choix de l'accessoire
   for (const sombre of [false, true]) {
     const R = await ouvrir(b, "2026-12-09T10:00:00", { sombre }), suf = sombre ? "-sombre" : "";
     await R.p.evaluate(async () => { ETAT.fiche = "Nicolas"; garder(); allerA("fiche"); await new Promise(r => setTimeout(r, 600)); document.querySelectorAll(".revel, .tuto, .ba").forEach(x => x.remove()); scrollTo(0, 0); });
-    ok(await R.p.evaluate(() => !!document.querySelector("[data-racc-acc]")), "ma fiche : bouton 🎭 Mon accessoire" + suf);
+    ok(await R.p.evaluate(() => !!document.querySelector("[data-racc-acc]")), "ma fiche : bouton 🎩 Mon chapeau" + suf);
     await R.p.screenshot({ path: DOSSIER + "/raccourci-fiche" + suf + ".png" });
     await R.p.click("[data-racc-acc]"); await R.p.waitForTimeout(500);
-    const vis = await R.p.evaluate(() => { const r = document.querySelector(".regles.portrait .tp-accs"); if (!r) return false; const b = r.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight; });
-    ok(vis, "toucher 🎭 ouvre Mon portrait sur la rubrique Accessoire, visible à l'écran" + suf);
+    const vis = await R.p.evaluate(() => { const r = document.querySelector("#vit-pan.vit-chap"); if (!r) return false; const b = r.getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight; });
+    ok(vis, "toucher 🎩 ouvre la Vitrine sur les chapeaux, visibles à l'écran" + suf);   // v25.03
     await R.p.screenshot({ path: DOSSIER + "/raccourci-ouvert" + suf + ".png" });
     const autre = await R.p.evaluate(async () => { document.querySelectorAll(".regles").forEach(x => x.remove()); ETAT.fiche = "Kévin"; garder(); allerA("fiche"); await new Promise(r => setTimeout(r, 500)); return !!document.querySelector("[data-racc-acc]"); });
     ok(!autre, "la fiche d'un autre pilote n'a pas le bouton" + suf);

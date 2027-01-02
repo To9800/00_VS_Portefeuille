@@ -50,8 +50,8 @@ const ligneEcurie = (p, slot) => p.locator('.eta[data-ecu-slot="' + slot + '"]')
 const vue = async (p, loc, fichier) => { try { await loc.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await loc.screenshot({ path: path.join(DOSSIER, fichier) }); return true; } catch (e) { console.log("   (capture impossible : " + fichier + " · " + e.message.split("\n")[0] + ")"); return false; } };
 /** 🗄️ Ma vitrine › 🏷️ Ma plaque › 🏁 Bourse (là où se choisissent les plaques depuis la v23.76) */
 const vitrinePlaques = async (p, fichier) => { await p.evaluate(async () => { document.querySelectorAll(".revel, .tuto, .ba, .sc-ov").forEach(x => x.remove()); allerA("trophees"); await new Promise(r => setTimeout(r, 500)); ouvrirVitrine("montrer"); await new Promise(r => setTimeout(r, 900));
-  const b = document.querySelector('[data-vit-plong="plaque"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 400)); document.querySelectorAll(".tuto, .ba").forEach(x => x.remove()); });
-  return vue(p, p.locator(".mvit .vit-plh").first().locator("xpath=..").first(), fichier); };
+  const b = document.querySelector('[data-vit-ouv="plaque"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 400)); document.querySelectorAll(".tuto, .ba").forEach(x => x.remove()); });
+  return vue(p, p.locator(".mvit"), fichier); };
 const SOUVENIRS = [["plaque", "hiver26"], ["trainee", "flocons"], ["plaque", "hiverdore"], ["plaque", "invasion27"], ["livree", "double27"]];
 const NOUVELLES = ["plaque.gp27acier", "plaque.gp27bronze", "plaque.gp27argent", "plaque.gp27or", "plaque.galon", "plaque.stratege", "plaque.mur10"];
 

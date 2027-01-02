@@ -293,7 +293,9 @@ function jxRecOuvert(jeu) { return typeof JX_REC[jeu] === "boolean" ? JX_REC[jeu
 function jxAllerRoi() {
   try { if (aventRange()) JX27.noel = true; if (jxMode() !== "jeux" || jxOnglet() !== "classement") { jxChoisir("jeux"); jxChoisirOnglet("classement"); rendreTrophees(); }   // 🗂️ le roi vit dans 🏆 Classement
     const r = document.querySelector("#v-trophees .jx-roi"); if (!r) return;
-    r.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); const h = r.querySelector("h4"); if (h) h.focus({ preventScroll: true }); } catch (e) { /* jamais bloquant */ }
+    r.scrollIntoView({ block: "start", behavior: reduit ? "auto" : "smooth" }); const h = r.querySelector("h4"); if (h) h.focus({ preventScroll: true });
+    setTimeout(() => { try { const x = document.querySelector("#v-trophees .jx-roi h4"); if (x && document.activeElement === document.body) x.focus({ preventScroll: true }); } catch (e) { /* rien */ } }, 500);   // v25.03 : la page se redessine parfois juste après, le repère clavier se perdait
+  } catch (e) { /* jamais bloquant */ }
 }
 /** 📈 (03/12, Théo) le lien « Voir la course au roi » du classement : le sous-onglet 📊 Stats, puis la courbe du roi */
 function jxAllerCourbeRoi() {

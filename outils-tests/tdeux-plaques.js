@@ -58,54 +58,34 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     // 4. 🗄️ Ma vitrine : deux plaques
     await p.evaluate(() => { allerA("trophees"); }); await p.waitForTimeout(900);
     await p.evaluate(() => { ouvrirVitrine("montrer"); }); await p.waitForTimeout(1000);
+    /* v25.03 : deux cases 🏁 Bourse | 🎮 Jeux ; « Changer » déplie les choix de la famille */
     const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), bl = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')].map(x => x.dataset.vitPlaque);
-      return { t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), onJ: (z.querySelector('[data-vit-champ="plaquej"].on') || {}).dataset, h: [...z.querySelectorAll(".vit-plh")].length, o: [...z.querySelectorAll("[data-vit-plong]")].map(x => x.textContent + (x.getAttribute("aria-pressed") === "true" ? "*" : "")) }; });
-    { // 26/12/2026 (Théo : « le Tout ne fonctionne pas ») : une famille vide ne prend plus la place de l'autre
-      const v = await p.evaluate(() => { const bc = badgesChoix, dq = debloques, z = () => { rendreTrophees(); const m = document.querySelector(".mvit"), g = x => m.querySelector(x); return { fam: m.querySelectorAll(".vit-fam").length, rien: [...m.querySelectorAll(".vit-rien")].map(x => x.innerText), pas: (m.innerText.match(/Pas encore de/g) || []).length, bj: m.querySelectorAll('[data-vit-bchamp="badgesj"]').length }; };
-        try { badgesChoix = (q, f) => f === "bourse" ? [] : [{ id: "t1", ico: "🎯", nom: "Test" }]; const a = z(); badgesChoix = () => []; const b = z(); return { a, b }; } finally { badgesChoix = bc; rendreTrophees(); } });
-      ok(v.a.rien.length === 1 && /Bourse : rien encore/i.test(v.a.rien[0]) && v.a.pas === 0 && v.a.bj > 0 && v.a.fam === 2, "« Tout » sans badge Bourse : mes badges Jeux d'abord, une petite ligne pour la Bourse, aucun bloc vide" + s, v.a); ok(v.b.pas === 1 && !v.b.rien.length, "« Tout » sans aucun badge : une seule phrase" + s, v.b); await p.waitForTimeout(300); }
-    { const v0 = await lire(), rev = async f => { await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(400); const j = (await lire()).o.join("|"); await f(); await p.waitForTimeout(900); return j === "Tout|🏁 Bourse|🎮 Jeux*" && (await lire()).o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux"; };
-      ok(v0.o.join("|") === "Tout*|🏁 Bourse|🎮 Jeux" && v0.m.join() === "plaque,plaquej", "v24.35 : « Tout » d'office en arrivant" + s, v0.o);
-      ok(await rev(async () => { await p.evaluate(() => allerA("classement")); await p.waitForTimeout(400); await p.evaluate(() => allerA("trophees")); }), "Jeux choisi, puis un autre onglet et retour : « Tout »" + s);
-      ok(await rev(async () => { await p.evaluate(() => { jxChoisir("jeux"); rendreTrophees(); }); await p.waitForTimeout(400); await p.evaluate(() => { jxChoisir("vitrine"); rendreTrophees(); }); }), "Jeux choisi, puis 🎮 Jeux et retour à la Vitrine : « Tout »" + s); }
-    await p.evaluate(() => document.querySelector('[data-vit-plong="plaque"]').click()); await p.waitForTimeout(400);
-    const vb = await lire();
-    ok(vb.h === 1 && /Ma plaque/i.test(vb.t) && vb.o.join("|") === "Tout|🏁 Bourse*|🎮 Jeux", "🗄️ Vitrine : un seul « 🏷️ Ma plaque » avec Tout, 🏁 Bourse, 🎮 Jeux ; toucher 🏁 Bourse" + s, vb.o);
-    ok(!vb.b.includes("aucune") && vb.b.includes("recrue") && !vb.b.some(x => /chercheur|hiver/.test(x)) && !vb.j.length, "🏁 Bourse : seulement les plaques de la Bourse, sans case « Aucune »" + s, vb.b);
-    ok(vb.m.join() === "plaque", "« 🚫 Ne rien afficher » dans la rangée de la plaque Bourse" + s, vb.m);
-    await p.evaluate(() => { const h = document.querySelector(".mvit .vit-plh"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 260); }); await p.waitForTimeout(300);
-    await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/2-vitrine-plaque-bourse" + suf + ".png" });
-    // v24.33 « Tout » (Théo, 24/12/2026) : les deux plaques l'une sous l'autre, chacune son choix
-    await p.evaluate(() => { VIT.bdgOng = "tout"; document.querySelector('[data-vit-plong="tout"]').click(); }); await p.waitForTimeout(500);
-    for (const L of [390, 360]) { await p.setViewportSize({ width: L, height: 844 }); await p.waitForTimeout(500);
-      const t = await p.evaluate(() => { const z = document.querySelector(".mvit"), q = c => [...z.querySelectorAll('[data-vit-champ="' + c + '"]')], h = [...z.querySelectorAll(".vit-plh, .vit-bdh")].map(x => { const o = x.querySelector(".vit-plo").getBoundingClientRect(), g = document.createRange(); g.selectNode(x.firstChild); const r = g.getBoundingClientRect(); return [Math.round(o.left - r.right), Math.round(innerWidth - o.right), Math.round(r.height)]; });
-        return { b: q("plaque").filter(x => x.classList.contains("on")).length, j: q("plaquej").filter(x => x.classList.contains("on")).length, ti: [...z.querySelectorAll(".vit-fam")].map(x => x.textContent).join(), m: z.querySelectorAll("[data-vit-masquer]").length, med: z.querySelectorAll("[data-vit-medaillon]").length, deb: document.documentElement.scrollWidth - innerWidth, h }; });
-      ok(t.b === 1 && t.j === 1 && t.ti === "🏁 Bourse,🎮 Jeux" && t.m === 2 && t.med === 1, "Tout (" + L + " px) : mes deux plaques portées, un seul réglage du logo" + s, t);
-      ok(t.deb <= 0 && t.h.every(x => x[0] >= 0 && x[1] >= 8 && x[2] <= 34), "Tout (" + L + " px) : les 3 boutons tiennent à côté du titre, rien ne déborde" + s, t.h);
-      await p.evaluate(() => { document.querySelectorAll(".tuto, .nv-bulle, .revel").forEach(x => x.remove()); scrollTo(0, document.querySelector(".vit-bdh").getBoundingClientRect().top + scrollY - 120); }); await p.waitForTimeout(200); await p.screenshot({ path: DOSSIER + "/tout-" + L + suf + ".png" }); }
-    await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => { VIT.bdgOng = undefined; }); await p.waitForTimeout(400);
-    await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(500);
-    const v = await lire();
-    ok(v.o.join("|") === "Tout|🏁 Bourse|🎮 Jeux*" && !v.b.length, "toucher 🎮 Jeux : on passe aux plaques des jeux" + s, v.o);
-    ok(!v.j.includes("aucune") && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue"), "🎮 Jeux : seulement les plaques des jeux, sans case « Aucune »" + s, v.j);
+      return { ouv: VIT.ouv, t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), on: [...z.querySelectorAll(".vit-pl.on")].map(x => x.dataset.vitPlaque), auto: [...z.querySelectorAll("[data-vit-plauto].on")].length, past: [...z.querySelectorAll(".vit-vu .pq-past")].map(x => x.dataset.pe) }; });
+    const ouvre = c => p.evaluate(k => { if (VIT.ouv !== k) document.querySelector('[data-vit-ouv="' + k + '"]').click(); }, c).then(() => p.waitForTimeout(500));
+    const v0 = await lire(); ok(v0.ouv === "" && !v0.b.length && !v0.j.length, "en arrivant : rien de déplié" + s, v0);
+    ok(/Ce que voient les autres/i.test(v0.t) && /🏁 Bourse Kévin/.test(v0.t) && /🎮 Jeux Kévin/.test(v0.t) && /Ta fiche/.test(v0.t) && v0.past.includes("chercheuror"), "👀 l'aperçu : Bourse, jeux et fiche, avec les vrais logos" + s, v0);
+    { await ouvre("plaquej"); await p.evaluate(() => allerA("classement")); await p.waitForTimeout(400); await p.evaluate(() => allerA("trophees")); await p.waitForTimeout(900); ok((await lire()).ouv === "", "choix dépliés, puis un autre onglet et retour : tout est replié" + s); }
+    await ouvre("plaque"); const vb = await lire();
+    ok(vb.b.includes("recrue") && !vb.b.includes("aucune") && !vb.b.some(x => /chercheur|hiver/.test(x)) && !vb.j.length && vb.m.join() === "plaque", "🏁 Bourse : seulement les plaques de la Bourse" + s, vb);
+    await ouvre("plaquej"); const v = await lire();
+    ok(!v.b.length && v.j.includes("chercheuror") && v.j.includes("chercheur") && !v.j.includes("recrue") && !v.j.includes("aucune") && v.m.join() === "plaquej", "🎮 Jeux : seulement les plaques des jeux" + s, v);
     ok(!vb.b.concat(v.j).some(x => PL_2027.includes(x) && x !== "recrue"), "rien de 2027 ne fuit dans les deux listes" + s, vb.b.concat(v.j));
-    ok(/choisi ta plus belle plaque/.test(v.t) && v.onJ && v.onJ.vitPlaque === "chercheuror", "la dorée mise toute seule est marquée « ✨ L'appli a choisi ta plus belle plaque »" + s, v.onJ);
-    ok(v.m.join() === "plaquej", "« 🚫 Ne rien afficher » dans la rangée de la plaque Jeux" + s, v.m);
-    const haut = await p.evaluate(() => { const r = [...document.querySelectorAll(".mvit .vit-pl")].map(x => x.getBoundingClientRect().height); return Math.max(...r); });
-    ok(haut <= 52, "plaques fines : une case fait au plus 52 px de haut" + s, haut);
-    await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/2-vitrine-deux-plaques" + suf + ".png" });
-    await p.evaluate(() => document.querySelector('[data-vit-plong="plaque"]').click()); await p.waitForTimeout(500);
+    ok(v.on.join() === "chercheuror" && v.auto === 1, "la dorée mise toute seule : « ✨ L'appli choisit » est allumé" + s, v);
+    for (const L of [390, 360]) { await p.setViewportSize({ width: L, height: 844 }); await p.waitForTimeout(400);
+      const t = await p.evaluate(() => ({ deb: document.documentElement.scrollWidth - innerWidth, h: Math.max(...[...document.querySelectorAll(".mvit .vit-pl")].map(x => x.getBoundingClientRect().height)), coupe: [...document.querySelectorAll(".vit-c, .vit-mo, .mvit .vit-pt")].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent) }));
+      ok(t.deb <= 0 && t.h <= 52 && !t.coupe.length, "Vitrine (" + L + " px) : rien ne déborde, aucun texte coupé, cases fines" + s, t); }
+    await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/2-vitrine-deux-plaques" + suf + ".png" });
     // 5. enregistrer autre chose : la dorée mise toute seule ne part PAS comme un choix
-    await p.evaluate(() => { const b = document.querySelector("[data-vit-medaillon]"); if (b) b.click(); else garderVitrine({ medaillon: false }); }); await p.waitForTimeout(700);
+    await p.evaluate(() => { garderVitrine({ medaillon: false }); }); await p.waitForTimeout(700);
     let d = posts[posts.length - 1] || { equip: {} };
     ok(d.equip.plaque === "recrue" && d.equip.plaquej === "aucune" && !("plaquejAuto" in d.equip), "un autre enregistrement : plaque Bourse gardée, la dorée automatique part en « aucune » (une plus belle pourra la remplacer)" + s, d.equip);
     // 6. 🚫 Ne rien afficher (Jeux)
-    await p.evaluate(() => document.querySelector('[data-vit-plong="plaquej"]').click()); await p.waitForTimeout(500);
+    await ouvre("plaquej"); ok(await p.evaluate(() => !document.querySelector("[data-vit-medaillon]") && !!pastillePlaqueJeux("Kévin")), "v25.03 : plus d'interrupteur du logo ; un ancien « caché » ne compte plus" + s);
     await p.evaluate(() => document.querySelector('[data-vit-masquer="plaquej"]').click()); await p.waitForTimeout(800);
     d = posts[posts.length - 1] || { equip: {} };
     const m = await p.evaluate(() => ({ j: plaqueJeuxDe("Kévin"), b: plaqueDe("Kévin"), e: equipDe("Kévin").plaquejMasquee, t: document.querySelector(".mvit").innerText }));
     ok(d.equip.plaquej === "masquee" && d.equip.plaque === "recrue" && m.j === "" && m.e && /Recrue/.test(m.b), "🚫 Ne rien afficher (Jeux) : « masquee » envoyé, plus de plaque Jeux (même dorée), la Bourse ne bouge pas" + s, { post: d.equip, m: { j: m.j, e: m.e } });
-    ok(!/mise toute seule/.test(m.t) && /Rien ne s'affiche/.test(m.t), "masquée : plus de mention « mise toute seule », « Rien ne s'affiche »" + s);
+    ok(/🚫 Rien/.test(m.t), "masquée : la case dit « 🚫 Rien »" + s);
     await p.evaluate(() => { const x = document.querySelector('[data-vit-masquer="plaquej"]'); if (x) x.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/3-vitrine-jeux-masquee" + suf + ".png" });
     // 7. un autre choix (le Chercheur argent) : enregistré dans plaquej, il reste

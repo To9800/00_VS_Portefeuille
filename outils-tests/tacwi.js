@@ -29,8 +29,8 @@ Object.assign(moi, { synthese: { valeur: 1000, apports: 900, gain: 100, epargne:
     const ouvrir = async () => { await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForSelector("#m-mk-panneau svg", { timeout: 15000 }); await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait").forEach(x => x.remove())); };
     await ouvrir();
     const E = await p.evaluate(() => { const c = [...document.querySelectorAll(".m-mk-chips [data-mk-cache]")]; return { noms: c.map(x => x.dataset.mkCache), on: c.filter(x => x.classList.contains("on")).map(x => x.dataset.mkCache) }; });
-    ok(E.noms[1] === "MSCI ACWI" && E.on.includes("MSCI ACWI"), cas + " : 2e pastille, courbe allumée", E);
-    if (vis) ok(E.on.join() === "S&P 500,MSCI ACWI,Or", cas + " : ses autres choix gardés", E.on);
+    ok(E.noms[0] === "MSCI ACWI" && E.on.includes("MSCI ACWI"), cas + " : 1re pastille (v25.04, du plus large au plus précis), courbe allumée", E);
+    if (vis) ok(E.on.join() === "MSCI ACWI,S&P 500,Or", cas + " : ses autres choix gardés", E.on);
     const trou = await p.evaluate(() => { const c = [...document.querySelectorAll(".m-mk-chips > *")].map(x => x.getBoundingClientRect()), d = c[c.length - 1], z = document.querySelector(".m-mk-chips").getBoundingClientRect(); return z.right - d.right; });
     ok(trou < 3, cas + " : pas de case vide au bout des pastilles", trou);
     const pers = await p.evaluate(() => [...document.querySelectorAll(".m-per-flot [data-per]")].map(x => x.dataset.per));

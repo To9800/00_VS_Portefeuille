@@ -28,7 +28,7 @@ const moi = { ok: true, version: 13, genere: "2027-01-02T10:00:00", majTexte: "C
     const ouvrir = async () => { await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForSelector("svg.m-mkc", { timeout: 15000 }); await p.waitForTimeout(500); };
     await ouvrir();
     const ordre = await p.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top, T = [...document.querySelectorAll(".m-mk-chips .m-mk-th")].map(x => x.textContent); return { o: y(".m-mk-chips") < y(".m-mk-panneau") && y(".m-mk-panneau") < y("svg.m-mkc"), T }; });
-    ok(ordre.o && ordre.T.join("|") === "Indices|Levier|Or, crypto", q + " : pastilles par thème, puis courbes, puis la carte", ordre);
+    ok(ordre.o && ordre.T.join("|") === "🌍Indices|⚡Levier|🪙Or, crypto", q + " : pastilles par thème, puis courbes, puis la carte", ordre);
     let avant = "";
     for (const k of ["jour", "1m", "6m", "1a"]) {
       await p.evaluate(k => { const x = document.querySelector('.m-per-flot [data-per="' + k + '"]'); if (x) x.click(); }, k); await p.waitForTimeout(350);
@@ -53,7 +53,7 @@ const moi = { ok: true, version: 13, genere: "2027-01-02T10:00:00", majTexte: "C
     await p.evaluate(() => document.querySelector("#m-mkc-f .lien").click()); ok(await p.evaluate(() => !document.querySelector("g.on") && !document.querySelector("#m-mkc-f svg")), q + " : ✕ Fermer revient à la phrase");
     const g = await p.evaluate(() => [...document.querySelectorAll("svg.m-mkc .gra text")].map(x => x.textContent)); ok(g.includes("0") && g.filter(x => / %$/.test(x)).length >= 3 && g.filter(x => /^[+−]/.test(x)).length >= 2, q + " : des échelles sur les deux axes", g);
     await p.evaluate(() => { const b = document.querySelector("[data-mk-plus]"); if (b && b.getAttribute("aria-expanded") === "false") b.click(); }); await p.waitForTimeout(300);
-    const par = await p.evaluate(() => { const o = {}; let k = ""; [...document.querySelector(".m-mk-chips").children].forEach(x => { if (x.matches(".m-mk-th")) k = x.textContent; else if (x.dataset.mkCache) (o[k] = o[k] || []).push(x.dataset.mkCache); }); return o; });
+    const par = await p.evaluate(() => { const o = {}; let k = ""; [...document.querySelector(".m-mk-chips").children].forEach(x => { if (x.matches(".m-mk-th")) k = x.textContent.replace(/^[^A-Z]+/, ""); else if (x.dataset.mkCache) (o[k] = o[k] || []).push(x.dataset.mkCache); }); return o; });
     ok((par.Indices || []).length === 9 && (par.Levier || []).length === 3 && (par["Or, crypto"] || []).length === 4, q + " : chaque marché dans son thème", par);
     ok(!err.length, q + " : 0 erreur JS", err); await ctx.close();
   }));

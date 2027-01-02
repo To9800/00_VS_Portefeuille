@@ -177,7 +177,7 @@ const PH_MOTS_OK = ["Si près… et rien du tout !", "0 point, mais quelle vue",
     await cap(p, "c8-classement-jeux" + suf);
     ok(tab && /📸 🥇 \+3, 🥈 \+1/.test(tab.leg), "barème du classement des jeux : 📸 🥇 +3, 🥈 +1", tab && tab.leg);
     // la vitrine : « prise par … » sur une ligne, juste sous la photo, cliquable
-    await p.evaluate(() => { PHOTO_CP = null; PHOTO_CP_T = 0; ouvrirVitrine("montrer"); }); await p.waitForSelector("#ph-cp .ph-cp-par-b", { timeout: 15000 }).catch(() => { });
+    await p.evaluate(() => { PHOTO_CP = null; PHOTO_CP_T = 0; ouvrirVitrine("collection"); }); await p.waitForSelector("#ph-cp .ph-cp-par-b", { timeout: 15000 }).catch(() => { });
     const V = await p.evaluate(() => { const b = document.querySelector("#ph-cp .ph-cp-par-b"); if (!b) return null; b.scrollIntoView({ block: "center" }); const im = b.closest(".ph-cp-it").querySelector(".ph-cadre").getBoundingClientRect(), r = b.getBoundingClientRect();
       return { t: b.textContent, h: r.height, sous: r.top >= im.bottom - 1 && r.top - im.bottom < 40, lh: parseFloat(getComputedStyle(b).lineHeight) }; });
     ok(V && /prise par Clément/.test(V.t) && V.h <= V.lh * 1.3 && V.sous, "vitrine" + suf + " : « 📸 prise par Clément » sur une ligne, juste sous la photo", V);

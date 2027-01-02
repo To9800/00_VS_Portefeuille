@@ -298,6 +298,18 @@ function calculer0(M, Y) {
   R.patrimoine.verse = verseEp === null ? null : verseB + verseEp;
   R.patrimoine.gain = R.patrimoine.verse === null ? null : R.patrimoine.variation - R.patrimoine.verse;
 
+  /* v25.03 (Kévin, 02/01/2027) : le % de TOUT l'argent, bourse et épargne ensemble, versements neutralisés (mois par mois, comme les livrets).
+     Seulement si chaque versement est connu ; jamais l'immobilier. */
+  R.global = null;
+  if (bo.total && ep.envs.length && verseEp !== null) {
+    const Es = [bo.total].concat(ep.envs), d0 = Es.map(e => e.d0).sort()[0], ds = [...new Set([d0].concat(ep.envs.flatMap(e => e.pts.map(x => x.d)), [dernier]))].filter(d => d >= d0 && d <= dernier).sort();
+    /* un compte suivi plus tard que les autres : son solde de départ entre comme un versement, pas comme un gain */
+    const entrees = Es.filter(e => e.d0 > d0 && e.v0 > 0.5).map(e => ({ d: e.d0, m: e.v0 })), vA = (e, d) => d < e.d0 ? 0 : reelA(e, d);
+    const G = { v0: 0, pts: ds.map(d => ({ d, v: Es.reduce((s, e) => s + vA(e, d), 0) })), flux: Es.flatMap(e => e.flux).concat(entrees) };
+    G.v0 = G.pts[0].v;
+    if (G.pts.length > 1) { indiceMensuel(G); perfIndice(G); if (num(G.pct)) R.global = { pct: G.pct }; }
+  }
+
   /* volet 2 : chaque enveloppe, classée par ce qu'elle a rapporté */
   /* mi-année : les intérêts des livrets ne tombent qu'au 31/12 → pas de « +0 € » trompeur, et leur taux officiel pour « Et si ? » */
   if (R.demi) ep.envs.forEach(e => { if (!(e.livret || e.modele === "taux") || e.taux) return; e.attente = Math.abs(e.gain || 0) < .005; const r = REGLEMENTES.find(x => x.re.test(e.nom)); if (r) e.bareme = r.bareme; });
@@ -419,11 +431,12 @@ function courbes(Ls, w, h) {   // Ls = [{ p: points, c: classe }]
 function htmlTuiles(R) {
   const P = R.patrimoine, b = R.bourse, verseOk = num(P.verse), gain = verseOk ? P.gain : P.bourse.gain, v = verseOk ? P.verse : P.bourse.verse, ep = R.envs.some(e => e.famille === "epargne");
   const perf = b && num(b.pct) ? '<div class="rcp-c"><span>Ma bourse</span><b class="rcp-g1 ' + signe(b.pct) + '">' + pct(b.pct) + "</b></div>" : "";
+  const tout = perf && R.global ? '<div class="rcp-c"><span>Bourse + épargne</span><b class="rcp-g1 ' + signe(R.global.pct) + '">' + pct(R.global.pct) + "</b></div>" : "";
   const g = '<div class="rcp-c"><span>' + (verseOk || !ep ? "Gagné" : "Gagné en bourse") + '</span><b class="rcp-g1 ' + signe(gain) + '">' + eur(gain, 0, true) + "</b></div>";
   /* le % et les € racontent deux choses : on ne l'explique que si l'écart saute aux yeux (v24.92, Théo : « +216 € » et « +5,5 % ») */
   const moyen = b ? (b.v0 + b.v1) / 2 : 0, attendu = b ? b.pct * moyen : 0;
   const mot = b && num(b.pct) && moyen > 50 && Math.abs(b.pct) > .005 && (b.gain * b.pct < 0 || Math.abs(b.gain) < Math.abs(attendu) * .6) ? '<p class="rcp-n">Le % part du premier jour. L\'argent versé plus tard a eu moins de temps pour gagner.</p>' : "";
-  return '<div class="rcp-g' + (perf ? "" : " un") + '">' + perf + g + "</div>" + mot + (verseOk ? htmlAnnee(P.debut, v, gain, P.fin) : "");
+  return '<div class="rcp-g' + (tout ? " trois" : perf ? "" : " un") + '">' + perf + tout + g + "</div>" + mot + (verseOk ? htmlAnnee(P.debut, v, gain, P.fin) : "");
 }
 /** l'année en 4 colonnes : au départ → versé (ou retiré) → gagné (ou perdu) → à la fin ; chaque colonne part d'où la précédente s'arrête */
 function htmlAnnee(deb, v, g, fin) {

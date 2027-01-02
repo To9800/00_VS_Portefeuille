@@ -18,7 +18,7 @@ async function page(b, opts) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: opts.sombre ? "dark" : "light" }), p = await ctx.newPage(), err = [];
   p.on("pageerror", e => err.push(e.message));
   await p.route("https://script.google.com/**", r => r.fulfill({ contentType: "application/json", body: JSON.stringify(/FAUXMOI/.test(r.request().url()) ? moi(opts.avec, opts.ano) : versus) }));
-  if (opts.nouvelle) await p.route(/version\.js\?t=/, r => r.fulfill({ contentType: "text/javascript", body: 'self.VERSUS_VERSION = { app: "99.0", date: "" };' }));
+  if (opts.nouvelle) await p.route(/version\.js\?t=/, async r => { if (opts.lente) await new Promise(z => setTimeout(z, 4000)); return r.fulfill({ contentType: "text/javascript", body: 'self.VERSUS_VERSION = { app: "99.0", date: "" };' }); });
   await p.addInitScript(() => { localStorage.setItem("versus.cle", "x"); localStorage.setItem("versus.q3dAffichette", "1"); localStorage.setItem("versus.tuto1", "1"); localStorage.setItem("versus.moi.api", "https://script.google.com/macros/s/FAUXMOI/exec"); localStorage.setItem("versus.moi.cle", "x"); localStorage.setItem("versus.etat", JSON.stringify({ ouverture: "moi-jour" })); });
   return { ctx, p, err };
 }
@@ -27,7 +27,7 @@ async function page(b, opts) {
   for (const sombre of [false, true]) {
     const tag = sombre ? " (sombre)" : " (clair)";
     for (const avec of [false, true]) {
-      const { ctx, p, err } = await page(b, { sombre, avec }); await p.goto("http://localhost:8771/index.html"); await p.waitForTimeout(3500);
+      const { ctx, p, err } = await page(b, { sombre, avec }); await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForTimeout(3500);
       await p.evaluate(() => document.querySelectorAll(".tuto, .bulle-portrait").forEach(x => x.remove()));
       const r = await p.evaluate(() => ({ att: !!document.querySelector("#v-moi .m-attente"), flaps: !!document.querySelector("#v-moi .m-flaps"), env: /mes enveloppes/i.test(document.querySelector("#v-moi").innerText),
         deb: [...document.querySelectorAll("#v-moi .m-attente *")].some(x => x.getBoundingClientRect().right > innerWidth + 1) }));
@@ -39,22 +39,22 @@ async function page(b, opts) {
     }
   }
   for (const [avec, ano, attendu, texte] of [[false, "retard", "rien", "sans ligne : l'alerte « relevé en retard » est masquée"], [false, "deux", "autre", "sans ligne : les AUTRES anomalies restent visibles"], [true, "retard", "retard", "avec lignes : l'alerte « relevé en retard » revient toute seule"]]) {
-    const { ctx, p, err } = await page(b, { avec, ano: ANO[ano] }); await p.goto("http://localhost:8771/index.html"); await p.waitForTimeout(3500);
+    const { ctx, p, err } = await page(b, { avec, ano: ANO[ano] }); await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForTimeout(3500);
     const n = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = window.Moi.notifications(); return d.innerText; });
     const ret = /Relevé automatique en retard/.test(n), autre = /ordre\(s\) sans montant/.test(n), carte = /Anomalie dans tes saisies/.test(n);
     ok(!err.length && (attendu === "rien" ? !carte : attendu === "autre" ? carte && autre && !ret : carte && ret), texte);
     await ctx.close();
   }
   { const { ctx, p } = await page(b, { avec: true, nouvelle: true }); let charges = 0; p.on("load", () => charges++);
-    await p.goto("http://localhost:8771/index.html"); await p.waitForTimeout(9000);
+    await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForTimeout(9000);
     ok(charges === 2, "nouvelle version en ligne : l'appli se recharge toute seule, une seule fois (" + charges + " chargements)");
-    const v = await p.evaluate(() => { ouvrirReglages(); return { vib: !!document.querySelector("[data-vibre-choix]"), txt: document.querySelector("#reglages").innerText }; });
+    const v = await p.evaluate(() => { ouvrirReglages(); return { vib: !!document.querySelector("[data-vibre-choix]"), txt: document.querySelector("#reglages").textContent }; });
     ok(!v.vib && !/Vibration/i.test(v.txt) && /Tester le son/.test(v.txt), "Réglages : plus de choix « Vibrations », bouton « Tester le son »");
     await ctx.close(); }
-  { const { ctx, p } = await page(b, { avec: true, nouvelle: true }); let charges = 0; p.on("load", () => charges++);
+  { const { ctx, p } = await page(b, { avec: true, nouvelle: true, lente: true }); let charges = 0; p.on("load", () => charges++);   // la réponse arrive APRÈS l'ouverture des réglages
     await p.addInitScript(() => { try { sessionStorage.setItem("versus.majAuto", "x"); } catch (e) {} });
-    await p.goto("http://localhost:8771/index.html"); await p.waitForTimeout(1500);
-    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(3000);
+    await p.goto("http://localhost:" + (process.env.PORT || 8771) + "/index.html"); await p.waitForTimeout(1500);
+    await p.evaluate(() => ouvrirReglages()); await p.waitForTimeout(7000);
     const band = await p.evaluate(() => { const x = document.querySelector("#maj-band"); return x && !x.hidden ? x.innerText : ""; });
     ok(charges === 1 && /99\.0 disponible/.test(band), "en pleine saisie / réglages ouverts : pas de rechargement, le bandeau « Mettre à jour » s'affiche");
     await ctx.close(); }

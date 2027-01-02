@@ -1204,7 +1204,7 @@ $("#moi-oublier").addEventListener("click", () => {
   /* 17/12/2026 (check-up de Moi) : toujours le vrai « oublier » de Moi (module chargé au besoin) ; sans réseau, le même ménage ici :
      tout ce qui est propre au fichier part, seuls restent les réglages d'affichage et les jours de visite */
   const secours = () => { try { Object.keys(localStorage).filter(k => /^versus\.moi\./.test(k) && !/^versus\.moi\.(pref|jours|nuit|million|levier\.plie|recapVu)$/.test(k)).forEach(k => stock.del(k));
-    const p = JSON.parse(stock.get("versus.moi.pref") || "{}"); delete p.proj; delete p.compte; delete p.mkVis; delete p.euroM; stock.set("versus.moi.pref", JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } fini(); };
+    const p = JSON.parse(stock.get("versus.moi.pref") || "{}"); delete p.proj; delete p.compte; delete p.mkVis; delete p.mkEnv; delete p.euroM; stock.set("versus.moi.pref", JSON.stringify(p)); } catch (e) { /* stockage indisponible */ } fini(); };
   chargerModuleMoi(() => { try { window.Moi.oublier(); } catch (e) { secours(); return; } fini(); }, secours);
 });
 $("#fermer-reglages").addEventListener("click", () => { $("#reglages").hidden = true; });

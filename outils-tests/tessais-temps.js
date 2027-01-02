@@ -137,6 +137,11 @@ const duel = p => p.evaluate(() => Object.fromEntries([...document.querySelector
       await clic(p, '[data-jxc-p="202701"]');
       const A1 = await ach(p);
       ok(A1 && A1.l[0].v === "🔁 62 ⏱️ 1 h 12" && /janv/.test(await p.evaluate(() => document.querySelector(".jxc-ach h4").innerText)), "l'acharnement suit le sélecteur (janv.)" + tag, A1);
+      /* v25.02 (Théo, 02/01/2027) : temps approché « ≈ » (parties d'avant le serveur V224), et les barres ne touchent plus les portraits */
+      const X = await p.evaluate(() => { const O = jxsEssTps; window.jxsEssTps = s => Object.assign(O(s), { est: { "Kévin": 1 } }); const z = document.querySelector("#v-trophees .jx-stats"); jxPatch(z, htmlJeuxOnglet()); window.jxsEssTps = O;
+        return [...document.querySelectorAll(".jxc-achl li")].map(l => { const a = l.querySelector(".jxc-av").getBoundingClientRect(), b = l.querySelector(".jxc-achb").getBoundingClientRect(), v = l.querySelector(".jxc-achv"); return { n: l.querySelector(".jxc-nj").firstChild.textContent.trim(), trou: Math.round(b.left - a.right), t: v.textContent, d: v.scrollWidth - v.clientWidth }; }); });
+      ok(X.every(x => x.trou >= 9 && x.d <= 0) && /≈\s1\sh\s11/.test(X.find(x => x.n === "Kévin").t) && !/≈/.test(X.find(x => x.n === "Théo").t), "portraits et barres écartés (au moins 9 px), « ≈ » seulement si le temps est approché" + tag, X);
+      await p.evaluate(() => { document.querySelectorAll(".revel, .regles, .nvs, .tuto, .nv-bulle").forEach(x => x.remove()); const b = [...document.querySelectorAll("button")].find(x => /^Compris/.test(x.textContent.trim())); if (b) b.click(); document.querySelector(".jxc-ach").scrollIntoView({ block: "center" }); }); await p.waitForTimeout(1900); await p.locator(".jxc-ach").screenshot({ path: path.join(DOSS, "acharnement-2027" + (sombre ? "-sombre" : "-clair") + ".png") });
       await clic(p, '[data-jxc-p="saison"]');
       await clic(p, '[data-jxc-cel="Théo|Nicolas"]');
       const D2 = await duel(p);

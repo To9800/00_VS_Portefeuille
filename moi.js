@@ -668,7 +668,14 @@ function injecterStyle() {
 .moi #m-mkc-f p { margin: 6px 2px 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .moi #m-mkc-f p b { color: var(--ink); }
 .moi .m-mkc-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 4px 2px 6px; font-size: 15px; } .moi .m-mkc-l small, .moi .m-mkc-k { color: var(--ink-2); font-size: 12.5px; } .moi .m-mkc-l .lien { margin-left: auto; min-height: 36px; }
 .moi .m-mkc-k i { display: inline-block; width: 14px; height: 3px; margin: 0 5px 0 10px; border-radius: 2px; vertical-align: middle; }
-.moi .m-mkc-b { margin-top: 12px; } .moi .m-mk-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; width: 100%; margin: 6px 0 0; font: 700 13px/1.2 var(--f-text); color: var(--ink-2); } .moi .m-mk-th i { width: 9px; height: 9px; border-radius: 50%; } .moi .m-mk-th .f1 { background: var(--mk1); } .moi .m-mk-th .f2 { background: var(--mk2); } .moi .m-mk-th .f3 { background: var(--mk3); }
+.moi .m-mkc-b { margin-top: 12px; } .moi .m-mk-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 3px; --tc: var(--mk1); } .moi .m-mk-th.f2 { --tc: var(--mk2); } .moi .m-mk-th.f3 { --tc: var(--mk3); }   /* v25.04 (Théo) : sections affirmées, au milieu, une icône chacune */
+.moi .m-mk-th::before, .moi .m-mk-th::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--tc); opacity: .55; }
+.moi .m-mk-th span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 14px; border-radius: 999px; font: 800 15px/1.2 var(--f-text); color: var(--ink); background: color-mix(in srgb, var(--tc) 20%, var(--panel)); border: 1px solid var(--tc); } .moi .m-mk-th i { font-style: normal; }
+.moi .m-mk-envs { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; } .moi .m-mkc-b .m-mk-envs { margin: 8px 0 2px; }
+.moi .m-mk .m-mk-envs .chip { display: grid; justify-content: center; justify-items: center; gap: 4px; min-width: 0; min-height: 44px; padding: 5px 3px; border-radius: 10px; font-size: 12.5px; -webkit-user-select: none; user-select: none; } .moi .m-mk .m-mk-envs .chip span { display: inline-flex; align-items: center; gap: 5px; overflow: visible; }
+.moi .m-mk .m-mk-envs .chip i { width: 9px; height: 9px; border-radius: 3px; background: var(--mkc); box-sizing: border-box; } .moi .m-mk .m-mk-envs .chip b { font: 600 12px/1 var(--f-num); font-variant-numeric: tabular-nums; }
+.moi .m-mk .m-mk-envs .chip.on { color: var(--ink); border-color: var(--mkc); background: color-mix(in srgb, var(--mkc) 16%, var(--panel)); } .moi .m-mk .m-mk-envs .chip[aria-pressed="false"] { color: var(--ink-2); background: none; border-style: dashed; } .moi .m-mk .m-mk-envs .chip[aria-pressed="false"] i { background: none; border: 1.5px solid var(--mkc); }
+.moi .m-mk .m-mkc .f4 circle:not(.t) { fill: var(--panel); stroke: var(--ink); stroke-width: 3; } .moi .m-mkc .f4 text { font-weight: 700; fill: var(--ink); } .moi .m-mkc-g span { white-space: nowrap; } .moi .m-mkc-g span i { display: inline-block; margin-left: 10px !important; } .moi .m-mkc .tr { stroke: var(--ink); stroke-width: 1.5; opacity: 1; } .moi .m-mkc-g .f4 { box-sizing: border-box; border: 2.5px solid var(--ink); }   /* mes enveloppes : un rond creux (pas une 4e couleur, trop proche du bleu pour un daltonien) */
 .m-mkc .gra line { stroke: var(--ink-3); stroke-width: 1; opacity: .22 !important; } .m-mkc .gra text { font-size: 11.5px !important; } .m-mkc g text { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 .moi .m-mk-chips .chip.avec-vo span:not(.nv-vo) { flex: 1 1 0; white-space: normal; }   /* v25.02 : un nom long passe sur deux lignes, son % reste à droite */
 /* v21.40 · la punaise 📌 de chaque onglet : grise et penchée = pas épinglé ; en couleur et droite = s'ouvre toujours déplié */
@@ -2555,10 +2562,12 @@ function habillerFolle(v) {
     h += '<i style="left:' + (3 + r * 94).toFixed(1) + "%;" + (monte || tombe ? "" : "top:" + (4 + r2 * 80).toFixed(1) + "%;") + "--d:" + (monte ? 7 + r2 * 6 : tombe ? 1.4 + r2 * .8 : 3 + r2 * 3).toFixed(2) + "s;--r:" + (-(r2 * 12)).toFixed(2) + "s;--s:" + (2 + r * 2.5).toFixed(1) + "px;--c:" + COUL[i % COUL.length] + '"></i>'; }
   a.innerHTML = h; v.prepend(a);
 }
+let LIVEK = {};   // v25.04 : la même, par enveloppe (pea, av, cto, cr)
 let LIVEJ = null;   // lot 63 : la variation en direct de la carte « Jour » (pour le dernier point de « Mon portefeuille »)
 function htmlJour() {
   const cinq = periodeJ();
-  { const s = M.synthese || {}; LIVEJ = !seanceProposee() && ok(s.jourPct) && Math.abs(s.jourPct) > 1e-9 ? s.jourPct : null; }
+  { const s = M.synthese || {}; LIVEJ = !seanceProposee() && ok(s.jourPct) && Math.abs(s.jourPct) > 1e-9 ? s.jourPct : null;
+    LIVEK = {}; if (!seanceProposee()) comptesStats().forEach(c => { const g = (M.groupes || []).find(x => x.env === c.nom), v = g && (g.total || {}).pct; if (ok(v) && Math.abs(v) > 1e-9) LIVEK[c.k] = v; }); }
   CINQ = cinq === "5j" ? joursCinq() : null; VUEJ = cinq || "jour";
   if (!cinq && !modeSeance()) return htmlJourBase();
   const m0 = M; M = mSeance(m0, cinq);
@@ -3921,7 +3930,7 @@ function mkVisibles(noms) {
   const d = MK_DEFAUT.filter(n => noms.includes(n)); return new Set(d.length ? d : noms.slice(0, 4));
 }
 function mkBasculer(nom, noms) { const s = new Set(mkVisibles(noms)); if (s.has(nom)) s.delete(nom); else s.add(nom); mkTemp = null; PREF.mkVis = noms.filter(n => s.has(n)); garderPref(); }
-function mkParDefaut() { return !mkTemp && !Array.isArray(PREF.mkVis); }
+function mkParDefaut() { return !mkTemp && !Array.isArray(PREF.mkVis) && !envsVus().length; }
 function marchesMoi() { const Dv = dVersus(); const m = Dv && Dv.marchesMoi; if (!(m && (m.jour || []).length)) return null;
   // v17.49 (Théo) : l'or en deux cases côte à côte, « Or non couvert » puis « Or couvert € » (sa variation vient des clôtures, comme le ×3)
   const i = m.jour.findIndex(x => x.nom === "Or");
@@ -4029,13 +4038,16 @@ function txtBase(d0, per, hebdo) {
    v25.02 (Théo) : des échelles, et la carte passe APRÈS les pastilles (rangées par thème) et les courbes. */
 let mkPt = null;
 /** les thèmes, les mêmes que les couleurs de la carte : 1 indices, 2 levier, 3 or et crypto */
-const THEMES_MK = [["Indices", 1], ["Levier", 2], ["Or, crypto", 3]], themeMk = nom => /×/.test(nom) ? 2 : /^Or/.test(nom) || CRYPTO_MK.includes(nom) ? 3 : 1;
+const THEMES_MK = [["Indices", 1, "🌍"], ["Levier", 2, "⚡"], ["Or, crypto", 3, "🪙"]], themeMk = nom => /×/.test(nom) ? 2 : /^Or/.test(nom) || CRYPTO_MK.includes(nom) ? 3 : 1;
 const COURTS_MKC = { "Or": "Or", "MSCI Monde": "Monde", "MSCI ACWI": "ACWI", "Euro Stoxx 50": "Euro Stoxx" };   // noms courts sur la carte seulement
+/* v25.04 (question de Théo : « tu les classes comment ? ») : les Indices du plus large au plus précis : monde entier, États-Unis, Europe, émergents. Levier et Or, crypto : ordre d'avant, gardé. */
+const ORDRE_IDX = ["MSCI ACWI", "MSCI Monde", "S&P 500", "Nasdaq-100", "Semi-conducteurs", "Stoxx 600", "Euro Stoxx 50", "CAC 40", "Émergents"], rangIdx = nom => { const i = ORDRE_IDX.indexOf(nom); return i < 0 ? 99 : i; };
 function ptsCarteMk() {
   const m = marchesMoi(), per = PERIODES_J[VUEJ] ? VUEJ : null; if (!m) return [];
   const L = m.jour.map(x => { const r = varMk(x, per), v = volMk(x.nom, "1a"); return { nom: x.nom, lab: NOMS_MK[x.nom] || x.nom, c: COURTS_MKC[x.nom], g: r.v, vol: v && ok(v.v) ? v.v : null, f: themeMk(x.nom) }; });
   const pm = (M.synthese || {}).jourPct, vm = volPortefeuille("1a");
   if (ok(pm) && vm && ok(vm.v)) L.push({ nom: NOM_MOI, lab: "Moi", g: pm, vol: vm.v, f: 0 });
+  envsVus().forEach(c => { const g = varEnvMk(c), v = choixRisque(c, "1a").moiVol; if (ok(g) && v > 0) L.push({ nom: "env-" + c.k, lab: c.lab, g, vol: v, f: 4, env: c }); });   // v25.04
   return L.filter(x => ok(x.g) && ok(x.vol) && x.vol > 0);
 }
 function svgCarteMk(L, bouge, haut, bas) {   // bouge, haut, bas : les mots du récap annuel (js/moi-recap.js), qui y pose aussi mes enveloppes (f: 4)
@@ -4053,12 +4065,15 @@ function svgCarteMk(L, bouge, haut, bas) {   // bouge, haut, bas : les mots du r
   const gys = gradue([0].concat([1, -1, .5, -.5, 2, -2, .2, -.2, .1, -.1, .05, -.05, .02, -.02, .01, -.01, .005, -.005, .002, -.002, .001, -.001]), Y, L.map(p => p.g).concat(0), 30), gxs = gradue([.1, .2, .5, 1, .3, .15, .05, .02, .01, 2], X, L.map(p => p.vol), 34);
   /* étiquettes : la première place libre (droite, gauche, dessous, dessus…) ; aucune place → pas d'étiquette, le point se touche quand même */
   const pris = P.map(p => [p.x - p.r - 1, p.y - p.r - 1, p.x + p.r + 1, p.y + p.r + 1]).concat([[0, 0, 90, 18], [0, H - 34, W, H]]);
+  const gros = p => !p.f || p.f === 4;
   const rang = p => !p.f ? -2 : p.f === 4 ? -1 : PRIO_MK.includes(p.nom) ? PRIO_MK.indexOf(p.nom) : 50;
   P.slice().sort((a, b) => rang(a) - rang(b)).forEach(p => {
-    const h = p.f ? 17 : 21, n = p.c || p.lab, w = n.length * (p.f ? 7.1 : 10) + 2, d = p.r + 4;
-    for (const [lx, ly, an] of [[d, 0, "start"], [-d, 0, "end"], [0, d + 7, "middle"], [0, -d - 6, "middle"], [d - 2, 11, "start"], [d - 2, -11, "start"], [2 - d, 11, "end"], [2 - d, -11, "end"]]) {
+    const h = p.f ? 17 : 21, n = p.c || p.lab, w = n.length * (p.f === 4 ? 7.8 : p.f ? 7.4 : 10) + 4, d = p.r + 4;
+    for (const [lx, ly, an] of [[d, 0, "start"], [-d, 0, "end"], [0, d + 7, "middle"], [0, -d - 6, "middle"], [d - 2, 11, "start"], [d - 2, -11, "start"], [2 - d, 11, "end"], [2 - d, -11, "end"]].concat(!p.f || p.f === 4 ? [[d + 6, 18, "start"], [d + 6, -18, "start"], [-d - 6, 18, "end"], [-d - 6, -18, "end"], [0, d + 24, "middle"], [0, -d - 24, "middle"], [-d - 16, 30, "end"], [d + 16, 30, "start"], [-d - 16, -30, "end"], [d + 16, -30, "start"], [0, 50, "middle"], [0, -50, "middle"]] : [])) {
       const gx = p.x + lx - (an === "end" ? w : an === "middle" ? w / 2 : 0), b = [gx, p.y + ly - h / 2, gx + w, p.y + ly + h / 2];
       if (b[0] < G - 4 || b[2] > W - 2 || b[1] < 2 || pris.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
+      if (gros(p)) { const loin = q => Math.hypot(Math.max(b[0] - q.x, 0, q.x - b[2]), Math.max(b[1] - q.y, 0, q.y - b[3])) - q.r, moi = loin(p); if (P.some(q => q !== p && gros(q) && loin(q) < moi + 3)) continue;   // v25.04 : jamais un nom plus près du rond d'un autre
+        if (moi > 9) { const cx = clampMk(p.x, b[0], b[2]), cy = clampMk(p.y, b[1] + 3, b[3] - 3), k = p.r / Math.hypot(cx - p.x, cy - p.y); p.t = [p.x + (cx - p.x) * k, p.y + (cy - p.y) * k, cx, cy]; } }   // écarté : un petit trait le relie à son rond
       pris.push(b); p.l = [p.x + lx, p.y + ly + (p.f ? 4.5 : 5.5), an]; break; }
   });
   const z = Y(0).toFixed(1);
@@ -4066,14 +4081,14 @@ function svgCarteMk(L, bouge, haut, bas) {   // bouge, haut, bas : les mots du r
     '<g class="gra" aria-hidden="true">' + gys.filter(g => g[0]).map(g => '<line x1="' + G + '" x2="' + (W - 6) + '" y1="' + g[1].toFixed(1) + '" y2="' + g[1].toFixed(1) + '"/>').join("") + gxs.map(g => '<line x1="' + g[1].toFixed(1) + '" x2="' + g[1].toFixed(1) + '" y1="' + HT + '" y2="' + (H - 36) + '"/>').join("") +
       gys.map(g => '<text x="' + (G - 4) + '" y="' + (g[1] + 4).toFixed(1) + '" text-anchor="end">' + ecrit(g[0]) + "</text>").join("") + gxs.map(g => '<text x="' + g[1].toFixed(1) + '" y="' + (H - 23) + '" text-anchor="middle">' + Math.round(g[0] * 100) + " %</text>").join("") + "</g>" +
     '<line x1="' + G + '" x2="' + (W - 6) + '" y1="' + z + '" y2="' + z + '"/><text x="6" y="15">▲ ' + (haut || "gagne") + ' (%)</text><text x="6" y="' + (H - 5) + '">▼ ' + (bas || "perd") + '</text><text x="' + (W - 6) + '" y="' + (H - 5) + '" text-anchor="end">' + (bouge || "bouge beaucoup (sur 1 an) ►") + "</text>" +
-    P.sort((a, b) => b.f - a.f).map(p => '<g class="f' + p.f + '" data-mk-pt="' + esc(p.nom) + '" tabindex="0" role="button" aria-label="' + esc(p.lab + " " + pct(p.g) + ", volatilité " + pct(p.vol, 0, false)) + '"><circle class="t" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="15"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '"/>' +
+    P.sort((a, b) => b.f - a.f).map(p => '<g class="f' + p.f + '" data-mk-pt="' + esc(p.nom) + '" tabindex="0" role="button" aria-label="' + esc(p.lab + " " + pct(p.g) + ", volatilité " + pct(p.vol, 0, false)) + '">' + (p.t ? '<line class="tr" x1="' + p.t[0].toFixed(1) + '" y1="' + p.t[1].toFixed(1) + '" x2="' + p.t[2].toFixed(1) + '" y2="' + p.t[3].toFixed(1) + '"/>' : "") + '<circle class="t" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="15"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '"/>' +
       (p.l ? '<text x="' + p.l[0].toFixed(1) + '" y="' + p.l[1].toFixed(1) + '" text-anchor="' + p.l[2] + '">' + esc(p.c || p.lab) + "</text>" : "") + "</g>").join("") + "</svg>";
 }
 function ficheCarteMk(L) {
   const moi = L.find(p => !p.f), sp = L.find(p => p.nom === "S&P 500"), p = mkPt && L.find(q => q.nom === mkPt);
   if (p) {
-    const m = marchesMoi(), per = perCourbe(), f = p.f ? fenMk(m.jour.find(x => x.nom === p.nom), per) : null, fm = fenMoi(per), C = [];
-    if (f) C.push({ nom: p.nom, d: f.d, v: f.v, c: "var(--mk" + p.f + ")", w: 2.4 }); if (fm) C.push({ nom: NOM_MOI, d: fm.d, v: fm.v, c: "var(--ink)", w: 2.2 });
+    const m = marchesMoi(), per = perCourbe(), f = p.env ? fenMoi(per, p.env) : p.f ? fenMk(m.jour.find(x => x.nom === p.nom), per) : null, fm = fenMoi(per), C = [];
+    if (f) C.push({ nom: p.env ? p.lab : p.nom, d: f.d, v: f.v, c: "var(--mk" + p.f + ")", w: 2.4 }); if (fm) C.push({ nom: NOM_MOI, d: fm.d, v: fm.v, c: "var(--ink)", w: 2.2 });
     return '<div class="m-mkc-l"><b>' + esc(p.lab) + '</b><b class="' + sens(p.g) + '">' + pct(p.g, PERIODES_J[VUEJ] ? 1 : 2) + "</b><small>volatilité " + pct(p.vol, 0, false) + '</small><button type="button" class="lien" data-mk-pt="">✕ Fermer</button></div>' +
       (C.length ? courbesSVG(C, true, per) + (p.f && fm && f ? '<small class="m-mkc-k"><i style="background:var(--mk' + p.f + ')"></i>' + esc(p.lab) + '<i style="background:var(--ink)"></i>Moi</small>' : "") : "");
   }
@@ -4084,7 +4099,7 @@ function ficheCarteMk(L) {
 }
 function htmlCarteMk() {
   const L = ptsCarteMk(); if (L.filter(p => p.f).length < 3) return "";
-  return '<div class="m-mkc-b"><p class="m-mkc-g"><i class="f1"></i>Indices<i class="f2"></i>Levier<i class="f3"></i>Or, crypto</p>' + svgCarteMk(L) + '<div id="m-mkc-f">' + ficheCarteMk(L) + "</div></div>";
+  return '<div class="m-mkc-b"><p class="m-mkc-g"><i class="f1"></i>Indices<i class="f2"></i>Levier<i class="f3"></i>Or, crypto' + (L.some(p => p.f === 4) ? '<span><i class="f4"></i>Enveloppes</span>' : "") + "</p>" + chipsEnvMk() + svgCarteMk(L) + '<div id="m-mkc-f">' + ficheCarteMk(L) + "</div></div>";
 }
 function brancherCarteMk(z) {
   const b = z.querySelector(".m-mkc-b");
@@ -4113,23 +4128,35 @@ function htmlMarches() {
   const noms = m.series.map(x => x.nom), S = mkVisibles(noms), fm = fenMoi(perCourbe()), pm = (M.synthese || {}).jourPct;   // lot 63 : le % de la carte du haut, pour la même période
   const moi = fm ? '<button type="button" class="chip m-mk-moi' + (moiVisible() ? " on" : "") + '" data-mk-moi="1" aria-pressed="' + moiVisible() + '" style="--mkc:var(--ink)"><i></i><span>' + NOM_MOI + '</span><b class="' + sens(pm) + '">' + (ok(pm) ? pct(pm, per && per !== "5j" ? 1 : 2) : "—") + "</b></button>" : "";
   return '<div class="m-mk"><div class="m-mk-t"><h2 class="sec">Marchés <small>' + sous + "</small></h2></div>" +
-    '<div class="m-mk-chips" role="group" aria-label="Marchés : touche pour afficher ou masquer la courbe, toucher long pour la courbe seule">' + moi + THEMES_MK.map(([titre, f]) => { const c = m.jour.map((x, i) => { if (themeMk(x.nom) !== f) return ""; const r = vs[i], k = noms.indexOf(x.nom), on = S.has(x.nom);
+    '<div class="m-mk-chips" role="group" aria-label="Marchés : touche pour afficher ou masquer la courbe, toucher long pour la courbe seule">' + moi + chipsEnvMk() + THEMES_MK.map(([titre, f, ico]) => { const c = m.jour.map((x, i) => [x, i]).sort((a, b) => f === 1 ? rangIdx(a[0].nom) - rangIdx(b[0].nom) || a[1] - b[1] : a[1] - b[1]).map(([x, i]) => { if (themeMk(x.nom) !== f) return ""; const r = vs[i], k = noms.indexOf(x.nom), on = S.has(x.nom);
       if (PREF.mkTout !== true && !PRIO_MK.includes(x.nom) && !on) return "";   // v20.35 : rangé derrière « + N autres »
       const vk = volMk(x.nom);
-      return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).filter(Boolean); if (c.length % 2) c[c.length - 1] = c[c.length - 1].replace('class="chip', 'class="chip seul'); return c.length ? '<p class="m-mk-th"><i class="f' + f + '"></i>' + titre + "</p>" + c.join("") : ""; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
+      return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).filter(Boolean); if (c.length % 2) c[c.length - 1] = c[c.length - 1].replace('class="chip', 'class="chip seul'); return c.length ? '<p class="m-mk-th f' + f + '"><span><i aria-hidden="true">' + ico + "</i>" + titre + "</span></p>" + c.join("") : ""; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
     '<div class="m-mk-panneau" id="m-mk-panneau">' + panneauMarche() + "</div>" + carte + "</div>";
 }
 /** lot 63 (Théo) : « Mon portefeuille » dans les courbes : l'indice de l'historique (versements neutralisés), mêmes bornes que les marchés ;
     en séance, son dernier point = la variation du jour de la carte du haut. → { d: [aaaammjj], v } ou null */
 const NOM_MOI = "Mon portefeuille";
-function fenMoi(per) {
-  const h = M && !M.simple && M.historique, cols = h && h.cols || [], rows = h && h.rows || [], ki = cols.indexOf("ip"); if (ki < 0 || rows.length < 2) return null;
+/* v25.04 (Théo, 02/01/2027 : « cliquer le truc global et les différentes enveloppes séparément ») · mes enveloppes dans les courbes et sur la carte :
+   même calcul que « Mon portefeuille » (versements neutralisés), avec l'indice de l'enveloppe. Le choix reste sur l'appareil (PREF.mkEnv) ; en tirets sur les courbes. */
+const LIB_ENV = { pea: "PEA", av: "AV", cto: "CTO", cr: "Crypto" };
+function envsMk() { const h = M && !M.simple && M.historique; if (!h || !h.cols) return []; const gs = (M.groupes || []).map(g => g.env), l = comptesStats().filter(c => h.cols.includes(c.k) && rowsS(c).length > 1);
+  return l.length < 2 ? [] : l.map(c => Object.assign({ c: "var(--e" + ((Math.max(0, gs.indexOf(c.nom)) % 5) + 1) + ")", lab: LIB_ENV[c.k] }, c)); }
+function envsVus() { const S = Array.isArray(PREF.mkEnv) ? PREF.mkEnv : []; return envsMk().filter(c => S.includes(c.k)); }
+/** le % d'une enveloppe : la séance (comme « Mes enveloppes ») en « Jour », sinon le bout de sa courbe */
+function varEnvMk(c) { const per = PERIODES_J[VUEJ] ? VUEJ : null; if (!per) { const g = (M.groupes || []).find(x => x.env === c.nom); return g && ok((g.total || {}).pct) ? g.total.pct : null; }
+  const f = fenMoi(per, c); return f ? f.v[f.v.length - 1] / f.v[0] - 1 : null; }
+function chipsEnvMk() { const S = new Set(envsVus().map(c => c.k)), per = PERIODES_J[VUEJ] ? VUEJ : null, l = envsMk(); if (!l.length) return "";
+  return '<div class="m-mk-envs" role="group" aria-label="Mes enveloppes : touche pour afficher ou masquer">' + l.map(c => { const v = varEnvMk(c), on = S.has(c.k);
+    return '<button type="button" class="chip' + (on ? " on" : "") + '" data-mk-env="' + c.k + '" aria-pressed="' + on + '" aria-label="' + esc(c.lib + (ok(v) ? " " + pct(v) : "")) + '" style="--mkc:' + c.c + '"><span><i></i>' + c.lab + '</span><b class="' + sens(v) + '">' + (ok(v) ? pct(v, per && per !== "5j" ? 1 : 2) : "—") + "</b></button>"; }).join("") + "</div>"; }
+function fenMoi(per, cpt) {
+  const h = M && !M.simple && M.historique, cols = h && h.cols || [], rows = cpt ? rowsS(cpt) : h && h.rows || [], ki = cols.indexOf(cpt ? cpt.k : "ip"), LV = cpt ? (LIVEK[cpt.k] === undefined ? null : LIVEK[cpt.k]) : LIVEJ; if (ki < 0 || rows.length < 2) return null;
   const c = { d: [], v: [] }; rows.forEach((r, i) => { if (!(r[ki] > 0)) return; if (c.v.length && r[ki] === c.v[c.v.length - 1] && i < rows.length - 1) return; c.d.push(+r[0]); c.v.push(r[ki]); });   // une valeur par séance
   const auj = +isoJour(new Date()).replace(/-/g, ""), n = c.v.length;
   /* v21.14 (Théo, 26/11, fichier de Kévin) : le point « en direct » (dernier point × variation du jour) seulement si le dernier point de
      l'historique est la séance d'avant (≤ 4 jours : week-end, férié). Sinon (historique mensuel), on ne collait que la variation du jour
      au relevé du mois dernier : la courbe oubliait tout le mois. */
-  const direct = LIVEJ !== null && n && c.d[n - 1] < auj && (dateNum(auj) - dateNum(c.d[n - 1])) / 864e5 <= 4;
+  const direct = LV !== null && n && c.d[n - 1] < auj && (dateNum(auj) - dateNum(c.d[n - 1])) / 864e5 <= 4;
   const fin = direct ? dateNum(auj) : dateNum(c.d[n - 1]), num = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
   let i0 = -1;
   if (per === "5j") { i0 = Math.max(0, n - 1 - (direct ? 4 : 5));
@@ -4145,7 +4172,7 @@ function fenMoi(per) {
   let d = c.d.slice(i0), v = c.v.slice(i0);
   if (per === "1a" || per === "tout") { const sem = k => { const t = dateNum(k); t.setDate(t.getDate() + ((5 - t.getDay() + 7) % 7)); return isoJour(t); };
     const g = d.map((k, i) => i === 0 || i === d.length - 1 || sem(k) !== sem(d[i + 1])); d = d.filter((k, i) => g[i]); v = v.filter((k, i) => g[i]); }
-  if (direct) { d.push(auj); v.push(v[v.length - 1] * (1 + LIVEJ)); }
+  if (direct) { d.push(auj); v.push(v[v.length - 1] * (1 + LV)); }
   return d.length > 1 ? { d, v } : null;
 }
 function moiVisible() { return PREF.mkMoi !== false; }   // affichée par défaut, masquable comme les autres
@@ -4168,7 +4195,7 @@ function courbesSVG(lignes, base100, per, zoom) {   // v21.34 : zoom = { ta, tb,
   const traits = pts.map((p, k) => { const xy = p.map((v, i) => [X(ts[k][i]), Y(v)]), L = lignes[k], dd = peu ? "M" + xy.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") : lisse(xy);
     const st = c => /^var\(/.test(c) ? ' style="stroke:' + c + '"' : ' stroke="' + c + '"';   // lot 63 : une couleur du thème (var(--ink)) passe par style
     return (L.halo ? '<path fill="none"' + st(L.halo) + ' stroke-opacity=".35" stroke-width="' + ((L.w || 2.2) + 4) + '" stroke-linejoin="round" stroke-linecap="round" d="' + dd + '"/>' : "") +
-      '<path fill="none"' + st(L.c) + ' stroke-width="' + (L.w || (lignes.length > 1 ? 1.6 : 2.2)) + '" stroke-linejoin="round" stroke-linecap="round" d="' + dd + '"/>' +
+      '<path fill="none"' + st(L.c) + (L.dash ? ' stroke-dasharray="' + L.dash + '"' : "") + ' stroke-width="' + (L.w || (lignes.length > 1 ? 1.6 : 2.2)) + '" stroke-linejoin="round" stroke-linecap="round" d="' + dd + '"/>' +
       (peu && lignes.length === 1 ? xy.map(q => '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.4" fill="' + lignes[k].c + '"/>').join("") : ""); }).join("");
   // v21.34 (Théo, 01/12) : courbe interactive : au doigt ou au survol, la date et la valeur de chaque courbe ; à la souris, molette = zoom, glisser = se déplacer, double-clic = tout
   Object.keys(CMK).forEach(k => { if (k !== "n" && !document.querySelector('svg[data-cmk="' + k + '"]')) delete CMK[k]; });   // les courbes qui ne sont plus à l'écran
@@ -4187,13 +4214,14 @@ function panneauMarche() {
     const rang = nom => { const i = m.jour.findIndex(x => x.nom === nom); return i < 0 ? 99 : i; };
     const lignes = m.series.map((x, i) => Object.assign({ nom: x.nom, c: COUL_MK[i % COUL_MK.length], i }, fenMk(cas(x.nom), per) || { d: null, v: [] })).sort((a, b) => rang(a.nom) - rang(b.nom) || a.i - b.i);
     const S = mkVisibles(lignes.map(l => l.nom)), vis = lignes.filter(l => S.has(l.nom) && l.d), fm = moiVisible() ? fenMoi(per) : null;
+    envsVus().forEach(c => { const f = fenMoi(per, c); if (f) vis.push({ nom: c.lab, d: f.d, v: f.v, c: c.c, w: 2.2, dash: "6 4" }); });
     if (fm) vis.push({ nom: NOM_MOI, d: fm.d, v: fm.v, c: "var(--ink)", w: 2.6, halo: couleurMoi() });   // lot 63 : toujours au premier plan (dessinée en dernier)
     const d0 = debut(vis.length ? vis : lignes.filter(l => l.d)), dm = per === "tout" && fm ? fm.d[0] : null, dmk = per === "tout" ? debut(vis.filter(l => l.nom !== NOM_MOI)) : null;
     const autre = !mkParDefaut() ? '<button class="lien" type="button" data-mk-defaut="1">Revenir aux courbes de base</button>' : "";
     const cinqJ = per === "5j" && !PERIODES_J[VUEJ] && vis.length ? '<p class="info m-mk-5j">Courbe : les 5 dernières séances</p>' : "";   // v24.89 : en « Jour », la tuile = une séance, la courbe = 5
     return cinqJ + (vis.length ? courbesSVG(vis, true, per) || '<p class="info">Pas encore assez d\'historique pour cette période.</p>' : '<p class="info m-mk-rien">Aucune courbe : touche une pastille pour l\'afficher.</p>') +
       savoir('<p class="info m-mk-base">' + (d0 ? txtBase(d0, per, lignes.some(l => l.hebdo)) + ". " : "") + (dm && dmk && dmk > dm ? "Les marchés n'ont pas d'historique avant le " + frDate(isoN(dmk)) + " : leurs courbes partent de là. " : "") + "ETF en euros (Or couvert ≈ GLD, Nasdaq ×3 ≈ TQQQ). " + (m.jour.some(x => volMk(x.nom)) ? (() => { const vs2 = m.jour.map(x => volMk(x.nom)).filter(Boolean), p = VOL_PER[perPastille()][0];
-        return "Vol. = volatilité " + (/^depuis/.test(p) ? p : "sur " + p) + " (🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %" + (vs2.some(x => x.trop) ? " · — trop court" : vs2.some(x => x.court) ? " · indicatif sous 60 séances" : "") + "). "; })() : "") + "Toucher long : un marché seul.</p>", "m-mk-sav") + (autre ? '<p class="info">' + autre + "</p>" : "");
+        return "Vol. = volatilité " + (/^depuis/.test(p) ? p : "sur " + p) + " (🟢 moins de 15 % · 🟠 15 à 30 % · 🔴 plus de 30 %" + (vs2.some(x => x.trop) ? " · — trop court" : vs2.some(x => x.court) ? " · indicatif sous 60 séances" : "") + "). "; })() : "") + (envsMk().length ? "En tirets : tes enveloppes (versements neutralisés). " : "") + "Toucher long : un marché seul.</p>", "m-mk-sav") + (autre ? '<p class="info">' + autre + "</p>" : "");
   }
   const j = m.jour[marcheOuvert], se = j && serieMk(j.nom); if (!se) return '<p class="info">Pas d\'historique pour ce marché.</p>';
   // lot 61 : les repères 1 mois · 6 mois · 1 an suivent la même règle que les cases (plus les semaines ≈ quand les clôtures existent) ; la période choisie en premier
@@ -4258,14 +4286,18 @@ function brancherMarches(v) {
   ["pointerup", "pointercancel", "pointerleave"].forEach(t => z.addEventListener(t, () => clearTimeout(long)));
   z.addEventListener("contextmenu", e => { const b = e.target.closest("[data-mk-i]"); if (!b) return; e.preventDefault();
     if (document.documentElement.classList.contains("ordi")) { clearTimeout(long); longFait = true; mkTemp = null; marcheOuvert = +b.dataset.mkI; maj(); } });   // version ordinateur : clic droit = toucher long
+  const majEnvs = () => { z.querySelectorAll(".m-mk-envs").forEach(x => { x.outerHTML = chipsEnvMk(); }); const c = z.querySelector(".m-mkc-b"); if (c) { if (/^env-/.test(mkPt || "") && !envsVus().some(x => "env-" + x.k === mkPt)) mkPt = null; c.outerHTML = htmlCarteMk(); brancherCarteMk(z); } };
   z.addEventListener("click", e => {
-    const b = e.target.closest("[data-mk],[data-mk-cache],[data-mk-defaut],[data-mk-moi],[data-mk-plus]"); if (!b) return;
+    const b = e.target.closest("[data-mk-env],[data-mk],[data-mk-cache],[data-mk-defaut],[data-mk-moi],[data-mk-plus]"); if (!b) return;
     if (longFait) { longFait = false; return; }
     if (b.dataset.mkPlus) { if (PREF.mkTout === true) delete PREF.mkTout; else PREF.mkTout = true; garderPref(); garderPlace(b, rendre); return; }   // v20.35 : « + N autres » / « Moins »
     const noms = () => marchesMoi().series.map(x => x.nom);
+    if (b.dataset.mkEnv) { const k = b.dataset.mkEnv, S = new Set(envsVus().map(c => c.k)), rang = [...z.querySelectorAll('[data-mk-env="' + k + '"]')].indexOf(b); if (S.has(k)) S.delete(k); else S.add(k);
+      PREF.mkEnv = [...S]; if (!S.size) delete PREF.mkEnv; garderPref(); mkTemp = null; marcheOuvert = "cmp";
+      const y = b.getBoundingClientRect().top; maj(); majEnvs(); const n = z.querySelectorAll('[data-mk-env="' + k + '"]')[rang]; if (n) { scrollBy(0, n.getBoundingClientRect().top - y); n.focus({ preventScroll: true }); } return; }
     if (b.dataset.mkMoi) { PREF.mkMoi = !moiVisible(); if (PREF.mkMoi) delete PREF.mkMoi; garderPref(); marcheOuvert = "cmp"; garderPlace(b, () => { maj(); b.classList.toggle("on", moiVisible()); b.setAttribute("aria-pressed", String(moiVisible())); }); return; }
     if (b.dataset.mkCache) { if (!noms().includes(b.dataset.mkCache)) return; mkBasculer(b.dataset.mkCache, noms()); marcheOuvert = "cmp"; garderPlace(b, maj); return; }
-    if (b.dataset.mkDefaut) { mkTemp = null; delete PREF.mkVis; garderPref(); marcheOuvert = "cmp"; maj(); return; }
+    if (b.dataset.mkDefaut) { mkTemp = null; delete PREF.mkVis; delete PREF.mkEnv; garderPref(); marcheOuvert = "cmp"; maj(); majEnvs(); return; }
     const k = b.dataset.mk;
     if (k === "cmp-or") { marcheOuvert = "cmp"; mkTemp = new Set(noms().filter(n => /^Or/.test(n))); maj(); return; }   // vue passagère : le choix mémorisé ne bouge pas
     if (k === "cmp") { mkTemp = null; marcheOuvert = "cmp"; maj(); }

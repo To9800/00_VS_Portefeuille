@@ -1487,7 +1487,10 @@ function lireCache() { if (M) { assurerSimple(); return; } const c = stock.get(K
 let rechargerApres = false;   // un rechargement demandé pendant une lecture en cours (ex. juste après un ordre) n'est plus perdu
 /* v16.65 · une clé refusée n'est plus effacée en silence (avant : l'appli retombait sur « Connecter mon fichier » sans dire pourquoi) ;
    on la garde, on le dit, et on ne réessaie plus tout seul (pour ne pas faire bloquer le fichier) tant qu'on n'a pas touché « Réessayer » */
-function cleRefusee(msg) { stock.set(K.refus, "1"); erreur = "Ton fichier a refusé la clé enregistrée sur ce téléphone" + (msg && !/^Clé incorrecte\.?$/.test(msg) ? " (" + msg + ")" : "") + "."; }
+function cleRefusee(msg) {
+  /* 🔑 v25.01 · appareil coupé depuis « Mes appareils » (clé propre à l'appareil, js/google.js) : la copie de tes chiffres s'efface d'ici aussi (téléphone perdu) */
+  if (/^ap1-/.test(cle() || "") && /déconnecté/.test(msg || "")) { try { const b = document.getElementById("moi-oublier"); if (b) { b.click(); erreur = "Cet appareil a été déconnecté de ton fichier."; return; } } catch (e) { /* comme avant */ } }
+  stock.set(K.refus, "1"); erreur = "Ton fichier a refusé la clé enregistrée sur ce téléphone" + (msg && !/^Clé incorrecte\.?$/.test(msg) ? " (" + msg + ")" : "") + "."; }
 /* v16.83 · changement d'adresse ou de clé pendant une lecture : connecter() augmente la génération et coupe la lecture en cours ;
    une réponse d'une génération (ou d'une adresse) périmée est jetée, puis on relit le bon fichier */
 let generation = 0, ctrlLecture = null;
@@ -4031,16 +4034,16 @@ function ptsCarteMk() {
   if (ok(pm) && vm && ok(vm.v)) L.push({ nom: NOM_MOI, lab: "Moi", g: pm, vol: vm.v, f: 0 });
   return L.filter(x => ok(x.g) && ok(x.vol) && x.vol > 0);
 }
-function svgCarteMk(L) {
+function svgCarteMk(L, bouge, haut, bas) {   // bouge, haut, bas : les mots du récap annuel (js/moi-recap.js), qui y pose aussi mes enveloppes (f: 4)
   const W = 350, H = 350;
   /* places : moitié valeur, moitié rang → l'ordre est toujours vrai (plus haut = gagne plus, plus à droite = bouge plus), et les marchés proches s'écartent assez pour se lire */
   const echelle = (vals, f) => { const u = [...new Set(vals)].sort((a, b) => a - b), n = u.length - 1 || 1, a = f(u[0]), e = f(u[n]) - a || 1; return v => .5 * (f(v) - a) / e + .5 * u.indexOf(v) / n; };
   const ex = echelle(L.map(p => p.vol), Math.log), ey = echelle(L.map(p => p.g).concat(0), v => Math.sign(v) * Math.pow(Math.abs(v), .7));
   const X = v => 20 + ex(v) * (W - 62), Y = v => H - 38 - ey(v) * (H - 74);
-  const P = L.map(p => Object.assign({ x: X(p.vol), y: Y(p.g), r: p.f ? 6 : 10 }, p));
+  const P = L.map(p => Object.assign({ x: X(p.vol), y: Y(p.g), r: !p.f ? 10 : p.f === 4 ? 8 : 6 }, p));
   /* étiquettes : la première place libre (droite, gauche, dessous, dessus…) ; aucune place → pas d'étiquette, le point se touche quand même */
   const pris = P.map(p => [p.x - p.r - 1, p.y - p.r - 1, p.x + p.r + 1, p.y + p.r + 1]).concat([[0, 0, 74, 22], [0, H - 22, W, H]]);
-  const rang = p => !p.f ? -1 : PRIO_MK.includes(p.nom) ? PRIO_MK.indexOf(p.nom) : 50;
+  const rang = p => !p.f ? -2 : p.f === 4 ? -1 : PRIO_MK.includes(p.nom) ? PRIO_MK.indexOf(p.nom) : 50;
   P.slice().sort((a, b) => rang(a) - rang(b)).forEach(p => {
     const h = p.f ? 17 : 21, n = p.c || p.lab, w = n.length * (p.f ? 7.1 : 10) + 2, d = p.r + 4;
     for (const [lx, ly, an] of [[d, 0, "start"], [-d, 0, "end"], [0, d + 7, "middle"], [0, -d - 6, "middle"], [d - 2, 11, "start"], [d - 2, -11, "start"], [2 - d, 11, "end"], [2 - d, -11, "end"]]) {
@@ -4050,7 +4053,7 @@ function svgCarteMk(L) {
   });
   const z = Y(0).toFixed(1);
   return '<svg class="m-mkc" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="Carte des marchés : en haut ce qui gagne, à droite ce qui bouge beaucoup">' +
-    '<line x1="8" x2="' + (W - 8) + '" y1="' + z + '" y2="' + z + '"/><text x="10" y="16">▲ gagne</text><text x="10" y="' + (H - 8) + '">▼ perd</text><text x="' + (W - 8) + '" y="' + (H - 8) + '" text-anchor="end">bouge beaucoup (sur 1 an) ►</text>' +
+    '<line x1="8" x2="' + (W - 8) + '" y1="' + z + '" y2="' + z + '"/><text x="10" y="16">▲ ' + (haut || "gagne") + '</text><text x="10" y="' + (H - 8) + '">▼ ' + (bas || "perd") + '</text><text x="' + (W - 8) + '" y="' + (H - 8) + '" text-anchor="end">' + (bouge || "bouge beaucoup (sur 1 an) ►") + "</text>" +
     P.sort((a, b) => b.f - a.f).map(p => '<g class="f' + p.f + '" data-mk-pt="' + esc(p.nom) + '" tabindex="0" role="button" aria-label="' + esc(p.lab + " " + pct(p.g) + ", volatilité " + pct(p.vol, 0, false)) + '"><circle class="t" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="15"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '"/>' +
       (p.l ? '<text x="' + p.l[0].toFixed(1) + '" y="' + p.l[1].toFixed(1) + '" text-anchor="' + p.l[2] + '">' + esc(p.c || p.lab) + "</text>" : "") + "</g>").join("") + "</svg>";
 }
@@ -10855,6 +10858,7 @@ function rendreSimple() {
 
 /* ---------- Interface publique ---------- */
 window.Moi = {
+  svgCarte: svgCarteMk,   // 🗺️ v25.01 : la même carte dans le récap annuel
   prefDepuis(o) { if (o && typeof o === "object") Object.assign(PREF, o); },   // 🧠 v23.8 : un réglage d'affichage changé sur un autre appareil (js/memoire.js)
   rendre: rendreAuto,
   __saisie: o => { if (navigator.webdriver) ouvrirSaisieM(o); },   // tests seulement

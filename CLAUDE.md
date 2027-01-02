@@ -44,7 +44,7 @@ Ne lire que la fiche de la partie du chantier en cours. Ancienne fiche (jusqu'au
 | Serveur : dépôt privé `To9800/app_scripts` (compte renommé de theoperion le 11/12/2026 ; appli : https://to9800.github.io/00_VS_Portefeuille/) (`versus/` = serveur du jeu ; `portefeuille-epargne/<nom>` = scripts perso) | — |
 
 ## Tester et publier
-- Serveur local `python3 -m http.server 8771` depuis ce dépôt ; Playwright + Chromium. Théo est sur **Firefox Android** (doit aussi marcher sur Chrome et iPhone).
+- Serveur local `python3 -m http.server 8771` depuis ce dépôt ; Playwright + Chromium. Théo est sur **Chrome**, ordinateur et téléphone (02/01/2027, avant : Firefox Android) ; l'appli doit aussi marcher sur Firefox et iPhone (amis).
 - Après chaque version : 0 erreur JS, lisible à 390 px en clair et en sombre, fluide.
 - **Avant chaque mise en ligne : le robot des 12 mois** (Théo, 28/12/2026) : `sh outils-tests/checkup.sh` (3 à 15 min selon la machine, à lancer en arrière-plan). Il joue à tout, mois par mois ; un seul NON = on corrige avant de publier. Un nouveau jeu ou une nouvelle fenêtre s'ajoute dans `outils-tests/tcheckup-mois.js`. Seule exception : un changement de fiches, sans code de l'appli. **Petite retouche** (couleur, texte, image décalée ; Théo, 30/12/2026 : « passe au robot court ») : `sh outils-tests/checkup-court.sh <test de ce qu'on a touché> …` (2 à 3 min : le mois en cours, le suivant et ces tests) ; il refuse seul si un jeu, la mémoire ou plus de 80 lignes ont changé → robot complet. Finir toutes les corrections AVANT de lancer un robot.
 - Publier : changer `version.js`, commit « vX.Y : … », push sur `main`. Une ligne par version suffit dans le message de commit (plus de journal séparé).

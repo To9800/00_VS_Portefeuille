@@ -22,7 +22,7 @@ ul { list-style: none; margin: 8px 0 0; padding: 0; } li { padding: 4px 0; } .ou
 </style>
 </head>
 <body><main>
-<h1>Essai du bouton Google</h1>
+<h1>Essai du bouton Google <small class="doux">· version 2</small></h1>
 <p class="doux">Page à part : elle ne touche pas au Versus, n'envoie rien et n'affiche pas ton adresse e-mail.</p>
 
 <section id="bloc-res" hidden aria-live="polite"><h2 id="res-titre"></h2><div id="res"></div><div class="ligne"><button type="button" id="copier-res">Copier le compte rendu</button></div></section>
@@ -49,7 +49,10 @@ const $ = s => document.querySelector(s), RETOUR = location.origin + location.pa
 const garde = (o, k, v) => { try { if (v === undefined) return o().getItem(k); if (v === null) o().removeItem(k); else o().setItem(k, v); } catch (e) { /* stockage bloqué */ } return null; };
 const local = () => localStorage, session = () => sessionStorage, hasard = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, "0")).join("");
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), json = s => JSON.parse(new TextDecoder().decode(b64(s)));
-let compteRendu = "", nonceB = "";
+const OU = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches || navigator.standalone ? "appli installée" : "onglet du navigateur";
+/* la demande en cours : dans la mémoire COMMUNE à l'onglet et à l'appli installée (02/01/2027 : sur Android, Google renvoie dans l'appli installée une demande partie de Chrome) ; 10 min au plus, une seule fois */
+const DEMANDE = "essaiGoogle.demande";
+let compteRendu = "", nonceB = "", trajet = "";
 function appareil() { const u = navigator.userAgent, n = /FxiOS|Firefox/.test(u) ? "Firefox" : /SamsungBrowser/.test(u) ? "Samsung" : /EdgA?\/|EdgiOS/.test(u) ? "Edge" : /CriOS|Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "navigateur"; return n + " · " + (/iPhone|iPad/.test(u) ? "iPhone/iPad" : /Android/.test(u) ? "Android" : "ordinateur"); }
 function montrer(mode, points, num, note) {
   const bon = points.every(p => p[1] !== false), z = $("#res"); z.textContent = "";
@@ -58,7 +61,8 @@ function montrer(mode, points, num, note) {
   const ul = document.createElement("ul"); points.forEach(([t, o]) => { const li = document.createElement("li"); li.textContent = (o === null ? "➖ " : o ? "✓ " : "✗ ") + t; li.className = o === null ? "doux" : o ? "oui" : "non"; ul.append(li); }); z.append(ul);
   if (note) { const p = document.createElement("p"); p.textContent = note; z.append(p); }
   $("#bloc-res").hidden = false; scrollTo(0, 0);
-  compteRendu = [(bon ? "ÇA MARCHE" : "RATÉ") + " · " + mode, appareil(), num ? "numéro d'essai " + num : "", ...points.map(([t, o]) => (o === null ? "- " : o ? "OUI " : "NON ") + t), note || ""].filter(Boolean).join("\n");
+  if (mode === "changement de page" && trajet) { const p = document.createElement("p"); p.className = "doux"; p.textContent = trajet; z.append(p); }
+  compteRendu = [(bon ? "ÇA MARCHE" : "RATÉ") + " · " + mode + " · v2", appareil() + " · " + OU(), mode === "changement de page" ? trajet : "", num ? "numéro d'essai " + num : "", ...points.map(([t, o]) => (o === null ? "- " : o ? "OUI " : "NON ") + t), note || ""].filter(Boolean).join("\n");
 }
 /* la signature, vérifiée ici avec les clés publiques de Google ; l'appli, elle, la fera vérifier par le serveur */
 async function signature(tete, parties) {
@@ -77,7 +81,7 @@ async function lire(mode, jeton, nonce, secondes) {
   } catch (e) { montrer(mode, [["Réponse de Google lisible", false]]); }
 }
 function allerChezGoogle() {
-  const id = $("#cid").value.trim(), n = hasard(), e = hasard(); garde(session, "essaiGoogle.aller", JSON.stringify({ n, e, t: Date.now() }));
+  const id = $("#cid").value.trim(), n = hasard(), e = hasard(); garde(session, "essaiGoogle.onglet", e); garde(local, DEMANDE, JSON.stringify({ n, e, t: Date.now(), ou: OU() }));
   location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: id, redirect_uri: RETOUR, response_type: "id_token", scope: "openid", nonce: n, state: e, prompt: "select_account" });
 }
 let gisPour = "";
@@ -104,7 +108,9 @@ $("#cid").value = demande && RX.test(demande) ? demande : garde(local, CLE) || "
 if (location.hash || location.search) history.replaceState(null, "", RETOUR);   // la réponse de Google ne reste ni dans l'adresse ni dans l'historique
 majId();
 if (retour.has("id_token") || retour.has("error")) {
-  let a = null; try { a = JSON.parse(garde(session, "essaiGoogle.aller")); } catch (e) { /* rien */ } garde(session, "essaiGoogle.aller", null);
+  let a = null; try { a = JSON.parse(garde(local, DEMANDE)); } catch (e) { /* rien */ } garde(local, DEMANDE, null);
+  trajet = a ? "Parti de : " + a.ou + ", revenu dans : " + OU() + (garde(session, "essaiGoogle.onglet") === a.e ? " (même fenêtre)" : " (autre fenêtre)") : "Demande introuvable dans cette fenêtre (" + OU() + ")"; garde(session, "essaiGoogle.onglet", null);
+  if (a && !(Date.now() - a.t < 600000)) a = null;
   if (retour.has("error")) montrer("changement de page", [["Google a répondu : " + retour.get("error").slice(0, 60), false]], "", retour.get("error") === "access_denied" ? "Tu as annulé, ou ton compte n'est pas dans la liste d'essai chez Google." : "");
   else if (!a || a.e !== retour.get("state")) montrer("changement de page", [["Réponse liée à cette demande", false]], "", "Recommence depuis le bouton.");
   else lire("changement de page", retour.get("id_token"), a.n, Math.round((Date.now() - a.t) / 1000));

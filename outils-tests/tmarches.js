@@ -25,7 +25,7 @@ const moi = { ok: true, version: 13, genere: "2026-11-24T10:00:00", majTexte: ""
     const apres = await p.evaluate(() => ({ n: document.querySelectorAll(".m-mk-chips [data-mk-cache]").length, plus: (document.querySelector("[data-mk-plus]") || {}).textContent || null, deb: [...document.querySelectorAll(".m-mk-chips *")].some(x => x.getBoundingClientRect().right > innerWidth + 1) }));
     const tag = sombre ? " (sombre)" : " (clair)";
     ok(!err.length, "0 erreur JS" + tag + " " + JSON.stringify(err));
-    ok(avant.chips.length >= 7 && avant.chips.length <= 8 && /^MSCI ACWI/.test(avant.chips[1]) && /Semi-conducteurs/.test(avant.chips.join("|")) && new RegExp("\\+ " + (15 - avant.chips.length) + " autres").test(avant.plus || ""), "ACWI en 2e, 7 marchés en vue (+ celui choisi), dont Semi-conducteurs, puis « + N autres »" + tag + " " + JSON.stringify(avant));
+    ok(avant.chips.length >= 7 && avant.chips.length <= 8 && /^MSCI ACWI/.test(avant.chips[0]) && /Semi-conducteurs/.test(avant.chips.join("|")) && new RegExp("\\+ " + (15 - avant.chips.length) + " autres").test(avant.plus || ""), "ACWI en 1er (v25.04), 7 marchés en vue (+ celui choisi), dont Semi-conducteurs, puis « + N autres »" + tag + " " + JSON.stringify(avant));
     ok(apres.n === 15 && /Moins/.test(apres.plus || "") && !apres.deb, "« + N autres » montre les 15 (Semis ×3 compris), rien ne déborde à 390 px" + tag);
     await ctx.close();
   }

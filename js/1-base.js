@@ -359,6 +359,7 @@ function ouvrirCle(msg, creation) {
   $("#champ-cle").setAttribute("autocomplete", CREATION ? "new-password" : "current-password");
   $("#err-cle").textContent = msg || "";
   setTimeout(() => $("#champ-cle").focus(), 50);
+  if (typeof gEcranCle === "function") gEcranCle();   // 🔑 « Se connecter avec Google » (js/google.js)
 }
 $("#form-cle").addEventListener("submit", async e => {
   e.preventDefault();

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>Versus · connexion</title>
+<!-- 🔑 Le retour de Google (v25.00, 02/01/2027, js/google.js). Page à part exprès : la réponse de Google n'entre jamais dans l'appli.
+     Elle quitte l'adresse aussitôt, part au serveur du Versus (qui vérifie tout lui-même, versus/ConnexionGoogle.js) et n'est gardée nulle part.
+     La demande est dans localStorage : sur Android, Google renvoie dans l'appli installée une demande partie de Chrome. Test : outils-tests/tgoogle.js -->
+<style>
+:root { color-scheme: light dark; --fond: #f4f5f8; --txt: #16181d; --doux: #565c69; --acc: #5b3fd6; --sur: #fff; }
+@media (prefers-color-scheme: dark) { :root { --fond: #0d1015; --txt: #eef0f4; --doux: #a5acba; --acc: #a894ff; --sur: #14101f; } }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--fond); color: var(--txt); font: 16px/1.5 system-ui, sans-serif; }
+main { width: min(360px, calc(100% - 32px)); text-align: center; } h1 { font-size: 21px; margin: 0 0 8px; } p { margin: 0 0 18px; color: var(--doux); }
+a { display: block; padding: 13px; border-radius: 10px; background: var(--acc); color: var(--sur); font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body><main aria-live="polite"><h1 id="t">Connexion au Versus…</h1><p id="p">Le serveur vérifie ton compte Google. Quelques secondes.</p><a id="a" href="./" hidden>Revenir au Versus</a></main>
+<script>
+"use strict";
+(async () => {
+  const $ = i => document.getElementById(i), fin = (t, p) => { $("t").textContent = t; $("p").textContent = p; $("a").hidden = false; };
+  const r = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, "", location.pathname);
+  let d = null; try { d = JSON.parse(localStorage.getItem("versus.gDemande")); localStorage.removeItem("versus.gDemande"); } catch (e) { /* traité dessous */ }
+  if (!r.has("id_token") && !r.has("error")) { location.replace("./"); return; }
+  if (!d || d.e !== r.get("state") || !(Date.now() - d.t < 600000)) return fin("Demande introuvable", "Elle a plus de 10 minutes, ou elle est partie d'un autre navigateur. Recommence depuis le Versus.");
+  if (r.has("error")) return fin("Connexion annulée", r.get("error") === "access_denied" ? "Tu as annulé, ou ce compte n'est pas encore autorisé. Ton code marche toujours." : "Google a refusé la demande. Ton code marche toujours.");
+  const relier = d.but === "relier", corps = { action: relier ? "google" : "googleConnexion", jeton: r.get("id_token"), n: d.n, appareil: d.app };
+  if (relier) { corps.op = "relier"; corps.cle = localStorage.getItem("versus.cle") || ""; }
+  const ab = new AbortController(), m = setTimeout(() => ab.abort(), 45000); let j;
+  try { j = await (await fetch(d.api, { method: "POST", body: JSON.stringify(corps), signal: ab.signal })).json(); } catch (e) { j = { message: "Le serveur n'a pas répondu. Recommence dans un instant, ou utilise ton code." }; }
+  clearTimeout(m);
+  if (!j || !j.ok) return fin(relier ? "Compte pas relié" : "Pas connecté", (j && j.message) || "Recommence dans un instant.");
+  if (relier) return fin("✅ Compte Google relié", "Sur un nouvel appareil, appuie sur « Se connecter avec Google ». Ton code marche toujours.");
+  try { localStorage.setItem("versus.cle", j.cle); if (localStorage.getItem("versus.cle") !== j.cle) throw 0; } catch (e) { return fin("Pas connecté", "Ce navigateur refuse de garder la connexion (navigation privée ?)."); }
+  location.replace("./");
+})();
+</script>
+</body></html>

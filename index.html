@@ -209,6 +209,7 @@
     <input id="champ-cle2" type="password" autocomplete="new-password" placeholder="Retape la clé" aria-label="Confirmation de la clé" hidden>
     <button class="btn acc" type="submit" id="valider-cle">Ouvrir</button>
     <p class="err-txt" id="err-cle" role="alert"></p>
+    <div id="g-cle" hidden><button class="btn ghost" type="button" id="g-entrer" style="width:100%">Se connecter avec Google</button><p style="margin-top:8px">Si ton compte est déjà relié. Sinon, ta clé suffit.</p></div>
   </form>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -260,6 +261,7 @@
 <script src="js/11-regles.js"></script>
 <script src="js/admin.js"></script>
 <script src="js/reglages.js"></script>
+<script src="js/google.js"></script>   <!-- 🔑 connexion Google et « Mes appareils » (02/01/2027) -->
 <script src="js/signaler.js"></script>
 <script src="js/preparation.js"></script>
 <script src="js/journal.js"></script>

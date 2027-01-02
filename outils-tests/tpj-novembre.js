@@ -128,13 +128,13 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     const M = FAB(), vus = gs => { const E = M.nouvelle(G1); E.ev = []; E.vies = 1e9; for (const g of gs) if (g[0] < 40000) M.geste(E, g); M.avancer(E, 40000); return JSON.stringify(E.ev.filter(e => e.k === "titan").map(e => [e.s.c, e.s.y, e.s.o0, e.s.d, e.s.z])); };
     const pa = R.botNuque(FAB, G1, Object.assign({ seed: 21 }, R.NIVEAUX.moyen)), pb = R.botNuque(FAB, G1, Object.assign({ seed: 22 }, R.NIVEAUX.moyen));
     ok(vus(pa.g) !== vus(pb.g) && vus(pa.g) === vus(pa.g), "deux parties jouées différemment donnent des Titans et des nuques différents (colonnes, hauteurs, sens, instants) ; les mêmes coups redonnent exactement la même partie");
-    const w = R.monde(); w.quand("2027-11-09 10:00"); const d = w.post("k", { action: "semaine", op: "debut", jeu: "nuque" }); w.avance(Math.ceil(pa.fin / 1000) + 2);
+    const w = R.monde(); w.quand("2027-11-17 10:00"); const d = w.post("k", { action: "semaine", op: "debut", jeu: "nuque" }); w.avance(Math.ceil(pa.fin / 1000) + 2);
     const r = w.post("k", { action: "semaine", op: "partie", jeu: "nuque", jeton: d.jeton, score: pa.score, duree: Math.round(pa.fin / 10) / 100, trace: w.pjCoder_(pa.g, 8) }), rj = w.pjRejouer_(w.VS_PJ.nuque.moteur, G1, w.pjLire_(w.pjCoder_(pa.g, 8), 8, 9000), 900000);
     ok(r.ok && rj.score === pa.score && rj.fin === pa.fin, "la partie (" + pa.score + " nuques, " + (pa.fin / 1000).toFixed(1) + " s) rejouée par le serveur finit pareil (même score, même milliseconde) et est acceptée", { r, rj: [rj.score, rj.fin], p: [pa.score, pa.fin] }); }
 
   const b = await chromium.launch();
 
-  /* ================= 1 · le 3 novembre : annoncé (nom, icône, image floutée, « ouvre le 8 »), rien de chargé ================= */
+  /* ================= 1 · le 3 novembre : annoncé (nom, icône, image floutée, « ouvre le 16 »), rien de chargé ================= */
   sb.quand("2027-11-03 10:00");
   for (const sombre of [false, true]) { const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
@@ -145,11 +145,11 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     await photoCarte(p, DOSSIER + "/0-carte-3-novembre-" + (sombre ? "sombre" : "clair") + ".png");
     ok(!err.length, "3 novembre : 0 erreur JS", err); await ctx.close(); }
 
-  sb.quand("2027-11-08 09:00");
+  sb.quand("2027-11-16 09:00");
   { const pk = R.botNuque(FAB, G1, Object.assign({ seed: 4 }, R.NIVEAUX.bon)), d = sb.post("k", { action: "semaine", op: "debut", jeu: "nuque" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "nuque", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 8) });
     ok(r.ok, "(préparation) Kévin : une partie honnête (" + pk.score + " nuques) au serveur", r); }
-  sb.quand("2027-11-09 10:00");
+  sb.quand("2027-11-17 10:00");
 
   /* ================= 2 · le 9 novembre : la carte, l'intro, 390 px clair et sombre ; la partie jouée en entier par le pilote ================= */
   let trace = null;
@@ -157,7 +157,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
     const reponses = [], { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 1 && /nuque du Titan/i.test(c[0].t) && /du lun\. 8 nov\. au mar\. 30 nov\./.test(c[0].t) && c[0].jouer, "le 9 novembre (" + (sombre ? "sombre" : "clair") + ") : une seule ligne, 🗡️ la nuque du Titan jouable (du 8 au 30)", c);
+    ok(c && c.length === 1 && /nuque du Titan/i.test(c[0].t) && /du lun\. 8 nov\. au mar\. 30 nov\./.test(c[0].t) && c[0].jouer, "le 9 novembre (" + (sombre ? "sombre" : "clair") + ") : une seule ligne, 🗡️ la nuque du Titan jouable (du 16 au 30)", c);
     await photoCarte(p, DOSSIER + "/1-carte-9-novembre-" + (sombre ? "sombre" : "clair") + ".png");
     await p.click("[data-sem-jouer='" + CLE + "']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
     const charges = await p.evaluate(() => [...document.scripts].filter(s => /js\/pj\//.test(s.src)).map(s => s.src.replace(/^.*\/js/, "js")));
@@ -227,7 +227,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const ov = document.querySelecto
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 5 · fluidité : la course du mois roule, processeur ralenti ×4, partie au plus chargé ================= */
-  { sb.quand("2027-11-09 10:00");
+  { sb.quand("2027-11-17 10:00");
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });

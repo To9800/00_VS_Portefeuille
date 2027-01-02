@@ -1,4 +1,4 @@
-/* Versus · ⚔️ LE SABRE LANCÉ (petit jeu de juin 2027, du 8 à la fin du mois · univers « Les Étoiles », juin = le mois du Côté obscur) · base commune : js/23-pj.js
+/* Versus · ⚔️ LE SABRE LANCÉ (petit jeu de juin 2027, du 16 à la fin du mois · univers « Les Étoiles », juin = le mois du Côté obscur) · base commune : js/23-pj.js
    🎭 Un HABILLAGE de « L'embuscade » (js/pj/embuscade.js, chargé avant ce fichier) : même moteur, mêmes gestes, même rythme ; seuls le décor,
    les mots et les dessins changent (pjHabiller). Sur une lune rocheuse, un rebelle lance son sabre laser sur les chasseurs de l'Empire qui
    traversent le ciel ; en plein cœur, la Force ralentit le temps ; plus tard, le Côté obscur dévie le sabre (la flèche du haut).

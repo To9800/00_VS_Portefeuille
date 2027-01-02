@@ -1,5 +1,5 @@
 /* Test (05/12/2026) · 🎲 LE PETIT JEU DE MARS 2027 (univers « Le pays des merveilles »), sur la base commune (js/23-pj.js, js/pj/<id>.js).
-   🎩 Le chat sous les tasses (le petit jeu de mars, du 8 à la fin du mois : suivre des yeux, puis toucher ; Théo, 05/12/2026 : un seul petit jeu
+   🎩 Le chat sous les tasses (le petit jeu de mars, du 16 à la fin du mois : suivre des yeux, puis toucher ; Théo, 05/12/2026 : un seul petit jeu
    par mois) · 🃏 Le château de cartes (toucher pour lâcher la carte qui se balance) : EN RÉSERVE (hors calendrier), son code reste testé en entier
    en le plaçant pour le test en juillet 2027. Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur
    (app_scripts/versus, chargé dans node avec un faux Apps Script, comme outils/tester-semaine.js).
@@ -173,7 +173,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/0-carte-3-mars-surprises.png" }); sb.surprise(false);
     ok(!err.length, "3 mars : 0 erreur JS", err); await ctx.close(); }
 
-  sb.quand("2027-03-09 10:00");
+  sb.quand("2027-03-17 10:00");
 
   /* ================= 1 bis · le 9 mars : la carte, 390 px clair et sombre ================= */
   for (const sombre of [false, true]) {
@@ -182,7 +182,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
     if (sombre) { sb.surprise(true); await p.evaluate(async () => { SEM_SURPRISE = true; await chargerSemaine(0); majVuesSemaine(); }); await p.waitForTimeout(300); }
     const c = await carte(p);
     ok(c && c.length === 1 && /chat sous les tasses/i.test(c[0].t) && !/n°|cartes|surprise/i.test(c[0].t) && /du lun\. 8 mars au mer\. 31 mars/.test(c[0].t) && c[0].jouer,
-      "le 9 mars (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🎩 le chat sous les tasses jouable (du 8 à la fin du mois)", c);
+      "le 9 mars (" + (sombre ? "sombre, surprise à true" : "clair, surprise à false") + ") : une seule ligne, 🎩 le chat sous les tasses jouable (du 16 à la fin du mois)", c);
     sb.surprise(false);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/1-carte-9-mars-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -190,7 +190,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
   }
 
   /* ================= 2 · 🎩 le chat sous les tasses (le petit jeu de mars, le 20 mars), joué en entier ================= */
-  sb.quand("2027-03-08 09:00");
+  sb.quand("2027-03-16 09:00");
   { const pk = X.botTasses(G2, { err: .04, sourire: .95, indice: .85, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "tasses" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "tasses", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
@@ -240,12 +240,12 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
 
   /* ================= 2 bis · 🃏 le château de cartes (EN RÉSERVE : placé pour le test en juillet 2027, appli et serveur), joué en entier ================= */
   reserveS(X, 202707, "cartes");
-  sb.quand("2027-07-08 09:00");
+  sb.quand("2027-07-16 09:00");
   { const pk = X.botCartes(G1, { sig: 40, reac: 450, vent: .4, lapse: .04, seed: 4 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "cartes" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "cartes", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 1) });
     ok(r.ok, "(préparation) Kévin : une partie honnête du château de cartes (" + pk.score + " étages) au serveur", r); }
-  sb.quand("2027-07-09 10:00");
+  sb.quand("2027-07-17 10:00");
   let traceC = null;
   for (const sombre of [false, true]) {
     const reponses = [], { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre, reserve: [202707, "cartes"] });
@@ -328,7 +328,7 @@ const avancerVers = (p, o) => p.evaluate(o => { const G = document.querySelector
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 4 · fluidité : la course du mois roule, processeur ralenti ×4 ================= */
-  { sb.quand("2027-03-09 10:00");
+  { sb.quand("2027-03-17 10:00");
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false, reserve: [202707, "cartes"] });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });

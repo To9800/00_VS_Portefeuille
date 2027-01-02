@@ -1,4 +1,4 @@
-/* Versus · 🗡️ LA NUQUE DU TITAN (petit jeu de novembre 2027, du 8 à la fin du mois · univers « Le Mur des titans ») · base commune : js/23-pj.js
+/* Versus · 🗡️ LA NUQUE DU TITAN (petit jeu de novembre 2027, du 16 à la fin du mois · univers « Le Mur des titans ») · base commune : js/23-pj.js
    Le geste : TRANCHER D'UN COUP SEC (glisser-couper). Des Titans passent derrière les toits de la ville ; quand l'un se retourne, sa nuque
    apparaît (la zone claire) avec une entaille marquée (un trait fléché) : il faut la trancher d'un glissé RAPIDE qui traverse la nuque, dans
    le sens de la flèche (à 37° près).

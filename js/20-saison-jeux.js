@@ -2,7 +2,7 @@
    Versus · 🎮 LE CLASSEMENT DES JEUX DE LA SAISON 2027 (v22.08, 04/12/2026 ; décisions de Théo des 02/12 et 03/12, détails tranchés par Claude le 04/12)
    Deux classements séparés, sans classement général : 🏁 Bourse (inchangé) et 🎮 Jeux (ici). Chaque mois :
    · tous les jeux du mois valent 5 · 3 · 2 · 1 (Théo, 05/12/2026 ; avant, grand jeu 10 · 6 · 4 · 2) : · 🎮 grand jeu du mois ; · 🗝️ chasse au trésor ;
-     · 🎲 le petit jeu du mois (un seul, du 8 à la fin du mois ; Théo, 05/12/2026) ; la chasse ouvre le 16.
+     · 🎲 le petit jeu du mois (un seul, du 16 à la fin du mois) ; la chasse ouvre le 8 (Théo, 01/01/2027 : la fouille et le petit jeu échangés).
    Égalité : le plus de victoires (1res places), puis le meilleur total au grand jeu. Le mois en cours est provisoire.
    Tout est calculé par le SERVEUR (V136, JeuxSaison.js, action « jeux ») : l'appli ne fait qu'afficher (jamais un montant).
    Place : 🎮 Jeux › 🏆 Classement, en haut ; à partir de 2027, le roi de Noël part dans « 📜 Mois passés ».
@@ -38,7 +38,7 @@ function jxsClasser(mois, n) {
 }
 /** 🛠️ L'EXEMPLE INVENTÉ (aperçu admin) : de vrais prénoms, de FAUX points, et c'est écrit dessus. Une saison crédible jusqu'au jour « jour » (aaaammjj),
  *  JOUR PAR JOUR (Théo, 05/12/2026 : « la courbe doit évoluer pendant le mois ») : chaque mois, 🎮 le grand jeu dès le 1er (octobre aussi depuis le 08/12/2026 : 🍬 la chaîne de la chocolaterie),
- *  🎲 le petit jeu dès le 8, 🗝️ la fouille dès le 16 ; les joueurs arrivent au fil des jours, les places provisoires bougent puis se figent le dernier jour.
+ *  🗝️ la fouille dès le 8, 🎲 le petit jeu dès le 16 ; les joueurs arrivent au fil des jours, les places provisoires bougent puis se figent le dernier jour.
  *  Même format que le serveur (mois, jours = le carnet du jour, classement). Décembre 2026 : janvier → 20 juin 2027 simulés ; en vue joueur à une date de 2027 : jusqu'à cette date. */
 const JXS_EX_FIN = 20270620;
 function jxsExemple(jour) {
@@ -123,7 +123,7 @@ function htmlJxsCourbe(R, ex) {
   const bloc = c => '<div class="jx-bloc jx-graph jxs-g" data-jxb="jxs-g">' + tete + c + "</div>";
   const jp = vue === "jour" ? jxsJoursParties(R, ex) : -1;   // 📆 (Théo, 12/12/2026) la courbe jour par jour attend 3 jours de parties
   if (jp >= 0 && jp < 3) return bloc(chips + htmlCourbeAttente("📆 La courbe jour par jour arrive après 3 jours de parties (" + jp + " pour l'instant). En attendant : 📅 mois par mois.", true));
-  if (n < 2 || E.S.every(s => !s.v.some(Boolean))) return bloc(htmlCourbeAttente("📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🎲 le petit jeu le 8, 🗝️ la fouille le 16.", true));
+  if (n < 2 || E.S.every(s => !s.v.some(Boolean))) return bloc(htmlCourbeAttente("📈 La course se dessine dès les premiers points : 🎮 le grand jeu dès le 1er, 🗝️ la fouille le 8, 🎲 le petit jeu le 16.", true));
   const P = i => E.pas[i], nomL = m => MOIS_L[m % 100 - 1], maj = t => t.charAt(0).toUpperCase() + t.slice(1), estProv = i => E.prov >= 0 && i >= E.prov;
   const ticks = E.pas.map((p, i) => i > 0 && (vue === "mois" || p.d === 1) ? i : -1).filter(i => i >= 0);   // un repère au 1er de chaque mois
   const o = { min0: true, roi: true, fmt: jxPts, axe: v => String(v), ticks, prov: E.prov,
@@ -202,7 +202,7 @@ function htmlJxsMois(R, moi, st) {
     const St = st[M.mois];
     const sans = typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[M.mois];   // 🌀 décembre 2027 : pas de grand jeu (les Failles comptent à part)
     const ul = '<ul class="jx-ml">' + htmlJxsPodJeu("🎮", "Le grand jeu" + (G ? " · " + G : ""), M.grand ? M.grand.pts : null, moi, sans ? "pas de grand jeu en décembre : " + sans + ", à part" : "pas encore classé", M.grand ? jxsTir(St, M.mois, "grand") : null) +
-      htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < 8 && !sans ? "🔒 ouvre le 8" : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
+      htmlJxsPodJeu(B ? B.ico || "🎲" : "🎲", "Le petit jeu" + (B && B.nom ? " · " + B.nom : ""), P ? P.pts : null, moi, prov && jd < semJour1(M.mois) && !sans ? "🔒 ouvre le " + semJour1(M.mois) : "pas de petit jeu ce mois-ci", P ? jxsTir(St, M.mois, "petit") : null) +
       htmlJxsPodJeu("🗝️", "La fouille", M.chasse ? M.chasse.pts : null, moi, (jf => prov && jd < jf ? "🔒 ouvre le " + jf : "pas de fouille ce mois-ci")(typeof jxFouilleDe === "function" && jxFouilleDe(M.mois) ? jxFouilleDe(M.mois).debut % 100 : 16)) + jxsLienTresor(M) +
       htmlJxsPodJeu("🔎", "L'enquête", M.enquete ? M.enquete.pts : null, moi, prov && jd < ENQ_JOUR ? "🔒 ouvre le " + ENQ_JOUR : "pas d'enquête classée ce mois-ci") + (M.orientation || (typeof ori27Def === "function" && ori27Def(M.mois)) ? htmlJxsPodJeu("🧭", "La course d'orientation", M.orientation ? M.orientation.pts : null, moi, prov && jd < ori27Jour(M.mois) ? "🔒 ouvre le " + ori27Jour(M.mois) : "personne n'a encore couru") : "") + htmlJxsPhoto(M, moi, prov, jd) + "</ul>";   // 🧭 chaque mois (25/12/2026)   // 🔎 05/12/2026 : 4e famille
     return '<div class="jx-bloc jx-arch ouvert" data-jxb="jxsm-' + M.mois + '">' + tete + '<div class="jx-adet" id="' + id + '">' + ul + "</div></div>";
@@ -230,11 +230,11 @@ function htmlSaisonJeux() {
   const mi = R.classement.findIndex(x => x.nom === moi), me = R.classement[mi], p1 = R.classement[0];
   const rang = me && me.pts ? '<p class="jx-rang">Ton rang : <b>' + (me.rang > 1 ? me.rang + "e" : "1er") + (me.exaequo ? " ex æquo" : "") + "</b> sur " + R.classement.length + " · " + jxPts(me.pts) +
     (me.rang > 1 ? " · à " + jxPts(p1.pts - me.pts) + " du 1er" : R.classement[1] && R.classement[1].pts < me.pts ? " · " + jxPts(me.pts - R.classement[1].pts) + " d'avance" : "") + "</p>" : "";
-  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à score égal : départage si la règle du jeu le dit, puis le premier à l\'avoir atteint) ; 🎲 petit jeu (du 8 à la fin du mois) ; 🗝️ chasse au trésor (dès le 16), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 12), le plus de bonnes réponses puis le temps ; 🧭 course d\'orientation (dès le 16, en février le 14), le meilleur temps ; pas joué = 0. 📸 Concours photo du mois (janvier → novembre) : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale ; encore à égalité : +3 chacun, pas de 2e). 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small></div>';   // ✂️ Théo, 16/12/2026 : plus de « Un classement à part… » (déjà dans 📖 Règles : « à part du championnat »)
+  const regles = '<div class="jx-regles" id="jxs-regles"' + (JXS.regles ? "" : " hidden") + '><small class="jx-note">Chaque mois, tous les jeux valent 5 · 3 · 2 · 1 (1er 5 pts · 2e 3 · 3e 2 · 4e 1) : 🎮 grand jeu (à score égal : départage si la règle du jeu le dit, puis le premier à l\'avoir atteint) ; 🎲 petit jeu (dès le 16, en février le 14) ; 🗝️ chasse au trésor (dès le 8), moins d\'aide d\'abord puis le temps ; 🔎 enquête (dès le 12), le plus de bonnes réponses puis le temps ; 🧭 course d\'orientation (dès le 16, en février le 14), le meilleur temps ; pas joué = 0. 📸 Concours photo du mois (janvier → novembre) : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale ; encore à égalité : +3 chacun, pas de 2e). 🏅 = une 1re place. À égalité de points : le plus de 🏅, puis le meilleur total au grand jeu.</small></div>';   // ✂️ Théo, 16/12/2026 : plus de « Un classement à part… » (déjà dans 📖 Règles : « à part du championnat »)
   return zone(tete + htmlJxsCourbe(R, !!ex) +
     '<div class="jx-bloc jxs-cl" data-jxb="jxs"><div class="jx-rh4"><h4 tabindex="-1">🎮 Le champion des jeux <small>points de la saison · touche un nom pour le détail</small></h4>' +
     '<button type="button" class="jx-q" data-jxs-regles aria-expanded="' + JXS.regles + '" aria-controls="jxs-regles" aria-label="Le barème des jeux">?</button></div>' +
-    (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🎲 le petit jeu arrive le 8, 🗝️ la chasse le 16.</p>' : "") +
+    (tous0 ? '<p class="jx-vide">Personne n\'a encore de point : 🎮 le grand jeu du mois est ouvert ; 🗝️ la chasse arrive le 8, 🎲 le petit jeu le 16.</p>' : "") +
     '<ol class="jx-l jxs-ol">' + L + "</ol>" + regles + "</div>" + htmlJxsMois(R, moi, st));
 }
 /** les touchers de ce bloc (appelé par l'écouteur de l'onglet 🎮 Jeux) : → le sélecteur à garder sous le doigt, ou null si ce n'est pas pour nous */
@@ -253,14 +253,14 @@ function jxsClic(b) {
    📊 LES STATS DES JEUX 2027 (Théo, 05/12/2026 : « les statistiques des jeux 2027, qui remplaceront les statistiques de Noël pour les jeux ;
    les mêmes, réinitialisées ou agrémentées avec les jeux de 2027, et "statistiques par jeu" »)
    · Même écran que les stats de Noël (js/18-jeux.js : ⭐ la stat du jour + les tuiles htmlTuilesJeux, mêmes 4 familles 🏅 Exploits · 🕐 Habitudes · 🎁 La bande · 🎮 Par jeu,
-     une phrase entière au toucher), recalculé sur les jeux de 2027 : 🎮 le grand jeu (dès le 1er), 🎲 le petit jeu (dès le 8), 🗝️ la fouille (dès le 16).
+     une phrase entière au toucher), recalculé sur les jeux de 2027 : 🎮 le grand jeu (dès le 1er), 🗝️ la fouille (dès le 8), 🎲 le petit jeu (dès le 16).
    · Période choisie en haut : le mois en cours (par défaut), chaque mois passé (les stats s'archivent mois par mois : figées au serveur, VS_JX_S_<aaaamm>) ou 🗓️ la saison.
    · Données : l'action « jeux » du serveur (JeuxSaison.js + JeuxStats.js) : stats = { aaaamm: { jeux: essais et temps de jeu, act: jours et heures de jeu,
      rec: records du petit jeu avec leur heure, fo: trouveurs de la fouille } } + les places de chaque jeu (mois[]). Jamais un montant.
    · Bascule (sans mise à jour) : avant le 1/1/2027, 📊 Stats = Noël pour tout le monde ; l'admin (mode admin allumé, hors vue joueur) voit un EXEMPLE INVENTÉ de 2027
      (en décembre, l'admin reste sur Noël, qu'il joue : un toucher sur « 🎮 2027 · aperçu » montre l'exemple, « 🎄 Noël 2026 » y revient) ; en vue joueur à une date de 2027, l'exemple jusqu'à cette date (rien n'est demandé au serveur).
      Dès le 1/1/2027 : 📊 Stats = 2027 pour tous ; les stats de Noël 2026 se consultent dans 🏆 Classement › 📜 Mois passés.
-   · Secrets : seuls les mois commencés existent (serveur) ; un jeu n'est nommé que s'il est ouvert (le petit jeu n'arrive au serveur qu'à partir du 8).
+   · Secrets : seuls les mois commencés existent (serveur) ; un jeu n'est nommé que s'il est ouvert (le petit jeu n'arrive au serveur qu'à partir de son 1er jour).
    Test : outils-tests/tstats-2027.js
    ============================================================ */
 const JX27 = { p: "", vue: "noel", noel: false, nch: false };   // p : la période ("" = le mois en cours, "saison", ou "aaaamm") ; vue : décembre, admin (2027 ou noel) ; noel : les stats de Noël ouvertes dans 📜 Mois passés
@@ -377,7 +377,7 @@ function jx27Tuiles(R, X, moi) {
   { let b = null; E.forEach(x => { if (x.ges) return; const L = Object.keys(x.ess || {}); if (!L.length) return; const m = ess(x) / L.length; if (!b || m > b.m) b = { m, x }; });
     if (b && b.m >= 2 && E.filter(x => !x.ges).length > 1) { const J = Jn(b.x), m = Math.round(b.m); T.push({ k: "accroche", ico: J.ico, v: jxPl(m, "partie"), lab: "par joueur", fam: "bande", tous: true,
       txt: "🔁 Le jeu qui accroche : " + J.nom + " " + J.ico + ", " + jxPl(m, "partie") + " par joueur en moyenne.", ved: { t: "Le jeu qui accroche : " + jx27Maj(J.nom.replace(/[«»]/g, "").trim()), s: J.ico + " " + jxPl(m, "partie") + " par joueur en moyenne" } }); } }
-  // 🎮 Par jeu (Théo : « statistiques par jeu ») : une tuile par jeu de 2027 déjà ouvert, le plus récent d'abord (fouille du 16, petit jeu du 8, grand jeu du 1er)
+  // 🎮 Par jeu (Théo : « statistiques par jeu ») : une tuile par jeu de 2027 déjà ouvert, le plus récent d'abord (petit jeu du 16, fouille du 8, grand jeu du 1er)
   X.L.slice().reverse().forEach(M => { const St = X.S.find(s => s.mois === M.mois) || {}, court = JXS_MOIS[M.mois % 100 - 1], dm = jxDuMois(M.mois);
     const tuile = (k, J, pts, quoi, essN, prov, plus) => { const t = pts ? jx27Tete(pts) : { m: 0, L: [] }; if (t.m !== 5) return;
       const q = jx27Qui(t.L) || t.L.length + " ex æquo";

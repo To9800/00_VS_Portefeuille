@@ -1,4 +1,4 @@
-/* Versus · 🎩 LE CHAT SOUS LES TASSES (petit jeu de mars 2027, du 8 à la fin du mois · univers « Le pays des merveilles ») · base commune : js/23-pj.js
+/* Versus · 🎩 LE CHAT SOUS LES TASSES (petit jeu de mars 2027, du 16 à la fin du mois · univers « Le pays des merveilles ») · base commune : js/23-pj.js
    Le geste : SUIVRE DES YEUX, PUIS TOUCHER. Au goûter du chapelier, le chat se cache sous une tasse retournée ; les tasses se mélangent
    (deux à deux, l'une passe devant, l'autre derrière) ; quand elles s'arrêtent, touche la tasse du chat.
    · Montée (Théo, 06/12/2026 : « trop facile sur les 10 premières manches, impossible dès la 12e ; il faut pouvoir aller jusqu'à 30, 40

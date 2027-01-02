@@ -107,7 +107,7 @@ function htmlOngletsJeux() {
 }
 function htmlPageJeux() {
   return htmlOngletsJeux() + '<section class="cj-zone" aria-label="Les jeux du mois"></section><div class="jx-mj"></div><div class="jx-page">' +
-    '<div class="jxf-zone">' + jxHtmlJouer() + "</div>" +   // 🗝️ (Théo, 05/12/2026) la fouille du mois, avec son cadenas jusqu'au 16 ; 🛠️ l'aperçu des jeux de l'admin en simulation
+    '<div class="jxf-zone">' + jxHtmlJouer() + "</div>" +   // 🗝️ (Théo, 05/12/2026) la fouille du mois, avec son cadenas jusqu'au 8 ; 🛠️ l'aperçu des jeux de l'admin en simulation
     '<section class="jx-stats" aria-label="Les jeux de Noël">' + htmlJeuxOnglet() + "</section></div>";
 }
 /** la carte du mini-jeu du mois (2027) : la même que sur la page Course ; rien s'il n'y en a pas ce mois-ci */
@@ -122,9 +122,9 @@ function jxPoserMJ() {
 }
 
 /* ---------- 🗝️ LA FOUILLE DU MOIS sur 🎮 Jeux › Jouer (Théo, 05/12/2026 : « mettre aussi un cadenas le 16, pour dire que ça arrive également ») ----------
-   Chaque mois de 2027, dans l'ordre : 🎮 le grand jeu dès le 1er · 🎲 le petit jeu le 8 (avant : carte floutée « 🔒 ouvre le 8 », js/17-semaine.js)
-   · 🗝️ la fouille (chasse au trésor) le 16. Avant le 16 : une carte VERROUILLÉE (« 🔒 ouvre le 16 ») qui ne dit RIEN de la fouille (ni énigme,
-   ni lieu, ni indice : le serveur ne les donne pas avant, VS_TRESOR_JOUR_OUVERTURE = 16, app_scripts/versus/Tresors.js) ; dès le 16 : la carte
+   Chaque mois de 2027, dans l'ordre : 🎮 le grand jeu dès le 1er · 🎲 le petit jeu le 16 (avant : carte floutée « 🔒 ouvre le 16 », js/17-semaine.js)
+   · 🗝️ la fouille (chasse au trésor) le 8 (Théo, 01/01/2027 : la fouille et le petit jeu échangés). Avant le 8 : une carte VERROUILLÉE (« 🔒 ouvre le 8 ») qui ne dit RIEN de la fouille (ni énigme,
+   ni lieu, ni indice : le serveur ne les donne pas avant, VS_TRESOR_JOUR_OUVERTURE = 8, app_scripts/versus/Tresors.js) ; dès le 8 : la carte
    ouverte, qui mène à la piste. Décembre 2026 (tour de chauffe) : ouverte dès le 1er. Pas de fouille après décembre 2027 : pas de carte.
    Le calendrier est dans l'appli (JX_FOUILLE) ; le serveur a le dernier mot (TRESORS.prochain = encore fermée).
    🛠️ Admin (double sécurité apercuAutorise : rôle admin du serveur ET mode admin allumé) :
@@ -132,7 +132,7 @@ function jxPoserMJ() {
      ce jour-là, cadenas compris (la carte du petit jeu est celle de js/17-semaine.js ; « ▶ Jouer » ouvre son aperçu, rien n'est envoyé) ;
    · « Tout afficher » : un aperçu des jeux de 2027, mois par mois, tout ouvert, avec les boutons des aperçus existants.
    Test : outils-tests/tjouer-cadenas.js */
-const JX_FOUILLE = { debut: 202612, fin: 202712, jour: 16, des: 202701, jours: { 202712: 5 } };   // Théo (08/12/2026) : la fouille de décembre 2027 (le 12e éclat, qui ouvre le coffre de la Coupe) ouvre le 5 (serveur : VS_TRESOR_JOUR_MOIS)
+const JX_FOUILLE = { debut: 202612, fin: 202712, jour: 8, des: 202701, jours: { 202712: 5 } };   // Théo (08/12/2026) : la fouille de décembre 2027 (le 12e éclat, qui ouvre le coffre de la Coupe) ouvre le 5 (serveur : VS_TRESOR_JOUR_MOIS)
 const JX_AP = { mois: 202701 };   // le mois montré par l'aperçu « Tout afficher »
 /** aujourd'hui à Paris (aaaammjj), à l'heure du serveur quand elle est connue (la même horloge que le petit jeu) */
 function jxJour() { try { return typeof semNum === "function" ? semNum() : aujNum(); } catch (e) { return aujNum(); } }
@@ -219,10 +219,10 @@ function jxHtmlApercu() {
     '<div class="chips adm-chips jxf-mois" role="group" aria-label="Mois de 2027">' + mois + '</div><ul class="jxf-ul">' +
     (sans ? li("🌀", "🌀 Pas de grand jeu " + jxDuMois(m) + " : " + esc(sans), "du 1er au 24, à part du classement 🎮 · aperçu : 🛠️ Admin › Aperçus › 🌀", "")
       : li(G ? G[0] : "🎮", "🎮 Le grand jeu " + jxDuMois(m) + (G && G[3] ? " · " + esc(G[2]) : ""), du(1), apMJ ? bt('data-jxap-mj="' + m + '"', "▶ Aperçu") : "")) +
-    (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(8), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
     (typeof photoApercu2027 === "function" && m % 100 !== 12 ? li("📸", "📸 Le concours photo " + jxDuMois(m), du(8) + " · photo jusqu'au 15, vote dès le 16 · exemple inventé", bt('data-ph-apercu27="' + m + '"', "▶ Voir")) : "") +   // 15/12/2026 (Théo) : il manquait ici
     (F ? li("🗝️", "🗝️ La fouille " + jxDuMois(m), du(F.debut % 100), bt("data-jxap-tres", "🗝️ Bac à sable")) : "") +
     li("🔎", "🔎 L'enquête " + jxDuMois(m), du(ENQ_JOUR) + " · exemple : 2 questions inventées", bt("data-jxap-enq", "▶ Exemple")) +
+    (B ? li(B.ico, "🎲 Le petit jeu " + jxDuMois(m) + " · " + esc(B.nom), du(semJour1(m)), bt('data-jxap-sem="' + m + '-1"', "▶ Jouer")) : li("🎲", "🎲 Pas de petit jeu " + jxDuMois(m), "aucun n'est encore prévu ce mois-là", "")) +
     (typeof ori27Def === "function" && ori27Def(m) ? li("🧭", "🧭 La course d'orientation " + jxDuMois(m), du(ori27Jour(m)) + " · aperçu : balises d'exemple, vue joueur au " + ori27Jour(m), bt('data-jxap-ori="' + m + '"', "▶ Voir")) : "") +   // 🧭 10/12/2026
     (typeof oaApercu === "function" ? li("🆕", "🆕 La bannière « Ça s'ouvre aujourd'hui »", "en haut de l'appli les jours d'ouverture · un toucher = la suivante · rien n'est noté", bt('data-jxap-ouvre="' + m + '"', "▶ Voir")) : "") + "</ul></section>";   // 🆕 15/12/2026 (js/38-ouvre-auj.js)
 

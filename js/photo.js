@@ -657,7 +657,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 new MutationObserver(() => { if (document.querySelector("img[data-ph-cp]:not([src])")) photoRemplirCartes(); if (document.querySelector(".ph-cpb-z:not([data-ok])")) photoBandeauRemplir(); }).observe(document.documentElement, { childList: true, subtree: true });
 
 /* ---------- 📸 2027 : LE CONCOURS PHOTO DU MOIS (Théo, 10/12/2026) ----------
-   Janvier → novembre 2027 (décembre 2027 : l'Avent des Failles, pas de concours). Ouvre le 8 avec le petit jeu. Avant le 8 : une carte
+   Janvier → novembre 2027 (décembre 2027 : l'Avent des Failles, pas de concours). Ouvre le 8 avec la fouille. Avant le 8 : une carte
    verrouillée qui ne dit rien (ni thème ni photo : le serveur n'envoie le thème qu'à partir du 8). Le concours lui-même = photoMonter (le même
    que Noël) dans une fenêtre ; la photo se prend sur la carte 3D du mois (🏁 Bourse › Course, vue 📺 Visite). */
 const PH_2027 = { de: 202701, a: 202711, jour: 8 }, PH_CARTE = { t: 0 }, PH_CPB = { t: 0, en: false };

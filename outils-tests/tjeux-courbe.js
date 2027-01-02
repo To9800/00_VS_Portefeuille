@@ -140,7 +140,7 @@ const egal = (a, b) => Object.keys(b).every(k => a[k] === b[k]);
     ok(C && C.n === 1 + 31 + 28 + 12 && C.prov && egal(C.fin, C.cl) && /simulation au 12 mars 2027/.test(t) && /EXEMPLE INVENTÉ/.test(t), "vue joueur au 12 mars 2027 : l'exemple inventé jour par jour jusqu'au 12 mars (mars provisoire), marqué « simulation »" + tag, C && [C.n, t.slice(0, 200)]);
     await clic(p, '[data-jxc-ouv="menent"]');
     const m3 = await p.evaluate(() => (document.querySelector("#jxs-md-202703") || {}).innerText || "");
-    ok(/🔒 ouvre le 16/.test(m3), "mars simulé au 12 : la fouille « 🔒 ouvre le 16 », pas encore de points" + tag, m3);
+    ok(/🔒 ouvre le 16/.test(m3) && !/🔒 ouvre le 8\b/.test(m3), "mars simulé au 12 : le petit jeu « 🔒 ouvre le 16 », pas encore de points" + tag, m3);
     ok(!appels.includes("jeux"), "simulation : rien n'est demandé au serveur" + tag, appels);
     await p.evaluate(() => document.querySelector(".jxc-g").scrollIntoView({ block: "start" })); await p.screenshot({ path: DOSS + "/7-vue-joueur-12-mars" + (sombre ? "-sombre" : "-clair") + ".png" });
     ok(!err.length, "0 erreur JS (vue joueur)" + tag, err); await ctx.close(); }

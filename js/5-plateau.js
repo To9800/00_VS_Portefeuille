@@ -177,12 +177,12 @@ function cartesNouveautes(l) {
     { id: "coupe", vis: "🏆", t: "La Coupe brisée", ph: "Chaque trésor trouvé te donne un éclat de la Coupe.", q: "Réunis les 12 : ensemble, ils cachent une dernière énigme." },
     { id: "minijeux", vis: "🎮", t: "Grand jeu du mois", ph: "Chaque univers a son jeu, dévoilé le 1er du mois.", q: "5·3·2·1 au classement des jeux 🎮, plus des trophées, des surnoms du mois, des objets d'écurie.",
       // v22.37 (Théo, 08/12) : le calendrier du mois, en clair
-      cal: [["1er", "🎮", "le grand jeu"], ["8", "🎲", "le petit jeu"], ["12", "🔎", "l'enquête"], ["16", "🗝️", "la fouille et la course d'orientation"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
+      cal: [["1er", "🎮", "le grand jeu"], ["8", "🗝️", "la fouille et le concours photo"], ["12", "🔎", "l'enquête"], ["16", "🎲", "le petit jeu et la course d'orientation"]], calFin: "Tout reste ouvert jusqu'à la fin du mois." });
   if (lotPremier) c.push({ id: "circuits", y });
   c.push({ id: "fin", promesse: lotVingt && !revele, lancement: lotVingt || lotPremier });
   return { c, lotPremier };
 }
-/** v22.37 · le calendrier d'un mois de jeux (carte « Grand jeu du mois ») : « Le 1er le grand jeu, le 8 le petit jeu, le 12 l'enquête, le 16 la fouille et la course d'orientation · tout reste ouvert jusqu'à la fin du mois. » */
+/** v22.37 · le calendrier d'un mois de jeux (carte « Grand jeu du mois ») : « Le 1er le grand jeu, le 8 la fouille et le concours photo, le 12 l'enquête, le 16 le petit jeu et la course d'orientation · tout reste ouvert jusqu'à la fin du mois. » */
 function htmlCalNv(c) {
   const phrase = c.cal.map(x => "Le " + x[0] + " " + x[2]).join(", ") + " · " + c.calFin.charAt(0).toLowerCase() + c.calFin.slice(1);
   return '<div class="nvs-cal" role="group" aria-label="' + esc(phrase) + '"><ol>' + c.cal.map(x => '<li><b>Le ' + esc(x[0]) + '</b><i aria-hidden="true">' + x[1] + "</i><small>" + esc(x[2]) + "</small></li>").join("") + "</ol>" +

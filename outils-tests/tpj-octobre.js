@@ -135,7 +135,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
   const b = await chromium.launch();
 
   if (!SEUL) {
-  /* ================= 1 · le 3 octobre : annoncé (« 🔒 ouvre le 8 »), rien de chargé ================= */
+  /* ================= 1 · le 3 octobre : annoncé (« 🔒 ouvre le 16 »), rien de chargé ================= */
   sb.quand("2027-10-03 10:00");
   { const { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" } });
     await podium(p);
@@ -145,12 +145,12 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     ok(!req.some(x => /bulle/.test(JSON.stringify(x))), "le 3 octobre : rien n'est demandé au serveur sur ce jeu");
     ok(!err.length, "3 octobre : 0 erreur JS", err); await ctx.close(); }
 
-  sb.quand("2027-10-08 09:00");
+  sb.quand("2027-10-16 09:00");
   { const pk = X.botBulle(sb.VS_PJ.bulle.moteur(), GR, Object.assign({ seed: 4 }, X.BOT_BULLE.moyen));
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "bulle" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "bulle", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 2) });
     ok(r.ok, "(préparation) Kévin : une partie honnête (" + pk.score + " points) au serveur", r); }
-  sb.quand("2027-10-09 10:00");
+  sb.quand("2027-10-17 10:00");
 
   /* ================= 2 · le 9 octobre : la carte, l'intro, 390 px clair et sombre ; une partie entière jouée par le pilote ================= */
   let trace = null;
@@ -158,7 +158,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
     const reponses = [], { ctx, p, err, req } = await ouvrir(b, { X, session: { role: "perso", nom: "Clément" }, reponses, sombre });
     await podium(p);
     const c = await carte(p);
-    ok(c && c.length === 1 && /bulle de Violette/.test(c[0].t) && /du ven\. 8 oct\. au dim\. 31 oct\./.test(c[0].t) && c[0].jouer, "le 9 octobre (" + (sombre ? "sombre" : "clair") + ") : une seule ligne, 🫧 la bulle jouable du 8 à la fin du mois", c);
+    ok(c && c.length === 1 && /bulle de Violette/.test(c[0].t) && /du ven\. 8 oct\. au dim\. 31 oct\./.test(c[0].t) && c[0].jouer, "le 9 octobre (" + (sombre ? "sombre" : "clair") + ") : une seule ligne, 🫧 la bulle jouable du 16 à la fin du mois", c);
     ok(!(await debordement(p)).length, "carte 390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", await debordement(p));
     await capCarte(p, DOSSIER + "/1-carte-9-octobre-" + (sombre ? "sombre" : "clair") + ".png");
     await p.click("[data-sem-jouer='202710-1']"); await p.waitForSelector(".sem-ov .pj-regles", { timeout: 8000 });
@@ -232,7 +232,7 @@ const contraste = (a, b) => { const L = h => { const c = [1, 3, 5].map(i => pars
 
   } // fin de SEUL
   /* ================= 5 · fluidité : la course du mois roule, processeur ralenti ×4, la bulle au plus chargé ================= */
-  { sb.quand("2027-10-09 10:00");
+  { sb.quand("2027-10-17 10:00");
     const { ctx, p, err } = await ouvrir(b, { X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, tactile: false });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });

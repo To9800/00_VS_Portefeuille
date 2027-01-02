@@ -1,9 +1,9 @@
 /* Agent jeu-calendrier (05/12/2026, mission validée par Théo) · LA PAGE DE CAPTURES DU CALENDRIER 2027.
    Fait défiler l'appli date par date, comme l'outil admin « 📅 Date par date » (vue joueur datée : DATE_SIM + versus.vueJoueur, js/admin.js),
    sur 🎮 Jeux › Jouer, à 390 px, et vérifie à chaque date (oui/non) :
-     · le bon grand jeu (dès le 1er), le bon petit jeu (🔒 jusqu'au 7, ouvert le 8), la bonne fouille (🔒 « ouvre le 16 » jusqu'au 15, ouverte le 16) ;
+     · le bon grand jeu (dès le 1er), le bon petit jeu (🔒 avant le 16, février le 14), la bonne fouille (🔒 avant le 8) ;
      · rien d'ouvert avant l'heure ; aucun nom ni image d'un jeu FUTUR dans la page (DOM compris ; seul le petit jeu du mois peut montrer
-       son nom et son image FLOUTÉE avant le 8) ; rien de la fouille avant le 16 (secrets lus dans le dépôt privé, jamais affichés) ;
+       son nom et son image FLOUTÉE avant le 16) ; rien de la fouille avant le 8 (secrets lus dans le dépôt privé, jamais affichés) ;
      · 0 erreur JS, rien ne déborde.
    En plus, à chaque date, un simple joueur (Clément, horloge réglée à la date, faux serveur) : mêmes contrôles sur la vraie page (sans capture,
    sauf le 1er de chaque mois : la vraie carte du grand jeu avec son image).
@@ -30,7 +30,7 @@ const duMois = m => { const n = MOIS_L[m % 100 - 1]; return /^[aeiouéè]/.test(
 const iso = (y, m, d) => y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
 let DATES = [["2026-12-20", "annonce"], ["2026-12-25", "Noël"], ["2026-12-31", "veille de la bascule"]];
 for (let m = 1; m <= 12; m++) { const der = new Date(2027, m, 0).getDate();
-  DATES.push([iso(2027, m, 1), "🎮 grand jeu"], [iso(2027, m, 7), "veille du petit jeu"], [iso(2027, m, 8), "🎲 petit jeu"], [iso(2027, m, 15), "veille de la fouille"], [iso(2027, m, 16), "🗝️ fouille"], [iso(2027, m, der), "dernier jour"]); }
+  DATES.push([iso(2027, m, 1), "🎮 grand jeu"], [iso(2027, m, 7), "veille de la fouille"], [iso(2027, m, 8), "🗝️ fouille"], [iso(2027, m, 15), "veille du petit jeu"], [iso(2027, m, 16), "🎲 petit jeu"], [iso(2027, m, der), "dernier jour"]); }
 DATES.splice(DATES.findIndex(d => d[0] === "2027-12-07"), 0, ["2027-12-04", "veille de la fouille de décembre"], ["2027-12-05", "🗝️ fouille de décembre"]);   // décembre 2027 : la fouille ouvre le 5
 DATES.splice(DATES.findIndex(d => d[0] === "2027-12-15"), 0, ["2027-12-09", "veille des Awards"], ["2027-12-10", "🏆 Awards"]);
 if (process.env.DATES) { const l = process.env.DATES.split(","); DATES = DATES.filter(d => l.includes(d[0])); }
@@ -48,8 +48,10 @@ const mj = j => { const m = Math.floor(j / 100); return { ok: true, ouvert: true
   courant: { mois: m, id: "x", univers: "silverstone", type: "choix", contenu: { ico: "🎮", titre: "EXEMPLE grand jeu", but: "Ton but : EXEMPLE", accroche: "Accroche EXEMPLE.", regle: ["Règle EXEMPLE."], recompense: "EXEMPLE" },
     recompense: { trophee: { ico: "🏅", nom: "EXEMPLE" }, titre: "EXEMPLE", objet: ["plaque", "epice"] }, etat: { fait: false, jour: j % 100, scene: {}, ligne: [], tableau: [] } } }; };
 const ADMIN = { role: "admin" }, CLEMENT = { role: "perso", nom: "Clément" };
-/** le jour où la fouille du mois ouvre : le 16, sauf en décembre 2027 (le 5 : son éclat ouvre le coffre de la Coupe brisée) */
-const jourFouille = mois => mois === 202712 ? 5 : 16;
+/** le jour où la fouille du mois ouvre : le 8, sauf en décembre 2027 (le 5 : son éclat ouvre le coffre de la Coupe brisée) */
+const jourFouille = mois => mois === 202712 ? 5 : 8;
+/** le petit jeu : le 16 (février : le 14) */
+const jourPetit = mois => Math.min(16, new Date(Math.floor(mois / 100), mois % 100, 0).getDate() - 14);
 
 /** o : { quand (horloge vraie), session, admin, ls, sombre, srvQuand (date que le faux serveur croit être) } */
 async function page(b, o) {
@@ -148,12 +150,12 @@ function controler(d, A, e, err, reel) {
     if (A.mois !== 202712) ok(!e.failles && !e.awards, "ni carte des Failles ni bandeau des Awards avant décembre 2027", { f: e.failles, a: e.awards });
     const lc = e.lignesPetit.find(l => A.pjNom && l.t.includes(A.pjNom));
     if (A.pj) {
-      if (A.jour < 8) ok(lc && /sem-avenir/.test(lc.cl) && /🔒 ouvre le/.test(lc.t) && !lc.jouer, "🎲 « " + A.pjNom + " » : 🔒 ouvre le 8, pas de « Jouer »", e.lignesPetit);
+      if (A.jour < jourPetit(A.mois)) ok(lc && /sem-avenir/.test(lc.cl) && /🔒 ouvre le/.test(lc.t) && !lc.jouer, "🎲 « " + A.pjNom + " » : 🔒 pas encore ouvert, pas de « Jouer »", e.lignesPetit);
       else ok(lc && /sem-ouvert/.test(lc.cl) && lc.jouer && !/🔒/.test(lc.t), "🎲 « " + A.pjNom + " » ouvert, bouton « ▶ Jouer »", e.lignesPetit);
-      if (A.jour < 8 && lc) ok(e.petit.imgs.filter(i => i.src === "img/pj/" + A.pj + ".webp").every(i => i.dansFlou && i.flou), "🌫️ son image est floutée avant le 8", e.petit.imgs);
+      if (A.jour < jourPetit(A.mois) && lc) ok(e.petit.imgs.filter(i => i.src === "img/pj/" + A.pj + ".webp").every(i => i.dansFlou && i.flou), "🌫️ son image est floutée avant son jour", e.petit.imgs);
     } else { constr = "petit jeu " + duMois(A.mois) + " en construction"; ok(!e.lignesPetit.some(l => /sem-(avenir|ouvert)/.test(l.cl)), "🎲 aucun petit jeu " + duMois(A.mois) + " ouvert ou annoncé (" + constr + ")", e.lignesPetit); }
-    if (A.jour < 8 && A.pjPrec) ok(e.lignesPetit.some(l => l.t.includes(A.pjPrecNom) && /sem-fini/.test(l.cl) && !l.jouer), "🏁 le petit jeu du mois d'avant (« " + A.pjPrecNom + " ») est fini, plus jouable", e.lignesPetit);
-    if (A.jour >= 8) ok(!e.lignesPetit.some(l => A.pjPrecNom && l.t.includes(A.pjPrecNom)), "le petit jeu du mois d'avant a disparu", e.lignesPetit);
+    if (A.jour < jourPetit(A.mois) && A.pjPrec) ok(e.lignesPetit.some(l => l.t.includes(A.pjPrecNom) && /sem-fini/.test(l.cl) && !l.jouer), "🏁 le petit jeu du mois d'avant (« " + A.pjPrecNom + " ») est fini, plus jouable", e.lignesPetit);
+    if (A.jour >= jourPetit(A.mois)) ok(!e.lignesPetit.some(l => A.pjPrecNom && l.t.includes(A.pjPrecNom)), "le petit jeu du mois d'avant a disparu", e.lignesPetit);
     if (A.jour < jf) ok(e.fouille && new RegExp("🔒 ouvre le " + jf + "(?!\\d)").test(e.fouille.t) && !e.fouille.b.length && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " : 🔒 « ouvre le " + jf + " », aucun bouton", e.fouille);
     else ok(e.fouille && /🗝️ Fouiller/.test(e.fouille.t) && !e.fouille.cad && e.fouille.t.includes("La fouille " + duMois(A.mois)), "🗝️ la fouille " + duMois(A.mois) + " ouverte (« 🗝️ Fouiller »)", e.fouille);
     // décembre 2027, vrai joueur, du 1er au 7 : la ligne « fini » du petit jeu de novembre reste au-dessus de la carte des Failles (signalé à Théo le 12/12/2026, à décider) : on contrôle alors Failles puis fouille

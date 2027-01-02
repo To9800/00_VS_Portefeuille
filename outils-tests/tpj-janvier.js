@@ -1,5 +1,5 @@
 /* Test (04/12/2026, V139 ; un seul petit jeu par mois le 05/12/2026) · 🎲 LE PETIT JEU DE JANVIER 2027 et la BASE COMMUNE des petits jeux (js/23-pj.js, js/pj/<id>.js).
-   🥁 Les marteleurs (petit jeu de janvier, du 8 à la fin du mois ; Théo, 05/12/2026) · 🗡️ L'embuscade Fremen : EN RÉSERVE (hors calendrier),
+   🥁 Les marteleurs (petit jeu de janvier, du 16 à la fin du mois ; Théo, 05/12/2026) · 🗡️ L'embuscade Fremen : EN RÉSERVE (hors calendrier),
    son code reste testé en entier en la plaçant pour le test en mai 2027 (appli et serveur), comme outils/tester-semaine.js.
    Fausses données uniquement : le serveur Google est intercepté et répond avec le VRAI code du serveur (app_scripts/versus, chargé dans node
    avec un faux Apps Script, comme outils/tester-semaine.js) : c'est la preuve que l'appli et le serveur sont d'accord, partie par partie.
@@ -8,7 +8,7 @@
    Vérifie (oui/non) :
    0. le moteur de chaque jeu et la base commune sont des COPIES EXACTES dans le serveur ; ni sin, cos, exp, pow… (même calcul partout) ;
       le calendrier (SEM_JEUX, SEM_JOURS) identique dans l'appli et le serveur ; les jeux chargés à la demande (pas au démarrage).
-   1. la carte « 🎲 Le petit jeu du mois » : le 5 janvier « ouvre le 8 », le 20 jouable (8 au 31), 5 · 3 · 2 · 1 points ; 390 px clair et sombre.
+   1. la carte « 🎲 Le petit jeu du mois » : le 5 janvier « ouvre le 16 », le 20 jouable (8 au 31), 5 · 3 · 2 · 1 points ; 390 px clair et sombre.
    2. chaque jeu joué EN ENTIER par un pilote automatique (il touche l'écran comme un joueur), envoyé au serveur, REJOUÉ par le serveur et
       accepté avec le même score ; le fantôme du 1er (sa courbe de score) ; captures de l'intro et de deux moments de jeu.
    3. un score trafiqué dans l'appli : refusé par le serveur ; une partie rejouée dans Firefox donne le même score dans le serveur.
@@ -107,7 +107,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   const jeuxA = (app.s.match(/const SEM_JEUX = ([^;]+);/) || [])[1], jeuxS = (srv.s.match(/const VS_SEM_JEUX = ([^;]+);/) || [])[1];
   const joursA = (app.s.match(/const SEM_JOURS = ([^;]+);/) || [])[1], joursS = (srv.s.match(/const VS_SEM_JOURS = ([^;]+);/) || [])[1];
   const jA = (jeuxA || "").replace(/["'\s]/g, "");
-  ok(jeuxA && jeuxS && jA === jeuxS.replace(/["'\s]/g, "") && joursA.replace(/\s/g, "") === joursS.replace(/\s/g, "") && /202701:marteleurs[,}]/.test(jA) && !/embuscade/.test(jA) && joursA.replace(/\s/g, "") === "[8,31]",
+  ok(jeuxA && jeuxS && jA === jeuxS.replace(/["'\s]/g, "") && joursA.replace(/\s/g, "") === joursS.replace(/\s/g, "") && /202701:marteleurs[,}]/.test(jA) && !/embuscade/.test(jA) && joursA.replace(/\s/g, "") === "[16,31]",
     "calendrier identique appli / serveur : janvier 2027 = marteleurs (un seul petit jeu), l'embuscade en réserve (hors calendrier) ; jours " + joursA, { jeuxA, jeuxS, joursA, joursS });
   ok(/pjEnregistrer\("embuscade"/.test(app.e) && /embuscade:\s*\{/.test(app.c) && /EN RÉSERVE/.test(app.e.split("\n")[0]) && /EN RÉSERVE/.test(srv.e.split("\n").slice(0, 4).join(" ")), "🗡️ l'embuscade est gardée en réserve (code appli et serveur intacts, marqués « EN RÉSERVE »)");
   const idx = lit("index.html"), sw = lit("sw.js");
@@ -118,10 +118,10 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
 
   /* ================= le monde : Kévin a déjà joué aux marteleurs (partie honnête d'un robot, au serveur) ================= */
   const X = serveur(), sb = X.sb;
-  sb.quand("2027-01-07 23:58");
+  sb.quand("2027-01-15 23:58");
   { const d = sb.post("k", { action: "semaine", op: "debut", jeu: "marteleurs" });
     ok(!d.ok, "le 7 janvier à 23 h 58, le serveur refuse un jeton de départ des marteleurs (ouverts le 8)", d); }
-  sb.quand("2027-01-08 09:00");
+  sb.quand("2027-01-16 09:00");
   { const pk = X.botMarteleurs(sb.pjGraine_("marteleurs", "202701-1", "", false), { sig: 30, pente: .2, seed: 4, stop: 30000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "marteleurs" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "marteleurs", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 1) });
@@ -129,15 +129,15 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
   sb.quand("2027-01-20 10:00");
 
   const b = await chromium.launch();
-  /* ================= 1 · la carte du Podium, 390 px clair et sombre : le 5 (ouvre le 8) et le 20 (jouable) ================= */
+  /* ================= 1 · la carte du Podium, 390 px clair et sombre : le 5 (ouvre le 16) et le 20 (jouable) ================= */
   for (const [jour, sombre] of [["2027-01-05 10:00", false], ["2027-01-20 10:00", false], ["2027-01-20 10:00", true]]) {
     sb.quand(jour); const le20 = /-20 /.test(jour), nomC = (le20 ? "le 20" : "le 5") + " janvier (" + (sombre ? "sombre" : "clair") + ")";
     const { ctx, p, err } = await ouvrir(b, { quand: jour, X, session: { role: "perso", nom: "Clément" }, sombre });
     await podium(p);
     const c = await p.evaluate(() => { const el = document.querySelector(".sem-bloc"); return el ? { h: el.querySelector(".sem-bh").innerText.replace(/\s+/g, " "), l: [...el.querySelectorAll(".sem-l li")].map(li => ({ t: li.innerText.replace(/\s+/g, " "), jouer: !!li.querySelector("[data-sem-jouer]") })) } : null; });
     ok(c && /petit jeu du mois/i.test(c.h) && /rejouable à l'infini/.test(c.h) && /🎮 5·3·2·1/.test(c.h) && c.l.length === 1 && /marteleurs/i.test(c.l[0].t) && /du ven\. 8 janv\. au dim\. 31 janv\./.test(c.l[0].t) &&
-      (le20 ? c.l[0].jouer && !/ouvre le/.test(c.l[0].t) : !c.l[0].jouer && /ouvre le 8/.test(c.l[0].t)) && !/embuscade|n°2/i.test(c.l[0].t),
-      nomC + " : la carte montre le SEUL petit jeu du mois, 🥁 les marteleurs (du 8 au 31), " + (le20 ? "jouable" : "« ouvre le 8 »"), c);
+      (le20 ? c.l[0].jouer && !/ouvre le/.test(c.l[0].t) : !c.l[0].jouer && /ouvre le 16/.test(c.l[0].t)) && !/embuscade|n°2/i.test(c.l[0].t),
+      nomC + " : la carte montre le SEUL petit jeu du mois, 🥁 les marteleurs (du 16 au 31), " + (le20 ? "jouable" : "« ouvre le 16 »"), c);
     ok(!c || !/petits jeux|n°1|n°2|2 meilleurs|semaine/i.test(c.h + c.l.map(x => x.t).join(" ")), "la carte ne parle plus de « petits jeux » au pluriel, de « n°1 / n°2 », de « 2 meilleurs » ni de « semaine »", c);
     ok(!(await debordement(p)).length, nomC + ", 390 px : rien ne déborde", await debordement(p));
     await p.locator(".sem-bloc").screenshot({ path: DOSSIER + "/carte-podium-" + (le20 ? "20" : "5") + "-" + (sombre ? "sombre" : "clair") + ".png" });
@@ -191,7 +191,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
 
   /* ================= 2 bis · 🗡️ l'embuscade (EN RÉSERVE : placée pour le test en mai 2027, appli et serveur), jouée en entier ================= */
   reserveS(X, 202705, "embuscade");
-  sb.quand("2027-05-08 09:00");
+  sb.quand("2027-05-16 09:00");
   { const pk = X.botEmbuscade(sb.pjGraine_("embuscade", "202705-1", "", false), { tau: 60, seed: 4, stop: 30000 });
     const d = sb.post("k", { action: "semaine", op: "debut", jeu: "embuscade" }); sb.avance(Math.ceil(pk.fin / 1000) + 2);
     const r = sb.post("k", { action: "semaine", op: "partie", jeu: "embuscade", jeton: d.jeton, score: pk.score, duree: Math.round(pk.fin / 10) / 100, trace: sb.pjCoder_(pk.g, 3) });
@@ -246,7 +246,7 @@ const piloter = (p, o) => p.evaluate(o => new Promise(fin => {
       ok(!err.length, "Firefox : 0 erreur JS", err); await ctx.close(); await fb.close(); } }
 
   /* ================= 3 bis · fluidité : le 9/1, la course du mois roule sur le Podium, processeur ralenti ×4 ================= */
-  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-09 10:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, reserve: [202705, "embuscade"] });
+  { const { ctx, p, err } = await ouvrir(b, { quand: "2027-01-17 10:00", X, session: { role: "admin" }, adminOn: true, admin: true, cle: "t", dsf: 1, reserve: [202705, "embuscade"] });
     await p.evaluate(() => { try { ETAT.podium = "gp"; garder(); } catch (e) { } montrerVue("trophees"); rendreTrophees(); }); await p.waitForTimeout(1500);
     await p.evaluate(() => lancerDemo()); await p.waitForSelector(".gc-att [data-gc-go]", { timeout: 15000 }).catch(() => { });
     await p.evaluate(() => { const m = document.querySelector(".gc-att [data-gc-mode='2d']"); if (m) m.click(); }); await p.waitForTimeout(300);   // la salle d'attente de la grande course : 2D, ici

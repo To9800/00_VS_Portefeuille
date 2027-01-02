@@ -1,7 +1,7 @@
 /* ==========================================================================
    Versus · 🎮 Jeux › Jouer : LES JEUX DU MOIS EN CASES (v24.78, Théo, 01/01/2027 : « des cases liées à un calendrier comme de l'Avent,
    et on clique dessus … dans l'ordre d'ouverture … plutôt en mode fenêtre », OK de Théo sur la maquette)
-   ·  Une case par jeu du mois (grand jeu et petit jeu en grand, puis les classiques deux par deux, dans l'ordre d'ouverture, v24.83) : son jour, son image, où tu en es (« ▶ À jouer », « ✅ Joué · 2e », « 🔒 3 j »),
+   ·  Une case par jeu du mois (le grand jeu en grand, les classiques deux par deux, le petit jeu en grand en bas : l'ordre d'ouverture, v24.92) : son jour, son image, où tu en es (« ▶ À jouer », « ✅ Joué · 2e », « 🔒 3 j »),
       et un point rouge sur celle qui attend (les mêmes règles que le point de 🎮 Jeux : mjAFaire, jxSemaineAFaire, oaItemAFaire).
    ·  Les cartes d'avant (grand jeu, petit jeu, photo, fouille, enquête, orientation) restent dans la page, cachées : toucher une case en fait
       une FENÊTRE (la vraie carte, avec ses boutons), ou ouvre tout de suite la fenêtre du jeu quand il en a une (petit jeu, photo, enquête, orientation).
@@ -34,18 +34,18 @@ function cjPlace(k, mois) {
 /** « ouvre demain », « ouvre mardi », « ouvre samedi 16 » */
 function cjOuvreTxt(o, j) { const n = (o % 100) - (j % 100), d = new Date(Math.floor(o / 10000), Math.floor(o / 100) % 100 - 1, o % 100), s = d.toLocaleDateString("fr-FR", { weekday: "long" });
   return n <= 0 ? "ouvre bientôt" : n === 1 ? "ouvre demain" : n < 7 ? "ouvre " + s : "ouvre " + s + " " + (o % 100); }
-/** les jeux du mois, grand jeu et petit jeu d'abord, puis dans l'ordre d'ouverture : { k, jour, ico, nom, img, ouvre (aaaammjj) } */
+/** les jeux du mois : le grand jeu, les classiques dans l'ordre d'ouverture, puis le petit jeu : { k, jour, ico, nom, img, ouvre (aaaammjj) } */
 function cjJeux(mois) {
   const l = [], i = mois % 100 - 1, C = typeof MJ !== "undefined" && MJ && MJ.courant && MJ.courant.mois === mois ? MJ.courant : null, G = typeof AW_GROS !== "undefined" ? AW_GROS[mois] : null, A = typeof ADM_MJ !== "undefined" ? ADM_MJ[i] : null;
   const add = (k, jour, ico, nom, img) => l.push({ k, jour, ico, nom, img: img || "", ouvre: mois * 100 + jour });
   if (typeof MJ_SANS_GRAND !== "undefined" && MJ_SANS_GRAND[mois]) { if (typeof fpeVisible === "function" && fpeVisible()) add("grand", 1, "🌀", "L'Avent des Failles"); }
   else if (C || G) add("grand", 1, (C && C.contenu && C.contenu.ico) || (A && A[0]) || "🎮", (C && C.contenu && C.contenu.titre) || (G && G[1]) || "Le grand jeu", typeof awImgJeu === "function" ? awImgJeu(String(mois)) : "");
-  try { const id = SEM_JEUX[mois], B = id && semDef(id); if (B) add("petit", SEM_JOURS[0], B.ico, SEM_SURPRISE && jxJour() % 100 < SEM_JOURS[0] ? "Petit jeu surprise" : B.nom, SEM_SURPRISE && jxJour() % 100 < SEM_JOURS[0] ? "" : "img/pj/" + encodeURIComponent(id) + ".webp"); } catch (e) { }
+  try { const id = SEM_JEUX[mois], B = id && semDef(id); if (B) add("petit", semJour1(mois), B.ico, SEM_SURPRISE && jxJour() % 100 < semJour1(mois) ? "Petit jeu surprise" : B.nom, SEM_SURPRISE && jxJour() % 100 < semJour1(mois) ? "" : "img/pj/" + encodeURIComponent(id) + ".webp"); } catch (e) { }
   try { if (photoMoisOuvert(mois)) add("photo", PH_2027.jour, "📸", "Le concours photo"); } catch (e) { }
   if (typeof enqCarte2027 === "function") add("enquete", ENQ_JOUR, "🔎", "L'enquête");
   const F = jxFouilleDe(mois); if (F && document.querySelector('#v-trophees .jxf-zone > [data-cjc="fouille"]')) add("fouille", F.debut % 100, "🗝️", "La fouille");
   try { if (ori27Def(mois)) add("ori", ori27Jour(mois), "🧭", "La course d'orientation"); } catch (e) { }
-  const r = x => x.k === "grand" ? 0 : x.k === "petit" ? 1 : 2;   // v24.83 (Théo) : le grand jeu, puis le petit jeu, en grand ; les classiques dessous, deux par deux, dans l'ordre d'ouverture
+  const r = x => x.k === "grand" ? 0 : x.k === "petit" ? 2 : 1;   // v24.92 (Théo, 01/01/2027 : la fouille et le petit jeu échangés) : le grand jeu en grand ; les classiques deux par deux (photo et fouille le 8, enquête et orientation) ; le petit jeu du 16 en grand, en bas
   return l.sort((a, b) => r(a) - r(b) || a.jour - b.jour || CJ_ORDRE.indexOf(a.k) - CJ_ORDRE.indexOf(b.k));
 }
 /** où en est un jeu : { t (texte de l'étiquette), c ("j" à jouer, "o" fait, "" neutre), l (petite ligne), v (barre commune 0..1), ferme, point } */
@@ -80,7 +80,7 @@ function cjEtat(g, j, mois) {
 function cjHtml() {
   const j = jxJour(), mois = Math.floor(j / 100), L = cjJeux(mois); if (!L.length) return "";
   const nL = L.filter((g, i) => i === 0 || g.k === "petit").length;   // cases en pleine largeur
-  const cases = L.map((g, i) => { const e = cjEtat(g, j, mois), seule = i === L.length - 1 && i >= nL && (L.length - nL) % 2 === 1;
+  const cases = L.map((g, i) => { const e = cjEtat(g, j, mois), seule = i > 0 && g.k !== "petit" && (L.length - nL) % 2 === 1 && !L.slice(i + 1).some(x => x.k !== "petit");   // un classique resté seul sur sa rangée
     return '<button type="button" class="cj-c' + (i === 0 ? " cj-1" : g.k === "petit" ? " cj-2" : "") + (seule ? " cj-s" : "") + (e.ferme ? " cj-f" : "") + '" data-cj="' + g.k + '" aria-label="' + esc("Le " + (g.jour === 1 ? "1er" : g.jour) + " : " + g.nom + ". " + e.t.replace(/^[^\wÀ-ÿ]+/, "") + ". " + e.l + (e.point ? ". À faire" : "")) + '">' +
       (g.img ? '<img class="cj-im" src="' + esc(g.img) + '" alt="" decoding="async" onerror="this.remove()">' : '<span class="cj-em" aria-hidden="true">' + g.ico + "</span>") +
       '<span class="cj-n" aria-hidden="true">' + g.jour + (e.point ? '<i class="cj-pt"></i>' : "") + '</span><span class="cj-e' + (e.c ? " cj-e-" + e.c : "") + '">' + esc(e.t) + "</span>" +

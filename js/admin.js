@@ -105,7 +105,7 @@ function htmlApercus() {
   if (mj.length) { const prets = typeof gjListe === "function" ? gjListe().filter(x => x.pret && x.visible).length : 0;
     h += '<div class="adm-etiq">🎮 Grands jeux 2027</div>' + admTuile('data-bamj="0"', "🎮", "Aperçu · Grands jeux", "les 12 mois en plein écran, comme un joueur le 1<sup>er</sup> du mois ; rien n'est envoyé",
       '<em class="fin">' + prets + " prêt" + (prets > 1 ? "s" : "") + "<small>›</small></em>"); }
-  if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎲 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎲", "Les petits jeux de 2027", "un par mois (dès le 8), ceux qui sont prêts, jouables : rien n'est envoyé",
+  if (apercuVisible("sem1")) h += '<div class="adm-etiq">🎲 Petit jeu du mois</div>' + admTuile('data-basem="1"', "🎲", "Les petits jeux de 2027", "un par mois (dès le 16), ceux qui sont prêts, jouables : rien n'est envoyé",
     '<em class="fin">→ ' + sortieApercu("sem1") + "<small>fin " + finLisible("sem1") + "</small></em>");
   if (apercuVisible("votenoel")) h += '<div class="adm-etiq">🎄 Noël 2026</div>' + admTuile('data-bavn="1"', "🗳️", "Le jeu de Noël préféré", "le vote du 25 au 31 décembre : 19 duels entre les 20 jeux de Noël, puis 🔁 le repêchage ; rien n'est envoyé", '<em class="fin">→ 25/12<small>résultats 1/1</small></em>');
   if (maintenantReel() < new Date(2027, 0, 1).getTime()) h += admTuile('data-baroinoel="1"', "👑", "Cérémonie du Roi de Noël 2026", "ce que voit chaque joueur à sa 1re ouverture à partir du 25/12 : le roi, le podium, et la version « C'est toi ! » ; exemple inventé, rien n'est noté", '<em class="fin">le 25/12<small>›</small></em>');   // 👑 js/43-roi-noel.js
@@ -160,10 +160,10 @@ function htmlOutilsTuiles() {
   return h;
 }
 /** 📅 (Théo, 05/12/2026 : « la Vue joueur avec les différentes dates, comme ça je vois à peu près tout ce qui est affiché date par date ») ·
-    un mois au choix, puis ses jours clés : 1er (grand jeu), 7 (veille du petit jeu), 8 (petit jeu), 15 (veille de la fouille), 16 (fouille), 20, dernier jour.
+    un mois au choix, puis ses jours clés : 1er (grand jeu), 7 (veille de la fouille), 8 (fouille, photo), 15 (veille du petit jeu), 16 (petit jeu, orientation), 20, dernier jour.
     Un toucher = vue joueur à cette date (rien n'est envoyé), ouverte sur 🎮 Jeux › Jouer ; ◀ ▶ (veille, lendemain) et « Revenir au réel » dans le
     bandeau jaune en haut de l'appli (js/8-eredor-demarrage.js, majVueJoueur). Test : outils-tests/tjouer-cadenas.js */
-const ADM_JOURS_CLES = [[1, "1er · 🎮 grand jeu"], [7, "7"], [8, "8 · 🎲 petit jeu"], [15, "15"], [16, "16 · 🗝️ fouille"], [20, "20"], [0, "dernier jour"]];
+const ADM_JOURS_CLES = [[1, "1er · 🎮 grand jeu"], [7, "7"], [8, "8 · 🗝️ fouille"], [15, "15"], [16, "16 · 🎲 petit jeu"], [20, "20"], [0, "dernier jour"]];
 /* 🔗 2028 (17/12/2026) : de décembre 2026 à décembre 2050 ; une année à la fois (◀ année ▶, puis ses 12 mois : jamais une rangée qui défile) */
 const ADM_SIM_DEB = 202612, ADM_SIM_FIN = 205012;
 function admMoisValide(k) { return k >= ADM_SIM_DEB && k <= ADM_SIM_FIN && k % 100 >= 1 && k % 100 <= 12; }

@@ -1,4 +1,4 @@
-/* Versus · 🎂 LA PIÈCE MONTÉE (petit jeu de juillet 2027, du 8 à la fin du mois · univers « Petit Chef ») · base commune : js/23-pj.js
+/* Versus · 🎂 LA PIÈCE MONTÉE (petit jeu de juillet 2027, du 16 à la fin du mois · univers « Petit Chef ») · base commune : js/23-pj.js
    🎭 Un HABILLAGE du « Château de cartes » (js/pj/cartes.js, chargé avant ce fichier) : même moteur, mêmes gestes, même rythme ; seuls le
    décor, les mots et les dessins changent (pjHabiller). La nuit, dans la cuisine du grand restaurant parisien : les étages de gâteau se
    balancent au bout de leurs rubans, au-dessus du présentoir ; touche pour lâcher, ce qui dépasse est coupé et tombe.

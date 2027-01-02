@@ -667,7 +667,9 @@ function injecterStyle() {
 .moi #m-mkc-f p { margin: 6px 2px 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); } .moi #m-mkc-f p b { color: var(--ink); }
 .moi .m-mkc-l { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 4px 2px 6px; font-size: 15px; } .moi .m-mkc-l small, .moi .m-mkc-k { color: var(--ink-2); font-size: 12.5px; } .moi .m-mkc-l .lien { margin-left: auto; min-height: 36px; }
 .moi .m-mkc-k i { display: inline-block; width: 14px; height: 3px; margin: 0 5px 0 10px; border-radius: 2px; vertical-align: middle; }
-.moi .m-mk-dt { margin-top: 8px; } .moi .m-mk-dt > summary { display: flex; align-items: center; min-height: 44px; padding: 0 2px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; list-style: none; } .moi .m-mk-dt > summary::-webkit-details-marker { display: none; } .moi .m-mk-dt > summary::after { content: "›"; margin-left: auto; width: 20px; height: 20px; line-height: 18px; text-align: center; overflow: hidden; font-size: 20px; color: var(--ink-3); } .moi .m-mk-dt[open] > summary::after { transform: rotate(90deg); }
+.moi .m-mkc-b { margin-top: 12px; } .moi .m-mk-th { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; width: 100%; margin: 6px 0 0; font: 700 13px/1.2 var(--f-text); color: var(--ink-2); } .moi .m-mk-th i { width: 9px; height: 9px; border-radius: 50%; } .moi .m-mk-th .f1 { background: var(--mk1); } .moi .m-mk-th .f2 { background: var(--mk2); } .moi .m-mk-th .f3 { background: var(--mk3); }
+.m-mkc .gra line { stroke: var(--ink-3); stroke-width: 1; opacity: .22 !important; } .m-mkc .gra text { font-size: 11.5px !important; } .m-mkc g text { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.moi .m-mk-chips .chip.avec-vo span:not(.nv-vo) { flex: 1 1 0; white-space: normal; }   /* v25.02 : un nom long passe sur deux lignes, son % reste à droite */
 /* v21.40 · la punaise 📌 de chaque onglet : grise et penchée = pas épinglé ; en couleur et droite = s'ouvre toujours déplié */
 .acc > summary.a-pin { grid-template-columns: 1fr auto auto; align-items: center; } .acc > summary.a-pin::after { grid-column: 3; margin-top: 0; }
 .acc-pin { all: unset; cursor: pointer; grid-column: 2; grid-row: 1; width: 34px; height: 34px; margin: -8px 0; display: grid; place-items: center; border-radius: 50%; font-size: 16px; line-height: 1; filter: grayscale(1); opacity: .35; transform: rotate(35deg); transition: opacity .15s, transform .15s, filter .15s; }
@@ -716,7 +718,7 @@ function injecterStyle() {
 .moi .m-mk-chips .chip[aria-pressed="false"] b.flat, .moi .m-mk-chips .chip[aria-pressed="false"] span { color: var(--ink-3); }
 .moi .m-mk-res .lien { margin-right: 8px; }
 .moi .m-mk-chips .chip.m-mk-moi { grid-column: 1 / -1; }   /* lot 63 : « Mon portefeuille » en tête, sur toute la largeur */
-.moi .m-mk-chips .m-mk-moi ~ .m-mk-plus:nth-child(even), .moi .m-mk-chips .chip:first-child:not(.m-mk-moi) ~ .m-mk-plus:nth-child(odd) { grid-column: 1 / -1; }   /* 30/12/2026 : « + N autres » seul sur sa ligne : toute la largeur, pas de case vide */
+.moi .m-mk-chips .m-mk-plus, .moi .m-mk-chips .chip.seul { grid-column: 1 / -1; }   /* jamais de case vide : « + N autres » et le dernier marché d'un thème au nombre impair prennent toute la ligne */
 /* 25/11/2026 (Théo) : volatilité 1 an de chaque marché, la même pastille que les lignes du portefeuille (sous le nom dans la case, à côté du nom dans « un marché seul ») */
 .moi .m-mk-chips .chip.avec-vo { flex-wrap: wrap; row-gap: 1px; align-content: center; }
 .moi .m-mk-chips .chip span.nv-vo, .moi .m-mk-res .nv-vo { flex: none; overflow: visible; font: 500 12px/1.15 var(--f-num); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
@@ -4023,37 +4025,46 @@ function txtBase(d0, per, hebdo) {
 }
 /* v24.92 (Théo, 02/01/2027 : « je préfère largement la carte ») · 🗺️ LA CARTE DES MARCHÉS : en haut ce qui gagne (période choisie), à droite ce qui bouge beaucoup
    (volatilité sur 1 an, toujours la même : un point ne change pas de colonne quand on change de période). Un toucher = le marché, son % et sa courbe avec la mienne.
-   Les pastilles et les courbes d'avant restent, repliées juste dessous (ouverture mémorisée sur l'appareil). */
+   v25.02 (Théo) : des échelles, et la carte passe APRÈS les pastilles (rangées par thème) et les courbes. */
 let mkPt = null;
+/** les thèmes, les mêmes que les couleurs de la carte : 1 indices, 2 levier, 3 or et crypto */
+const THEMES_MK = [["Indices", 1], ["Levier", 2], ["Or, crypto", 3]], themeMk = nom => /×/.test(nom) ? 2 : /^Or/.test(nom) || CRYPTO_MK.includes(nom) ? 3 : 1;
 const COURTS_MKC = { "Or": "Or", "MSCI Monde": "Monde", "MSCI ACWI": "ACWI", "Euro Stoxx 50": "Euro Stoxx" };   // noms courts sur la carte seulement
-const K_MKDT = "versus.moi.mkDt";
 function ptsCarteMk() {
   const m = marchesMoi(), per = PERIODES_J[VUEJ] ? VUEJ : null; if (!m) return [];
-  const L = m.jour.map(x => { const r = varMk(x, per), v = volMk(x.nom, "1a"); return { nom: x.nom, lab: NOMS_MK[x.nom] || x.nom, c: COURTS_MKC[x.nom], g: r.v, vol: v && ok(v.v) ? v.v : null, f: /×/.test(x.nom) ? 2 : /^Or/.test(x.nom) || CRYPTO_MK.includes(x.nom) ? 3 : 1 }; });
+  const L = m.jour.map(x => { const r = varMk(x, per), v = volMk(x.nom, "1a"); return { nom: x.nom, lab: NOMS_MK[x.nom] || x.nom, c: COURTS_MKC[x.nom], g: r.v, vol: v && ok(v.v) ? v.v : null, f: themeMk(x.nom) }; });
   const pm = (M.synthese || {}).jourPct, vm = volPortefeuille("1a");
   if (ok(pm) && vm && ok(vm.v)) L.push({ nom: NOM_MOI, lab: "Moi", g: pm, vol: vm.v, f: 0 });
   return L.filter(x => ok(x.g) && ok(x.vol) && x.vol > 0);
 }
 function svgCarteMk(L, bouge, haut, bas) {   // bouge, haut, bas : les mots du récap annuel (js/moi-recap.js), qui y pose aussi mes enveloppes (f: 4)
-  const W = 350, H = 350;
-  /* places : moitié valeur, moitié rang → l'ordre est toujours vrai (plus haut = gagne plus, plus à droite = bouge plus), et les marchés proches s'écartent assez pour se lire */
-  const echelle = (vals, f) => { const u = [...new Set(vals)].sort((a, b) => a - b), n = u.length - 1 || 1, a = f(u[0]), e = f(u[n]) - a || 1; return v => .5 * (f(v) - a) / e + .5 * u.indexOf(v) / n; };
+  const W = 350, H = 350, G = 40, D = 40, HT = 30, BS = 44;
+  /* places : surtout la valeur (75 %), un peu le rang (25 %) → l'ordre est toujours vrai et les marchés proches s'écartent assez pour se lire.
+     v25.02 (Théo : « avec des échelles ») : les graduations passent par la MÊME échelle que les points (rang interpolé entre deux voisins) : ce qu'on lit est exact, l'écart entre deux graduations n'est pas régulier. */
+  const echelle = (vals, f) => { const u = [...new Set(vals)].sort((a, b) => a - b), F = u.map(f), n = u.length - 1 || 1, e = F[F.length - 1] - F[0] || 1;
+    return v => { const x = f(v); let k = 0; while (k < F.length - 2 && x > F[k + 1]) k++; const r = F.length > 1 ? k + (x - F[k]) / (F[k + 1] - F[k] || 1) : 0; return .75 * (x - F[0]) / e + .25 * r / n; }; };
   const ex = echelle(L.map(p => p.vol), Math.log), ey = echelle(L.map(p => p.g).concat(0), v => Math.sign(v) * Math.pow(Math.abs(v), .7));
-  const X = v => 20 + ex(v) * (W - 62), Y = v => H - 38 - ey(v) * (H - 74);
+  const X = v => G + 10 + ex(v) * (W - G - D), Y = v => H - BS - ey(v) * (H - HT - BS);
   const P = L.map(p => Object.assign({ x: X(p.vol), y: Y(p.g), r: !p.f ? 10 : p.f === 4 ? 8 : 6 }, p));
+  /* graduations : des valeurs rondes, jamais serrées, jamais hors des points */
+  const gradue = (cands, pos, vals, mini) => { const a = Math.min(...vals), b = Math.max(...vals), r = []; cands.filter(v => v >= a && v <= b).forEach(v => { const q = pos(v); if (r.every(z => Math.abs(z[1] - q) >= mini)) r.push([v, q]); }); return r; };
+  const ecrit = v => { const a = Math.abs(v * 100); return (v > 0 ? "+" : v < 0 ? "−" : "") + String(+a.toFixed(2)).replace(".", ","); };
+  const gys = gradue([0].concat([1, -1, .5, -.5, 2, -2, .2, -.2, .1, -.1, .05, -.05, .02, -.02, .01, -.01, .005, -.005, .002, -.002, .001, -.001]), Y, L.map(p => p.g).concat(0), 30), gxs = gradue([.1, .2, .5, 1, .3, .15, .05, .02, .01, 2], X, L.map(p => p.vol), 34);
   /* étiquettes : la première place libre (droite, gauche, dessous, dessus…) ; aucune place → pas d'étiquette, le point se touche quand même */
-  const pris = P.map(p => [p.x - p.r - 1, p.y - p.r - 1, p.x + p.r + 1, p.y + p.r + 1]).concat([[0, 0, 74, 22], [0, H - 22, W, H]]);
+  const pris = P.map(p => [p.x - p.r - 1, p.y - p.r - 1, p.x + p.r + 1, p.y + p.r + 1]).concat([[0, 0, 90, 18], [0, H - 34, W, H]]);
   const rang = p => !p.f ? -2 : p.f === 4 ? -1 : PRIO_MK.includes(p.nom) ? PRIO_MK.indexOf(p.nom) : 50;
   P.slice().sort((a, b) => rang(a) - rang(b)).forEach(p => {
     const h = p.f ? 17 : 21, n = p.c || p.lab, w = n.length * (p.f ? 7.1 : 10) + 2, d = p.r + 4;
     for (const [lx, ly, an] of [[d, 0, "start"], [-d, 0, "end"], [0, d + 7, "middle"], [0, -d - 6, "middle"], [d - 2, 11, "start"], [d - 2, -11, "start"], [2 - d, 11, "end"], [2 - d, -11, "end"]]) {
       const gx = p.x + lx - (an === "end" ? w : an === "middle" ? w / 2 : 0), b = [gx, p.y + ly - h / 2, gx + w, p.y + ly + h / 2];
-      if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || pris.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
+      if (b[0] < G - 4 || b[2] > W - 2 || b[1] < 2 || pris.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
       pris.push(b); p.l = [p.x + lx, p.y + ly + (p.f ? 4.5 : 5.5), an]; break; }
   });
   const z = Y(0).toFixed(1);
   return '<svg class="m-mkc" viewBox="0 0 ' + W + " " + H + '" role="group" aria-label="Carte des marchés : en haut ce qui gagne, à droite ce qui bouge beaucoup">' +
-    '<line x1="8" x2="' + (W - 8) + '" y1="' + z + '" y2="' + z + '"/><text x="10" y="16">▲ ' + (haut || "gagne") + '</text><text x="10" y="' + (H - 8) + '">▼ ' + (bas || "perd") + '</text><text x="' + (W - 8) + '" y="' + (H - 8) + '" text-anchor="end">' + (bouge || "bouge beaucoup (sur 1 an) ►") + "</text>" +
+    '<g class="gra" aria-hidden="true">' + gys.filter(g => g[0]).map(g => '<line x1="' + G + '" x2="' + (W - 6) + '" y1="' + g[1].toFixed(1) + '" y2="' + g[1].toFixed(1) + '"/>').join("") + gxs.map(g => '<line x1="' + g[1].toFixed(1) + '" x2="' + g[1].toFixed(1) + '" y1="' + HT + '" y2="' + (H - 36) + '"/>').join("") +
+      gys.map(g => '<text x="' + (G - 4) + '" y="' + (g[1] + 4).toFixed(1) + '" text-anchor="end">' + ecrit(g[0]) + "</text>").join("") + gxs.map(g => '<text x="' + g[1].toFixed(1) + '" y="' + (H - 23) + '" text-anchor="middle">' + Math.round(g[0] * 100) + " %</text>").join("") + "</g>" +
+    '<line x1="' + G + '" x2="' + (W - 6) + '" y1="' + z + '" y2="' + z + '"/><text x="6" y="15">▲ ' + (haut || "gagne") + ' (%)</text><text x="6" y="' + (H - 5) + '">▼ ' + (bas || "perd") + '</text><text x="' + (W - 6) + '" y="' + (H - 5) + '" text-anchor="end">' + (bouge || "bouge beaucoup (sur 1 an) ►") + "</text>" +
     P.sort((a, b) => b.f - a.f).map(p => '<g class="f' + p.f + '" data-mk-pt="' + esc(p.nom) + '" tabindex="0" role="button" aria-label="' + esc(p.lab + " " + pct(p.g) + ", volatilité " + pct(p.vol, 0, false)) + '"><circle class="t" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="15"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r + '"/>' +
       (p.l ? '<text x="' + p.l[0].toFixed(1) + '" y="' + p.l[1].toFixed(1) + '" text-anchor="' + p.l[2] + '">' + esc(p.c || p.lab) + "</text>" : "") + "</g>").join("") + "</svg>";
 }
@@ -4075,8 +4086,7 @@ function htmlCarteMk() {
   return '<div class="m-mkc-b"><p class="m-mkc-g"><i class="f1"></i>Indices<i class="f2"></i>Levier<i class="f3"></i>Or, crypto</p>' + svgCarteMk(L) + '<div id="m-mkc-f">' + ficheCarteMk(L) + "</div></div>";
 }
 function brancherCarteMk(z) {
-  const b = z.querySelector(".m-mkc-b"), dt = z.querySelector(".m-mk-dt");
-  if (dt) dt.addEventListener("toggle", () => { try { if (dt.open) stock.set(K_MKDT, "1"); else stock.set(K_MKDT, "0"); } catch (e) { /* rien */ } });
+  const b = z.querySelector(".m-mkc-b");
   if (!b) return;
   const choisir = nom => { mkPt = nom && nom !== mkPt ? nom : null; z.querySelector("#m-mkc-f").innerHTML = ficheCarteMk(ptsCarteMk()); marquer(); };
   const marquer = () => b.querySelectorAll("g[data-mk-pt]").forEach(g => { const on = g.dataset.mkPt === mkPt; g.classList.toggle("on", on); g.setAttribute("aria-pressed", String(on)); });
@@ -4101,12 +4111,12 @@ function htmlMarches() {
   const carte = htmlCarteMk();
   const noms = m.series.map(x => x.nom), S = mkVisibles(noms), fm = fenMoi(perCourbe()), pm = (M.synthese || {}).jourPct;   // lot 63 : le % de la carte du haut, pour la même période
   const moi = fm ? '<button type="button" class="chip m-mk-moi' + (moiVisible() ? " on" : "") + '" data-mk-moi="1" aria-pressed="' + moiVisible() + '" style="--mkc:var(--ink)"><i></i><span>' + NOM_MOI + '</span><b class="' + sens(pm) + '">' + (ok(pm) ? pct(pm, per && per !== "5j" ? 1 : 2) : "—") + "</b></button>" : "";
-  return '<div class="m-mk"><div class="m-mk-t"><h2 class="sec">Marchés <small>' + sous + "</small></h2></div>" + carte + (carte ? '<details class="m-mk-dt"' + (stock.get(K_MKDT) === "1" ? " open" : "") + "><summary>📈 Tous les chiffres et les courbes</summary>" : "") +
-    '<div class="m-mk-chips" role="group" aria-label="Marchés : touche pour afficher ou masquer la courbe, toucher long pour la courbe seule">' + moi + m.jour.map((x, i) => { const r = vs[i], k = noms.indexOf(x.nom), on = S.has(x.nom);
+  return '<div class="m-mk"><div class="m-mk-t"><h2 class="sec">Marchés <small>' + sous + "</small></h2></div>" +
+    '<div class="m-mk-chips" role="group" aria-label="Marchés : touche pour afficher ou masquer la courbe, toucher long pour la courbe seule">' + moi + THEMES_MK.map(([titre, f]) => { const c = m.jour.map((x, i) => { if (themeMk(x.nom) !== f) return ""; const r = vs[i], k = noms.indexOf(x.nom), on = S.has(x.nom);
       if (PREF.mkTout !== true && !PRIO_MK.includes(x.nom) && !on) return "";   // v20.35 : rangé derrière « + N autres »
       const vk = volMk(x.nom);
-      return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
-    '<div class="m-mk-panneau" id="m-mk-panneau">' + panneauMarche() + "</div>" + (carte ? "</details>" : "") + "</div>";
+      return '<button type="button" class="chip' + (on ? " on" : "") + (vk ? " avec-vo" : "") + '" data-mk-cache="' + esc(x.nom) + '" data-mk-i="' + i + '" aria-pressed="' + on + '" style="--mkc:' + (k >= 0 ? COUL_MK[k % COUL_MK.length] : "var(--ink-3)") + '"' + (r.du ? ' title="Séance du ' + frDate(r.du) + '"' : "") + '><i></i><span>' + esc(NOMS_MK[x.nom] || x.nom) + '</span><b class="' + sens(r.v) + '">' + marque(r, i) + (ok(r.v) ? pct(r.v, per && per !== "5j" ? 1 : 2) : "—") + "</b>" + pastilleVol(vk) + "</button>"; }).filter(Boolean); if (c.length % 2) c[c.length - 1] = c[c.length - 1].replace('class="chip', 'class="chip seul'); return c.length ? '<p class="m-mk-th"><i class="f' + f + '"></i>' + titre + "</p>" + c.join("") : ""; }).join("") + (() => { const n = m.jour.filter(x => !PRIO_MK.includes(x.nom) && !S.has(x.nom)).length; return PREF.mkTout === true ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="true">Moins ▴</button>' : n ? '<button type="button" class="chip m-mk-plus" data-mk-plus="1" aria-expanded="false">+ ' + n + " autre" + (n > 1 ? "s" : "") + " ▾</button>" : ""; })() + "</div>" +
+    '<div class="m-mk-panneau" id="m-mk-panneau">' + panneauMarche() + "</div>" + carte + "</div>";
 }
 /** lot 63 (Théo) : « Mon portefeuille » dans les courbes : l'indice de l'historique (versements neutralisés), mêmes bornes que les marchés ;
     en séance, son dernier point = la variation du jour de la carte du haut. → { d: [aaaammjj], v } ou null */

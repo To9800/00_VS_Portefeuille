@@ -16,7 +16,6 @@
 (function () {
 "use strict";
 const JOUR = 864e5;
-const APERCU_POUR = ["Kévin"];   // joueurs qui voient aussi l'aperçu de décembre (Théo, 10/12/2026)
 /* plafonds de versement des livrets réglementés (2026) : une comparaison « sur ton LDDS » le rappelle si elle dépasse */
 /* LIVRETS RÉGLEMENTÉS « virtuels » (Théo, 10/12/2026) : seule exception voulue à « seulement ses propres enveloppes ».
    Taux fixés par l'État (jamais un indice de marché), rejoués comme un livret : intérêts au prorata des jours, taux qui change selon la période.
@@ -75,8 +74,10 @@ function departPerso(Y) {
   try { const Dv = typeof D_BRUT !== "undefined" && D_BRUT ? D_BRUT : typeof D !== "undefined" ? D : null, d = Dv && Dv.recapDebut && Dv.recapDebut[Y];
     return /^\d{4}-\d{2}-01$/.test(d || "") && d.slice(0, 4) === String(Y) ? d : null; } catch (e) { return null; }
 }
-function bornes(Y) { const p = departPerso(Y); if (p) return { perso: true, deb: p, fin: Y + "-12-31", debN: +p.replace(/-/g, ""), finN: Y * 10000 + 1231 };
-  return { deb: Y + "-01-01", fin: Y + "-12-31", debN: Y * 10000 + 101, finN: Y * 10000 + 1231 }; }
+/** une période : 2027 = l'année entière (ouverte le 1er janvier d'après) ; 2027.5 = la mi-année, janvier à juin (ouverte le 1er juillet). v25.02, Théo ; à partir de 2027 */
+const demiP = P => P % 1 !== 0, anP = P => Math.floor(P), nomP = P => (demiP(P) ? "mi-" : "") + anP(P);
+function bornes(P) { const Y = anP(P), d = demiP(P), p = d ? null : departPerso(Y), fin = Y + (d ? "-06-30" : "-12-31"), finN = Y * 10000 + (d ? 630 : 1231); if (p) return { perso: true, deb: p, fin, debN: +p.replace(/-/g, ""), finN };
+  return { deb: Y + "-01-01", fin, debN: Y * 10000 + 101, finN }; }
 
 function depuisPts(e) {
   const p = e.pts; if (!p.length) return null;
@@ -275,13 +276,13 @@ function calculer(M, Y) {
 function calculer0(M, Y) {
   const B = bornes(Y), bo = enveloppesBourse(M, Y), ep = enveloppesEpargne(M, Y);
   const envs = bo.envs.concat(ep.envs);
-  const R = { an: Y, deb: B.deb, perso: !!B.perso, envs, bourse: bo.total, partiel: false, debutSuivi: null };
+  const R = { an: anP(Y), demi: demiP(Y), deb: B.deb, perso: !!B.perso, envs, bourse: bo.total, partiel: false, debutSuivi: null };
   if (!bo.total && !ep.envs.length) return null;
   // une année est « incomplète » si le suivi a commencé après le 1er janvier
   const departs = [bo.total, ...ep.envs].filter(Boolean).filter(e => !e.complet).map(e => e.d0);
   if (departs.length) { R.partiel = true; R.debutSuivi = departs.sort()[0]; }
   const dernier = [bo.total, ...ep.envs].filter(Boolean).map(e => e.d1).sort().pop();
-  R.finDonnees = dernier; R.anneeFinie = dernier >= Y + "-12-01";
+  R.finDonnees = dernier;
 
   /* volet 1 : patrimoine financier = bourse (relevé du soir) + épargne (fin de mois), jamais l'immobilier */
   const epD = ep.mpm.filter(r => r.d < B.deb).pop() || ep.mpm.find(r => r.d >= B.deb && r.d <= B.fin) || null;
@@ -298,9 +299,11 @@ function calculer0(M, Y) {
   R.patrimoine.gain = R.patrimoine.verse === null ? null : R.patrimoine.variation - R.patrimoine.verse;
 
   /* volet 2 : chaque enveloppe, classée par ce qu'elle a rapporté */
-  R.classement = envs.filter(e => e.fluxConnus && num(e.gain)).sort((a, b) => b.gain - a.gain);
-  R.sansDetail = envs.filter(e => !(e.fluxConnus && num(e.gain)));
-  R.interetsAVenir = ep.envs.filter(e => e.modele === "taux" && e.fluxConnus && Math.abs(e.gain) < 0.005 && e.v1 > 50).map(e => e.nom);
+  /* mi-année : les intérêts des livrets ne tombent qu'au 31/12 → pas de « +0 € » trompeur, et leur taux officiel pour « Et si ? » */
+  if (R.demi) ep.envs.forEach(e => { if (!(e.livret || e.modele === "taux") || e.taux) return; e.attente = Math.abs(e.gain || 0) < .005; const r = REGLEMENTES.find(x => x.re.test(e.nom)); if (r) e.bareme = r.bareme; });
+  R.classement = envs.filter(e => e.fluxConnus && num(e.gain) && !e.attente).sort((a, b) => b.gain - a.gain);
+  R.sansDetail = envs.filter(e => !e.attente && !(e.fluxConnus && num(e.gain)));
+  R.interetsAVenir = R.demi ? [] : ep.envs.filter(e => e.modele === "taux" && e.fluxConnus && Math.abs(e.gain) < 0.005 && e.v1 > 50).map(e => e.nom);
 
   /* volet 3 : et si ? */
   const dates = calendrier(envs.concat(bo.total ? [bo.total] : []));
@@ -318,7 +321,7 @@ function calculer0(M, Y) {
     L.verse = L.flux.reduce((s, f) => s + f.m, 0); L.gain = L.v1 - L.v0 - L.verse;
     if (utilisable(L)) sources.push(L);
   }
-  const cibles = envs.filter(e => e.fluxConnus && (e.modele === "taux" ? !!e.taux : e.pts.some(x => num(x.i))));
+  const cibles = envs.filter(e => e.fluxConnus && (e.modele === "taux" ? !!(e.taux || e.bareme) : e.pts.some(x => num(x.i))));
   // livrets réglementés que la personne n'a PAS (si elle en a un, sa vraie enveloppe est déjà comparée : pas de doublon)
   const sesLivrets = ep.envs.filter(e => e.livret).map(e => e.nom).concat(((M.ref || {}).enveloppes || []).filter(x => x.perimetre !== "Portefeuille").map(x => String(x.nom || "")));
   REGLEMENTES.filter(r => !sesLivrets.some(n => r.re.test(n))).forEach(r => cibles.push({ id: r.id, nom: r.nom, modele: "taux", virtuel: true, famille: "reglemente",
@@ -349,7 +352,7 @@ function calculer0(M, Y) {
   if (bo.total) {
     const P = bo.total.pts.filter(x => num(x.i) && x.i > 0);
     let av = P.length && P[0].d < B.deb ? P[0].i : P.length ? P[0].i : null;
-    for (let mo = +B.deb.slice(5, 7); mo <= 12 && av; mo++) { const c = Y + "-" + String(mo).padStart(2, "0"), q = P.filter(x => x.d.slice(0, 7) === c); if (!q.length) continue;
+    for (let mo = +B.deb.slice(5, 7); mo <= +B.fin.slice(5, 7) && av; mo++) { const c = R.an + "-" + String(mo).padStart(2, "0"), q = P.filter(x => x.d.slice(0, 7) === c); if (!q.length) continue;
       const f = q[q.length - 1].i; R.mois.push({ m: mo, v: f / av - 1 }); av = f; }
     const h = M.historique, kS = h.cols.indexOf("isp"), spx = {}; if (kS >= 0) h.rows.forEach(x => { if (num(x[kS]) && x[kS] > 0) spx[isoNum(x[0])] = x[kS]; });
     const S = P.filter(x => spx[x.d]);
@@ -388,6 +391,15 @@ function annees(M, auj) {
   ((M.historique || {}).rows || []).forEach(r => note(isoNum(r[0])));
   (M.moisParMois || []).forEach(r => { const d = finMoisDe(r.mois); if (d && num(r.epargne)) note(d); });
   return Object.keys(fins).map(Number).filter(y => y < a && y > 2000 && fins[y] >= y + "-12-01" && (fins[y - 1] || ecart(debs[y], fins[y]) >= 28))   // un seul relevé (fichier commencé le 31/12) : pas de récap.sort((x, y) => y - x);
+}
+
+/** les récaps ouverts à une date, du plus récent au plus ancien : années finies, et mi-années à partir de 2027 (relevés jusqu'en juin) */
+function periodes(M, auj) {
+  if (!M) return [];
+  const a = (auj || new Date()).getFullYear(), L = annees(M, auj), ds = ((M.historique || {}).rows || []).map(r => isoNum(r[0])).concat((M.moisParMois || []).filter(r => num(r.epargne)).map(r => finMoisDe(r.mois)).filter(Boolean));
+  for (let y = 2027; y <= a; y++) { if (y === a && (auj || new Date()).getMonth() < 6) continue;
+    const d = ds.filter(x => x <= y + "-06-30").sort(), der = d[d.length - 1]; if (der && der >= y + "-06-01" && (d[0] < y + "-01-01" || ecart(d[0], der) >= 28)) L.push(y + .5); }
+  const fin = P => anP(P) * 2 + (demiP(P) ? 0 : 1); return L.sort((x, y) => fin(y) - fin(x));
 }
 
 /* ---------------------------------------------------------------
@@ -475,6 +487,7 @@ function htmlEnvs(R) {
   return '<section class="rcp-s"><h3 class="rcp-t">Ce que chaque enveloppe a rapporté</h3><ul class="rcp-l">' + L.map(e => { const w = Math.abs(e.gain) / t * 100;
     return '<li class="rcp-r"><b>' + esc(e.nom) + '</b><span class="rcp-ba" aria-hidden="true"><i class="' + signe(e.gain) + '" style="left:' + (e.gain < 0 ? z - w : z).toFixed(1) + "%;width:" + w.toFixed(1) + '%"></i></span><span class="rcp-rv"><b>' + eur(e.gain, 0, true) + "</b><small>" + pctS(e.pct) + "</small></span></li>"; }).join("") + "</ul>" +
     (R.sansDetail.length ? '<p class="rcp-n">Sans détail dans ton fichier : ' + R.sansDetail.map(e => esc(e.nom)).join(", ") + ".</p>" : "") +
+    (R.demi && R.envs.some(e => e.attente) ? '<p class="rcp-n">Les intérêts de ton épargne arrivent le 31/12.</p>' : "") +
     (R.interetsAVenir.length ? '<p class="rcp-inc">Intérêts ' + R.an + " à noter au 31/12/" + R.an + " : " + R.interetsAVenir.map(esc).join(", ") + ".</p>" : "") + "</section>";
 }
 /** « Et si ? » en barres : au milieu la réalité ; barre = l'écart à la fin, trait fin = le plus gros retard en chemin. Le détail (chiffres, plafond, taux) s'ouvre au toucher. */
@@ -484,7 +497,7 @@ function detailEtsi(l, src) {
   if (l.pire && l.pire.d && l.pire.e < -.5 && l.pire.d < fin) L.push("Plus gros retard : " + eur(l.pire.e, 0, true) + " le " + esc(jourL(l.pire.d)));
   L.push(l.baisse && l.baisse.eur < -.5 ? "Pire baisse : " + eur(l.baisse.eur, 0, true) + " (" + pct(l.baisse.pct) + ", " + esc(jjmm(l.baisse.du).slice(0, 5)) + " → " + esc(jjmm(l.baisse.au).slice(0, 5)) + ")" : "Aucune baisse en chemin");
   if (l.plafond) L.push("🔒 Impossible en vrai : plafond " + eur(l.plafond) + (l.deja > .5 ? ", déjà " + eur(l.deja) + " dessus" : ""));
-  if (t && t.virtuel) { L.push("Taux officiel : " + tauxPeriode(t.bareme, src.d0, fin).map(x => pct(x, 1, false)).join(" puis ") + (num(l.tauxMoyen) ? " (moyenne " + pct(l.tauxMoyen, 2, false) + ")" : "")); if (t.note) L.push(esc(t.note.charAt(0).toUpperCase() + t.note.slice(1)));
+  if (t && t.bareme) { L.push("Taux officiel : " + tauxPeriode(t.bareme, src.d0, fin).map(x => pct(x, 1, false)).join(" puis ") + (num(l.tauxMoyen) ? " (moyenne " + pct(l.tauxMoyen, 2, false) + ")" : "")); if (t.note) L.push(esc(t.note.charAt(0).toUpperCase() + t.note.slice(1)));
     if (fin > TAUX_CONNUS_JUSQU) L.push("Taux connu jusqu'au " + esc(jjmm(TAUX_CONNUS_JUSQU)) + ", à mettre à jour"); }
   return L.map(x => "<span>" + x + "</span>").join("");
 }
@@ -499,7 +512,7 @@ function htmlEtsi(R) {
   if (R.dunCoup.length) P.push({ t: "⏱ Tout d'un coup", h: barresEtsi(R.dunCoup.map(x => ({ nom: nomC(x.env), l: x, src: x.env }))) });
   if (!P.length) return "";
   return '<section class="rcp-s rcp-etsi"><h3 class="rcp-t">Et si ? <small>mon argent, placé ailleurs</small></h3><div class="rcp-ch" role="group" aria-label="Quel argent ?">' + P.map((x, i) => '<button type="button" data-rcp-q="' + i + '" aria-pressed="' + !i + '">' + esc(x.t) + "</button>").join("") + "</div>" +
-    P.map((x, i) => '<div class="rcp-qp"' + (i ? " hidden" : "") + '><p class="rcp-n">' + (num(x.reel) ? "En vrai : <b>" + eur(x.reel) + "</b>. Ailleurs, à la fin :" : "Tous les versements de l'année placés dès le départ :") + "</p>" + x.h + "</div>").join("") +
+    P.map((x, i) => '<div class="rcp-qp"' + (i ? " hidden" : "") + '><p class="rcp-n">' + (num(x.reel) ? "En vrai : <b>" + eur(x.reel) + "</b>. Ailleurs, à la fin :" : "Tous mes versements placés dès le départ :") + "</p>" + x.h + "</div>").join("") +
     '<p class="rcp-lg"><span class="a">à la fin</span><span class="b">au pire moment</span><span>🔒 plafond dépassé</span></p></section>';
 }
 function htmlImmo(R) {
@@ -507,19 +520,18 @@ function htmlImmo(R) {
   return '<section class="rcp-s"><h3 class="rcp-t">Mon prêt</h3><div class="rcp-pret"><b>' + eur(I.rembourse) + "</b> remboursés" + (I.depuis ? " depuis le " + esc(jjmm(I.depuis)) : "") + ", reste <b>" + eur(I.reste) + "</b></div>" +
     (num(I.part) ? '<div class="rcp-barre" role="img" aria-label="Part du bien déjà à toi : ' + pct(I.part, 0, false) + '"><b style="width:' + (I.part * 100).toFixed(1) + '%"></b></div><p class="rcp-n">' + pct(I.part, 0, false) + " du bien est déjà à toi.</p>" : "") + "</section>";
 }
-function periode(R) { const m = d => MOIS_L[+d.slice(5, 7) - 1], a = m(R.deb); return R.perso ? (/^[aeiouéà]/.test(a) ? "d'" : "de ") + a + " à décembre" : "de janvier à décembre"; }
+function periode(R) { const m = d => MOIS_L[+d.slice(5, 7) - 1], a = m(R.deb); if (R.demi) return "de janvier à juin"; return R.perso ? (/^[aeiouéà]/.test(a) ? "d'" : "de ") + a + " à décembre" : "de janvier à décembre"; }
 function htmlRecap(M, Y) {
   const R = calculer(M, Y); if (!R) return null;
   /* v25.01 (Théo : « un one page, c'est trop long ») : des onglets, qu'on touche ou qu'on fait glisser ; chaque page défile seule */
-  const O = [["Mon année", htmlTuiles(R) + htmlMois(R) + htmlImmo(R)], ["Marchés", htmlCarte(M, R) + htmlDuel(R)], ["Enveloppes", htmlEnvs(R) + htmlBaisses(R)], ["Et si ?", htmlEtsi(R)]].filter(x => x[1]);
-  return '<div class="rcp-in"><header class="rcp-h"><div><h2 id="rcp-titre">Mon année ' + Y + "</h2><small>" + (R.partiel ? "depuis le " + esc(jjmm(R.debutSuivi)) : periode(R)) + ' · 🔒 privé</small></div><button class="rcp-x" type="button" aria-label="Fermer le récap">✕</button></header>' +
-    (Y >= new Date().getFullYear() ? '<p class="rcp-inc">👀 Aperçu : l\'année n\'est pas finie.</p>' : "") +
+  const O = [[R.demi ? "Mes 6 mois" : "Mon année", htmlTuiles(R) + htmlMois(R) + htmlImmo(R)], ["Marchés", htmlCarte(M, R) + htmlDuel(R)], ["Enveloppes", htmlEnvs(R) + htmlBaisses(R)], ["Et si ?", htmlEtsi(R)]].filter(x => x[1]);
+  return '<div class="rcp-in"><header class="rcp-h"><div><h2 id="rcp-titre">' + (R.demi ? "Mi-année " : "Mon année ") + R.an + "</h2><small>" + (R.partiel ? "depuis le " + esc(jjmm(R.debutSuivi)) : periode(R)) + ' · 🔒 privé</small></div><button class="rcp-x" type="button" aria-label="Fermer le récap">✕</button></header>' +
     (O.length > 1 ? '<div class="rcp-ong" role="tablist">' + O.map((x, i) => '<button type="button" role="tab" id="rcp-o' + i + '" aria-controls="rcp-p' + i + '" data-rcp-o="' + i + '" aria-selected="' + !i + '">' + x[0] + "</button>").join("") + "</div>" : "") +
     '<div class="rcp-pages">' + O.map((x, i) => '<div class="rcp-page" role="tabpanel" id="rcp-p' + i + '" aria-labelledby="rcp-o' + i + '">' + x[1] + "</div>").join("") + "</div></div>";
 }
 let ouvert = null;
 function ouvrir(M, Y) {
-  const h = htmlRecap(M, Y); if (!h) { if (typeof toast === "function") toast("Pas assez de données pour le récap " + Y + "."); return; }
+  const h = htmlRecap(M, Y); if (!h) { if (typeof toast === "function") toast("Pas assez de données pour le récap " + nomP(Y) + "."); return; }
   fermer();
   const o = document.createElement("div");
   o.className = "rcp"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-labelledby", "rcp-titre"); o.tabIndex = -1;
@@ -543,7 +555,7 @@ function ouvrir(M, Y) {
   ouvert = { o, clavier, avant: document.activeElement };
   document.body.appendChild(o); document.documentElement.classList.add("rcp-ouvert");
   o.focus();
-  if (Y < new Date().getFullYear()) vu(Y);   // v24.90 : l'aperçu de décembre ne compte pas (il cachait le bandeau du 1er janvier)
+  vu(Y);   // v24.90 : l'aperçu de décembre ne compte pas (il cachait le bandeau du 1er janvier)
 }
 function fermer() {
   if (!ouvert) return;
@@ -552,7 +564,7 @@ function fermer() {
   ouvert = null;
 }
 
-/* bandeau : du 1er janvier au 31 mars de l'année suivante, tant qu'il n'a été ni ouvert ni fermé sur ce téléphone (par fichier) */
+/* bandeau : du 1er janvier au 31 mars (l'année) et du 1er juillet au 30 septembre (la mi-année), tant qu'il n'a été ni ouvert ni fermé sur ce téléphone (par fichier) */
 const CLE_VU = "versus.moi.recapVu";
 function cleFichier() { try { return String(stock.get("versus.moi.api") || "").slice(-24); } catch (e) { return ""; } }
 function lusVus() { try { return JSON.parse(stock.get(CLE_VU) || "{}") || {}; } catch (e) { return {}; } }
@@ -562,20 +574,16 @@ function dejaVu(Y) { return (lusVus()[cleFichier()] || []).includes(Y + "d"); }
 function bandeau(M) {
   try {
     if (!M) return "";
-    const auj = new Date(), Y = auj.getFullYear() - 1;
-    if (auj.getMonth() > 2 || dejaVu(Y) || !annees(M, auj).includes(Y)) return "";
+    const auj = new Date(), mo = auj.getMonth(), Y = mo < 3 ? auj.getFullYear() - 1 : auj.getFullYear() + .5;   // janvier à mars : l'année finie ; juillet à septembre : la mi-année
+    if ((mo > 2 && mo < 6) || mo > 8 || dejaVu(Y) || !periodes(M, auj).includes(Y)) return "";
     if (!calculer(M, Y)) return "";   // v24.90 (Théo, 01/01/2027 : « normalement il doit s'afficher, pour tout le monde ») : dès le 1er janvier, sans attendre les intérêts du 31/12 (le récap dit lesquels manquent)
-    return '<section class="m-rappel rcp-band" aria-label="Récap annuel"><button class="rcp-bo" type="button" data-rcp-ouvrir="' + Y + '"><span class="rcp-bi" aria-hidden="true">📒</span><b>Ton récap ' + Y + ' est prêt</b><span class="rcp-bf" aria-hidden="true">›</span></button>' +
+    return '<section class="m-rappel rcp-band" aria-label="Récap annuel"><button class="rcp-bo" type="button" data-rcp-ouvrir="' + Y + '"><span class="rcp-bi" aria-hidden="true">📒</span><b>Ton récap ' + nomP(Y) + ' est prêt</b><span class="rcp-bf" aria-hidden="true">›</span></button>' +
       '<button class="rcp-bx" type="button" data-rcp-masquer="' + Y + '" aria-label="Masquer (il reste dans Missions › Mes bilans)">✕</button></section>';
   } catch (e) { return ""; }
 }
 function boutons(M) {
   try {
-    // v22.89 (Théo, 10/12/2026) : aperçu de l'année en cours, en décembre, pour l'admin seulement (voir à quoi ressemble le récap avant le 1er janvier)
-    const a = new Date(), moiNom = typeof D !== "undefined" && D && D.session ? D.session.nom : "";
-    // 👀 aperçu de décembre : l'admin, et Kévin (Théo, 10/12/2026) ; le 1er janvier il disparaît, le vrai « 📒 Mon récap » prend sa place
-    const apercu = a.getMonth() === 11 && ((typeof vraiAdmin === "function" && vraiAdmin()) || APERCU_POUR.indexOf(moiNom) >= 0) ? '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + a.getFullYear() + '">👀 Aperçu récap ' + a.getFullYear() + "</button>" : "";
-    return apercu + annees(M).slice(0, 3).map(Y => '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + Y + '">📒 Mon récap ' + Y + "</button>").join("");
+    return periodes(M).slice(0, 4).map(Y => '<button class="bilan-b prive" type="button" data-rcp-ouvrir="' + Y + '">📒 Mon récap ' + nomP(Y) + "</button>").join("");
   } catch (e) { return ""; }
 }
 function brancher(v, M) {
@@ -585,5 +593,5 @@ function brancher(v, M) {
     if (typeof toast === "function") toast("Ton récap reste dans Missions › Mes bilans."); }));
 }
 
-window.MoiRecap = { calculer, annees, bandeau, boutons, brancher, carte: (M, Y) => carte(M, calculer(M, Y)), ouvrir, fermer, _simuler: simuler };
+window.MoiRecap = { calculer, annees, periodes, bandeau, boutons, brancher, carte: (M, Y) => carte(M, calculer(M, Y)), ouvrir, fermer, _simuler: simuler };
 })();

@@ -1542,24 +1542,41 @@ if (ETAT.ouverture === "fiche" || ETAT.ouverture === "moi") { ETAT.ouverture = "
   try { const p = JSON.parse(stock.get("versus.moi.pref") || "{}"); p.onglet = m[1]; stock.set("versus.moi.pref", JSON.stringify(p)); } catch (e) { /* préférences illisibles */ }
 })();
 /* ---------- Nouvelle version en ligne ? (comparée à celle de la page sur GitHub) ---------- */
+/* ⚡ v24.94 · l'appli s'ouvre depuis la copie de l'appareil (sw.js) : la nouvelle version se télécharge derrière, et on ne recharge qu'une fois qu'elle est prête. */
+let MAJ_ATTENTE = false, MAJ_TOUCHE = 0;
+["pointerdown", "keydown"].forEach(t => addEventListener(t, () => { MAJ_TOUCHE = Date.now(); }, { passive: true, capture: true }));
+/** attend que la nouvelle version soit prête ; au bout du délai (ou si elle ne vient pas), l'ancienne copie est oubliée : le rechargement passe par le réseau, jamais bloqué sur l'ancienne */
+async function majPreparer(v) {
+  if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
+  const prete = async () => { try { return await caches.has("versus-" + v) && !!(await (await caches.open("versus-" + v)).match("versus-complet")) && (r => !!r && !r.installing && !r.waiting)(await navigator.serviceWorker.getRegistration()); } catch (e) { return false; } };
+  const demander = async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r && !r.installing && !r.waiting) await r.update(); } catch (e) { /* on attend quand même */ } };
+  for (let t0 = Date.now(), dem = 0; Date.now() - t0 < 45000;) {
+    if (await prete()) { await new Promise(z => setTimeout(z, 300)); return; }
+    if (Date.now() - dem > 4000) { dem = Date.now(); demander(); }   // redemandé toutes les 4 s : une vérification tombée pile pendant la publication répond « rien de neuf »
+    await new Promise(z => setTimeout(z, 400));
+  }
+  try { await caches.delete("versus-" + APP_VERSION); } catch (e) { /* rien */ }
+}
+const majOccupe = () => { const ae = document.activeElement; return !!((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || ($("#saisie") && !$("#saisie").hidden)
+  || ($("#reglages") && !$("#reglages").hidden) || [...document.querySelectorAll('[role="dialog"]')].some(x => !x.hidden && x.offsetParent !== null)); };
 async function verifierMiseAJour() {
+  if (MAJ_ATTENTE) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost") return;   // v20.37 : localhost pour les tests
   try {
     const t = await (await fetch(location.pathname.replace(/[^/]*$/, "") + "version.js?t=" + Date.now(), { cache: "no-store" })).text();   // jamais gardé par sw.js
     const m = /app:\s*"([^"]+)"/.exec(t); if (!m || m[1] === APP_VERSION) return;
     /* v20.37 (Théo, 24/11) : mise à jour toute seule, sans bandeau, si on n'est pas en train de saisir (une seule tentative par version et par session) */
-    const ae = document.activeElement, occupe = (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || ($("#saisie") && !$("#saisie").hidden)
-      || ($("#reglages") && !$("#reglages").hidden) || [...document.querySelectorAll('[role="dialog"]')].some(x => !x.hidden && x.offsetParent !== null);
     let deja = ""; try { deja = sessionStorage.getItem("versus.majAuto") || ""; } catch (e) { /* stockage indisponible */ }
-    if (!occupe && deja !== m[1]) {
-      try { sessionStorage.setItem("versus.majAuto", m[1]); } catch (e) { /* rien */ }
-      try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* rien */ }
-      location.reload(); return;
+    if (!majOccupe() && deja !== m[1]) {
+      const t0 = Date.now(); MAJ_ATTENTE = true; try { await majPreparer(m[1]); } finally { MAJ_ATTENTE = false; }
+      if (!majOccupe() && (MAJ_TOUCHE < t0 || Date.now() - t0 < 1500)) {   // l'écran a servi pendant le téléchargement : pas de rechargement sous le doigt, le bandeau (ou le prochain retour dans l'appli)
+        try { sessionStorage.setItem("versus.majAuto", m[1]); } catch (e) { /* rien */ }
+        location.reload(); return; }
     }
     const b = $("#maj-band"); if (!b) return;
     b.hidden = false;
     b.innerHTML = "<span>🆕 Version " + esc(m[1]) + " disponible (tu as la " + APP_VERSION + ").</span>" + '<button class="lien" type="button" id="maj-go">Mettre à jour</button>';
-    $("#maj-go").addEventListener("click", async () => { try { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); } catch (e) { /* rien */ } location.reload(); });
+    $("#maj-go").addEventListener("click", async ev => { ev.target.disabled = true; ev.target.textContent = "Mise à jour…"; await majPreparer(m[1]); location.reload(); });
   } catch (e) { /* hors ligne : on réessaiera */ }
 }
 /* v24.14 (Théo) : alerte pour l'admin si le serveur est en retard sur l'appli (mise en ligne du serveur oubliée ou échouée) : un score envoyé serait mal calculé.

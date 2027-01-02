@@ -709,9 +709,9 @@ charger(false);
    absents jusqu'à la réponse du serveur (6 à 10 s). Dès que tout est lu, on redessine la copie : tout le Podium est là en ~1 s. */
 document.addEventListener("DOMContentLoaded", () => { try { if (SOURCE === "cache" && D) afficherTout(); } catch (e) { /* la réponse du serveur redessinera */ } });
 window.addEventListener("online", () => { if (SOURCE === "cache") charger(false); if (window.Moi && moiConnecte()) window.Moi.rafraichir(false); });   // v16.83 : Moi se relit aussi au retour du réseau
-setTimeout(verifierMiseAJour, 3000);
+setTimeout(verifierMiseAJour, 500);   // v24.94 : tôt, car l'appli s'ouvre depuis la copie de l'appareil
 window.addEventListener("offline", () => { if (D && SOURCE === "api") { SOURCE = "cache"; afficherTout(); } });
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
 setTimeout(prechaufferMoi, 600);
 /* v16.65 · demande au navigateur de ne pas effacer les données de l'appli quand le téléphone manque de place (adresse et clé de ton fichier, réglages) */
 window.addEventListener("load", () => { try { if (navigator.storage && navigator.storage.persist && stock.get("versus.moi.api")) navigator.storage.persisted().then(p => { if (!p) navigator.storage.persist(); }).catch(() => {}); } catch (e) { /* indisponible */ } });

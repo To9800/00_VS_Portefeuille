@@ -66,7 +66,7 @@ function pjxDef(k, mois, ex) {
   else if (k === "petit") { const id = typeof SEM_JEUX !== "undefined" ? SEM_JEUX[mois] : null, B = id && typeof semDef === "function" ? semDef(id) : null;
     o = { ico: B ? B.ico : "🎲", nom: B ? B.nom : "Le petit jeu", debut: typeof semJour1 === "function" ? semJour1(mois) : 16, mode: "rejoue autant que tu veux", note: "à score égal, le plus rapide à l'atteindre passe devant." };
     if (!ex && B) try { const cle = mois + "-1"; if (typeof semSrv === "function" && semSrv(cle)) { const J = { unite: B.unite || "points" }, L = semClassement(cle);
-      o.l = L.map(x => ({ nom: x.nom, txt: avFmt(J, x.score), v: x.score }));
+      o.l = L.map(x => ({ nom: x.nom, txt: avFmt(J, x.score), v: x.score, dep: x.t }));
       o.ecart = (a, b) => b.v > a.v ? "encore <b>" + esc(avFmt(J, b.v - a.v)) + "</b> pour passer 1er" : "même score que " + esc(b.nom) + " : le plus rapide passe devant"; } } catch (e) { } }
   else if (k === "photo") o = { ico: "📸", nom: "Le concours photo", debut: 8, mode: "photos jusqu'au 15, votes", note: "les votes restent secrets jusqu'au résultat : 🥇 +3 au gagnant, 🥈 +1 au 2e (égalité en tête : une finale).", photo: true };
   else if (k === "chasse") { const F = typeof jxFouilleDe === "function" ? jxFouilleDe(mois) : null;
@@ -109,15 +109,45 @@ function pjxLignes(d, pts, noms) {
 }
 /** le jeu k est-il ouvert aujourd'hui (on peut y jouer) ? */
 function pjxOuvert(d) { try { const j = jxJour(), m = Math.floor(j / 100); return m === d.mois && j % 100 >= d.debut; } catch (e) { return false; } }
-/** ① la ligne d'une carte de 🎮 Jouer : « Toi : 2e · 3 pts pour l'instant » + « 🏆 classement » */
-function pjxBandeHTML(k, mois) {
-  const S = pjxMois(mois), d = pjxDef(k, mois, S.ex); if (!d) return "";
-  const pts = pjxPtsDe(S.M, k), moi = pjxMoi(), L = pjxLignes(d, pts, S.noms), me = L.find(x => x.nom === moi);
-  let t = "";
-  if (me && me.joue) t = d.photo ? (me.pts ? "Toi : " + (me.pts >= 3 ? "🥇" : "🥈") + " +" + me.pts + " pts" : "") : "Toi : " + pjxPlace(me.rang) + (pts ? " · " + pjxPtsTxt(me.pts) + (S.M && S.M.fige ? "" : " pour l'instant") : "");
-  return '<div class="pjx-b" data-pjx-b="' + k + '">' + (t ? '<span class="pjx-moi">' + esc(t) + "</span>" : '<span class="pjx-moi vide"></span>') +
-    '<button type="button" class="pjx-go" data-pjx="' + k + "|" + mois + '" aria-label="' + esc("Classement en direct : " + d.nom) + '"><span aria-hidden="true">🏆</span> classement</button></div>';
+/** ① v24.93 (Théo, 02/01/2027 : « un seul tableau, le plus important ») · LE TABLEAU d'une fiche, le même pour tous les jeux : rang, pilote, score, (dégâts), points.
+ *  rows = [{ nom, txt, v (score), dep, pq }] dans l'ordre du jeu ; ceux qui n'ont pas joué suivent, en gris. Points : ceux du serveur s'ils vont avec cet ordre,
+ *  sinon 5·3·2·1 selon la place en direct (un record tout neuf n'attend pas). o = { noms, moi, pts, fige, col, deg, merite(nom), seul (une ligne si personne n'a joué) } */
+const JF_PTS = [5, 3, 2, 1];
+function jfTableau(rows, o) {
+  const P = o.pts, cle = x => JSON.stringify([x.v, x.dep, x.pq]), place = rows.map((x, i) => { let k = i; while (k > 0 && x.v !== undefined && cle(rows[k - 1]) === cle(x)) k--; return k; });
+  const accord = P && rows.every((x, i) => !i || (+P[rows[i - 1].nom] || 0) >= (+P[x.nom] || 0)) && rows.every((x, i) => (+P[x.nom] || 0) > 0 || i >= 4 || x.v === 0), pts = (x, i) => o.fige || accord ? +(P || {})[x.nom] || 0 : x.v === 0 ? 0 : JF_PTS[place[i]] || 0;
+  const L = rows.map((x, i) => ({ x, nom: x.nom, r: place[i] + 1, p: pts(x, i) })).concat((o.noms || []).filter(n => !rows.some(x => x.nom === n)).map(n => ({ nom: n })));
+  const sc = x => { const t = String(x.txt || "").replace(o.col === "Score" ? / (points?|pts?)(?= ·|$)/ : /$^/, ""), k = t.indexOf(" · "); return k < 0 ? esc(t) : esc(t.slice(0, k)) + "<small>" + esc(t.slice(k + 3)) + "</small>"; };
+  let med = false;
+  const li = L.map(l => { const m = l.x && o.merite && o.merite(l.nom); if (m) med = true;
+    return '<tr class="' + (l.nom === o.moi ? "moi" : "") + (l.x ? "" : " absent") + '"><td class="jf-rg">' + (l.x ? l.r : "–") + '</td><td class="jf-n"><span class="nmp" style="--c:' + (l.nom === "Toi (aperçu)" ? "var(--accent)" : couleur(l.nom)) + '"><i></i>' + esc(l.nom) + "</span>" + (m ? ' <span class="jf-m" title="Récompense commune méritée">🏆</span>' : "") + "</td>" +
+      (l.x ? '<td class="jf-s">' + sc(l.x) + "</td>" + (o.deg ? "<td>" + esc(String(l.x.d || 0)) + "</td>" : "") + '<td class="jf-p">' + (l.p || "–") + "</td>" : (o.deg ? "<td>–</td>" : "") + '<td aria-label="pas encore joué">–</td><td>–</td>') + "</tr>"; }).join("");
+  return '<table class="jf-t"><thead><tr><th></th><th class="jf-n">Pilote</th><th>' + o.col + "</th>" + (o.deg ? "<th>Dégâts</th>" : "") + "<th>Points</th></tr></thead><tbody>" + li + "</tbody></table>" + (med ? '<small class="jf-leg">🏆 récompense commune méritée</small>' : "");
 }
+/** le tableau du grand jeu : la carte du serveur (E.tableau), et les points du mois quand ils sont arrivés */
+function jfGrand(C, E, o) {
+  const T = (E.tableau || []).filter(t => t && typeof t.nom === "string"), k = E.commun || {}, ver = C.type === "ver"; if (!T.length) return "";
+  let pts = null, fige = false; if (!(o && o.ap)) try { const S = pjxMois(+C.mois); pts = pjxPtsDe(S.M, "grand"); fige = !!(S.M && S.M.fige); } catch (e) { }
+  const rows = T.filter(t => t.val !== null && t.val !== undefined).map(t => { const m = ver ? /^(.*?)(?: s)? · ⚔️ (\d+)(.*)$/.exec(t.txt || "") : null; return { nom: t.nom, txt: m ? m[1] + m[3] : t.txt || String(t.val), d: m ? +m[2] : 0, v: t.val, dep: t.dep, pq: t.pq }; });
+  const sans = +k.vrai > 0 && Array.isArray(k.sansTrophee) ? k.sansTrophee : null;
+  return jfTableau(rows, { noms: T.map(t => t.nom), moi: o && o.ap ? "Toi (aperçu)" : pjxMoi(), pts, fige, col: ver ? "Chrono" : "Score", deg: ver, merite: sans ? n => !sans.includes(n) : null });
+}
+const JF_COL = { petit: "Score", chasse: "Temps", enquete: "Réponses", orientation: "Temps", photo: "" };
+/** le tableau des autres jeux ; "" pour la photo tant que le résultat n'est pas tombé (les votes restent secrets) */
+function jfAutre(k, mois) {
+  const S = pjxMois(mois), d = pjxDef(k, mois, S.ex); if (!d || S.ex) return "";
+  const pts = pjxPtsDe(S.M, k), fige = !!(S.M && S.M.fige);
+  if (d.photo) { const g = pts ? Object.keys(pts).filter(n => +pts[n] > 0).sort((a, b) => pts[b] - pts[a]) : []; return g.length ? jfTableau(g.map(n => ({ nom: n, txt: +pts[n] >= 3 ? "🥇" : "🥈", v: +pts[n] })), { noms: g, moi: pjxMoi(), pts, fige: true, col: "" }) : ""; }
+  return d.l ? jfTableau(d.l, { noms: S.noms, moi: pjxMoi(), pts, fige, col: JF_COL[k] }) : "";
+}
+/** la fiche des autres jeux (petit jeu, photo, fouille, enquête, orientation) : x = { cl, ico, nom, but, img, det, bt (bouton), plus } ; son tableau est posé par pjxDecorer */
+function jfFiche(x) {
+  return '<section class="jxf jxf-ouvert jfi ' + (x.cl || "") + '" aria-label="' + esc(x.aria || x.nom) + '"><div class="jf-h jxf-t"><span><b><span aria-hidden="true">' + x.ico + "</span> " + esc(x.nom) + "</b><small>" + esc(x.but) + "</small></span></div>" +
+    (x.img ? '<div class="mj-scene mj-photo" aria-hidden="true"><img src="' + esc(x.img) + '" alt="" decoding="async" onerror="this.parentNode.remove()"></div>' : "") +
+    (x.det ? '<small class="jxf-d">' + x.det + "</small>" : "") + (x.bt || "") + (x.plus || "") + "<div data-jf-tab></div></section>";
+}
+/** l'image des jeux sur la carte 3D : le circuit du mois (déjà ouvert) */
+function jfImg(mois) { try { const c = circuitDe(mois); return c ? "img/awards/" + c + "-3d.webp" : ""; } catch (e) { return ""; } }
 /** les cartes de 🎮 Jouer et leur jeu (seulement les cartes OUVERTES du mois en cours) */
 function pjxCartes() {
   const v = document.querySelector("#v-trophees"); if (!v) return [];
@@ -127,16 +157,14 @@ function pjxCartes() {
   const z = v.querySelector(".jxf-zone"); if (z) { add(z.querySelector(".ph-jxf.jxf-ouvert"), "photo"); add(z.querySelector(".jxf-fouille.jxf-ouvert"), "chasse"); add(z.querySelector(".enq27-c.jxf-ouvert"), "enquete"); add(z.querySelector(".ori27-c.jxf-ouvert"), "orientation"); }
   return c;
 }
-/** pose (ou met à jour) la ligne sous chaque carte ; rien hors de la saison 2027 ni en simulation admin (cartes d'exemple) */
+/** pose (ou met à jour) le tableau de chaque fiche ; rien hors de la saison 2027 ni en simulation admin (cartes d'exemple) */
 function pjxDecorer() {
   try {
     const j = jxJour(), mois = Math.floor(j / 100);
-    if (mois < 202701 || mois > 202712 || (typeof jxActif === "function" && !jxActif())) { document.querySelectorAll("#v-trophees .pjx-b").forEach(x => x.remove()); return; }
+    if (mois < 202701 || mois > 202712 || (typeof jxActif === "function" && !jxActif())) { return; }
     if (typeof jxSimAdmin === "function" && jxSimAdmin()) return;
-    pjxCartes().forEach(([el, k]) => { const h = pjxBandeHTML(k, mois); let b = el.querySelector(":scope > .pjx-b");
-      if (!h) { if (b) b.remove(); return; }
-      if (b && b._h === h) return;
-      if (b) b.remove(); el.insertAdjacentHTML("beforeend", h); b = el.querySelector(":scope > .pjx-b"); if (b) b._h = h; });
+    pjxCartes().forEach(([el, k]) => { const z = el.querySelector("[data-jf-tab]"); if (!z) return; const C = k === "grand" && typeof MJ !== "undefined" && MJ ? MJ.courant : null;
+      if (k === "grand" && !(C && C.etat && +C.mois === mois)) return; const h = C ? jfGrand(C, C.etat, {}) : jfAutre(k, mois); if (z._h !== h) { z.innerHTML = h; z._h = h; } });
   } catch (e) { /* jamais bloquant */ }
 }
 /** ② la fenêtre commune du classement en direct d'un jeu */

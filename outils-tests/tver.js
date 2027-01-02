@@ -83,9 +83,9 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
   for (const sombre of [false, true]) {
     const { ctx, p, err, recus } = await ouvrir(b, { quand: "2027-01-05T10:00:00", session: joueur, jusqua: 202612, mois: 202701, sombre });
     await allerCourse(p);
-    const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-ver:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" }); const t = c.querySelector(".mj-tab"); if (t) t.open = true;
-      return { bouton: !!c.querySelector("[data-mj-ver]"), baron: !!c.querySelector(".mj-commun .jauge"), tab: !!t, essais: (t || {}).textContent || "", deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
-    ok(carte && carte.bouton && carte.baron && carte.tab && /7 essais/.test(carte.essais), "5/01, " + (sombre ? "sombre" : "clair") + " : la carte du ver (bouton « Chevaucher le ver », jauge du Baron, tableau avec les essais ✋)", carte);
+    const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-ver:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" }); const t = c.querySelector(".jf-t");
+      return { bouton: !!c.querySelector("[data-mj-ver]"), baron: !!c.querySelector(".mj-commun .jauge"), tab: !!t, jouer: (c.querySelector("[data-mj-ver]") || {}).textContent, seul: !document.querySelector(".ver-bloc"), deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
+    ok(carte && carte.bouton && carte.baron && carte.tab && /Jouer/.test(carte.jouer) && carte.seul, "5/01, " + (sombre ? "sombre" : "clair") + " : la carte du ver (bouton « Jouer », vie du Baron, tableau, plus de bandeau du Baron en double)", carte);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);
     await p.waitForTimeout(400); await p.screenshot({ path: OUT + "/0-carte-" + (sombre ? "sombre" : "clair") + ".png" });
     if (!sombre) {
@@ -96,7 +96,7 @@ const etat = p => p.evaluate(() => { const J = __VER(), S = J && J.S; return S &
       const rv = await p.evaluate(() => { revelationMJ(MJ.courant, true); const t = (document.querySelector(".mj-rev") || {}).textContent || ""; document.querySelectorAll(".mj-rev").forEach(x => x.remove()); return t; });
       ok(/Rejoue autant que tu veux/.test(rv) && !/Un geste par jour/.test(rv), "la révélation du mois : « Rejoue autant que tu veux » (pas « un geste par jour »)", rv.slice(-160));
       await p.evaluate(() => { ETAT.podium = "defis"; garder(); rendreTrophees(); }); await p.waitForTimeout(1200);
-      const ent = await p.evaluate(() => { const e = document.querySelector("#v-trophees .ver-bloc"); if (!e) return e; const h = e.getBoundingClientRect().height; e.querySelector(".vb-entree").click(); const o = document.querySelector(".vb-ov"), t = e.innerText + " " + o.innerText + " HAUT" + (h <= 80 ? "OK" : h); o.remove(); return t.replace(/\s+/g, " "); });
+      const ent = await p.evaluate(() => { const e = document.querySelector("#v-trophees .mj-carte .mj-commun"); if (!e) return null; const h = e.getBoundingClientRect().height; ouvrirCoupsBaron(); const o = document.querySelector(".vb-ov"), t = o.innerText + " HAUT" + (h <= 80 ? "OK" : h); o.remove(); return t.replace(/\s+/g, " "); });
       ok(ent && /HAUTOK/.test(ent) && !/Chevaucher le ver/.test(ent) && /875 \/ 1000/.test(ent) && /Jusqu'au 10, il faut 1:00 de moyenne chacun/.test(ent) && !/compté sans|compté pour/.test(ent) && /La récompense : pour ceux qui ont fait la moitié/.test(ent) && !/admin|inventés/.test(ent), "janvier : au-dessus de la carte du grand jeu, la vie du Baron en direct, sans 2e bouton « Chevaucher » (v24.78) (le 5 : les 125 dégâts de Clément comptent en entier, 875 / 1000 ; v24.79 : jusqu'au 10, tous comptent et aucun message ; v24.84)", ent);
       ok(recus.js === 1, "le fichier du ver se charge une seule fois", recus.js);
     }

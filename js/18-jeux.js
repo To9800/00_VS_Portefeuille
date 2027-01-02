@@ -182,8 +182,10 @@ function jxHtmlFouille(F, j) {
   const fait = /^✅/.test(det); if (fait) det = "✅ Effectuée · ton temps et ton rang sont sur la piste";   // 15/12/2026 (Théo) : trésor trouvé → la tuile dit juste « effectuée », sans bouton
   /* 15/12/2026 (Théo, A_FAIRE 24) : en 2027, la fouille et son classement vivent ICI (plus sur la Bourse) : la tuile « Effectuée » entière ouvre
      ⏱️ le classement du trésor (ouvrirClassementTresor, js/4-grandprix.js) ; décembre 2026 (la chauffe) aussi, « un aperçu » (Théo, 15/12, 19 h) */
-  if (fait && F.mois >= 202612 && ci) return '<section class="jxf jxf-ouvert jxf-fait jxf-fouille" aria-label="' + esc(nom) + '">' + '<button type="button" class="jxf-l jxf-cl" data-jxf-cl="' + esc(ci) + '" aria-label="' + esc(nom + " : effectuée. Voir le classement du trésor") + '"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
+  if (fait && F.mois === 202612 && ci) return '<section class="jxf jxf-ouvert jxf-fait jxf-fouille" aria-label="' + esc(nom) + '">' + '<button type="button" class="jxf-l jxf-cl" data-jxf-cl="' + esc(ci) + '" aria-label="' + esc(nom + " : effectuée. Voir le classement du trésor") + '"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">✅ Effectuée · <u>⏱️ voir le classement du trésor</u></small></span><span class="jxf-fl" aria-hidden="true">›</span></button></section>';
+  if (F.mois >= 202701 && typeof jfFiche === "function") return jfFiche({ cl: "jxf-fouille", ico: "🗝️", nom, but: "Trouve le trésor caché sur la carte du mois", img: jfImg(F.mois), det: fait ? "✅ Trésor trouvé" : parti ? "⏸️ Ta recherche est commencée" : "",
+    bt: fait ? "" : '<button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ ' + (parti ? "Reprendre" : "Fouiller") + "</button>", plus: fait || parti || typeof enqEssaiHtml !== "function" ? "" : enqEssaiHtml(F.mois) });
   return '<section class="jxf jxf-ouvert' + (F.mois >= 202701 ? " jxf-fouille" : "") + '" aria-label="' + esc(nom) + '">' + '<div class="jxf-l"><span class="jxf-i" aria-hidden="true">🗝️</span><span class="jxf-t"><b>' + esc(nom) + "</b><small>" + esc(jours) +
     '</small><small class="jxf-d">' + det + '</small></span>' + (fait ? "" : '<button type="button" class="btn acc jxf-b" data-jxf-piste>🗝️ Fouiller</button>') + '</div>' + (fait || parti || typeof enqEssaiHtml !== "function" ? "" : enqEssaiHtml(F.mois)) + '</section>';
 }
@@ -205,6 +207,8 @@ function jxHtmlPetitSim() {
   const t = document.createElement("div"); t.innerHTML = htmlCarteSemaine();
   t.querySelectorAll(".sem-l > li").forEach((li, i) => { const S = L[i]; if (S && li.classList.contains("sem-ouvert") && !li.querySelector("button"))
     li.insertAdjacentHTML("beforeend", '<button type="button" class="btn acc sem-jouer" data-jx-semap="' + esc(S.cle) + '">▶ Jouer</button>'); });
+  const f = t.querySelector(".jfi.sem-ouvert"), So = L.find(x => semEtatDe(x) === "ouvert");   // v24.93 : ouvert = la fiche commune (jfFiche)
+  if (f && So && !f.querySelector(".btn.acc")) f.querySelector("[data-jf-tab]").insertAdjacentHTML("beforebegin", '<button type="button" class="btn acc sem-jouer" data-jx-semap="' + esc(So.cle) + '">' + semDef(So.jeu).ico + " Jouer</button>");
   return '<div class="jx-semsim">' + t.innerHTML + "</div>";
 }
 /** 🛠️ « Tout afficher » : les jeux de 2027, mois par mois, tout ouvert (les aperçus existants : rien n'est envoyé) */

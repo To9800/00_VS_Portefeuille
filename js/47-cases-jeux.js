@@ -4,7 +4,7 @@
    ·  Une case par jeu du mois (le grand jeu en grand, les classiques deux par deux, le petit jeu en grand en bas : l'ordre d'ouverture, v24.92) : son jour, son image, où tu en es (« ▶ À jouer », « ✅ Joué · 2e », « 🔒 3 j »),
       et un point rouge sur celle qui attend (les mêmes règles que le point de 🎮 Jeux : mjAFaire, jxSemaineAFaire, oaItemAFaire).
    ·  Les cartes d'avant (grand jeu, petit jeu, photo, fouille, enquête, orientation) restent dans la page, cachées : toucher une case en fait
-      une FENÊTRE (la vraie carte, avec ses boutons), ou ouvre tout de suite la fenêtre du jeu quand il en a une (petit jeu, photo, enquête, orientation).
+      une FENÊTRE (v24.93 : la même fiche pour tous les jeux, image, bouton et un seul tableau ; jfFiche, js/39-par-jeu.js).
       « ‹ Les jeux », ✕, toucher à côté, Échap ou le bouton retour du téléphone : on revient aux cases.
    ·  De janvier à décembre 2027. Rien de neuf n'est dit avant l'heure : une case fermée ne montre que son nom et sa date, comme les cartes d'avant.
    Test : outils-tests/tcases-jeux.js
@@ -114,10 +114,7 @@ function cjRevenir(boite) {
 function cjDefile(e) { if (!CJ.revient && CJ.ouvert && e.currentTarget.hasAttribute("data-cj-boite")) CJ.y = e.currentTarget.scrollTop; }
 /** toucher une case : la fenêtre du jeu quand il en a une à lui, sinon sa carte en fenêtre ; o.carte = toujours la carte */
 function cjOuvrir(k, o) {
-  if (!cjActif()) return false; const c = cjCarte(k), ferme = c && c.ou === "zone" && c.e.querySelector(".jxf-avenir");
-  if (!(o && o.carte) && c && !ferme && k !== "grand" && k !== "fouille" && !(k === "petit" && typeof semNote === "function" && semNote())) {
-    const b = c.e.querySelector("[data-sem-jouer], [data-jx-semap], [data-ph-mois], [data-ph-essai27], [data-jxenq], [data-jxap-enq], [data-jxori]"); if (b) { b.click(); return true; } }
-  if (k === "fouille" && c) { const b = c.e.querySelector("[data-jxf-cl]"); if (b) { b.click(); return true; } }   // trésor trouvé : le classement du trésor
+  if (!cjActif()) return false;
   const j = jxJour(), mois = Math.floor(j / 100), g = cjJeux(mois).find(x => x.k === k); if (!g) return false;
   cjFermer(true); CJ.ouvert = k; CJ.y = 0;
   const f = document.createElement("div"); f.className = "cj-fond";

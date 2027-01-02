@@ -69,7 +69,7 @@ const allerCourse = p => p.evaluate(async () => { document.querySelectorAll(".re
     const { ctx, p, err } = await ouvrir(b, { quand: "2027-02-05T10:00:00", session: joueur, jusqua: 202701, mois: 202702, sombre });
     await allerCourse(p);
     const carte = await p.evaluate(() => { const c = document.querySelector(".mj-carte.mj-t-hibou:not(.mj-ap)"); if (!c) return null; c.scrollIntoView({ block: "center" });
-      return { bouton: !!c.querySelector("[data-mj-hibou]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".mj-tab"),
+      return { bouton: !!c.querySelector("[data-mj-hibou]"), jauge: !!c.querySelector(".mj-commun .jauge"), marques: c.querySelectorAll(".mj-pal").length, pals: (c.querySelector(".mj-pals") || {}).textContent, tab: !!c.querySelector(".jf-t"),
         deborde: document.documentElement.scrollWidth > innerWidth + 1, large: c.getBoundingClientRect().right <= innerWidth + 1 }; });
     ok(carte && carte.bouton && carte.jauge && carte.marques === 2 && /100 ex1/.test(carte.pals) && /500 ex3/.test(carte.pals) && carte.tab, "5/02, " + (sombre ? "sombre" : "clair") + " : la carte du hibou (bouton, jauge avec 2 marques de paliers + la liste nommée, tableau)", carte);
     ok(carte && !carte.deborde && carte.large, "390 px " + (sombre ? "sombre" : "clair") + " : rien ne déborde", carte);

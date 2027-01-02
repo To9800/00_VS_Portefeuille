@@ -278,7 +278,7 @@ const corpsCase = () => { const c = document.querySelector(".av-case"); return c
     await p.evaluate(() => { try { jxChoisir("jeux"); jxChoisirOnglet("jouer"); rendreTrophees(); } catch (e) { } }); await p.waitForTimeout(1500); await p.addStyleTag({ content: ".bulle-portrait { display: none !important; }" });
     const r = await p.evaluate(() => { const s = [...document.querySelectorAll(".jxf:not(.jxf-fouille)")].find(x => /enquête/i.test(x.textContent)); return s ? { t: s.textContent, b: !!s.querySelector("[data-jxenq]") } : null; });
     ok(r && (ouvert ? r.b && !/🔒/.test(r.t) : /🔒 ouvre le 12/.test(r.t) && !r.b), q.slice(0, 10) + " · carte « 🔎 L'enquête du mois » " + (ouvert ? "ouverte, bouton « Enquêter »" : "verrouillée jusqu'au 12") + " " + JSON.stringify(r && r.t.slice(0, 160)));
-    ok(r && /5 questions sur la carte 3D/.test(r.t) && !/3 questions/.test(r.t) && (!ouvert || /5 questions t'attendent/.test(r.t)), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 5 questions " + JSON.stringify(r && r.t.slice(0, 200)));
+    ok(r && /5 questions sur la carte 3D/.test(r.t) && !/3 questions/.test(r.t), q.slice(0, 10) + " · 🔢 la carte 2027 annonce 5 questions " + JSON.stringify(r && r.t.slice(0, 200)));
     if (ouvert && r && r.b) { await fermerAffichette(p); await p.click("[data-jxenq]"); await p.waitForTimeout(500); const t = await p.evaluate(corpsCase); ok(/Lancer l'enquête/.test(t) && !/Question de test/.test(t), "2027 · la fenêtre de l'enquête s'ouvre sur la règle et « Lancer »");
       ok(/5 questions sur des détails de la carte 3D/.test(t) && !/3 questions/.test(t), "2027 · 🔢 la règle de la fenêtre dit « 5 questions »");
       await p.screenshot({ path: DOSSIER + "/2027-fenetre-3-questions.png" });

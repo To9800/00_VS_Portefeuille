@@ -6563,3 +6563,32 @@ html.ordi .cj-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } html.ordi 
 #v-trophees.cj-on [data-cj-boite] > .cj-vue { margin: 0; }
 #v-trophees.cj-on > .sem-bloc[data-cj-boite] { border: 0; border-radius: 0; }
 @media (prefers-reduced-motion: no-preference) { .cj-panneau { animation: cj-monte .2s ease-out; } @keyframes cj-monte { from { translate: 0 40px; opacity: .3; } } }
+
+/* ================= v24.93 (Théo, 02/01/2027) · LA FICHE DES JEUX, la même pour tous (coqueMJ js/9, jfFiche js/39) ================= */
+.jfi { gap: 10px; }
+.jfi.jxf, .mj-carte.jfi, .sem-bloc:has(> .jfi) { border: 0; padding: 4px 0 8px; margin: 0; background: none; box-shadow: none; }
+.mj-carte.jfi .jf-h, .jfi .jf-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; justify-items: start; }
+.jf-h > span { display: grid; gap: 3px; min-width: 0; }
+.mj-carte.jfi .jf-h b, .jfi .jf-h b { font: italic 800 22px/1.1 var(--f-display); letter-spacing: .02em; text-transform: uppercase; color: var(--ink); overflow-wrap: anywhere; }
+.mj-carte.jfi .jf-h small, .jfi .jf-h small { margin: 0; text-align: left; font: 500 13.5px/1.35 var(--f-text); color: var(--ink-2); }
+.jf-r { flex: none; width: 46px; height: 46px; border-radius: 13px; border: 1px solid var(--rule); background: var(--panel); font-size: 20px; line-height: 1; cursor: pointer; } .jf-r:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.jfi .mj-commun, .jfi .mj-commun.ok { display: block; padding: 0; border: 0; background: none; }
+.jfi .mj-commun summary { display: grid; gap: 5px; padding: 4px 0 6px; cursor: pointer; list-style: none; } .jfi .mj-commun summary::-webkit-details-marker { display: none; }
+.jfi .mj-cm-t b { font-size: 14px; } .jfi .mj-cm-t small { font-size: 13.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.jf-v { display: inline-block; width: 1em; text-align: center; font-style: normal; color: var(--ink-2); } .mj-commun[open] .jf-v { transform: rotate(90deg); }
+.jfi .mj-commun .jauge { position: relative; height: 8px; } .jfi .mj-commun.baron .jauge i { background: #E5484D; }
+.jf-det { display: grid; gap: 4px; padding: 4px 0 2px; }
+.jfi .mj-scene.mj-photo img { height: clamp(140px, 42vw, 200px); aspect-ratio: auto; }
+.jfi .btn.acc, .jfi.jxf-ouvert .jxf-b.btn { width: 100%; min-height: 50px; margin: 0; padding: 10px 14px; border: 0; border-radius: 13px; font: 700 17px/1.1 var(--f-text); background: var(--accent); color: #fff; box-shadow: none; }
+.jfi .jxf-d { text-align: center; font: 600 13.5px/1.35 var(--f-text); color: var(--ink); } .jfi .enq-essai { margin: 0; }
+.jfi [data-jf-tab]:empty { display: none; } .jfi [data-jf-tab] { padding: 6px 8px; border-radius: 14px; border: 1px solid var(--rule); background: var(--panel); min-width: 0; }
+.jf-t { width: 100%; border-collapse: collapse; font: 600 15px/1.2 var(--f-text); font-variant-numeric: tabular-nums; color: var(--ink); }
+.jf-t th { padding: 4px 6px 6px; text-align: right; font: 500 12px/1.2 var(--f-text); color: var(--ink-2); } .jf-t td { padding: 10px 6px; text-align: right; white-space: nowrap; border-top: 1px solid var(--rule); }
+.jf-t .jf-n { width: 99%; text-align: left; } .jf-t td.jf-rg { width: 1%; padding-right: 4px; color: var(--ink-2); text-align: center; } .jf-t .jf-p { font-weight: 800; color: #F2C94C; }
+:root[data-theme="light"] .jf-t .jf-p { color: #9A6512; } @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .jf-t .jf-p { color: #9A6512; } }
+.jf-t .jf-s small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+.jf-t tr.moi td { background: color-mix(in srgb, var(--accent) 18%, transparent); } .jf-t tr.moi td:first-child { border-radius: 10px 0 0 10px; } .jf-t tr.moi td:last-child { border-radius: 0 10px 10px 0; }
+.jf-t tr.absent td { color: var(--ink-2); font-weight: 500; } .jf-m { font-size: 13px; }
+.jf-leg { display: block; padding: 5px 6px 2px; font: 500 12px/1.3 var(--f-text); color: var(--ink-2); }
+.mj-carte.jfi .mj-gain-c { margin: 0; padding: 0; border: 0; background: none; } .jfi .mj-gn-h { display: none; }
+.jfi .mj-gn-o { padding: 9px 6px; border-radius: 14px; border: 1px solid var(--rule); background: var(--panel); gap: 4px; } .jfi .mj-gn-o > .mj-gn-q { font-size: 12.5px; font-weight: 500; } .jfi .mj-gn-o > b { font-size: 13.5px; }

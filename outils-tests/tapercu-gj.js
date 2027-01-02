@@ -85,8 +85,8 @@ const signature = (p, ov) => p.evaluate(s => { const l = [...document.querySelec
       await p.click('.mj-apercu [data-mj-m="' + m + '"]'); await p.waitForSelector(".mj-apercu .mj-ap-carte .mj-carte " + btn, { timeout: 8000 });
       const c = await p.evaluate(() => ({ mois: document.querySelector(".mj-apercu").dataset.gjMois, titre: document.querySelector(".mj-apercu .rg-h b").textContent, badge: (document.querySelector(".mj-apercu .gj-badge") || {}).textContent,
         x: document.querySelector(".mj-apercu .rg-x").getAttribute("aria-label"), h: document.querySelector(".mj-apercu .mj-h").textContent, regle: (document.querySelector(".mj-apercu [data-mj-regle]") || {}).textContent, commun: !!document.querySelector(".mj-apercu .mj-commun") }));
-      ok(+c.mois === m && /Aperçu · rien n'est envoyé/.test(c.badge) && /Revenir à la liste/.test(c.x) && /Grand jeu du mois/.test(c.h) && !/Mini-jeu/.test(c.h) && /règle du grand jeu/.test(c.regle) && c.commun,
-        N + "la carte du grand jeu en plein écran (objectif commun, chiffres, « Grand jeu du mois », « La règle du grand jeu », badge)", c);
+      ok(+c.mois === m && /Aperçu · rien n'est envoyé/.test(c.badge) && /Revenir à la liste/.test(c.x) && !/Mini-jeu/.test(c.h) && /📖/.test(c.regle) && c.commun,
+        N + "la carte du grand jeu en plein écran (objectif commun, chiffres, 📖 la règle, badge)", c);
       const pc = await pleinEcran(p); ok(pc && pc.y === 0 && pc.h === 844, N + "la carte occupe tout l'écran", pc);
       const bc = await basAtteint(p, ".mj-apercu .gj-corps", ".gj-note"); ok(bc.ok && bc.defile, N + "carte : défile jusqu'au bout, le bas est atteignable à 390 × 844", bc);
       if (m === 202701 && !sombre) await p.screenshot({ path: path.join(OUT, "3-bas-de-carte.png") });

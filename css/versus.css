@@ -4633,6 +4633,7 @@ html.ordi #v-moi > .m-mk { grid-column: 2; --ordi-d: 1; order: 1; }
 html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 2; --ordi-d: 1; order: 0; }   /* v21.37 (Théo : « c'est pour ça qu'on ouvre l'appli ») : les % du jour de tes lignes EN HAUT de la colonne de droite, avant les marchés et leur courbe */
 /* Moi › Patrimoine (v21.34, Théo : « pas bien optimisée ») : à gauche le patrimoine net, sa répartition et les courbes repliables ; à droite le détail Épargne, Immobilier, Bourse, assurance vie */
 html.ordi #v-moi > section.m-bloc[id^="p-"] { grid-column: 2; --ordi-d: 1; }
+html.ordi #v-moi:has(> section.m-bloc[id^="p-"]) > :is(.afaire, .rcp-band) { grid-column: 1 / -1; order: -1; }   /* v25.02 (Théo) : « À faire » au-dessus des deux colonnes : elles partent à la même hauteur */
 /* Moi › Stats : courbe et mois par mois à gauche ; risque, records et répartition à droite */
 html.ordi #v-moi > :is(details[data-acc="m-risque"], details[data-acc="m-risque"] ~ *) { grid-column: 2; --ordi-d: 1; }
 /* Moi › Missions : les paliers à gauche ; le million, les records, la tenue, le vestiaire et les bilans à droite */

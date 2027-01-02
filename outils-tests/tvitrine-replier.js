@@ -82,7 +82,7 @@ const dernier = o => (o.posts || []).slice(-1)[0] || { equip: {} };
     ok(nPl > 5, "assez de plaques inventées pour tester le repli (" + nPl + ")" + tag);
     await clic(p, "[data-jx=vitrine]"); await p.waitForTimeout(900);
     const pts = await p.evaluate(() => [...document.querySelectorAll(".mvit > .vit-pts .vit-pt")].map(x => { const q = x.getBoundingClientRect(); return { t: x.textContent.trim(), top: Math.round(q.top), w: x.scrollWidth <= x.clientWidth + 1 }; }));
-    ok(pts.length === 3 && new Set(pts.map(x => x.top)).size === 1 && pts.every(x => x.w), "Portrait · Accessoire · Écurie sur une seule ligne, textes entiers" + tag, pts);
+    ok(pts.length === 2 && new Set(pts.map(x => x.top)).size === 1 && pts.every(x => x.w), "Portrait · Écurie sur une seule ligne, textes entiers" + tag, pts);
     const N = () => p.evaluate(() => ({ b: document.querySelectorAll(".mvit .vit-bdg").length, p: document.querySelectorAll(".mvit .vit-pl").length, pan: document.querySelectorAll(".vit-pan").length }));
     const r0 = await N(); ok(!r0.b && !r0.p && !r0.pan, "v25.03 : tout est replié en arrivant" + tag, r0);
     await clic(p, "[data-vit-ouv=badges]"); await p.waitForTimeout(400); const r1 = await N(); ok(r1.b === 7 && !r1.p && r1.pan === 1, "« Changer » (badges) : les 7 badges" + tag, r1); ok(!(await debord(p)).length, "badges dépliés : rien ne dépasse" + tag, await debord(p));

@@ -75,7 +75,7 @@ const POSER_CLASSEMENT = () => {
     const lire = () => p.evaluate(() => { const z = document.querySelector(".mvit"), c = k => z.querySelector('[data-vit-ouv="' + k + '"]');
       return { ouv: VIT.ouv, cb: c("badges").innerText.replace(/\s+/g, " "), cj: c("badgesj").innerText.replace(/\s+/g, " "), t: z.innerText.replace(/\s+/g, " "), cote: Math.abs(c("badges").getBoundingClientRect().top - c("badgesj").getBoundingClientRect().top) < 2,
         b: [...z.querySelectorAll("[data-vit-bdg]")].map(x => x.dataset.vitBdg + (x.classList.contains("on") ? "*" : "") + "@" + x.dataset.vitBchamp), m: [...z.querySelectorAll("[data-vit-bdg-mode]")].map(x => x.dataset.vitBdgMode + "@" + x.dataset.vitBchamp), deb: document.documentElement.scrollWidth - innerWidth }; });
-    let v = await lire(); ok(v.ouv === "" && v.cote && /Aucun gagné Comment en gagner/.test(v.cb) && /Lutin impatient Changer/.test(v.cj) && !v.b.length, "Vitrine : badges Bourse et Jeux côte à côte, rien de déplié en arrivant" + s, v);
+    let v = await lire(); ok(v.ouv === "" && v.cote && /Aucun/.test(v.cb) && !/Aucun|Rien/.test(v.cj) && !v.b.length, "Vitrine : badges Bourse et Jeux côte à côte, rien de déplié en arrivant" + s, v);
     await p.evaluate(() => { if (VIT.ouv !== "badgesj") document.querySelector('[data-vit-ouv="badgesj"]').click(); }); await p.waitForTimeout(500); v = await lire();
     ok(v.b.join() === "lutin*@badgesj" && v.m.join() === "auto@badgesj,aucun@badgesj", "« Changer » (Jeux) : le Lutin, « ✨ L'appli choisit » et « 🚫 Ne rien afficher » pour les Jeux" + s, { b: v.b, m: v.m });
     ok(v.deb <= 0, "rien ne déborde de l'écran" + s, v.deb);

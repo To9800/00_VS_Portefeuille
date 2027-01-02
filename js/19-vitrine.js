@@ -72,17 +72,17 @@ function htmlVitMontrer(qui, e, col) {
   const pl = { plaque: vitPlaqueMise(e, "plaque"), plaquej: vitPlaqueMise(e, "plaquej") }, bd = { badges: badgesAffiches(qui, e, "bourse"), badgesj: badgesAffiches(qui, e, "jeux") };
   const maitre = e.maitre ? e.maitre.split(".") : null, vg = (s, id) => vignetteItem(s, id, qui, e);
   // 👀 ce que voient les autres
-  const fiche = '<div class="vit-fi"><span class="vit-fa">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '</span><div class="vit-ft"><b class="vit-ln">' + nomLivree(qui, e) + "</b>" +
+  const fiche = '<div class="vit-fi">' + avatar(qui, Object.assign({}, e, { vignette: true })) + '<div class="vit-ft"><b class="vit-ln">' + nomLivree(qui, e) + "</b>" +
     [pl.plaque, pl.plaquej].filter(Boolean).map(id => '<span class="vit-fp">' + vg("plaque", id) + "</span>").join("") + (bd.badges.length + bd.badgesj.length ? '<span class="vit-fb">' + bd.badges.concat(bd.badgesj).map(b => b.html).join("") + "</span>" : "") + "</div>" +
-    (maitre ? '<span class="vit-fm"><span class="vit-fmv">' + vg(maitre[0], maitre[1]) + "</span><small>⭐ pièce maîtresse</small></span>" : "") + "</div>";
-  const vu = '<div class="vit-vu"><div><small>🏁 Classement de la Bourse</small>' + vitLigne(qui, e, false) + "</div><div><small>🎮 Classements des jeux</small>" + vitLigne(qui, e, true) + "</div><div><small>👆 Quand on touche ton nom</small>" + fiche + "</div></div>";
+    (maitre ? '<span class="vit-fm" title="Pièce maîtresse"><span class="vit-fmv">' + vg(maitre[0], maitre[1]) + "</span></span>" : "") + "</div>";
+  const vu = '<div class="vit-vu"><small>🏁 Bourse</small>' + vitLigne(qui, e, false) + "<small>🎮 Jeux</small>" + vitLigne(qui, e, true) + "<small>👆 Ta fiche</small>" + fiche + "</div>";
   // ✏️ ce que j'affiche : une case par famille
-  const cell = (ch, corps, vide) => { const on = VIT.ouv === ch;
-    return '<button type="button" class="vit-c' + (on ? " on" : "") + '" data-vit-ouv="' + ch + '" aria-expanded="' + on + '" aria-label="' + esc((/^plaque/.test(ch) ? "Plaque " : "Badges ") + FAM[ch].slice(-6).trim()) + '">' + corps + '<i class="vit-cm">' + (on ? "Fermer" : vide ? "Comment en gagner" : "Changer") + "</i></button>"; };
+  const cell = (ch, corps) => { const on = VIT.ouv === ch;
+    return '<button type="button" class="vit-c' + (on ? " on" : "") + '" data-vit-ouv="' + ch + '" aria-expanded="' + on + '" aria-label="' + esc((/^plaque/.test(ch) ? "Plaque " : "Badges ") + FAM[ch].slice(-6).trim()) + '">' + corps + '<i class="vit-cm" aria-hidden="true">' + (on ? "▴" : "▾") + "</i></button>"; };
   const rien = x => '<span class="vit-cr">' + x + "</span>";
-  const cPl = ch => { const n = vitPlaques(own, ch).length; return cell(ch, pl[ch] ? '<span class="vit-cv">' + vg("plaque", pl[ch]) + "</span>" : rien(n ? "🚫 Rien d'affiché" : "Aucune gagnée"), !n); };
+  const cPl = ch => { const n = vitPlaques(own, ch).length; return cell(ch, pl[ch] ? '<span class="vit-cv">' + vg("plaque", pl[ch]) + "</span>" : rien(n ? "🚫 Rien" : "Aucune")); };
   const cBd = ch => { const n = badgesChoix(qui, ch === "badgesj" ? "jeux" : "bourse").length, v = bd[ch];
-    return cell(ch, v.length ? '<span class="vit-cb">' + v.map(b => '<span class="ico" aria-hidden="true">' + b.ico + "</span>").join("") + (v.length === 1 ? "<span>" + esc(v[0].nom) + "</span>" : "") + "</span>" : rien(n ? "🚫 Rien d'affiché" : "Aucun gagné"), !n); };
+    return cell(ch, v.length ? '<span class="vit-cb">' + v.map(b => '<span class="ico" aria-hidden="true">' + b.ico + "</span>").join("") + "</span>" : rien(n ? "🚫 Rien" : "Aucun")); };
   // le panneau des choix, sous la rangée
   const panneau = (ch, corps) => '<div class="vit-pan' + (/j$/.test(ch) ? " dr" : "") + '" id="vit-pan" role="group" aria-label="' + esc((/^plaque/.test(ch) ? "Choisir ma plaque " : "Choisir mes badges ") + FAM[ch].slice(-6).trim()) + '">' + vitLigne(qui, e, /j$/.test(ch)) + corps + "</div>";
   const mode = (on, attr, txt) => '<button type="button" class="vit-mo' + (on ? " on" : "") + '" ' + attr + ' aria-pressed="' + on + '">' + txt + "</button>";
@@ -94,13 +94,16 @@ function htmlVitMontrer(qui, e, col) {
     if (!tous.length) return '<p class="vit-aide">' + (f === "jeux" ? "🎮 Ils se gagnent aux jeux : calendrier et grands jeux." : "🏁 Ils se gagnent avec les succès de la saison.") + "</p>";
     return '<div class="vit-modes">' + mode(auto, 'data-vit-bdg-mode="auto" data-vit-bchamp="' + ch + '"', "✨ L'appli choisit") + mode(aucun, 'data-vit-bdg-mode="aucun" data-vit-bchamp="' + ch + '"', "🚫 Ne rien afficher") + "</div>" +
       '<div class="vit-bdgs">' + tous.map(b => { const on = vus.includes(b.id); return '<button type="button" class="vit-bdg' + (on ? " on" : "") + '" data-vit-bdg="' + esc(b.id) + '" data-vit-bchamp="' + ch + '" aria-pressed="' + on + '"><span class="ico" aria-hidden="true">' + b.ico + "</span>" + esc(b.nom) + "</button>"; }).join("") + "</div>" + (tous.length > 1 ? '<p class="vit-aide">3 badges au plus.</p>' : ""); };
-  const rangee = (titre, a, b, c, pan) => '<h4 class="vit-k">' + titre + "</h4>" + c(a) + c(b) + (VIT.ouv === a || VIT.ouv === b ? panneau(VIT.ouv, pan(VIT.ouv)) : "");
-  const mz = '<button type="button" class="vit-c large" data-vit-maitre-choisir' + (col.length ? "" : " disabled") + '><span class="vit-mz' + (maitre ? "" : " vide") + '">' + (maitre ? vg(maitre[0], maitre[1]) : "⭐") + '</span><span class="vit-mt"><b>⭐ Pièce maîtresse</b><small>' +
-    (maitre ? esc(ITEMS[maitre[0]][maitre[1]]) : col.length ? "ton plus bel objet, en grand sur ta fiche" : "gagne un objet pour le mettre ici") + "</small></span>" + (col.length ? '<i class="vit-cm">' + (maitre ? "Changer" : "Choisir") + "</i>" : "") + "</button>";
-  const acc = raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(qui, e);
+  const rangee = (titre, a, b, c, pan) => '<span class="vit-k">' + titre + "</span>" + c(a) + c(b) + (VIT.ouv === a || VIT.ouv === b ? panneau(VIT.ouv, pan(VIT.ouv)) : "");
+  const acc = raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(qui, e), on = VIT.ouv === "acc";
+  const cA = typeof accessoireChoisi === "function" ? accessoireChoisi(e.accessoire, qui) : "", mA = accessoireDuMois(), kA = cA || (e.finition === "houx" ? "houx" : mA), nA = kA === "aucun" || !kA ? "Aucun" : ACC_NOMS[kA] || "Du mois";
+  const chap = acc ? '<span class="vit-k">Chapeau</span><button type="button" class="vit-c large' + (on ? " on" : "") + '" data-vit-ouv="acc" aria-expanded="' + on + '"><span class="vit-mt">' + esc(nA) + '</span><i class="vit-cm" aria-hidden="true">' + (on ? "▴" : "▾") + "</i></button>" +
+    (on ? '<div class="vit-pan vit-chap" id="vit-pan" role="group" aria-label="Choisir mon chapeau">' + acc.replace(/data-acc-choix=/g, "data-vit-chapeau=") + "</div>" : "") : "";
+  const mz = '<span class="vit-k">Pièce maîtresse</span><button type="button" class="vit-c large" data-vit-maitre-choisir' + (col.length ? "" : " disabled") + ">" + (maitre ? '<span class="vit-mz">' + vg(maitre[0], maitre[1]) + "</span>" : "") + '<span class="vit-mt">' +
+    (maitre ? esc(ITEMS[maitre[0]][maitre[1]]) : col.length ? "Choisir mon plus bel objet" : "Gagne d'abord un objet") + "</span>" + (col.length ? '<i class="vit-cm" aria-hidden="true">›</i>' : "") + "</button>";
   return '<h3 class="s-h3">👀 Ce que voient les autres</h3>' + vu + '<h3 class="s-h3">✏️ Ce que j\'affiche</h3>' +
-    '<div class="vit-t"><span class="vit-th">🏁 Bourse</span><span class="vit-th">🎮 Jeux</span>' + rangee("🏷️ Plaque", "plaque", "plaquej", cPl, panPl) + rangee("🏅 Badges", "badges", "badgesj", cBd, panBd) + '<h4 class="vit-k">Pour les deux</h4>' + mz + "</div>" +
-    '<div class="vit-pts' + (acc ? "" : " deux") + '"><button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Portrait</button>' + (acc ? '<button class="btn ghost vit-pt" type="button" data-vit-acc>🎭 Accessoire</button>' : "") + '<button class="btn ghost vit-pt" type="button" data-vit-ecurie>🏎️ Écurie</button></div>';
+    '<div class="vit-t"><span class="vit-th"></span><span class="vit-th">🏁 Bourse</span><span class="vit-th">🎮 Jeux</span>' + rangee("Plaque", "plaque", "plaquej", cPl, panPl) + rangee("Badges", "badges", "badgesj", cBd, panBd) + chap + mz + "</div>" +
+    '<div class="vit-pts"><button class="btn ghost vit-pt" type="button" data-vit-portrait>👤 Portrait</button><button class="btn ghost vit-pt" type="button" data-vit-ecurie>🏎️ Écurie</button></div>';
 }
 function htmlVitCollection(qui, e, col) {
   const f = VIT.fam, l = col.filter(k => { const [s, id] = k.split("."); return f === "tout" || familleItem(s, id) === f; });
@@ -135,7 +138,7 @@ function brancherVitrinePerso(v) {
     if (d.vitMaitreChoisir !== undefined) { VIT.sous = "collection"; VIT.choix = true; VIT.q = ""; rendreTrophees(); return; }
     if (d.vitEcurie !== undefined) { jxChoisir("bourse"); ETAT.podium = "ecurie"; garder(); rendreTrophees(); try { const t = document.querySelector("#v-trophees"); if (t) t.scrollIntoView({ block: "start" }); else scrollTo(0, 0); } catch (x) { } return; }   // 🏎️ → 🏁 Bourse › Écurie
     if (d.vitPortrait !== undefined) { if (typeof ouvrirPortrait === "function") ouvrirPortrait(); return; }
-    if (d.vitAcc !== undefined) { ouvrirChoixAccessoire(); return; }
+    if (d.vitChapeau !== undefined) { garderVitrine({ accessoire: d.vitChapeau }, "🎩 Chapeau enregistré"); return; }   // v25.03 (Théo) : un toucher, c'est mis
     if (d.vitMaitreRetirer !== undefined) { VIT.choix = false; VIT.sous = "montrer"; garderVitrine({ maitre: "" }, "⭐ Pièce maîtresse retirée"); return; }
     if (d.vitChoixNon !== undefined) { VIT.choix = false; VIT.sous = "montrer"; rendreTrophees(); return; }
     if (d.vitQ) {
@@ -203,14 +206,14 @@ let RACC_ACC_JOUEURS = true;    // 🎭 09/12 · les raccourcis « Accessoire »
 function raccAccOk() { try { return RACC_ACC_JOUEURS || (typeof vraiAdmin === "function" && vraiAdmin() && !(typeof vueJoueur === "function" && vueJoueur())); } catch (e) { return false; } }
 function htmlBoutonMaVitrine(nom) { try { if (nom !== quiEcurie()) return "";
   const v = vitrineActive() ? '<button class="btn ghost vit-modif" type="button" data-vit-ouvrir>✏️ Modifier ma vitrine</button>' : "";
-  const a = raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(nom, equipDe(nom)) ? '<button class="btn ghost vit-modif" type="button" data-racc-acc>🎭 Mon accessoire</button>' : "";   // 🎭 09/12 (Théo) : le raccourci, à côté de « Modifier ma vitrine »
+  const a = raccAccOk() && typeof htmlChoixAccessoire === "function" && htmlChoixAccessoire(nom, equipDe(nom)) ? '<button class="btn ghost vit-modif" type="button" data-racc-acc>🎩 Mon chapeau</button>' : "";   // 🎭 09/12 (Théo) : le raccourci, à côté de « Modifier ma vitrine »
   return v && a ? '<div class="vit-modifs">' + v + a + "</div>" : v + a; } catch (e) { return ""; } }
 document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-vit-ouvrir]"); if (!b) return; ev.preventDefault(); ouvrirVitrine("montrer"); });
 
 /** 🎭 09/12 (Théo) · ouvre Mon portrait directement sur le choix de l'accessoire (il y était bien caché) */
-function ouvrirChoixAccessoire() {
-  if (typeof ouvrirPortrait !== "function") return; ouvrirPortrait();
-  setTimeout(() => { const r = document.querySelector(".regles.portrait .tp-accs"); if (!r) return; r.scrollIntoView({ block: "center" }); r.classList.add("tp-eclaire"); setTimeout(() => r.classList.remove("tp-eclaire"), 1600); }, 120);
+function ouvrirChoixAccessoire() {   // v25.03 : les chapeaux se changent dans la vitrine
+  ouvrirVitrine("montrer"); VIT.ouv = "acc"; rendreTrophees();
+  setTimeout(() => { const x = document.querySelector("#vit-pan"); if (x) x.scrollIntoView({ block: "center" }); }, 120);
 }
 document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-racc-acc],[data-racc-portrait]"); if (!b) return;
   if (b.hasAttribute("data-racc-acc")) ouvrirChoixAccessoire(); else if (typeof ouvrirPortrait === "function") ouvrirPortrait(); });

@@ -63,7 +63,7 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
       return { ouv: VIT.ouv, t: z.innerText.replace(/\s+/g, " "), b: bl("plaque"), j: bl("plaquej"), m: [...z.querySelectorAll("[data-vit-masquer]")].map(x => x.dataset.vitMasquer), on: [...z.querySelectorAll(".vit-pl.on")].map(x => x.dataset.vitPlaque), auto: [...z.querySelectorAll("[data-vit-plauto].on")].length, past: [...z.querySelectorAll(".vit-vu .pq-past")].map(x => x.dataset.pe) }; });
     const ouvre = c => p.evaluate(k => { if (VIT.ouv !== k) document.querySelector('[data-vit-ouv="' + k + '"]').click(); }, c).then(() => p.waitForTimeout(500));
     const v0 = await lire(); ok(v0.ouv === "" && !v0.b.length && !v0.j.length, "en arrivant : rien de déplié" + s, v0);
-    ok(/Ce que voient les autres/i.test(v0.t) && /Classement de la Bourse/.test(v0.t) && /Classements des jeux/.test(v0.t) && /Quand on touche ton nom/.test(v0.t) && v0.past.includes("chercheuror"), "👀 l'aperçu : Bourse, jeux et fiche, avec les vrais logos" + s, v0);
+    ok(/Ce que voient les autres/i.test(v0.t) && /🏁 Bourse Kévin/.test(v0.t) && /🎮 Jeux Kévin/.test(v0.t) && /Ta fiche/.test(v0.t) && v0.past.includes("chercheuror"), "👀 l'aperçu : Bourse, jeux et fiche, avec les vrais logos" + s, v0);
     { await ouvre("plaquej"); await p.evaluate(() => allerA("classement")); await p.waitForTimeout(400); await p.evaluate(() => allerA("trophees")); await p.waitForTimeout(900); ok((await lire()).ouv === "", "choix dépliés, puis un autre onglet et retour : tout est replié" + s); }
     await ouvre("plaque"); const vb = await lire();
     ok(vb.b.includes("recrue") && !vb.b.includes("aucune") && !vb.b.some(x => /chercheur|hiver/.test(x)) && !vb.j.length && vb.m.join() === "plaque", "🏁 Bourse : seulement les plaques de la Bourse" + s, vb);
@@ -85,7 +85,7 @@ const AVEC_RECRUE = () => { if (window.__recrue) return; window.__recrue = 1; co
     d = posts[posts.length - 1] || { equip: {} };
     const m = await p.evaluate(() => ({ j: plaqueJeuxDe("Kévin"), b: plaqueDe("Kévin"), e: equipDe("Kévin").plaquejMasquee, t: document.querySelector(".mvit").innerText }));
     ok(d.equip.plaquej === "masquee" && d.equip.plaque === "recrue" && m.j === "" && m.e && /Recrue/.test(m.b), "🚫 Ne rien afficher (Jeux) : « masquee » envoyé, plus de plaque Jeux (même dorée), la Bourse ne bouge pas" + s, { post: d.equip, m: { j: m.j, e: m.e } });
-    ok(/🚫 Rien d'affiché/.test(m.t), "masquée : la case dit « 🚫 Rien d'affiché »" + s);
+    ok(/🚫 Rien/.test(m.t), "masquée : la case dit « 🚫 Rien »" + s);
     await p.evaluate(() => { const x = document.querySelector('[data-vit-masquer="plaquej"]'); if (x) x.scrollIntoView({ block: "center" }); }); await p.waitForTimeout(300);
     await p.evaluate(() => document.querySelectorAll('.tuto, .nv-bulle, .revel').forEach(x => x.remove())); await p.screenshot({ path: DOSSIER + "/3-vitrine-jeux-masquee" + suf + ".png" });
     // 7. un autre choix (le Chercheur argent) : enregistré dans plaquej, il reste

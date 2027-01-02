@@ -4633,6 +4633,7 @@ html.ordi #v-moi > .m-mk { grid-column: 2; --ordi-d: 1; order: 1; }
 html.ordi #v-moi > :is(.m-barres, .m-carte-l) { grid-column: 2; --ordi-d: 1; order: 0; }   /* v21.37 (Théo : « c'est pour ça qu'on ouvre l'appli ») : les % du jour de tes lignes EN HAUT de la colonne de droite, avant les marchés et leur courbe */
 /* Moi › Patrimoine (v21.34, Théo : « pas bien optimisée ») : à gauche le patrimoine net, sa répartition et les courbes repliables ; à droite le détail Épargne, Immobilier, Bourse, assurance vie */
 html.ordi #v-moi > section.m-bloc[id^="p-"] { grid-column: 2; --ordi-d: 1; }
+html.ordi #v-moi:has(> section.m-bloc[id^="p-"]) > :is(.afaire, .rcp-band) { grid-column: 1 / -1; order: -1; }   /* v25.02 (Théo) : « À faire » au-dessus des deux colonnes : elles partent à la même hauteur */
 /* Moi › Stats : courbe et mois par mois à gauche ; risque, records et répartition à droite */
 html.ordi #v-moi > :is(details[data-acc="m-risque"], details[data-acc="m-risque"] ~ *) { grid-column: 2; --ordi-d: 1; }
 /* Moi › Missions : les paliers à gauche ; le million, les records, la tenue, le vestiaire et les bilans à droite */
@@ -5169,7 +5170,7 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jxc-carte small { font-size: 12px; color: var(--ink-3); line-height: 1.3; }
 .jxc-plein { grid-column: 1 / -1; }
 .jxc-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.jxc-liste li { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 7px; font-size: 13.5px; }
+.jxc-liste li { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 7px; font-size: 13.5px; }
 .jxc-liste li:has(.jxc-i) { grid-template-columns: 26px minmax(0, 1fr) auto; }
 .jxc-liste .jxc-nj { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .jxc-liste .jxc-nj small { color: var(--ink-3); }
@@ -5179,7 +5180,7 @@ button.jxf-cl:focus-visible { outline: 2px solid #E8791E; outline-offset: 2px; }
 .jxc-menent > .jx-al { width: 100%; }
 /* 🔁⏱️ L'acharnement (15/12/2026) : essais et temps de chacun, deux barres fines */
 .jxc-achp { margin: 2px 0 8px; font-size: 14px; } .jxc-achp em { font-style: normal; font-weight: 800; color: var(--accent); }
-.jxc-achl li { grid-template-columns: 28px minmax(0, 1fr) 74px; }
+.jxc-achl li { grid-template-columns: 34px minmax(0, 1fr) 82px; gap: 12px; padding: 3px 0; }   /* v25.02 (Théo) : les barres ne touchent plus les portraits (34 px, plus leur liseré) */
 .jxc-achl li.moi .jxc-nj { font-weight: 800; } .jxc-achl li.rien { opacity: .55; }
 .jxc-achn { display: grid; gap: 3px; min-width: 0; }
 .jxc-achb { display: grid; gap: 3px; } .jxc-achb .jxc-b2 { height: 5px; } .jxc-achb .jxc-b2.t i { opacity: .6; }

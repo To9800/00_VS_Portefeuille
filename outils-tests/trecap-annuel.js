@@ -328,13 +328,8 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
   /* ===== en décembre : pas de bandeau ===== */
   { const { ctx, p, err } = await ouvrir(b, ALEX, "light", "2026-12-20T10:00:00");
     ok(!(await p.evaluate(() => !!document.querySelector("#v-moi .rcp-band"))), "20/12/2026 · pas de bandeau (l'année n'est pas finie)");
-    // v22.89 : aperçu de l'année en cours en décembre, pour l'admin
-    ok(!/Aperçu récap/.test(await p.evaluate(M => MoiRecap.boutons(M), ALEX)), "20/12/2026 · joueur : pas de bouton d'aperçu");
-    ok(/Aperçu récap 2026/.test(await p.evaluate(M => { D.session.role = "admin"; const h = MoiRecap.boutons(M); D.session.role = "perso"; return h; }, ALEX)), "20/12/2026 · admin : bouton « 👀 Aperçu récap 2026 » dans Mes bilans");
-    ok(await p.evaluate(M => { const n = D.session.nom, r = D.session.role; D.session.role = "perso"; D.session.nom = "Kévin"; const h = MoiRecap.boutons(M); D.session.nom = "Testeur"; const h2 = MoiRecap.boutons(M); D.session.nom = n; D.session.role = r; return /Aperçu récap 2026/.test(h) && !/Aperçu récap/.test(h2); }, ALEX), "20/12/2026 · Kévin voit aussi l'aperçu (Théo, 10/12/2026), un autre joueur non");
-    await p.evaluate(M => MoiRecap.ouvrir(M, 2026), ALEX); await p.waitForTimeout(250);
-    ok(/Aperçu : l'année n'est pas finie/.test(await p.evaluate(() => (document.querySelector(".rcp") || {}).textContent || "")), "20/12/2026 · l'aperçu s'ouvre et dit que l'année n'est pas finie");
-    await capturer(p, "apercu-decembre"); await p.evaluate(() => MoiRecap.fermer());
+    // v25.02 (Théo) : plus d'aperçu en avance, pour personne : le bilan de l'année s'ouvre le 1er janvier
+    ok(await p.evaluate(M => { const n = D.session.nom, r = D.session.role, o = []; for (const [nom, role] of [["Kévin", "perso"], ["Théo", "admin"], ["Testeur", "perso"]]) { D.session.nom = nom; D.session.role = role; o.push(MoiRecap.boutons(M)); } D.session.nom = n; D.session.role = r; return o.every(h => !/2026/.test(h)); }, ALEX), "20/12/2026 · aucun récap 2026 en avance (admin, Kévin, joueur)");
     ok(!err.length, "20/12/2026 · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }
   /* ===== le 1er janvier : l'aperçu disparaît, le vrai récap prend sa place ===== */
@@ -343,6 +338,23 @@ const calc = (p, M, Y) => p.evaluate(([M, Y]) => { const R = MoiRecap.calculer(M
     ok(r.every(h => !/Aperçu/.test(h) && /Mon récap 2026/.test(h)), "02/01/2027 · plus d'aperçu (Kévin, admin) : le vrai « 📒 Mon récap 2026 » à la place");
     ok(!err.length, "02/01/2027 · 0 erreur JS", err.slice(0, 3));
     await ctx.close(); }
+  /* ===== v25.02 (Théo) : la mi-année, de janvier à juin, ouverte le 1er juillet ; le récap de l'année entière le 1er janvier d'après ===== */
+  const plus1 = M => JSON.parse(JSON.stringify(M).replace(/"(20(?:24|25|26|27))-/g, (x, y) => '"' + (+y + 1) + "-").replace(/\b(20(?:24|25|26|27))(?=(?:0[1-9]|1[0-2])(?:[0-2]\d|3[01])\b)/g, y => +y + 1).replace(/((?:janv\.|févr\.|mars|avr\.|mai|juin|juil\.|août|sept\.|oct\.|nov\.|déc\.) )(20(?:24|25|26|27))/g, (x, a, y) => a + (+y + 1)));
+  { const P27 = plus1(ALEX), { ctx, p, err } = await ouvrir(b, P27, "dark", "2027-07-01T10:00:00");
+    await p.evaluate(() => { const d = []; for (let t = Date.UTC(2026, 11, 1); t <= Date.UTC(2027, 5, 30); t += 864e5) { const j = new Date(t).getUTCDay(); if (j && j < 6) d.push(+new Date(t).toISOString().slice(0, 10).replace(/-/g, "")); }   // cours inventés
+      D_BRUT = Object.assign({}, D_BRUT, { marchesMoi: { jour: [], series: [], semaines: [], quot: { d, s: ["S&P 500", "MSCI Monde", "CAC 40", "Nasdaq ×2", "Or", "Bitcoin"].map((nom, k) => ({ nom, v: d.map((x, i) => 100 + i * (k - 1.5) / 20 + (k + 1) * Math.sin(i * (k + 2)) * .6) })) } } }); });
+    const r = await p.evaluate(M => { const d = s => new Date(s + "T10:00:00"), R = MoiRecap.calculer(M, 2027.5), A = MoiRecap.calculer(M, 2027);
+      return { juin: MoiRecap.periodes(M, d("2027-06-30")), juil: MoiRecap.periodes(M, d("2027-07-01")), dec: MoiRecap.periodes(M, d("2027-12-31")), janv: MoiRecap.periodes(M, d("2028-01-01")), fin: R.envs.map(e => e.pts[e.pts.length - 1].d).sort().pop(), finA: A.envs.map(e => e.pts[e.pts.length - 1].d).sort().pop(), cl: R.classement.map(e => [e.nom, e.gain]), b: MoiRecap.bandeau(M), bt: MoiRecap.boutons(M),
+        v: R.envs.every(e => e.pts.every(x => x.d <= "2027-06-30") && e.flux.every(f => f.d <= "2027-06-30")) }; }, P27);
+    ok(!r.juin.includes(2027.5) && r.juil[0] === 2027.5 && r.dec[0] === 2027.5 && !r.dec.includes(2027) && r.janv[0] === 2027 && r.janv[1] === 2027.5, "mi-2027 : ouverte le 1er juillet, pas le 30 juin ; l'année 2027 le 1er janvier 2028, pas le 31 décembre", r);
+    ok(r.v && /^2027-06/.test(r.fin) && /^2027-12/.test(r.finA), "mi-2027 : seulement janvier à juin ; l'année : les 12 mois", [r.fin, r.finA]);
+    ok(/Ton récap mi-2027 est prêt/.test(r.b) && /Mon récap mi-2027/.test(r.bt), "mi-2027 : bandeau et bouton", r.b);
+    await p.evaluate(M => MoiRecap.ouvrir(M, 2027.5), P27); await p.waitForTimeout(400);
+    const tx = await p.evaluate(() => document.querySelector(".rcp").textContent); ok(/Mi-année 2027/.test(tx) && /de janvier à juin/.test(tx) && /Mes 6 mois/.test(tx) && /Moi face aux marchés/.test(tx) && !/NaN|undefined|2027\.5/.test(tx), "mi-2027 : titre et textes", tx.slice(0, 300));
+    ok(!r.cl.some(x => Math.abs(x[1]) < .005) && /intérêts de ton épargne arrivent le 31\/12/.test(tx), "mi-2027 : pas de « 0 € » pour une épargne dont les intérêts tombent au 31/12", r.cl);
+    await capturer(p, "mi2027");
+    ok(await p.evaluate(M => { MoiRecap.fermer(); return !MoiRecap.bandeau(M); }, P27), "mi-2027 : bandeau caché une fois lu");
+    ok(!err.length, "mi-2027 · 0 erreur JS", err.slice(0, 3)); await ctx.close(); }
   /* ===== bouton retour du téléphone : ferme la fiche ===== */
   { const { ctx, p, err } = await ouvrir(b, BEA, "light");
     await p.evaluate(M => MoiRecap.ouvrir(M, 2026), BEA); await p.waitForTimeout(200);
